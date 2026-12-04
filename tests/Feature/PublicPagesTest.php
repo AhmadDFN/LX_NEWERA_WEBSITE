@@ -2,14 +2,35 @@
 
 use Inertia\Testing\AssertableInertia as Assert;
 
-it('serves an empty public landing while Part 1B tables are absent', function () {
+it('serves the branded landing with safe empty state while Part 1B tables are absent', function () {
     $this->get(route('home'))->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component('Home')
+        ->has('recruitmentOpen')
+        ->has('recruitmentUrl')
+        ->has('rosterPreview', 0)
+        ->has('upcomingEvents', 0)
+        ->has('sponsors', 0)
+        ->has('management.members', 10)
+        ->where('management.leader.nick', 'IronFist`LX')
+        ->where('management.leader.div', 'COMMAND')
+        ->where('management.members.0.div', 'DIV SOCMED')
+        ->has('legacy', 3)
+        ->where('legacy.0.phase', 'Era TBX')
+        ->has('achievements', 4)
         ->where('recruitmentOpen', false)
         ->where('recruitmentUrl', null)
         ->where('rosterPreview', [])
         ->where('upcomingEvents', [])
         ->where('sponsors', [])
+    );
+});
+
+it('keeps the closed recruitment CTA explicit in Home props', function () {
+    $this->get(route('home'))->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->component('Home')
+        ->where('recruitmentOpen', false)
+        ->where('recruitmentUrl', null)
+        ->has('sponsors', 0)
     );
 });
 

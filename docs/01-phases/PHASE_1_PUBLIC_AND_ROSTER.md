@@ -19,6 +19,8 @@
 
 **Catatan penyelesaian Part 1A:** `HomeController` dan `RosterController` memakai `Schema::hasTable(...)`/`Schema::hasColumn(...)` guards; ketika skema roster belum tersedia, props tetap menyediakan enam kategori dengan daftar anggota kosong dan CTA rekrutmen tertutup. UI/empty state, navigasi Inertia, dan SFX sudah diverifikasi. Pengujian visual `gsap/Flip` dengan data terisi akan dilakukan setelah migrasi tabel Part 1B tersedia.
 
+**ASTRA-CORE — Landing Page Final (Pre-1B):** Landing memakai `HeroSection`, `CommunitySection`, `ManagementSection` (1 leader + 10 pengurus divisi dengan kartu bergaya `luxuryelite.web.id`: overlay gradien, badge divisi di atas foto, garis aksen cyan yang memanjang saat hover), `LegacyTimeline` (3 fase dinamis + arsip prestasi terverifikasi), dan `StandbyModules` (ringkasan divisi, aktivitas scrim, partner ELITE E-SPORT). Lenis smooth scroll diintegrasikan dengan `scrollToSection` dan `ScrollTrigger`. Material Precision Tactical Luxury (`.lx-glass`, `.lx-glass-silk`, `.lx-pill-*`, `gold-shimmer`, `cyan-silver-shimmer`) konsisten di desktop dan mobile. Props, filter privasi (`publish_consent`), dan tes `PublicPagesTest` tidak berubah.
+
 ## Part 1B — Admin Roster Management (AKTIF)
 1. **Migrasi Database Inti:** `users` (username + nullable email), `site_settings`, `divisions`, `teams`, `player_profiles`, `player_game_accounts`, `division_placements`, `achievements`, `sponsors`.
 2. **Auth & RBAC Middleware:** Halaman login Svelte (Username atau Email) + proteksi grup rute `/management/*`.

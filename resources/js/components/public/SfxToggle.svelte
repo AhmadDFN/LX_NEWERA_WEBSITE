@@ -27,4 +27,21 @@
     }
     onDestroy(() => { if (audio) void audio.close(); });
 </script>
-<button type="button" aria-pressed={enabled} class="rounded border border-white/15 px-3 py-2 font-mono text-xs text-slate-200 hover:border-cyan-300 focus-visible:outline-2 focus-visible:outline-cyan-300" onclick={toggle}>SFX: {enabled ? 'ON' : 'OFF'}</button>
+<button type="button" aria-label="Efek suara" aria-pressed={enabled} title={enabled ? 'SFX: ON' : 'SFX: OFF'} class="grid size-8 place-items-center rounded-lg md:size-11 border border-white/10 bg-white/[0.03] text-cyan-200 hover:border-cyan-300/40 focus-visible:outline-2 focus-visible:outline-cyan-300" onclick={toggle}>
+    {#if enabled}
+        <span aria-hidden="true" class="equalizer flex h-5 items-center gap-0.5"><i></i><i></i><i></i></span>
+    {:else}
+        <svg aria-hidden="true" viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path d="M3 9h4l5-4v14l-5-4H3zM16 9l5 6m0-6-5 6" /></svg>
+    {/if}
+</button>
+<style>
+    i { width: 3px; height: 75%; background: currentColor; }
+    i:nth-child(2) { height: 100%; }
+    i:nth-child(3) { height: 55%; }
+    @media (prefers-reduced-motion: no-preference) {
+        i { animation: level .7s ease-out-out infinite alternate; }
+        i:nth-child(2) { animation-delay: -.45s; }
+        i:nth-child(3) { animation-delay: -.2s; }
+    }
+    @keyframes level { to { transform: scaleY(.38); } }
+</style>

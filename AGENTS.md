@@ -8,6 +8,7 @@ hosting: Business Web Hosting (PHP + MySQL + Static Vite Build)
 # AGENTS.md — Instruksi Kerja AI
 
 ## Guardrail
+- Untuk UI publik utama (`MainLayout`, `Home`, `Roster`, dan sub-komponennya), wajib baca skill `astra-core-ui` di `.agents/skills/astra-core-ui/SKILL.md` dan jalankan satu tahap per perintah user.
 - Ikuti `superpowers`: `brainstorming` → `writing-plans` → `executing-plans`. Jangan menulis kode sebelum rencana sub-fase disetujui user.
 - Untuk tugas proyek, baca `docs/00-core/*` dan dokumen fase aktif di `docs/01-phases/`; baca kode terkait bila diperlukan.
 - Ikuti konvensi lokal dan versi dependency terpasang; jangan mengubah dependency tanpa persetujuan.
