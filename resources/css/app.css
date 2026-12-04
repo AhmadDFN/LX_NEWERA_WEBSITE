@@ -8,6 +8,15 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+    --color-lx-canvas: #020612;
+    --color-lx-surface: #090b10;
+    --color-lx-elevated: #111625;
+    --color-lx-cyan: #22d3ee;
+    --color-lx-gold: #d4af37;
+    --color-lx-win: #10b981;
+    --color-lx-defeat: #ef4444;
+    --color-lx-trial: #f59e0b;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
     --font-sans:
         Instrument Sans, ui-sans-serif, system-ui, sans-serif,
         'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',

@@ -19,6 +19,8 @@
 - Tactical Impact begins at `y: 44, scale: 0.82, opacity: 0` and resolves with `back.out(1.4)`; reveals animate only `transform`, `opacity`, `clip-path`, with `0.06s` stagger.
 - GSAP work is scoped with `gsap.context()` in `onMount`, reverted on unmount; honor `prefers-reduced-motion` and keep content visible without animation.
 - Public props must exclude UID, location, vehicle specialties, Ladies marker, contacts, internal role/competitive and team-placement data. Publish IGN/photo only with `publish_consent = true`.
+- Roster includes only `player_profiles.status = 'active'`; Management uses `users.role` in `superadmin|manager|coach` and `player_profiles.title`. `title` is included only for Management. Division placement status is not assumed because the phase/domain schema does not define one.
+- Portrait URLs must end in `.webp`; legacy `.png` paths are mapped to their `.webp` counterpart in props. Preserve original public PNG files because external URLs may depend on them.
 - No fabricated members, achievements, sponsors, or current events. Use honest empty states.
 - Production must use static Vite build; do not require a Node SSR daemon.
 - Existing dependencies already include GSAP, Lenis, Tailwind v4, and `@tailwindcss/vite`; do not install packages for this work unless discovery proves a missing API dependency and user approves.
@@ -44,7 +46,7 @@
 - Create `resources/js/pages/Roster/Index.svelte`: six category controls and animated roster grid.
 - Modify `resources/css/app.css`: add LX semantic `@theme` tokens while preserving unrelated shadcn/application variables.
 - Create/update `tests/Feature/PublicPagesTest.php`: public routes, consent/privacy projection, deduplication, states, and navigation.
-- Reuse `public/images/logo-lx.png`; use existing `public/images/Pengurus/*.webp` only where identity/title and publication consent are confirmed. Do not use raw PNG originals for page payloads by default.
+- Reuse `public/images/logo-lx.png`; use existing `public/images/Pengurus/*.webp` only where identity/title and publication consent are confirmed. Frontend portrait references must use `.webp`, with `logo-lx.png` for the emblem. Preserve original PNG files in `public/images/`; they may be externally referenced.
 
 ## Task 1: Public Landing Route and Server Props
 
@@ -75,7 +77,7 @@
 
 - [ ] **Step 1: Add failing feature tests** — cover six category labels, consent=false and inactive exclusion, deduplicated All Members, multi-division inclusion, title only on management, and exact safe public keys with UID/location/is_ladies/team/vehicle/contact absent.
 - [ ] **Step 2: Run the focused test** — expected: FAIL on missing route/controller and privacy behavior.
-- [ ] **Step 3: Implement the controller projection** — use schema-backed query joins/relationships and explicit `select()` columns only; avoid serializing Eloquent models directly. If schema/data models for public roster do not exist yet, stop and report as a blocking prerequisite; do not invent data or add Part 1B migrations.
+- [ ] **Step 3: Implement the controller projection** — use schema-backed query joins/relationships and explicit `select()` columns only; avoid serializing Eloquent models directly. Guard each potential table with `Schema::hasTable(...)`; when required tables are absent, return all six categories with empty lists without issuing queries, plus `recruitmentOpen: false`. This enables a fully built/tested empty-state UI before Part 1B, without creating its migrations.
 - [ ] **Step 4: Run the focused roster tests** — expected: PASS for all privacy, filtering, and deduplication assertions.
 
 ## Task 3: LX Theme Tokens and Persistent Public Shell
@@ -83,12 +85,14 @@
 **Files:**
 - Modify: `resources/css/app.css`
 - Create: `resources/js/layouts/public/MainLayout.svelte`
+- Create: `resources/js/components/public/SfxToggle.svelte`
+- Create: `resources/js/components/public/TiltCard.svelte`
 - Modify: `resources/js/app.ts`
 - Test: `tests/Feature/PublicPagesTest.php` plus Svelte type/build checks.
 
 **Interfaces:**
 - Layout accepts standard Inertia page children/props and renders HUD links to `home`, `roster.index`, legacy/trophies destination (only if route exists; otherwise anchor to `#legacy`), recruitment state, and footer.
-- Layout owns exactly one Lenis instance; on mount it wires `lenis.on('scroll', ScrollTrigger.update)`, `gsap.ticker.add()` using Lenis RAF, and `gsap.ticker.lagSmoothing(0)`. On teardown remove ticker callback, destroy Lenis, and revert the GSAP context.
+- Layout owns one Lenis instance and one Web Audio API SFX toggle (default OFF until user gesture); on mount it wires `lenis.on('scroll', ScrollTrigger.update)`, `gsap.ticker.add()` using Lenis RAF, and `gsap.ticker.lagSmoothing(0)`. On teardown remove ticker callback, destroy Lenis and close any AudioContext. Reusable cards use `gsap.quickTo()` for pointer tilt/return and respect reduced motion.
 
 - [ ] **Step 1: Add a focused route/layout assertion** — assert public pages select the public layout and expose accessible Home/Roster nav labels.
 - [ ] **Step 2: Add LX semantic tokens under `@theme`** — `--color-lx-canvas: #020612`, `--color-lx-surface: #090b10`, `--color-lx-elevated: #111625`, cyan/gold/status colors and mono label family; retain existing font and shadcn tokens.
@@ -127,6 +131,15 @@
 - [ ] **Step 3: Add GSAP Flip transition** — register/import `Flip` plugin; capture state before category update and animate only transform/opacity behavior; on reduced motion update immediately without animation. Avoid animating unsupported clip-path properties through Flip.
 - [ ] **Step 4: Run focused route tests, `npm run types:check`, and `npm run build`** — expected: pass with no compile warnings introduced.
 - [ ] **Step 5: Browser-check desktop and mobile** — verify nav and filter keyboard operation, no horizontal overflow, layout persistence across Inertia navigation, image loading, and motion cleanup on navigation.
+
+## Task 6: Production Asset Reference Audit
+
+**Files:**
+- Verify only: `public/images/Pengurus/*.webp` and `public/images/logo-lx.png`
+
+- [ ] **Step 1: Verify all frontend photo references use `.webp` and the emblem uses `logo-lx.png`.**
+- [ ] **Step 2: Preserve original PNG files because they are tracked public URLs and may be externally consumed.**
+- [ ] **Step 3: Run asset listing and `git diff --check`; expected: original assets remain and there are no frontend references to full-size portrait PNGs.**
 
 ## Final Verification
 

@@ -22,6 +22,10 @@
 - Tabel `player_profiles`: `ign` (unik), `avatar_path`, `publish_consent` (boolean), `province`, `city` (tanpa alamat lengkap), `primary_role` (`Assault`, `Engineer`, `Medic`, `Recon`), `secondary_roles` (JSON array), `is_vehicle_user` (boolean), `vehicle_specialties` (JSON array: `Lav G`, `Lav AA`, `FSV`, `MBT`, `LT`, `Amfiby`, `Assault Boat`, `Jet`, `Helicopter`), `is_ladies` (boolean internal).
 - Tabel `player_game_accounts`: `player_profile_id`, `game_slug` (default: `delta-force`), `account_uid` (unik per game).
 
+## 2.1 Kontrak Status Publik Part 1A
+- CTA rekrutmen hanya dianggap terbuka (`recruitmentOpen = true`) jika `site_settings.recruitment_open` aktif dan `recruitment_url` tersedia serta tidak kosong. Tanpa URL form, CTA tetap tertutup.
+- Status keanggotaan `active` / `inactive` berada di `player_profiles.status`. `division_placements` memetakan penempatan divisi dan tidak memiliki kolom status terpisah; publikasi roster tetap dibatasi status profil aktif dan consent.
+
 ## 3. Kebijakan Privasi & Konten Terverifikasi
 - **Batas Usia:** Komunitas **18+** (anggota saat ini **21+**). Publikasi nama/IGN dan foto memerlukan `publish_consent = true`.
 - **Data Internal Terlarang di Publik:** UID, provinsi/kota, spesialisasi kendaraan, status `is_ladies`, dan kontak pribadi tidak pernah dikirim ke props halaman publik.

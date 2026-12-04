@@ -1,9 +1,9 @@
 # Phase 1: Public Portal & Roster Foundation
 
-> **Status:** `READY_FOR_PLANNING`
+> **Status:** Part 1A selesai; Part 1B menjadi fase aktif berikutnya.
 > **Urutan Eksekusi:** Part 1A (Public Portal) -> Part 1B (Admin Roster & Excel Import)
 
-## Part 1A — Public Portal (Prioritas Pertama)
+## Part 1A — Public Portal (SELESAI)
 1. **Persistent Layout (`MainLayout.svelte`):**
 - Navbar HUD taktis (Home, Roster, Trophies/Legacy, CTA Rekrutmen) + Footer dengan tautan resmi LX.
 - Integrasi Lenis Smooth Scroll + GSAP ScrollTrigger.
@@ -12,12 +12,14 @@
 - **Jalur Komunitas:** Penjelasan ringkas jalur `Competitive`, `Trial`, dan `Casual`.
 - **Roster Preview:** Sorotan roster aktif yang memiliki `publish_consent = true`.
 - **Legacy & Prestasi:** Timeline singkat transisi **TBX -> Luxury Elite** serta kartu rekam jejak terverifikasi (termasuk partisipasi *DFNC Season 2: Mobile Warfare — Group D (2026)* lengkap dengan atribusi sumber Liquipedia).
-- **Upcoming Event & Sponsor:** Menampilkan data aktif dari database (atau *empty state* jujur bila belum ada jadwal/sponsor aktif).
-3. **Halaman Roster Publik (`Roster/Index.svelte`):**
+3. **Upcoming Event & Sponsor:** Menampilkan data aktif dari database (atau *empty state* jujur bila belum ada jadwal/sponsor aktif).
+4. **Halaman Roster Publik (`Roster/Index.svelte`):**
 - Filter interaktif 6 kategori (`Management`, `Warfare`, `Detonation`, `Operation`, `Casual`, `All Members`) dengan transisi kartu GSAP.
 - Pastikan backend controller hanya melakukan `select()` kolom publik (`ign`, `avatar_path`, `title` khusus Management) agar data internal tidak bocor di Inertia page props.
 
-## Part 1B — Admin Roster Management (Setelah 1A Disetujui)
+**Catatan penyelesaian Part 1A:** `HomeController` dan `RosterController` memakai `Schema::hasTable(...)`/`Schema::hasColumn(...)` guards; ketika skema roster belum tersedia, props tetap menyediakan enam kategori dengan daftar anggota kosong dan CTA rekrutmen tertutup. UI/empty state, navigasi Inertia, dan SFX sudah diverifikasi. Pengujian visual `gsap/Flip` dengan data terisi akan dilakukan setelah migrasi tabel Part 1B tersedia.
+
+## Part 1B — Admin Roster Management (AKTIF)
 1. **Migrasi Database Inti:** `users` (username + nullable email), `site_settings`, `divisions`, `teams`, `player_profiles`, `player_game_accounts`, `division_placements`, `achievements`, `sponsors`.
 2. **Auth & RBAC Middleware:** Halaman login Svelte (Username atau Email) + proteksi grup rute `/management/*`.
 3. **CRUD & Impor Excel All-or-Nothing (`/management/players`):**

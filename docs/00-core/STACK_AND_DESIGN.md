@@ -19,3 +19,10 @@ Definisikan token berikut di `@theme` pada `resources/css/app.css`:
 - **Signature Entrance (`Tactical Impact`):** Elemen kunci (logo/kartu hero) masuk tegas dari bawah (`y: 44, scale: 0.82, opacity: 0`) dengan sedikit *overshoot* (`back.out(1.4)`) lalu mengunci presisi pada posisi akhir.
 - **Scroll Reveal:** Gunakan `clip-path` visor sweep (`inset(0 100% 0 0)` -> `inset(0 0% 0 0)`) dan `stagger` ringan (`0.06s`) untuk grid roster dan kartu prestasi.
 - **Performa:** Hanya animasikan `transform`, `opacity`, dan `clip-path`. Hormati `prefers-reduced-motion`.
+
+## 4. Konvensi Implementasi Part 1A
+- `SfxToggle` memakai Web Audio API native dan default `OFF`; audio hanya dimulai setelah interaksi pengguna dan ditutup saat komponen dihancurkan.
+- Perubahan kategori Roster memakai `gsap/Flip`; `TiltCard` menggunakan `gsap.quickTo()` di dalam `gsap.context()` dan me-revert saat unmount.
+- Dengan `@inertiajs/svelte`, baca URL dari objek reaktif `page.url` langsung; jangan gunakan pola store `$page`.
+- Rute publik menggunakan path statis `/` dan `/roster`; jangan memanggil helper Ziggy `route()` dari Svelte.
+- URL foto potret publik harus berakhiran `.webp`; path `.png` lama dinormalisasi ke pasangan `.webp`. Emblem memakai `/images/logo-lx.png`.
