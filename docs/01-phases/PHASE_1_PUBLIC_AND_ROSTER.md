@@ -1,0 +1,25 @@
+# Phase 1: Public Portal & Roster Foundation
+
+> **Status:** `READY_FOR_PLANNING`
+> **Urutan Eksekusi:** Part 1A (Public Portal) -> Part 1B (Admin Roster & Excel Import)
+
+## Part 1A — Public Portal (Prioritas Pertama)
+1. **Persistent Layout (`MainLayout.svelte`):**
+- Navbar HUD taktis (Home, Roster, Trophies/Legacy, CTA Rekrutmen) + Footer dengan tautan resmi LX.
+- Integrasi Lenis Smooth Scroll + GSAP ScrollTrigger.
+2. **Landing Page (`Home.svelte`):**
+- **Hero Section:** Logo LX (`images/logo-lx.png`) dengan animasi pembuka **Tactical Impact**, identitas Luxury Elite, dan tombol CTA Rekrutmen dinamis dari tabel `site_settings` (`recruitment_open = true` -> aktif menuju form; `false` -> tombol nonaktif bertuliskan `"Coming Soon"`).
+- **Jalur Komunitas:** Penjelasan ringkas jalur `Competitive`, `Trial`, dan `Casual`.
+- **Roster Preview:** Sorotan roster aktif yang memiliki `publish_consent = true`.
+- **Legacy & Prestasi:** Timeline singkat transisi **TBX -> Luxury Elite** serta kartu rekam jejak terverifikasi (termasuk partisipasi *DFNC Season 2: Mobile Warfare — Group D (2026)* lengkap dengan atribusi sumber Liquipedia).
+- **Upcoming Event & Sponsor:** Menampilkan data aktif dari database (atau *empty state* jujur bila belum ada jadwal/sponsor aktif).
+3. **Halaman Roster Publik (`Roster/Index.svelte`):**
+- Filter interaktif 6 kategori (`Management`, `Warfare`, `Detonation`, `Operation`, `Casual`, `All Members`) dengan transisi kartu GSAP.
+- Pastikan backend controller hanya melakukan `select()` kolom publik (`ign`, `avatar_path`, `title` khusus Management) agar data internal tidak bocor di Inertia page props.
+
+## Part 1B — Admin Roster Management (Setelah 1A Disetujui)
+1. **Migrasi Database Inti:** `users` (username + nullable email), `site_settings`, `divisions`, `teams`, `player_profiles`, `player_game_accounts`, `division_placements`, `achievements`, `sponsors`.
+2. **Auth & RBAC Middleware:** Halaman login Svelte (Username atau Email) + proteksi grup rute `/management/*`.
+3. **CRUD & Impor Excel All-or-Nothing (`/management/players`):**
+- Form tambah/edit pemain satuan (lengkap dengan multi-role, vehicle specialties, dan penempatan lintas divisi).
+- Impor Excel (`.xlsx`): validasi server-side seluruh baris -> tampilkan layar preview & daftar error per baris -> simpan dalam satu `DB::transaction()` hanya jika 100% baris valid dan bebas duplikat IGN/UID.

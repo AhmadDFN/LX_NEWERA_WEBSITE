@@ -1,0 +1,30 @@
+---
+project: Luxury Elite (LX) — New Era Website
+repo: github.com/AhmadDFN/LX_NEWERA_WEBSITE
+stack: Laravel 13, PHP 8.3+, Inertia.js, Svelte 5 (Runes), Tailwind CSS v4, GSAP, Lenis
+hosting: Business Web Hosting (PHP + MySQL + Static Vite Build)
+---
+
+# AGENTS.md — Instruksi Kerja AI
+
+## Guardrail
+- Ikuti `superpowers`: `brainstorming` → `writing-plans` → `executing-plans`. Jangan menulis kode sebelum rencana sub-fase disetujui user.
+- Untuk tugas proyek, baca `docs/00-core/*` dan dokumen fase aktif di `docs/01-phases/`; baca kode terkait bila diperlukan.
+- Ikuti konvensi lokal dan versi dependency terpasang; jangan mengubah dependency tanpa persetujuan.
+- Svelte wajib memakai Runes (`$state`, `$derived`, `$effect`, `$props`); jangan mencampur sintaks Svelte 4.
+- Bungkus animasi GSAP komponen dalam `gsap.context()` pada `onMount`; panggil `revert()` saat unmount dan hormati `prefers-reduced-motion`.
+- Aset frontend harus lolos `npm run build`; produksi tidak bergantung pada Node SSR daemon.
+- Ikuti konvensi Laravel/Pest; verifikasi API berdasarkan versi terpasang sebelum implementasi.
+- Lindungi data roster sesuai `docs/00-core/DOMAIN_RULES.md`; jangan membuat data contoh fiktif.
+
+## Status Fase
+- [ ] **Phase 1A (Aktif):** Public Portal (Persistent HUD Layout, Landing Page, Roster 6 Kategori) — `docs/01-phases/PHASE_1_PUBLIC_AND_ROSTER.md`
+- [ ] **Phase 1B (Menunggu 1A):** Auth Username/Email + Admin Roster CRUD & All-or-Nothing Excel Import
+- [ ] **Phase 2 (Locked):** Schedule Availability Publik, Scrim Operations & Live RSVP
+- [ ] **Phase 3 (Locked):** Rekrutmen Baru & Jalur Casual → Trial → Competitive
+
+## Verifikasi
+- Jalankan `npm run build`; tangani error/warning kompilasi Svelte dan Tailwind.
+- Jalankan `php artisan test` untuk rute, otorisasi, dan privasi data.
+- Setelah mengubah PHP, jalankan `vendor/bin/pint --dirty --format agent`.
+- Dokumentasikan jika verifikasi terhalang prasyarat lingkungan.
