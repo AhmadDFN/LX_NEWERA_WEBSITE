@@ -1,33 +1,48 @@
 # Domain Rules & Data Architecture — Luxury Elite
 
-## 1. Autentikasi & Hak Akses (RBAC)
-- **Login Fleksibel:** Kolom `users.username` (unik, wajib) dan `users.email` (nullable, unik). Form login menerima **Username atau Email** agar member tidak wajib menyerahkan email sementara akun staff tetap dapat masuk.
-- **Akun Member:** Dibuat manual oleh admin (tidak otomatis dibuat saat impor Excel). Dilarang memakai password default hardcoded.
-- **Official Role Enum (`users.role`):** `superadmin`, `manager`, `coach`, `competitive`, `trial`, `casual`.
+## 1. Lapisan 1 — Website RBAC (`users.role`)
 
-## 2. Struktur Roster & Divisi (Delta Force)
-- **6 Kategori Halaman Roster Publik:**
-1. `Management` — Hanya pengurus, menampilkan jabatan (mis. Founder).
-2. `Warfare`
-3. `Detonation`
-4. `Operation`
-5. `Casual`
-6. `All Members` — Seluruh anggota aktif termasuk pengurus; setiap orang hanya muncul **satu kali** (deduplikasi). Jabatan hanya muncul di kategori Management.
-- **Aturan Penempatan Divisi:**
-- Status keanggotaan umum (`active` / `inactive`) terpisah dari status kompetitif (`is_competitive`: boolean).
-- Satu pemain boleh terdaftar di **lebih dari satu divisi** (`Detonation`, `Operation`, `Warfare`), tetapi dalam **satu divisi yang sama hanya boleh berada di satu team aktif**.
-- Tiap penempatan divisi menyimpan `team_id`, slot (`starter` / `substitute`), dan `squad_code` khusus Warfare.
-- Panduan kapasitas per team: Detonation (7: 5 inti + 2 cadangan), Operation (4: 3 inti + 1 cadangan), Warfare (25: 20 inti + 5 cadangan).
-- **Profil & Game UID:**
-- Tabel `player_profiles`: `ign` (unik), `avatar_path`, `publish_consent` (boolean), `province`, `city` (tanpa alamat lengkap), `primary_role` (`Assault`, `Engineer`, `Medic`, `Recon`), `secondary_roles` (JSON array), `is_vehicle_user` (boolean), `vehicle_specialties` (JSON array: `Lav G`, `Lav AA`, `FSV`, `MBT`, `LT`, `Amfiby`, `Assault Boat`, `Jet`, `Helicopter`), `is_ladies` (boolean internal).
-- Tabel `player_game_accounts`: `player_profile_id`, `game_slug` (default: `delta-force`), `account_uid` (unik per game).
+- Fortify menerima **Username atau Email**. `users.username` wajib dan unik; `users.email` nullable dan unik. Akun dibuat manual, bukan otomatis dari impor Excel; tanpa password default hardcoded.
+- **`superadmin` (Level 3 — System Governance)** eksklusif akun `iRzell`: akses penuh `/superadmin/*` (System Diagnostics, Staff & Privilege Governance, Audit Log Terpisah Per-Management, System Feature Flags) dan `/management/*`. Backend melindungi akun ini dari edit, deaktivasi, penghapusan, atau perubahan role oleh `management`.
+- **`management` (Level 2 — Admin Operasional Clan)** satu level setara bagi seluruh pengurus: akses `/management/*` (Command Overview, CRUD Roster & impor Excel all-or-nothing, Divisi/Team/Placement, Site Settings termasuk rekrutmen, Prestasi/Sponsor, pengelolaan akun `user` Level 1 saja, All Logs operasional tanpa log `superadmin`). Backend wajib mengembalikan `403 Forbidden` untuk membuat akun Level 2/3, mempromosikan akun ke Level 2/3, atau mengedit, menonaktifkan, mereset password, maupun mengubah profil/pathway/role akun Level 2/3, termasuk lewat impor atau URL langsung.
+- **`user` (Level 1 — Member)**: portal publik dan fitur member (mis. RSVP scrim di Phase 2); `403 Forbidden` pada `/management/*` dan `/superadmin/*`.
+- **`View As`** berbasis session, hanya turun: `superadmin` → `Management` / `User`; `management` → `User`. Tampilkan banner persisten dan aksi keluar preview. Jangan ganti identitas atau role tersimpan. Role efektif membatasi akses saat preview; tetap periksa role asli dan target pada server, dan audit mencatat aktor asli.
 
-## 2.1 Kontrak Status Publik Part 1A
-- CTA rekrutmen hanya dianggap terbuka (`recruitmentOpen = true`) jika `site_settings.recruitment_open` aktif dan `recruitment_url` tersedia serta tidak kosong. Tanpa URL form, CTA tetap tertutup.
-- Status keanggotaan `active` / `inactive` berada di `player_profiles.status`. `division_placements` memetakan penempatan divisi dan tidak memiliki kolom status terpisah; publikasi roster tetap dibatasi status profil aktif dan consent.
+## 2. Lapisan 2 — Status & Jalur Keanggotaan Clan (`player_profiles`)
 
-## 3. Kebijakan Privasi & Konten Terverifikasi
+- `status`: `active` | `inactive`. Sinkronkan `users.is_active` dan status profil terkait secara atomik. Fortify menolak login nonaktif. `EnsureActiveUser` memutus sesi yang masih berjalan pada request autentikasi berikutnya: logout, invalidasi sesi, regenerasi token CSRF. Tidak ada push ke tab idle.
+- `pathway`: `competitive` | `trial` | `casual`, wajib untuk `user`. Data awal: hanya **``IronFist`LX``**, **``Xua`LX``**, dan **``Tuff`LX``** `competitive`; delapan pengurus lainnya `casual`. Hanya `superadmin` boleh mengubah profil, status, title, pathway, atau penempatan pengurus. Pathway bukan role akses atau penempatan game.
+- `title` adalah jabatan organisasi pengurus. Pada `/roster`, tampilkan hanya di kategori `Management`.
+
+- **6 Kategori Halaman Roster Publik (`/roster`):**
+  1. `Management` — Pengurus aktif dengan `publish_consent = true` (`users.role` dalam `['superadmin', 'management']`), menampilkan jabatan (`title`).
+  2. `Warfare` — Anggota aktif & `publish_consent = true` yang memiliki penempatan di divisi `warfare`.
+  3. `Detonation` — Anggota aktif & `publish_consent = true` yang memiliki penempatan di divisi `detonation`.
+  4. `Operation` — Anggota aktif & `publish_consent = true` yang memiliki penempatan di divisi `operation`.
+  5. `Casual` — Anggota aktif & `publish_consent = true` dengan `pathway = 'casual'` (mencakup pengurus berjalur casual maupun member casual).
+  6. `All Members` — Seluruh anggota aktif & `publish_consent = true` (termasuk pengurus dan member `trial`); setiap orang hanya muncul **satu kali** (deduplikasi) dan jabatan tidak ditampilkan.
+
+## 3. Lapisan 3 — Mode, Class & Penempatan Delta Force
+
+- `divisions`: `warfare` (Havoc Warfare), `detonation` (Detonation 5v5), `operation` (Hazard Operations 3v3). `Casual` berasal dari `player_profiles.pathway`, bukan tabel `divisions`.
+- **Aturan Penempatan Divisi & Mode Permainan:**
+  - Status keanggotaan umum (`active` / `inactive`) berada di `player_profiles.status`; jalur bermain berada di `player_profiles.pathway`.
+  - Satu pemain boleh terdaftar di **lebih dari satu mode/divisi** (`warfare`, `detonation`, `operation`), tetapi dalam **satu divisi yang sama hanya boleh berada di satu team aktif** (`unique(['player_profile_id', 'division_id'])` pada penempatan berjalan; perpindahan memperbarui baris, histori masuk audit).
+  - Tiap penempatan divisi menyimpan `team_id`, slot (`starter` / `substitute`), dan `squad_code` khusus Warfare.
+  - Panduan kapasitas per team: Detonation (7: 5 inti + 2 cadangan), Operation (4: 3 inti + 1 cadangan), Warfare (25: 20 inti + 5 cadangan).
+- **Profil & Role dalam Game Delta Force:**
+  - Tabel `player_profiles`: `ign` (unik), `title` (jabatan khusus Management), `avatar_path`, `status` (`active`/`inactive`), `pathway` (`competitive`/`trial`/`casual`), `publish_consent` (boolean), `province`, `city` (tanpa alamat lengkap), `primary_role` (`Assault`, `Engineer`, `Medic`, `Recon`), `secondary_roles` (JSON array), `is_vehicle_user` (boolean), `vehicle_specialties` (JSON array: `Lav G`, `Lav AA`, `FSV`, `MBT`, `LT`, `Amfiby`, `Assault Boat`, `Jet`, `Helicopter`), `is_ladies` (boolean internal).
+  - Tabel `player_game_accounts`: `player_profile_id`, `game_slug` (default: `delta-force`), `account_uid` (unik per game).
+
+## 4. Rekrutmen & Audit Log
+
+- `recruitmentOpen = true` hanya jika `site_settings.recruitment_open` aktif dan `recruitment_url` tersedia serta tidak kosong.
+- `activity_logs` **append-only**: `actor_user_id` nullable dengan FK `nullOnDelete`, `actor_snapshot` JSON, `actor_role`, `module`, `action`, `subject_type`, `subject_id`, `summary`, `changes` JSON (`before`/`after`), `ip_address`, `created_at`. Snapshot memuat kunci stabil akun agar riwayat tetap dapat diatribusikan setelah akun diubah atau dihapus. Mutasi dan audit dicatat dalam transaksi yang sama; jangan catat password, token, atau rahasia. Tidak ada endpoint edit/hapus log.
+- `/management/logs`: `All Logs` menggabungkan aktivitas operasional; seluruh entri `actor_role = superadmin` ditolak baik dari daftar maupun detail.
+- `/superadmin/logs`: tab `All Logs`, `Superadmin`, dan tab terpisah per akun `management`, dengan detail **Before → After**.
+
+## 5. Kebijakan Privasi & Konten Terverifikasi
 - **Batas Usia:** Komunitas **18+** (anggota saat ini **21+**). Publikasi nama/IGN dan foto memerlukan `publish_consent = true`.
-- **Data Internal Terlarang di Publik:** UID, provinsi/kota, spesialisasi kendaraan, status `is_ladies`, dan kontak pribadi tidak pernah dikirim ke props halaman publik.
+- **Data Internal Terlarang di Publik:** UID, provinsi/kota, class/role in-game, spesialisasi kendaraan, status `is_ladies`, `pathway`, dan kontak pribadi tidak pernah dikirim ke props halaman publik.
 - **Verifikasi Ladies:** Penanda internal saja (bukan pembatas divisi kompetitif). Diverifikasi melalui video call oleh admin perempuan dan formulir persetujuan bertanda tangan digital—dilarang merekam VC atau menyimpan dokumen identitas sensitif.
 - **Anti-Data Palsu:** Dilarang mengisi data contoh fiktif untuk prestasi, sponsor, atau jadwal aktif. Jika data belum tersedia di database, tampilkan *empty state* yang rapi.

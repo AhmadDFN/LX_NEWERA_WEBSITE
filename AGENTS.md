@@ -19,8 +19,9 @@ hosting: Business Web Hosting (PHP + MySQL + Static Vite Build)
 - Lindungi data roster sesuai `docs/00-core/DOMAIN_RULES.md`; jangan membuat data contoh fiktif.
 
 ## Status Fase
-- [ ] **Phase 1A (Aktif):** Public Portal (Persistent HUD Layout, Landing Page, Roster 6 Kategori) — `docs/01-phases/PHASE_1_PUBLIC_AND_ROSTER.md`
-- [ ] **Phase 1B (Menunggu 1A):** Auth Username/Email + Admin Roster CRUD & All-or-Nothing Excel Import
+- [x] **Phase 1A (Selesai):** Public Portal (Persistent HUD Layout, Landing Page, Roster 6 Kategori) — `docs/01-phases/PHASE_1_PUBLIC_AND_ROSTER.md`
+- [x] **Phase 1B.1 (Fondasi terimplementasi):** Skema inti, Fortify Username/Email, RBAC 3 level, sesi aktif, View As, akun dan audit.
+- [ ] **Phase 1B.2 (Menunggu review 1B.1):** Operasional roster dan impor Excel; jangan mulai tanpa persetujuan.
 - [ ] **Phase 2 (Locked):** Schedule Availability Publik, Scrim Operations & Live RSVP
 - [ ] **Phase 3 (Locked):** Rekrutmen Baru & Jalur Casual → Trial → Competitive
 

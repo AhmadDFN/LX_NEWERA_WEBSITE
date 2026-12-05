@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\RolePreview;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -40,6 +41,8 @@ class HandleInertiaRequests extends Middleware
             'name' => config('app.name'),
             'auth' => [
                 'user' => $request->user(),
+                'viewAs' => RolePreview::current($request)?->value,
+                'effectiveRole' => RolePreview::effective($request)?->value,
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];

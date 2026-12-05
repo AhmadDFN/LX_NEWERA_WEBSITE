@@ -2,24 +2,17 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use App\Models\Division;
+use App\Models\SiteSetting;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
-
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
-        // User::factory(10)->create();
-
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        foreach (['warfare' => 'Havoc Warfare', 'detonation' => 'Detonation 5v5', 'operation' => 'Hazard Operations 3v3'] as $slug => $name) {
+            Division::firstOrCreate(['slug' => $slug], ['name' => $name]);
+        }
+        SiteSetting::unguarded(fn () => SiteSetting::firstOrCreate(['id' => 1], ['recruitment_open' => false, 'recruitment_url' => null]));
     }
 }

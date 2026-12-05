@@ -39,7 +39,7 @@ trait ProfileValidationRules
     protected function emailRules(?int $userId = null): array
     {
         return [
-            'required',
+            $userId === null ? 'required' : 'nullable',
             'string',
             'email',
             'max:255',

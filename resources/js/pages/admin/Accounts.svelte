@@ -1,0 +1,41 @@
+<script lang="ts">
+    import { Form, Link } from '@inertiajs/svelte';
+    type Account = { id: number; name: string; username: string; role: string; is_active: boolean };
+    let { accounts, base, roles }: { accounts: { data: Account[]; prev_page_url: string | null; next_page_url: string | null }; base: string; roles: string[] } = $props();
+</script>
+
+<main class="mx-auto w-full max-w-4xl space-y-6 p-5 sm:p-8">
+    <Link href={base.replace('/accounts', '')} class="underline">Kembali ke ringkasan</Link>
+    <h1 class="text-2xl font-bold">Pengelolaan akun</h1>
+    <Form action={base} method="post" resetOnSuccess class="grid gap-3 rounded-lg border p-4 sm:grid-cols-2">
+        {#snippet children({ errors, processing })}
+            <label class="grid gap-1">Username<input class="rounded border bg-transparent p-2" name="username" required /></label>
+            <label class="grid gap-1">Nama<input class="rounded border bg-transparent p-2" name="name" required /></label>
+            <label class="grid gap-1">Email (opsional)<input class="rounded border bg-transparent p-2" name="email" type="email" /></label>
+            <label class="grid gap-1">Role<select class="rounded border bg-background p-2" name="role">{#each roles as role (role)}<option value={role}>{role}</option>{/each}</select></label>
+            <label class="grid gap-1">Password<input class="rounded border bg-transparent p-2" type="password" name="password" autocomplete="new-password" required /></label>
+            <label class="grid gap-1">Konfirmasi password<input class="rounded border bg-transparent p-2" type="password" name="password_confirmation" autocomplete="new-password" required /></label>
+            {#each Object.values(errors) as message}<p role="alert" class="text-sm text-red-500">{message}</p>{/each}
+            <button disabled={processing} class="justify-self-start rounded border px-4 py-2 font-semibold">Buat akun</button>
+        {/snippet}
+    </Form>
+    {#each accounts.data as account (account.id)}
+        <details class="rounded-lg border p-4">
+            <summary class="cursor-pointer font-semibold">{account.username} · {account.role} · {account.is_active ? 'Aktif' : 'Nonaktif'}</summary>
+            <Form action={`${base}/${account.id}`} method="patch" class="mt-4 grid gap-3 sm:grid-cols-2">
+                {#snippet children({ errors, processing })}
+                    <label class="grid gap-1">Nama<input name="name" value={account.name} class="rounded border bg-transparent p-2" required /></label>
+                    <label class="grid gap-1">Username<input name="username" value={account.username} class="rounded border bg-transparent p-2" required /></label>
+                    <label class="grid gap-1">Role<select name="role" value={account.role} class="rounded border bg-background p-2">{#each roles as role (role)}<option value={role}>{role}</option>{/each}</select></label>
+                    <label class="grid gap-1">Status<select name="is_active" value={account.is_active ? '1' : '0'} class="rounded border bg-background p-2"><option value="1">Aktif</option><option value="0">Nonaktif</option></select></label>
+                    {#each Object.values(errors) as message}<p role="alert" class="text-sm text-red-500">{message}</p>{/each}
+                    <button disabled={processing} class="justify-self-start rounded border px-4 py-2 font-semibold">Simpan perubahan</button>
+                {/snippet}
+            </Form>
+        </details>
+    {:else}<p>Belum ada akun pada lingkup ini.</p>{/each}
+    <nav aria-label="Halaman akun" class="flex gap-4">
+        {#if accounts.prev_page_url}<Link href={accounts.prev_page_url} class="underline">Sebelumnya</Link>{/if}
+        {#if accounts.next_page_url}<Link href={accounts.next_page_url} class="underline">Berikutnya</Link>{/if}
+    </nav>
+</main>

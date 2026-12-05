@@ -191,8 +191,8 @@ it('excludes private profile fields from public roster props and separates manag
     });
 
     DB::table('users')->insert([
-        ['id' => 1, 'role' => 'manager'],
-        ['id' => 2, 'role' => 'casual'],
+        ['id' => 1, 'role' => 'management'],
+        ['id' => 2, 'role' => 'user'],
     ]);
     DB::table('divisions')->insert([
         ['id' => 1, 'slug' => 'warfare'],

@@ -59,14 +59,13 @@
             </div>
 
             <div class="grid gap-2">
-                <Label for="email">Email address</Label>
+                <Label for="email">Email address (optional)</Label>
                 <Input
                     id="email"
                     type="email"
                     name="email"
                     class="mt-1 block w-full"
-                    value={user.email}
-                    required
+                    value={user.email ?? ''}
                     autocomplete="username"
                     placeholder="Email address"
                 />
@@ -102,4 +101,6 @@
     </Form>
 </div>
 
-<DeleteUser />
+{#if !('role' in user) || user.role !== 'superadmin'}
+    <DeleteUser />
+{/if}
