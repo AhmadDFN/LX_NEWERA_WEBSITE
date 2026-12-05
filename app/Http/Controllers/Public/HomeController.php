@@ -57,26 +57,7 @@ class HomeController extends Controller
             'recruitmentOpen' => $recruitmentOpen,
             'recruitmentUrl' => $recruitmentUrl,
             'rosterPreview' => $rosterPreview,
-            'management' => [
-                'leader' => [
-                    'nick' => 'IronFist`LX',
-                    'role' => 'Leader',
-                    'div' => 'COMMAND',
-                    'avatarUrl' => asset('images/Pengurus/Iron Fist.webp'),
-                ],
-                'members' => [
-                    ['nick' => 'Ravenix`LX', 'role' => 'Social Media', 'div' => 'DIV SOCMED', 'avatarUrl' => asset('images/Pengurus/Ravenix.webp')],
-                    ['nick' => 'Lylith`LX', 'role' => 'Social Media', 'div' => 'DIV SOCMED', 'avatarUrl' => asset('images/Pengurus/Lylith.webp')],
-                    ['nick' => 'Cha`LX', 'role' => 'Social Media', 'div' => 'DIV SOCMED', 'avatarUrl' => asset('images/Pengurus/Cha.webp')],
-                    ['nick' => 'Rimuru`LX', 'role' => 'Recruitment', 'div' => 'DIV RECRUITMENT', 'avatarUrl' => asset('images/Pengurus/Rimuru.webp')],
-                    ['nick' => 'Xua`LX', 'role' => 'Recruitment', 'div' => 'DIV RECRUITMENT', 'avatarUrl' => asset('images/Pengurus/Xua.webp')],
-                    ['nick' => 'iRzell`LX', 'role' => 'Public Relation', 'div' => 'DIV PUBLIC RELATION', 'avatarUrl' => asset('images/Pengurus/iRzell.webp')],
-                    ['nick' => 'Tuff`LX', 'role' => 'Public Relation', 'div' => 'DIV PUBLIC RELATION', 'avatarUrl' => asset('images/Pengurus/Tuff.webp')],
-                    ['nick' => 'Kesi`LX', 'role' => 'Ladies Management', 'div' => 'DIV LADIES', 'avatarUrl' => asset('images/Pengurus/Kesi.webp')],
-                    ['nick' => 'ASBAK`LX', 'role' => 'Operation Management', 'div' => 'DIV OPERATION', 'avatarUrl' => asset('images/Pengurus/Asbak.webp')],
-                    ['nick' => 'Asa`LX', 'role' => 'Penasihat', 'div' => 'ADVISORY', 'avatarUrl' => asset('images/Pengurus/Asa.webp')],
-                ],
-            ],
+            'management' => $this->publicManagement(),
             'legacy' => [
                 ['phase' => 'Era TBX', 'title' => 'TBX Fams', 'body' => 'Awal mula perjalanan komunitas. TBX membangun fondasi persaudaraan dan budaya kompetitif di Delta Force.'],
                 ['phase' => 'Transformasi', 'title' => 'Luxury Elite (LX)', 'body' => 'Evolusi identitas. TBX bertransformasi menjadi Luxury Elite, membawa standar baru: Precision is Our Luxury.'],
@@ -86,6 +67,27 @@ class HomeController extends Controller
             'upcomingEvents' => $this->publicRows('events', ['title', 'starts_at'], 'is_active', ['starts_at' => 'date']),
             'sponsors' => $this->publicRows('sponsors', ['name', 'logo_path'], 'is_active', ['logo_path' => 'logoUrl']),
         ]);
+    }
+
+    private function publicManagement(): array
+    {
+        $result = ['leader' => null, 'members' => []];
+        if (! Schema::hasTable('player_profiles') || ! Schema::hasColumns('player_profiles', ['user_id', 'ign', 'title', 'avatar_path', 'status', 'publish_consent']) || ! Schema::hasColumn('users', 'role')) {
+            return $result;
+        }
+        $rows = Schema::getConnection()->table('player_profiles as profiles')->join('users', 'users.id', '=', 'profiles.user_id')
+            ->whereIn('users.role', ['management', 'superadmin'])->where('profiles.status', 'active')->where('profiles.publish_consent', true)
+            ->orderBy('profiles.ign')->get(['profiles.ign', 'profiles.title', 'profiles.avatar_path']);
+        foreach ($rows as $row) {
+            $entry = ['nick' => $row->ign, 'role' => $row->title ?? 'Pengurus', 'div' => 'PENGURUS', 'avatarUrl' => $row->avatar_path ? asset(preg_replace('/\.png$/i', '.webp', $row->avatar_path)) : null];
+            if ($row->ign === 'IronFist`LX') {
+                $result['leader'] = ['div' => 'COMMAND'] + $entry;
+            } else {
+                $result['members'][] = $entry;
+            }
+        }
+
+        return $result;
     }
 
     /** @param list<string> $columns

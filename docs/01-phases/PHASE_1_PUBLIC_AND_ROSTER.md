@@ -1,6 +1,6 @@
 # Phase 1: Public Portal & Roster Foundation
 
-> **Status:** Part 1A selesai; Fondasi 1B.1 terimplementasi; 1B.2 belum dimulai.
+> **Status:** Part 1A selesai; Fondasi 1B.1 terimplementasi; 1B.2 terimplementasi secara lokal.
 > **Urutan Eksekusi:** Part 1A (Public Portal) -> Part 1B (Admin Roster & Excel Import)
 
 ## Part 1A — Public Portal (SELESAI)
@@ -35,9 +35,12 @@ Aturan kanonis: [DOMAIN_RULES](../00-core/DOMAIN_RULES.md). Rincian: [Rencana Ph
 - `/superadmin/*`: System Diagnostics, Staff & Privilege Governance, audit per akun, System Feature Flags. `/management/*`: Command Overview dan operasi sesuai matriks domain. `View As` hanya turun via session dengan banner persisten.
 - Audit append-only. Management melihat All Logs operasional tanpa `superadmin`; Superadmin melihat All Logs, tab Superadmin, dan tab per akun management, dengan Before → After.
 
-**Implementasi dan batas verifikasi:** `php artisan test` mencakup fondasi pada SQLite terisolasi, termasuk sesi nonaktif sebelum/selama tantangan 2FA, batas target RBAC, preview role, serta filter daftar/detail audit. Jangan jalankan migrasi terhadap database deploy tanpa backup dan verifikasi lingkungan. Untuk instalasi baru, `php artisan migrate --seed` membuat skema dan data referensi, bukan akun; bootstrap akun resmi dengan `php artisan lx:provision-superadmin` dari terminal interaktif. Akun lama tanpa username mendapatkan `member-<id>`; alamat email lama tetap dapat dipakai untuk login. Penempatan/akun produksi dan data profil pengurus tidak dibuat otomatis. UI diagnosis dan sakelar flags belum diaktifkan; kontrol roster operasional, import, serta browser terautentikasi dan smoke test MySQL produksi belum diverifikasi pada tahap ini.
+**Implementasi dan batas verifikasi:** `php artisan test` mencakup fondasi pada SQLite terisolasi, termasuk sesi nonaktif sebelum/selama tantangan 2FA, batas target RBAC, preview role, serta filter daftar/detail audit. Jangan jalankan migrasi terhadap database deploy tanpa backup dan verifikasi lingkungan. Untuk instalasi baru, `php artisan migrate --seed` membuat skema dan data referensi, bukan akun; bootstrap akun resmi dengan `php artisan lx:provision-superadmin` dari terminal interaktif. Akun lama tanpa username mendapatkan `member-<id>`; alamat email lama tetap dapat dipakai untuk login. Penempatan/akun produksi dan data profil pengurus tidak dibuat otomatis. Pada 1B.1, diagnostik, flag, dan roster operasional belum dicakup.
 
-### 1B.2 — Operasional & Integrasi Publik (BELUM DIMULAI)
+### 1B.2 — Operasional & Integrasi Publik (IMPLEMENTASI LOKAL)
 
-- CRUD roster, divisi/team/placement, akun Level 1, settings rekrutmen, prestasi dan sponsor sesuai policy. Impor `.xlsx`: validasi dan preview seluruh baris, laporan error per baris, lalu simpan hanya jika semua valid dalam satu transaksi bersama audit.
-- Uji enam kategori `/roster`: hanya profil aktif dan consented, `title` hanya pada kategori Management, Casual dari pathway, dan All Members tanpa duplikasi; verifikasi GSAP Flip dengan data resmi.
+- `/management/players` mengelola profil dan akun Level 1, serta tim per divisi. Tim dengan penempatan harus dikosongkan sebelum dihapus; divisi tim tidak diubah. Tim/slot dicek di server, termasuk saat impor. `/superadmin/accounts` memuat pengelolaan akun dan profil pengurus, tanpa memungkinkan pengurus memutasi staf lain.
+- `/management/settings` mengelola rekrutmen. Portal menampilkan rekrutmen terbuka hanya jika flag aktif dan URL eksternal terisi.
+- `/management/roster/import` memakai template satu sheet (maks. 5 MB / 500 baris). Isi UID sebagai teks, pilihan jamak dengan `|`, dan kolom boolean dengan `0`/`1`. `username` opsional untuk menautkan **akun `user` tanpa profil**; impor tidak membuat password/akun. Pratinjau tidak menulis profil, penempatan, atau audit; komit berkas yang sama mengulang validasi dan menyimpan satu transaksi bersama audit. Ekstensi PHP ZIP/DOM diperlukan; upload avatar membutuhkan GD dengan dukungan WebP.
+- `/` dan `/roster` hanya menampilkan profil aktif dengan persetujuan publikasi. Pengurus awal tidak di-seed dan kartu landing kosong sampai ada profil pengurus yang sah. Avatar hasil unggah tersimpan di disk privat dan disajikan hanya jika profil aktif dan menyetujui publikasi. File publik lama tidak dihapus pada fase ini.
+- Verifikasi lokal: Pest memakai SQLite terisolasi. Uji browser terautentikasi, koreografi Flip dengan data resmi, dan smoke test MySQL belum dilakukan. CRUD prestasi/sponsor tidak termasuk brief sistem 1B.2 terbaru.

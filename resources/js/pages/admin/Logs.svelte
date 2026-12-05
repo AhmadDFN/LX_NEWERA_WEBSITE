@@ -1,8 +1,10 @@
 <script lang="ts">
+    import { Button } from '@/components/ui/button';
+    import { Input } from '@/components/ui/input';
     import { Link } from '@inertiajs/svelte';
     type Actor = { id: number; username: string };
     type Entry = { id: number; actor_snapshot: Actor; actor_role: string; module: string; action: string; summary: string; changes: { before: unknown; after: unknown }; created_at: string };
-    let { logs, full, actors, tab, actor, base }: { logs: { data: Entry[]; prev_page_url: string | null; next_page_url: string | null }; full: boolean; actors: Actor[]; tab: string; actor: number | null; base: string } = $props();
+    let { logs, full, actors, tab, actor, base, filters = {} }: { logs: { data: Entry[]; prev_page_url: string | null; next_page_url: string | null }; full: boolean; actors: Actor[]; tab: string; actor: number | null; base: string; filters?: {module?: string; action?: string} } = $props();
 </script>
 
 <main class="mx-auto w-full max-w-4xl space-y-5 p-5 sm:p-8">
@@ -17,6 +19,13 @@
             {/each}
         {/if}
     </nav>
+    <form method="get" action={base} class="flex flex-wrap items-end gap-3">
+        <input type="hidden" name="tab" value={tab} />
+        {#if actor}<input type="hidden" name="actor" value={actor} />{/if}
+        <label class="grid gap-1 text-sm">Modul<Input name="module" value={filters.module ?? ''} maxlength={64} /></label>
+        <label class="grid gap-1 text-sm">Aksi<Input name="action" value={filters.action ?? ''} maxlength={80} /></label>
+        <Button type="submit" variant="outline">Terapkan filter</Button>
+    </form>
     {#each logs.data as entry (entry.id)}
         <details class="min-w-0 rounded-lg border p-4">
             <summary class="cursor-pointer"><strong>{entry.actor_snapshot.username} · {entry.actor_role}</strong> — {entry.summary}</summary>

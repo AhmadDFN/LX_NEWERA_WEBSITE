@@ -25,7 +25,7 @@
 
 ---
 
-> **Execution gate:** 1A complete. The approved 1B.1 foundation is implemented; await review before 1B.2. The delivery notes below are the implementation record.
+> **Execution gate:** 1A complete. 1B.1 foundation and system-first 1B.2 implementation are present locally. Deployment and authenticated browser verification are separate.
 
 ## Sub-Phase 1B.1: Core Schema, Auth, 3-Level RBAC, `View As` & Audit Logs
 
@@ -61,7 +61,7 @@
 - [ ] Add `tests/Feature/Phase1B/ActivityLogsTest.php`: management All Logs excludes superadmin entries on both index and detail; superadmin sees All Logs, Superadmin and per-account groupings with Before → After. Verify actor snapshots survive account deletion, actual actor identity remains during View As, and transaction rollback leaves no log. Implement logger and scoped read surfaces; rerun until green.
 - [ ] Run `php artisan test`, Pint for changed PHP, `npm run types:check`, and `npm run build`. Verify the auth banner and audit filtering in a real browser with approved accounts; report blockers. Stop for acceptance before operational CRUD/import.
 
-**Delivery notes:** The 1B.1 acceptance tests are consolidated in `tests/Feature/Phase1B/FoundationTest.php` and exercised by the full Pest suite on SQLite. Account CRUD is server-authorized, with a management/staff account screen, downward role preview and separate audit screens. The fixtures do not provision production accounts. No credentials are seeded. Diagnostics/feature-flag controls and authenticated browser/MySQL deployment checks remain open; the 1B.2 roster/import work has not begun.
+**Delivery notes:** The 1B.1 acceptance tests are consolidated in `tests/Feature/Phase1B/FoundationTest.php` and exercised by the full Pest suite on SQLite. Account CRUD is server-authorized, with a management/staff account screen, downward role preview and separate audit screens. The fixtures do not provision production accounts. No credentials are seeded. Diagnostics and roster/import were deferred from 1B.1 to 1B.2.
 
 ---
 
@@ -71,9 +71,11 @@
 - Enforce `MemberManagementPolicy`: `management` users can create/update `role = user` accounts/profiles and update `site_settings` (`recruitment_open`, `recruitment_url`), while `403` blocks modifying `management` or `superadmin` targets.
 - Superadmin account interface (`/superadmin/accounts`) allows `iRzell` to manage initial staff profiles (``IronFist`LX``, ``Xua`LX``, ``Tuff`LX`` as `competitive`; remaining 8 as `casual`), titles, divisions, and passwords.
 
-### Task 5: All-or-Nothing XLSX Import (`maatwebsite/excel` — approval required before install)
+### Task 5: All-or-Nothing XLSX Import (PHP ZIP/DOM; no Composer package)
 - Validate `.xlsx` (max 5 MB, 500 rows), headers, unique `ign`/`account_uid`, valid divisions/teams/capacities, and reject any row targeting a `management` or `superadmin` username before opening a single `DB::transaction()`.
 
 ### Task 6: Public Roster Schema Integration, Browser Flip Verification & Handoff
 - Verify `HomeController` and `RosterController` with database records across all 6 public tabs (`Management`, `Warfare`, `Detonation`, `Operation`, `Casual`, `All Members`), ensuring ``IronFist`LX``, ``Xua`LX``, ``Tuff`LX`` appear in `Management`, their assigned divisions, and once in `All Members`, while the 8 casual staff appear in `Management`, `Casual`, and once in `All Members`.
 - Run Pest suite, Pint, `npm run types:check`, `npm run build`, and isolated Playwright `gsap/Flip` verification.
+
+**1B.2 implementation record:** The latest system-first brief uses `/management/players` and `/superadmin/accounts` with starter-kit forms. Initial staff pathways are assigned when creating a profile, not by seeding staff identities. Import uses a bounded single-sheet template without a new dependency, validates on preview, binds confirmation to the same bytes, and checks concurrent capacity again inside the transaction. Home no longer falls back to a hardcoded management list. Pest covers endpoint RBAC, roster privacy, recruitment, team lifecycle, private WebP and transactional rollback in SQLite. Authenticated browser, official-data Flip, and deployment-engine checks remain pending.

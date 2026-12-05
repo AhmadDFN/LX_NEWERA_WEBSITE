@@ -2,14 +2,29 @@
 
 use App\Http\Controllers\Admin\AccountController;
 use App\Http\Controllers\Admin\ActivityLogController;
+use App\Http\Controllers\Admin\CommandOverviewController;
+use App\Http\Controllers\Admin\RosterImportController;
+use App\Http\Controllers\Admin\SettingsController;
+use App\Http\Controllers\Admin\StaffController;
+use App\Http\Controllers\Admin\SystemController;
 use App\Http\Controllers\Public\HomeController;
 use App\Http\Controllers\Public\RosterController;
 use App\Http\Controllers\ViewAsController;
 use App\Http\Middleware\EnsureRole;
+use App\Models\PlayerProfile;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 
 Route::get('/', HomeController::class)->name('home');
 Route::get('/roster', RosterController::class)->name('roster.index');
+
+Route::get('/roster-avatars/{file}', function (string $file) {
+    $path = 'roster-avatars/'.$file;
+    abort_unless(PlayerProfile::where('avatar_path', $path)->where('status', 'active')->where('publish_consent', true)->exists(), 404);
+    abort_unless(Storage::disk('local')->exists($path), 404);
+
+    return Storage::disk('local')->response($path, null, ['Content-Type' => 'image/webp', 'Cache-Control' => 'no-store']);
+})->where('file', '[0-9a-f-]{36}\.webp');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::inertia('dashboard', 'Dashboard')->name('dashboard');
@@ -21,7 +36,27 @@ Route::middleware('auth')->group(function () {
 
     foreach (['management' => 'management,superadmin', 'superadmin' => 'superadmin'] as $area => $roles) {
         Route::prefix($area)->name($area.'.')->middleware(EnsureRole::class.':'.$roles)->group(function () use ($area) {
-            Route::inertia('/', 'admin/Overview', ['area' => $area])->name('overview');
+            if ($area === 'management') {
+                Route::get('/', CommandOverviewController::class)->name('overview');
+                Route::get('/roster/import', [RosterImportController::class, 'index']);
+                Route::post('/roster/import', [RosterImportController::class, 'store']);
+                Route::get('/roster/import/template', [RosterImportController::class, 'template']);
+                Route::post('/teams', [App\Http\Controllers\Admin\RosterController::class, 'team']);
+                Route::patch('/teams/{team}', [App\Http\Controllers\Admin\RosterController::class, 'updateTeam']);
+                Route::delete('/teams/{team}', [App\Http\Controllers\Admin\RosterController::class, 'destroyTeam']);
+                Route::post('/players/{profile}', [App\Http\Controllers\Admin\RosterController::class, 'update']);
+                Route::resource('players', App\Http\Controllers\Admin\RosterController::class)->only(['index', 'store', 'update', 'destroy'])->parameters(['players' => 'profile']);
+                Route::resource('roster', App\Http\Controllers\Admin\RosterController::class)->only(['index', 'store', 'update', 'destroy'])->parameters(['roster' => 'profile']);
+                Route::get('/settings', [SettingsController::class, 'index']);
+                Route::patch('/settings', [SettingsController::class, 'update']);
+            } else {
+                Route::inertia('/', 'admin/Overview', ['area' => $area])->name('overview');
+                Route::resource('staff', StaffController::class)->only(['index', 'store', 'update'])->parameters(['staff' => 'account']);
+                Route::patch('/accounts/{account}/profile', [StaffController::class, 'profile']);
+                Route::post('/accounts/{account}/profile', [StaffController::class, 'profile']);
+                Route::get('/system', [SystemController::class, 'index']);
+                Route::patch('/system/{flag}', [SystemController::class, 'update']);
+            }
             Route::resource('accounts', AccountController::class)->only(['index', 'store', 'update', 'destroy'])->parameters(['accounts' => 'account']);
             Route::get('/logs', [ActivityLogController::class, 'index'])->name('logs.index');
             Route::get('/logs/{log}', [ActivityLogController::class, 'show'])->whereNumber('log')->name('logs.show');

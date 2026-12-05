@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\UserRole;
+use App\Models\Division;
 use App\Models\User;
 use App\Policies\MemberManagementPolicy;
 use App\Services\ActivityLogger;
+use App\Services\RosterData;
 use App\Support\RolePreview;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -20,7 +22,8 @@ class AccountController
         $roles = RolePreview::effective($request) === UserRole::Superadmin ? ['user', 'management'] : ['user'];
 
         return Inertia::render('admin/Accounts', [
-            'accounts' => User::query()->whereIn('role', $roles)->orderBy('username')->paginate(25, ['id', 'name', 'username', 'role', 'is_active']),
+            'accounts' => User::query()->whereIn('role', $roles)->when(in_array('management', $roles, true), fn ($q) => $q->with(['playerProfile.placements', 'playerProfile.gameAccounts']))->orderBy('username')->paginate(25, ['id', 'name', 'username', 'role', 'is_active', 'email']),
+            'rosterOptions' => $request->segment(1) === 'superadmin' ? ['divisions' => Division::with('teams:id,division_id,name')->get(['id', 'slug', 'name']), 'classes' => RosterData::CLASSES, 'vehicles' => RosterData::VEHICLES] : null,
             'base' => '/'.$request->segment(1).'/accounts', 'roles' => $roles,
         ]);
     }
