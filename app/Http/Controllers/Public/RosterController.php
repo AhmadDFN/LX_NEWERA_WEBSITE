@@ -30,11 +30,6 @@ class RosterController extends Controller
                 && Schema::hasColumn('users', 'role')) {
                 $management = $this->managementMembers();
                 $membersByCategory['management'] = $management;
-                foreach ($management as $manager) {
-                    if (isset($members[$manager['id']])) {
-                        $members[$manager['id']]['title'] = $manager['title'];
-                    }
-                }
             }
             $membersByCategory['all'] = array_map(fn (array $member): array => $this->publicShape($member), $members);
 
@@ -78,6 +73,7 @@ class RosterController extends Controller
             ->where('profiles.status', 'active')
             ->where('profiles.publish_consent', true)
             ->select('profiles.id', 'profiles.ign', 'profiles.avatar_path', 'divisions.slug')
+            ->addSelect(Schema::hasColumn('player_profiles', 'pathway') ? 'profiles.pathway' : Schema::getConnection()->raw('NULL as pathway'))
             ->get();
 
         $members = [];
@@ -87,9 +83,9 @@ class RosterController extends Controller
                 'id' => $id,
                 'ign' => $row->ign,
                 'avatarUrl' => $row->avatar_path ? asset(preg_replace('/\.png$/i', '.webp', $row->avatar_path)) : null,
-                'divisions' => [],
+                'divisions' => $row->pathway === 'casual' ? ['casual'] : [],
             ];
-            if ($row->slug && in_array($row->slug, ['warfare', 'detonation', 'operation', 'casual'], true)) {
+            if ($row->slug && in_array($row->slug, ['warfare', 'detonation', 'operation'], true)) {
                 $members[$id]['divisions'][] = $row->slug;
             }
         }
@@ -104,7 +100,7 @@ class RosterController extends Controller
             ->join('users', 'users.id', '=', 'player_profiles.user_id')
             ->where('player_profiles.status', 'active')
             ->where('player_profiles.publish_consent', true)
-            ->whereIn('users.role', ['superadmin', 'manager', 'coach'])
+            ->whereIn('users.role', ['superadmin', 'management'])
             ->select('player_profiles.id', 'player_profiles.ign', 'player_profiles.avatar_path', 'player_profiles.title')
             ->get()
             ->map(fn (object $profile): array => [

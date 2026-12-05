@@ -1,5 +1,5 @@
 <script lang="ts" module>
-    export type ManagementProfile = { nick: string; role: string; div: string; avatarUrl: string };
+    export type ManagementProfile = { nick: string; role: string; div: string; avatarUrl: string | null };
 </script>
 
 <script lang="ts">
@@ -31,7 +31,11 @@
 {#snippet portrait(person: ManagementProfile, lead = false)}
     <article data-management-card class="group relative min-w-0 overflow-hidden transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-safe:hover:-translate-y-0.5 {lead ? 'lx-glass-silk mx-auto w-full max-w-[300px] sm:max-w-sm md:max-w-md hover:border-cyan-400/60 hover:shadow-[0_0_50px_rgba(6,182,212,0.2)]' : 'lx-glass hover:border-cyan-400/50 hover:shadow-[0_0_40px_rgba(6,182,212,0.15)]'}">
         <div class="relative aspect-[4/5] overflow-hidden">
-            <img src={person.avatarUrl} alt="" width="400" height="500" loading="lazy" decoding="async" class="size-full object-cover object-top transition-transform duration-300 ease-out motion-safe:group-hover:scale-[1.02]" />
+            {#if person.avatarUrl}
+                <img src={person.avatarUrl} alt="" width="400" height="500" loading="lazy" decoding="async" class="size-full object-cover object-top transition-transform duration-300 ease-out motion-safe:group-hover:scale-[1.02]" />
+            {:else}
+                <div class="grid size-full place-items-center bg-slate-900 text-2xl font-black text-slate-400" aria-hidden="true">{person.nick.slice(0, 2)}</div>
+            {/if}
             <div aria-hidden="true" class="absolute inset-0 bg-gradient-to-t from-[#020612] via-[#020612]/20 to-transparent opacity-95"></div>
         </div>
         <div class="min-w-0 px-3 md:px-5 {lead ? 'pb-5 text-center md:pb-6' : 'pb-3 md:pb-5'}">

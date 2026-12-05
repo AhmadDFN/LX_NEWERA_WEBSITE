@@ -1,4 +1,5 @@
 <script lang="ts">
+    import ViewAsBanner from '@/components/ViewAsBanner.svelte';
     import { onMount } from 'svelte';
     import { Link, page } from '@inertiajs/svelte';
     import { gsap } from 'gsap';
@@ -178,6 +179,9 @@
 {#if isHome}
     <IntroOverlay {navbarLogo} />
 {/if}
+
+
+<ViewAsBanner />
 
 <style>
     .nav-link {

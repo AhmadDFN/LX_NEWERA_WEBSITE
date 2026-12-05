@@ -1,0 +1,223 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Enums\UserRole;
+use App\Models\FeatureFlag;
+use App\Models\PlayerProfile;
+use App\Models\Team;
+use App\Models\User;
+use App\Services\ActivityLogger;
+use App\Services\RosterData;
+use App\Services\RosterWorkbook;
+use Illuminate\Database\QueryException;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+
+class RosterImportController
+{
+    public function index(Request $request)
+    {
+        return Inertia::render('admin/Import', ['preview' => $request->session()->get('roster_import_preview'), 'enabled' => FeatureFlag::enabled('roster_import')]);
+    }
+
+    public function template()
+    {
+        abort_unless(class_exists(\ZipArchive::class), 503, 'Ekstensi PHP ZIP diperlukan.');
+
+        return response(RosterWorkbook::write([RosterWorkbook::HEADERS]), 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => 'attachment; filename="lx-roster-template.xlsx"',
+        ]);
+    }
+
+    public function store(Request $request, RosterData $rules)
+    {
+        abort_unless(FeatureFlag::enabled('roster_import'), 403);
+        abort_unless(class_exists(\ZipArchive::class) && class_exists(\DOMDocument::class), 503, 'Ekstensi PHP ZIP dan DOM diperlukan.');
+        $request->validate(['workbook' => ['required', 'file', 'extensions:xlsx', 'max:5120'], 'commit' => ['sometimes', 'boolean']]);
+        $path = $request->file('workbook')->getRealPath();
+        $hash = hash_file('sha256', $path);
+        $payloadHash = hash('sha256', (string) file_get_contents($path));
+        if ($request->boolean('commit') && ($request->session()->get('roster_import_hash') !== $hash || ! hash_equals($payloadHash, (string) $request->session()->get('roster_import_payload_hash', '')))) {
+            throw ValidationException::withMessages(['workbook' => 'Preview ulang file yang sama sebelum menyimpan.']);
+        }
+        $approvedManifest = $request->boolean('commit') ? $request->session()->get('roster_import_targets') : null;
+        if ($request->boolean('commit') && ! is_array($approvedManifest)) {
+            throw ValidationException::withMessages(['workbook' => 'Target pratinjau tidak tersedia. Lakukan pratinjau ulang.']);
+        }
+        $request->session()->forget(['roster_import_hash', 'roster_import_payload_hash', 'roster_import_targets', 'roster_import_preview']);
+        $rows = RosterWorkbook::read($path);
+        if (! $rows) {
+            throw ValidationException::withMessages(['workbook' => 'Workbook tidak berisi baris data.']);
+        }
+        if (! $request->boolean('commit')) {
+            $batch = $this->prepare($rows, $rules);
+            $manifest = $this->resolveTargets($rows);
+            $this->validateCapacity($batch);
+            $request->session()->put('roster_import_hash', $hash);
+            $request->session()->put('roster_import_payload_hash', $payloadHash);
+            $request->session()->put('roster_import_targets', $manifest);
+            $request->session()->flash('roster_import_preview', collect($batch)->map(fn ($row, $index) => ['line' => $index, 'ign' => $row['ign'], 'pathway' => $row['pathway'], 'status' => $row['status']])->values()->all());
+
+            return back();
+        }
+        $batch = $this->prepare($rows, $rules);
+        $line = null;
+        try {
+            DB::transaction(function () use ($batch, $rules, $request, $rows, $approvedManifest, &$line) {
+                $freshManifest = $this->resolveTargets($rows, true);
+                if ($freshManifest !== $approvedManifest) {
+                    throw ValidationException::withMessages(['workbook' => 'Akun atau tim tujuan berubah sejak pratinjau. Lakukan pratinjau ulang.']);
+                }
+                $batch = $this->prepare($rows, $rules);
+                $this->validateCapacity($batch, true);
+                foreach ($batch as $line => $row) {
+                    $profile = new PlayerProfile;
+                    if ($row['user_id']) {
+                        $user = User::query()->lockForUpdate()->findOrFail($row['user_id']);
+                        abort_unless($user->role === UserRole::User, 403);
+                        $profile->user_id = $user->id;
+                    }
+                    unset($row['user_id']);
+                    $rules->save($profile, $row);
+                    ActivityLogger::record($request, 'roster', 'import.create', 'Profil dibuat lewat impor', 'player_profile', $profile->id, [], $rules->snapshot($profile));
+                }
+            });
+        } catch (ValidationException $e) {
+            throw ValidationException::withMessages(isset($e->errors()['workbook']) ? ['workbook' => $e->errors()['workbook']] : (str_starts_with((string) array_key_first($e->errors()), 'rows.') ? $e->errors() : $this->rowErrors($line, $e)));
+        } catch (QueryException) {
+            throw ValidationException::withMessages(['rows.'.$line.'.conflict' => 'Data bentrok dengan perubahan terbaru; tidak ada baris tersimpan.']);
+        }
+
+        return redirect('/management/players');
+    }
+
+    private function resolveTargets(array $rows, bool $lock = false): array
+    {
+        $manifest = [];
+        foreach ($rows as $line => $values) {
+            $data = array_combine(RosterWorkbook::HEADERS, $values);
+            $username = strtolower(trim($data['username']));
+            if ($username !== '') {
+                $query = User::query()->whereRaw('LOWER(username) = ?', [$username]);
+                if ($lock) {
+                    $query->lockForUpdate();
+                }
+                $user = $query->first();
+                if ($user && $user->role !== UserRole::User) {
+                    throw ValidationException::withMessages(['workbook' => 'Akun atau tim tujuan berubah sejak pratinjau. Lakukan pratinjau ulang.']);
+                }
+                $manifest['users'][$line] = ['username' => $username, 'id' => $user?->id];
+            }
+            foreach (['warfare', 'detonation', 'operation'] as $slug) {
+                $name = trim($data[$slug.'_team']);
+                if ($name === '') {
+                    continue;
+                }
+                $query = Team::query()->where('name', $name)->whereHas('division', fn ($q) => $q->where('slug', $slug));
+                if ($lock) {
+                    $query->lockForUpdate();
+                }
+                $team = $query->with('division:id,slug')->first();
+                if (! $team) {
+                    throw ValidationException::withMessages(['workbook' => 'Akun atau tim tujuan berubah sejak pratinjau. Lakukan pratinjau ulang.']);
+                }
+                $manifest['teams'][$line][$slug] = ['name' => $name, 'team_id' => $team->id, 'division_id' => $team->division_id];
+            }
+        }
+
+        return $manifest;
+    }
+
+    private function prepare(array $rows, RosterData $rules): array
+    {
+        $batch = $errors = $seen = [];
+        foreach ($rows as $line => $values) {
+            $input = array_combine(RosterWorkbook::HEADERS, $values);
+            $input['username'] = strtolower($input['username']);
+            $account = $input['username'] !== '' ? User::whereRaw('LOWER(username) = ?', [$input['username']])->first() : null;
+            abort_if($account && $account->role !== UserRole::User, 403);
+            if ($input['username'] !== '' && (! $account || $account->playerProfile()->exists())) {
+                $errors['rows.'.$line.'.username'] = 'Gunakan akun user yang belum memiliki profil.';
+            }
+            foreach (['ign', 'account_uid', 'username'] as $key) {
+                $v = mb_strtolower($input[$key]);
+                if ($v === '') {
+                    continue;
+                }
+                if (isset($seen[$key][$v])) {
+                    $errors['rows.'.$line.'.'.$key] = 'Duplikat baris '.$seen[$key][$v].'.';
+                } else {
+                    $seen[$key][$v] = $line;
+                }
+            }
+            foreach (['publish_consent', 'is_vehicle_user'] as $key) {
+                $input[$key] = $input[$key] === '' ? '0' : $input[$key];
+            }
+            foreach (['primary_role', 'account_uid'] as $key) {
+                $input[$key] = $input[$key] === '' ? null : $input[$key];
+            }
+            foreach (['secondary_roles', 'vehicle_specialties'] as $key) {
+                $input[$key] = $input[$key] === '' ? [] : array_map('trim', explode('|', $input[$key]));
+            }
+            $input['placements'] = [];
+            foreach (['warfare', 'detonation', 'operation'] as $mode) {
+                $name = $input[$mode.'_team'];
+                $slot = $input[$mode.'_slot'];
+                $code = $mode === 'warfare' ? $input['warfare_squad'] : '';
+                if ($name === '' && $slot === '' && $code === '') {
+                    continue;
+                }
+                $team = Team::where('name', $name)->whereHas('division', fn ($q) => $q->where('slug', $mode))->first();
+                if (! $team) {
+                    $errors['rows.'.$line.'.'.$mode.'_team'] = 'Tim tidak ditemukan dalam mode ini.';
+
+                    continue;
+                }
+                $input['placements'][] = ['division_id' => $team->division_id, 'team_id' => $team->id, 'slot' => $slot, 'squad_code' => $code ?: null];
+            }
+            try {
+                $batch[$line] = $rules->validate($input) + ['user_id' => $account?->id];
+            } catch (ValidationException $e) {
+                $errors += $this->rowErrors($line, $e);
+            }
+        }
+        if ($errors) {
+            throw ValidationException::withMessages($errors);
+        }
+
+        return $batch;
+    }
+
+    private function validateCapacity(array $batch, bool $latest = false): void
+    {
+        $errors = $counts = [];
+        foreach ($batch as $line => $row) {
+            foreach ($row['placements'] as $i => $placement) {
+                $team = Team::with('division')->findOrFail($placement['team_id']);
+                $slot = $placement['slot'];
+                $key = $team->id.':'.$slot;
+                $counts[$key] ??= $team->placements()->where('slot', $slot)->when($latest, fn ($query) => $query->lockForUpdate())->count();
+                if (++$counts[$key] > RosterData::capacity($team->division->slug, $slot)) {
+                    $errors['rows.'.$line.'.placements.'.$i.'.slot'] = $team->name.': kapasitas slot '.$slot.' penuh.';
+                }
+            }
+        }
+        if ($errors) {
+            throw ValidationException::withMessages($errors);
+        }
+    }
+
+    private function rowErrors(?int $line, ValidationException $e): array
+    {
+        $out = [];
+        foreach ($e->errors() as $field => $messages) {
+            $out['rows.'.$line.'.'.$field] = $messages;
+        }
+
+        return $out;
+    }
+}

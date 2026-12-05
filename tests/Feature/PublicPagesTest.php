@@ -10,10 +10,8 @@ it('serves the branded landing with safe empty state while Part 1B tables are ab
         ->has('rosterPreview', 0)
         ->has('upcomingEvents', 0)
         ->has('sponsors', 0)
-        ->has('management.members', 10)
-        ->where('management.leader.nick', 'IronFist`LX')
-        ->where('management.leader.div', 'COMMAND')
-        ->where('management.members.0.div', 'DIV SOCMED')
+        ->has('management.members', 0)
+        ->where('management.leader', null)
         ->has('legacy', 3)
         ->where('legacy.0.phase', 'Era TBX')
         ->has('achievements', 4)
@@ -191,8 +189,8 @@ it('excludes private profile fields from public roster props and separates manag
     });
 
     DB::table('users')->insert([
-        ['id' => 1, 'role' => 'manager'],
-        ['id' => 2, 'role' => 'casual'],
+        ['id' => 1, 'role' => 'management'],
+        ['id' => 2, 'role' => 'user'],
     ]);
     DB::table('divisions')->insert([
         ['id' => 1, 'slug' => 'warfare'],

@@ -1,4 +1,5 @@
 <script lang="ts">
+    import ViewAsBanner from '@/components/ViewAsBanner.svelte';
     import type { Snippet } from 'svelte';
     import AppLayout from '@/layouts/app/AppSidebarLayout.svelte';
     import type { BreadcrumbItem } from '@/types';
@@ -15,3 +16,5 @@
 <AppLayout {breadcrumbs}>
     {@render children?.()}
 </AppLayout>
+
+<ViewAsBanner />
