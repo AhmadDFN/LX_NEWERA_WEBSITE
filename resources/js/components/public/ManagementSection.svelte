@@ -29,18 +29,16 @@
 </script>
 
 {#snippet portrait(person: ManagementProfile, lead = false)}
-    <article data-management-card class="group relative min-w-0 overflow-hidden transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-safe:hover:-translate-y-0.5 {lead ? 'lx-glass-silk mx-auto grid max-w-sm grid-cols-[2fr_3fr] items-center md:block md:max-w-md hover:border-cyan-400/60 hover:shadow-[0_0_50px_rgba(6,182,212,0.2)]' : 'lx-glass hover:border-cyan-400/50 hover:shadow-[0_0_40px_rgba(6,182,212,0.15)]'}">
+    <article data-management-card class="group relative min-w-0 overflow-hidden transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-safe:hover:-translate-y-0.5 {lead ? 'lx-glass-silk mx-auto w-full max-w-[300px] sm:max-w-sm md:max-w-md hover:border-cyan-400/60 hover:shadow-[0_0_50px_rgba(6,182,212,0.2)]' : 'lx-glass hover:border-cyan-400/50 hover:shadow-[0_0_40px_rgba(6,182,212,0.15)]'}">
         <div class="relative aspect-[4/5] overflow-hidden">
             <img src={person.avatarUrl} alt="" width="400" height="500" loading="lazy" decoding="async" class="size-full object-cover object-top transition-transform duration-300 ease-out motion-safe:group-hover:scale-[1.02]" />
             <div aria-hidden="true" class="absolute inset-0 bg-gradient-to-t from-[#020612] via-[#020612]/20 to-transparent opacity-95"></div>
-            <div class="absolute inset-x-2 top-2 text-right md:inset-x-4 md:top-4">
-                <span class="inline-block {lead ? 'bg-cyan-500/90 text-black shadow-[0_0_15px_rgba(6,182,212,0.5)]' : 'bg-black/80 backdrop-blur-sm text-cyan-400 border border-cyan-500/30'} rounded-full px-2 py-1 text-[9px] font-bold uppercase tracking-wide md:px-3 md:tracking-[0.2em]">{person.div}</span>
-            </div>
         </div>
-        <div class="relative min-w-0 p-3 md:p-5 {lead ? 'md:p-6' : ''}">
-            <span aria-hidden="true" class="absolute top-0 left-3 {lead ? 'md:left-6' : 'md:left-5'} h-0.5 w-10 bg-cyan-500 transition-all duration-500 ease-out motion-safe:group-hover:w-24"></span>
+        <div class="min-w-0 px-3 md:px-5 {lead ? 'pb-5 text-center md:pb-6' : 'pb-3 md:pb-5'}">
+            <span aria-hidden="true" class="mb-3 block h-0.5 w-10 bg-cyan-500 transition-all duration-500 ease-out motion-safe:group-hover:w-24 {lead ? 'mx-auto' : ''}"></span>
+            <p class="mb-2 inline-block max-w-full rounded-full px-2.5 py-1 font-mono text-[10px] leading-snug font-bold tracking-wide text-pretty uppercase {lead ? 'bg-cyan-400 text-slate-950' : 'border border-cyan-500/30 bg-black/60 text-cyan-300'}">{person.div}</p>
             <p class="mb-1 text-[10px] font-medium tracking-wide uppercase text-cyan-400 md:tracking-[0.2em]">{person.role}</p>
-            <h3 class="text-base wrap-anywhere {lead ? 'sm:text-2xl md:text-3xl' : 'md:text-xl'} font-black tracking-tight text-white transition-colors duration-300 motion-safe:group-hover:text-cyan-400">{person.nick}</h3>
+            <h3 class="wrap-anywhere {lead ? 'text-2xl sm:text-3xl' : 'text-base md:text-xl'} font-black tracking-tight text-white transition-colors duration-300 motion-safe:group-hover:text-cyan-400">{person.nick}</h3>
         </div>
     </article>
 {/snippet}
@@ -53,7 +51,7 @@
     </header>
     {#if leader}{@render portrait(leader, true)}{/if}
     {#if members.length}
-        <div class="mt-6 grid grid-cols-2 gap-2.5 md:mt-8 md:grid-cols-3 md:gap-5 lg:grid-cols-4">
+        <div class="mt-6 grid grid-cols-2 gap-3 sm:gap-4 md:mt-8 md:grid-cols-3 lg:grid-cols-4">
             {#each members as member (member.nick)}{@render portrait(member)}{/each}
         </div>
     {/if}
