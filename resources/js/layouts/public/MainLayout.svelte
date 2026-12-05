@@ -41,7 +41,7 @@
     function scrollToSection(sectionId: string) {
         const el = document.getElementById(sectionId);
         if (!el) return;
-        const headerOffset = window.innerWidth >= 768 ? 84 : 76;
+        const headerOffset = (navbarLogo?.closest('nav')?.offsetHeight ?? 64) + 12;
         const targetY = Math.max(0, el.getBoundingClientRect().top + window.scrollY - headerOffset);
         drawerOpen = false;
         if (waypoints.some(([id]) => id === sectionId)) active = sectionId;
@@ -49,7 +49,7 @@
         isProgrammaticScroll = true;
         const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
         if (lenis) { lenis.scrollTo(targetY, { immediate: reduced }); }
-        else { window.scrollTo({ top: targetY, behavior: reduced ? 'auto' : 'smooth' }); }
+        else { el.scrollIntoView({ behavior: reduced ? 'instant' : 'smooth' }); }
         unlockTimer = window.setTimeout(() => { isProgrammaticScroll = false; }, reduced ? 0 : 650);
     }
 
@@ -100,29 +100,35 @@
         <div class="absolute -right-24 -bottom-32 size-[min(70vw,44rem)] rounded-full bg-amber-400/[0.05] blur-[150px]"></div>
     </div>
     <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:bg-cyan-300 focus:px-4 focus:py-2 focus:text-slate-950">Lewati ke konten</a>
-    <header class="fixed inset-x-0 top-0 z-50 {!scrolled ? 'bg-linear-to-b from-[#020612]/85 to-transparent' : 'border-b border-white/[0.06] bg-[#020612]/80 backdrop-blur-xl'}">
-        <nav aria-label="Navigasi utama" class="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 md:h-auto md:gap-4 md:px-6 md:py-5 lg:px-12">
+    <header class="fixed inset-x-0 top-0 z-50 {!scrolled ? 'bg-linear-to-b from-[#020612]/85 to-transparent' : 'bg-[#020612]/80 shadow-[inset_0_-1px_rgba(255,255,255,0.06)] backdrop-blur-xl'}">
+        <nav aria-label="Navigasi utama" class="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 lg:h-auto lg:gap-4 lg:px-12 lg:py-5">
             <Link href="/" aria-label="Luxury Elite, Home" class="flex min-h-11 shrink-0 items-center gap-2 md:gap-3">
-                <img src="/images/logo-lx.png" alt="" width="82" height="45" id="lx-navbar-logo" bind:this={navbarLogo} class="size-9 object-contain md:h-20 md:w-auto" />
+                <img src="/images/logo-lx.png" alt="" width="82" height="45" id="lx-navbar-logo" bind:this={navbarLogo} class="size-11 object-contain lg:h-20 lg:w-auto" />
                 <span class="text-[10px] font-light tracking-[0.18em] text-slate-200 sm:text-sm sm:tracking-[0.3em]">
                     LUXURY <strong class="font-bold text-yellow-400">ELITE</strong>
-                    <span class="mt-1 block font-mono text-[8px] tracking-wide text-cyan-300">DELTA FORCE</span>
+                    <span class="mt-1 block font-mono text-[8px] tracking-wide text-cyan-300">● DELTA FORCE</span>
                 </span>
             </Link>
-            <div class="hidden items-center gap-4 text-[10px] font-bold tracking-widest md:flex lg:gap-7">
+            <div class="hidden items-center gap-4 text-[10px] font-bold tracking-widest lg:flex xl:gap-7">
                 <Link aria-current={isHome ? 'page' : undefined} class="nav-link" href="/">HOME</Link>
                 <a class="nav-link" href={sectionHref('community')}>COMMUNITY</a>
                 <a class="nav-link" href={sectionHref('pengurus')}>PENGURUS</a>
                 <a class="nav-link" href={sectionHref('legacy')}>LEGACY</a>
                 <Link aria-current={page.url.startsWith('/roster') ? 'page' : undefined} class="nav-link" href="/roster">ROSTER</Link>
             </div>
-            <div class="mr-10 flex shrink-0 items-center gap-2 sm:gap-3 md:mr-0">
+            <div class="flex shrink-0 items-center gap-2 sm:gap-3">
                 <SfxToggle />
-                <a href="/login" class="inline-flex min-h-8 items-center rounded-lg border border-[#d4af37]/45 bg-[#d4af37]/10 px-2.5 md:min-h-11 font-mono text-[11px] font-bold tracking-[0.16em] text-yellow-500 transition-colors hover:bg-yellow-500 hover:text-black focus-visible:outline-2 focus-visible:outline-cyan-300 sm:px-4">LOGIN</a>
+                <a href="/login" class="inline-flex min-h-8 items-center rounded-lg border border-[#d4af37]/45 bg-[#d4af37]/10 px-2.5 py-1.5 font-mono text-[10px] font-bold tracking-[0.16em] text-yellow-500 transition-colors hover:bg-yellow-500 hover:text-black focus-visible:outline-2 focus-visible:outline-cyan-300 motion-safe:active:scale-[0.97] lg:min-h-11 lg:px-4 lg:text-[11px]">LOGIN</a>
+                <button bind:this={menu} type="button" aria-label={drawerOpen ? 'Tutup navigasi' : 'Buka navigasi'} aria-expanded={drawerOpen} aria-controls="mobile-navigation" onclick={() => drawerOpen = !drawerOpen} class="grid size-8 place-items-center rounded-lg border border-white/15 text-cyan-100 focus-visible:outline-2 focus-visible:outline-cyan-300 motion-safe:active:scale-[0.97] lg:hidden"><span aria-hidden="true">{drawerOpen ? '✕' : '☰'}</span></button>
             </div>
-                <button bind:this={menu} type="button" aria-label={drawerOpen ? 'Tutup navigasi' : 'Buka navigasi'} aria-expanded={drawerOpen} aria-controls="mobile-navigation" onclick={() => drawerOpen = !drawerOpen} class="absolute right-4 top-4 grid size-8 place-items-center rounded-lg border border-white/15 text-cyan-100 focus-visible:outline-2 focus-visible:outline-cyan-300 md:hidden">{drawerOpen ? '✕' : '☰'}</button>
         </nav>
-        <nav id="mobile-navigation" aria-label="Navigasi mobile" hidden={!drawerOpen} class="absolute inset-x-0 top-full border-b border-white/12 bg-[#060914]/95 p-3.5 backdrop-blur-xl md:!hidden">
+        <nav id="mobile-navigation" aria-label="Navigasi mobile" hidden={!drawerOpen} class="absolute inset-x-0 top-full max-h-[calc(100dvh-4rem)] overflow-y-auto border-b border-white/12 bg-[#060914]/95 p-3.5 backdrop-blur-xl lg:!hidden">
+            <p class="px-4 pt-2 text-xs font-semibold text-slate-400">Halaman</p>
+            <div class="mb-2 grid grid-cols-2 gap-2 border-b border-white/10 py-2">
+                <Link href="/" onclick={() => drawerOpen = false} class="nav-link justify-center">HOME</Link>
+                <Link href="/roster" onclick={() => drawerOpen = false} class="nav-link justify-center">ROSTER</Link>
+            </div>
+            <p class="px-4 py-2 text-xs font-semibold text-slate-400">Seksi Home</p>
             {#each waypoints as [id, label] (id)}
                 <a href={sectionHref(id)} onclick={() => { active = id; drawerOpen = false; menu.focus(); }} class="block rounded-lg px-4 py-3 font-mono text-xs focus-visible:outline-2 focus-visible:outline-cyan-300 {active === id ? 'bg-white/[0.06] text-yellow-200' : 'text-slate-100 hover:bg-white/5'}">
                     <span aria-hidden="true" class="mr-2 {active === id ? 'text-yellow-400' : 'text-slate-500'}">{active === id ? '▪' : '▫'}</span>{label.replace(' • ', ' // ')}
@@ -139,19 +145,19 @@
                 </a>
             {/each}
         </nav>
-        <nav aria-label="Waypoint mobile" class="fixed bottom-4 left-1/2 z-30 flex w-[calc(100%-2.5rem)] max-w-[346px] -translate-x-1/2 items-center justify-between gap-2 rounded-xl shadow-[0_14px_34px_rgba(2,6,23,0.85)] border border-white/14 bg-[#060914]/90 px-3.5 py-2.5 backdrop-blur-xl md:hidden">
+        <nav aria-label="Waypoint mobile" class="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 z-40 flex w-[min(350px,calc(100vw-24px))] -translate-x-1/2 items-center justify-between gap-2 rounded-xl shadow-[0_14px_34px_rgba(2,6,23,0.85)] border border-white/14 bg-[#060914]/90 px-3.5 backdrop-blur-xl xl:hidden">
             <span class="font-mono text-[10px] font-bold tracking-widest text-yellow-200"><span aria-hidden="true" class="mr-1.5 text-yellow-400">▪</span>{activeLabel}</span>
             <div class="flex items-center">
                 {#each waypoints as [id, label] (id)}
-                    <a href={'#' + id} aria-label={label} aria-current={active === id ? 'location' : undefined} onclick={() => active = id} class="grid h-7 w-8 place-items-center rounded focus-visible:outline-2 focus-visible:outline-cyan-300">
+                    <a href={'#' + id} aria-label={label} aria-current={active === id ? 'location' : undefined} onclick={() => active = id} class="grid h-11 w-8 place-items-center rounded focus-visible:outline-2 focus-visible:outline-cyan-300 motion-safe:active:scale-[0.97]">
                         <span aria-hidden="true" class="h-0.5 {active === id ? 'w-7 bg-[#fde047]' : 'w-3.5 bg-white/45'}"></span>
                     </a>
                 {/each}
             </div>
         </nav>
     {/if}
-    <div id="main-content" tabindex="-1" class={isHome ? '' : 'pt-20 md:pt-32'}>{@render children()}</div>
-    <footer class="border-t border-lx-gold/20 bg-lx-surface px-6 pt-9 pb-24 md:pb-9">
+    <div id="main-content" tabindex="-1" class={isHome ? '' : 'pt-20 lg:pt-32'}>{@render children()}</div>
+    <footer class="border-t border-lx-gold/20 bg-lx-surface px-6 pt-9 pb-24 xl:pb-9">
         <div class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-5 sm:flex-row">
             <a href="/" class="flex min-h-11 items-center gap-3" aria-label="Luxury Elite, Home">
                 <img src="/images/logo-lx.png" alt="" width="64" height="35" class="h-7 w-auto" />

@@ -42,21 +42,21 @@
         <a href="/roster" class="inline-flex min-h-11 items-center border-b border-cyan-400 motion-safe:active:scale-[0.97] text-xs font-bold tracking-widest text-cyan-200 hover:text-white focus-visible:outline-2 focus-visible:outline-cyan-300">BUKA ROSTER</a>
     </div>
     {#if rosterPreview.length}
-        <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div class="grid grid-cols-2 gap-2.5 md:grid-cols-3 md:gap-5 lg:grid-cols-4">
             {#each rosterPreview as member (member.ign)}
                 <article class="group relative aspect-[4/5] overflow-hidden lx-glass">
                     <img src={member.avatarUrl ?? '/images/logo-lx.png'} alt="" width="240" height="300" loading="lazy" decoding="async" class="size-full object-top {member.avatarUrl ? 'object-cover' : 'object-contain object-center'}" />
-                    <div class="absolute inset-x-0 bottom-0 bg-linear-to-t from-lx-canvas from-50% to-transparent px-5 pt-12 pb-5">
+                    <div class="absolute inset-x-0 bottom-0 bg-linear-to-t from-lx-canvas from-50% to-transparent px-3 pt-10 pb-3 md:px-5 md:pb-5">
                         <div class="mb-3 h-0.5 w-8 bg-cyan-400 transition-[width] group-hover:w-16 motion-reduce:transition-none"></div>
-                        <h3 class="text-xl font-black">{member.ign}</h3>
+                        <h3 class="text-base font-black wrap-anywhere md:text-xl">{member.ign}</h3>
                     </div>
                 </article>
             {/each}
         </div>
     {:else}
-        <ul aria-label="Ringkasan divisi" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <ul aria-label="Ringkasan divisi" class="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
             {#each ['Havoc Warfare 20v20', 'Detonation 5v5', 'Hazard Operations 3v3', 'Casual Community'] as division (division)}
-                <li class="lx-glass p-5 font-bold">{division}</li>
+                <li class="lx-glass p-3.5 text-sm font-bold md:p-5 md:text-base">{division}</li>
             {/each}
         </ul>
         <p class="mt-4 text-sm text-slate-300">Profil aktif tampil setelah izin publikasi tersedia.</p>

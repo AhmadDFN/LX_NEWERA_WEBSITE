@@ -27,7 +27,7 @@
     }
     onDestroy(() => { if (audio) void audio.close(); });
 </script>
-<button type="button" aria-label="Efek suara" aria-pressed={enabled} title={enabled ? 'SFX: ON' : 'SFX: OFF'} class="grid size-8 place-items-center rounded-lg md:size-11 border border-white/10 bg-white/[0.03] text-cyan-200 hover:border-cyan-300/40 focus-visible:outline-2 focus-visible:outline-cyan-300" onclick={toggle}>
+<button type="button" aria-label="Efek suara" aria-pressed={enabled} title={enabled ? 'SFX: ON' : 'SFX: OFF'} class="grid size-8 place-items-center rounded-lg lg:size-11 motion-safe:active:scale-[0.97] border border-white/10 bg-white/[0.03] text-cyan-200 hover:border-cyan-300/40 focus-visible:outline-2 focus-visible:outline-cyan-300" onclick={toggle}>
     {#if enabled}
         <span aria-hidden="true" class="equalizer flex h-5 items-center gap-0.5"><i></i><i></i><i></i></span>
     {:else}

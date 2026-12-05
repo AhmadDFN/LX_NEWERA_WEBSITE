@@ -21,6 +21,8 @@
 
 **ASTRA-CORE — Landing Page Final (Pre-1B):** Landing memakai `HeroSection`, `CommunitySection`, `ManagementSection` (1 leader + 10 pengurus divisi dengan kartu bergaya `luxuryelite.web.id`: overlay gradien, badge divisi di atas foto, garis aksen cyan yang memanjang saat hover), `LegacyTimeline` (3 fase dinamis + arsip prestasi terverifikasi), dan `StandbyModules` (ringkasan divisi, aktivitas scrim, partner ELITE E-SPORT). Lenis smooth scroll diintegrasikan dengan `scrollToSection` dan `ScrollTrigger`. Material Precision Tactical Luxury (`.lx-glass`, `.lx-glass-silk`, `.lx-pill-*`, `gold-shimmer`, `cyan-silver-shimmer`) konsisten di desktop dan mobile. Props, filter privasi (`publish_consent`), dan tes `PublicPagesTest` tidak berubah.
 
+**Mobile Redesign:** Di bawah `lg`, header 64 px dan drawer memisahkan rute halaman dari waypoint Home. HUD bawah berlaku hingga `xl`; rail kanan tetap di desktop. Lenis memakai tinggi navbar aktual agar judul seksi tidak tertutup. Hero 390 px memprioritaskan emblem 176 px, bezel 224 px, dan dua CTA sejajar; jumlah partikel mobile 16 dan animasi dekoratif menghormati reduced motion. Kartu leader horizontal membedakan hierarki dari grid dua kolom pengurus, roster preview, dan ringkasan divisi di mobile. Tidak ada perubahan pada data publik atau filter consent.
+
 ## Part 1B — Admin Roster Management (AKTIF)
 1. **Migrasi Database Inti:** `users` (username + nullable email), `site_settings`, `divisions`, `teams`, `player_profiles`, `player_game_accounts`, `division_placements`, `achievements`, `sponsors`.
 2. **Auth & RBAC Middleware:** Halaman login Svelte (Username atau Email) + proteksi grup rute `/management/*`.

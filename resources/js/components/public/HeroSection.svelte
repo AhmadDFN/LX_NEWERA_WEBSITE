@@ -23,7 +23,7 @@
             dust.forEach((star, i) => {
                 const y = ((star.y * h - elapsed * star.speed) % (h + 12) + h + 12) % (h + 12);
                 ctx.fillStyle = star.color; ctx.globalAlpha = .35 + .18 * Math.sin(elapsed * .6 + i);
-                ctx.fillRect(star.x * w, y, 1.5, 1.5);
+                ctx.fillRect(star.x * w, y, 1.6, 1.6);
             });
             ctx.globalAlpha = 1; frame = requestAnimationFrame(draw);
         }
@@ -67,7 +67,7 @@
             }, hero);
             media.add('(min-width: 768px) and (prefers-reduced-motion: no-preference)', () => driftDust(hero.querySelector('canvas')!, 24));
             media.add('(max-width: 767px) and (prefers-reduced-motion: no-preference)', () => {
-                const stopDust = driftDust(hero.querySelector('canvas')!, 12);
+                const stopDust = driftDust(hero.querySelector('canvas')!, 16);
                 const pulse = gsap.fromTo(mark, { scale: 1 }, { scale: .976, duration: .12, repeat: 1, yoyo: true, paused: true, immediateRender: false });
                 const tap = () => { if (settled) pulse.restart(); };
                 mark.addEventListener('pointerdown', tap);
@@ -93,17 +93,17 @@
     });
 </script>
 
-<section id="hero" class="relative isolate grid min-h-svh items-center overflow-hidden pt-28 pb-16 md:pt-44 lg:pt-32">
+<section id="hero" class="relative isolate flex min-h-svh flex-col justify-between overflow-hidden pt-24 pb-16 lg:grid lg:items-center lg:pt-32">
     <canvas class="hero-particles pointer-events-none absolute inset-0 -z-10 size-full" aria-hidden="true"></canvas>
     <div aria-hidden="true" class="pointer-events-none absolute inset-0 -z-10">
         <div class="absolute top-0 left-[-5%] h-full w-[55%] skew-x-[-24deg] bg-linear-to-br from-blue-950/40 to-transparent"></div>
         <div class="absolute top-[-10%] right-[-5%] size-[min(85vw,600px)] rounded-full bg-cyan-600/15 blur-[120px]"></div>
     </div>
-    <div class="mx-auto grid w-full max-w-7xl items-center gap-4 px-5 md:gap-9 sm:px-8 md:grid-cols-[4fr_6fr] lg:gap-10 lg:px-12">
-        <figure class="hero-mark relative mx-auto size-48 max-w-xl md:h-auto md:w-full">
+    <div class="mx-auto grid w-full max-w-7xl items-center gap-5 px-5 sm:px-8 lg:grid-cols-[4fr_6fr] lg:gap-10 lg:px-12">
+        <figure class="hero-mark relative mx-auto my-6 grid size-44 place-items-center sm:my-13 sm:size-64 md:my-[68px] md:size-76 lg:my-0">
             <div class="hero-mark-breath lx-logo-breathing relative isolate grid size-full place-items-center">
             <img src="/images/logo-lx.png" alt="" aria-hidden="true" width="676" height="369" class="pointer-events-none absolute top-1/2 -z-10 mx-auto w-[90%] -translate-y-1/2 scale-110 opacity-10 blur-[8px]" />
-            <svg viewBox="0 0 300 300" aria-hidden="true" class="pointer-events-none absolute top-1/2 left-1/2 -z-10 w-48 md:w-[82%] -translate-x-1/2 -translate-y-1/2 text-cyan-300/30" fill="none" stroke="currentColor">
+            <svg viewBox="0 0 300 300" aria-hidden="true" class="pointer-events-none absolute top-1/2 left-1/2 -z-10 size-56 -translate-x-1/2 -translate-y-1/2 text-cyan-300/30 sm:size-[360px] md:size-[440px]" fill="none" stroke="currentColor">
                 <g class="hero-orbit-outer" stroke="#d4af37">
                     <circle cx="150" cy="150" r="138" stroke-width="0.7" opacity="0.35" />
                     <circle cx="150" cy="150" r="133" stroke-width="3.5" stroke-dasharray="0.8 7.5" opacity="0.45" />
@@ -113,10 +113,10 @@
                     <path d="M150 36v8M150 256v8M36 150h8M256 150h8" stroke-width="1.2" opacity="0.6" />
                 </g>
             </svg>
-            <img src="/images/logo-lx.png" alt="Emblem Luxury Elite" width="676" height="369" fetchpriority="high" class="size-32 object-contain md:h-auto md:w-full drop-shadow-[0_0_50px_rgba(6,182,212,0.3)]" />
+            <img src="/images/logo-lx.png" alt="Emblem Luxury Elite" width="676" height="369" fetchpriority="high" class="size-full object-contain drop-shadow-[0_0_50px_rgba(6,182,212,0.3)]" />
             </div>
         </figure>
-        <div class="hero-copy space-y-3 text-center md:space-y-6 md:text-left">
+        <div class="hero-copy min-w-0 space-y-3 text-center lg:space-y-6 lg:text-left">
             <p class="hero-eyebrow inline-flex items-center justify-center gap-2 font-mono text-xs font-bold tracking-[0.22em] text-cyan-400 sm:tracking-[0.4em] md:justify-start">
                 <span class="inline-block size-1.5 rounded-full bg-cyan-400 shadow-[0_0_10px_#22d3ee] motion-safe:animate-pulse" aria-hidden="true"></span>
                 <span>DELTA FORCE <span aria-hidden="true">•</span> LUXURY ELITE</span>
@@ -131,21 +131,21 @@
                 <span aria-hidden="true" class="hero-manifesto-rail lx-manifesto-rail absolute top-1 bottom-1 left-0 hidden w-[2px] overflow-hidden rounded-full bg-cyan-500/25 md:block"></span>
                 <span class="hero-manifesto-text block">Di medan pertempuran, kemenangan bukan hanya tentang siapa yang paling kuat. Tetapi tentang siapa yang mampu bergerak sebagai satu kesatuan.</span>
             </blockquote>
-            <div class="hero-actions flex flex-wrap gap-3 pt-2">
-                <a href="#pengurus" class="lx-pill-primary group motion-safe:active:scale-[0.97] w-full sm:w-auto">
+            <div class="hero-actions grid grid-cols-2 gap-2.5 pt-2 sm:flex sm:flex-wrap sm:justify-center lg:justify-start">
+                <a href="#pengurus" class="lx-pill-primary group w-full text-center max-sm:px-2 max-sm:text-[10px] max-sm:tracking-wide sm:w-auto">
                     <span aria-hidden="true" class="pointer-events-none absolute inset-0 -translate-x-full bg-linear-to-r from-transparent via-white/35 to-transparent transition-transform duration-700 ease-out group-hover:translate-x-full motion-reduce:hidden"></span>
                     <span class="relative">MEET THE MANAGEMENT</span>
                 </a>
                 {#if joinUrl}
-                    <a href={joinUrl} class="lx-pill-secondary w-full sm:w-auto">JOIN SQUAD</a>
+                    <a href={joinUrl} class="lx-pill-secondary w-full text-center max-sm:px-2 max-sm:text-[10px] max-sm:tracking-wide sm:w-auto">JOIN SQUAD</a>
                 {:else}
-                    <button type="button" disabled class="lx-pill-secondary w-full sm:w-auto cursor-not-allowed opacity-80">JOIN SQUAD: COMING SOON</button>
+                    <button type="button" disabled class="lx-pill-secondary w-full cursor-not-allowed text-center opacity-80 max-sm:px-2 max-sm:text-[10px] max-sm:tracking-wide sm:w-auto">JOIN SQUAD: COMING SOON</button>
                 {/if}
             </div>
         </div>
     </div>
-    <ul aria-label="Telemetri lobi" class="mx-auto mt-10 flex w-full max-w-7xl flex-wrap items-center justify-between gap-x-5 gap-y-3 self-end border-t border-cyan-300/20 px-5 pt-5 font-mono text-[10px] tracking-widest text-cyan-100/80 md:px-12">
-        <li><span class="text-yellow-400">ERA REFORM //</span> 9 DIVISIONS</li>
+    <ul aria-label="Telemetri lobi" class="mx-auto mt-8 flex w-full max-w-7xl flex-wrap items-center justify-center gap-x-2 gap-y-1 self-end border-t border-cyan-300/20 px-3 pt-3 text-[9px] font-semibold tracking-[-0.04em] whitespace-nowrap text-cyan-100/80 sm:justify-between sm:px-8 sm:font-mono sm:text-[11px] sm:font-normal sm:tracking-normal lg:px-12 lg:tracking-wider">
+        <li><span class="sr-only text-yellow-400 sm:not-sr-only">ERA REFORM //</span> 9 DIVISIONS</li>
         <li>COMPETITIVE • TRIAL • CASUAL</li>
         <li>PRECISION IS OUR LUXURY</li>
     </ul>

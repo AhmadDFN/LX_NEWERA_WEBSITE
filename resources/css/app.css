@@ -257,7 +257,7 @@ html { scroll-behavior: smooth; }
 
 @keyframes lxBreathing {
     0%, 100% { transform: translateY(0px) scale(1); }
-    50% { transform: translateY(-4px) scale(1.022); }
+    50% { transform: translateY(-4px) scale(1.024); }
 }
 @media (prefers-reduced-motion: no-preference) {
     .lx-logo-breathing { animation: lxBreathing 6s ease-in-out infinite; }
