@@ -45,14 +45,14 @@ jobs:
       - name: Check PHP style
         run: composer lint:check
 
+      - name: Generate Wayfinder types
+        run: php artisan wayfinder:generate --with-form --skip-database
+
       - name: Check frontend formatting
         run: npm run format:check
 
       - name: Check frontend lint
         run: npm run lint:check
-
-      - name: Generate Wayfinder types
-        run: php artisan wayfinder:generate --with-form --skip-database
 
       - name: Check frontend types
         run: npm run types:check
