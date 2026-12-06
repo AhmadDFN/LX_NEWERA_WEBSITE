@@ -44,7 +44,7 @@
         "lenis": "^1.3.30",
         "lucide-svelte": "^0.468.0",
         "svelte": "^5.16.0",
-        "svelte-sonner": "^0.3.28",
+        "svelte-sonner": "^1.2.3",
         "tailwind-merge": "^3.2.0",
         "tailwindcss": "^4.1.1",
         "tw-animate-css": "^1.2.5"
