@@ -16,7 +16,9 @@
     const role = $derived(page.props.auth.effectiveRole);
 </script>
 
-<main class="dark w-full flex-1 space-y-6 bg-lx-canvas p-5 text-slate-100 sm:p-8">
+<main
+    class="dark w-full flex-1 space-y-6 bg-lx-canvas p-5 text-slate-100 sm:p-8"
+>
     <header class="lx-glass-silk space-y-3 p-5 sm:p-8">
         <p class="font-mono text-xs tracking-widest text-lx-gold">
             LUXURY ELITE / {area === 'superadmin' ? 'OWNER' : 'MANAGEMENT'}
@@ -30,7 +32,10 @@
                 : 'Kelola roster, tim, rekrutmen dan aktivitas operasional LX.'}
         </p>
     </header>
-    <nav aria-label="Operasi admin" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    <nav
+        aria-label="Operasi admin"
+        class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
+    >
         <Link href={`/${area}/accounts`} class="lx-pill-secondary"
             >{area === 'superadmin'
                 ? 'Staff & Privilege Governance'
@@ -44,18 +49,24 @@
             <Link href="/management/roster/import" class="lx-pill-secondary"
                 >Impor Excel</Link
             >
-            <Link href="/management/settings" class="lx-pill-secondary">Rekrutmen</Link>
+            <Link href="/management/settings" class="lx-pill-secondary"
+                >Rekrutmen</Link
+            >
         {:else}
             <Link href="/superadmin/system" class="lx-pill-secondary"
                 >Diagnostik dan feature flags</Link
             >
         {/if}
         {#if role === 'superadmin' && area === 'superadmin'}
-            <Link href="/management" class="lx-pill-secondary">Command Overview</Link>
+            <Link href="/management" class="lx-pill-secondary"
+                >Command Overview</Link
+            >
         {/if}
     </nav>
     {#if area === 'management'}
-        <section class="space-y-4 rounded-xl border border-white/12 bg-lx-surface p-5">
+        <section
+            class="space-y-4 rounded-xl border border-white/12 bg-lx-surface p-5"
+        >
             <h2 class="font-semibold">Roster aktif</h2>
             <dl class="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
                 {#each ['competitive', 'trial', 'casual'] as pathway (pathway)}<div
@@ -77,12 +88,16 @@
             </dl>
             <p class="text-sm text-slate-300">
                 Rekrutmen:
-                <strong class={recruitmentOpen ? 'text-lx-win' : 'text-lx-defeat'}>
+                <strong
+                    class={recruitmentOpen ? 'text-lx-win' : 'text-lx-defeat'}
+                >
                     {recruitmentOpen ? 'Buka' : 'Tutup'}
                 </strong>
             </p>
         </section>
-        <section class="space-y-3 rounded-xl border border-white/12 bg-lx-surface p-5">
+        <section
+            class="space-y-3 rounded-xl border border-white/12 bg-lx-surface p-5"
+        >
             <h2 class="font-semibold">Aktivitas operasional terbaru</h2>
             {#each recent as entry (entry.id)}<Link
                     class="block rounded-lg border border-white/12 p-3 text-lx-cyan underline"
