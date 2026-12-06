@@ -1,8 +1,10 @@
 <script lang="ts">
-    import { Link } from '@inertiajs/svelte';
+    import { Link, page } from '@inertiajs/svelte';
     import Globe from 'lucide-svelte/icons/globe';
     import LayoutGrid from 'lucide-svelte/icons/layout-grid';
     import Settings from 'lucide-svelte/icons/settings';
+    import ShieldCheck from 'lucide-svelte/icons/shield-check';
+    import Swords from 'lucide-svelte/icons/swords';
     import Users from 'lucide-svelte/icons/users';
     import type { Snippet } from 'svelte';
     import AppLogo from '@/components/AppLogo.svelte';
@@ -51,6 +53,29 @@
             icon: Globe,
         },
     ];
+
+    const visibleNavItems = $derived.by(() => {
+        const items = [...mainNavItems];
+        const role = page.props.auth.effectiveRole;
+
+        if (role === 'management' || role === 'superadmin') {
+            items.push({
+                title: 'Command Overview',
+                href: '/management',
+                icon: Swords,
+            });
+        }
+
+        if (role === 'superadmin') {
+            items.push({
+                title: 'System Governance',
+                href: '/superadmin',
+                icon: ShieldCheck,
+            });
+        }
+
+        return items;
+    });
 </script>
 
 <Sidebar collapsible="icon" variant="inset">
@@ -73,7 +98,7 @@
     </SidebarHeader>
 
     <SidebarContent>
-        <NavMain items={mainNavItems} />
+        <NavMain items={visibleNavItems} />
     </SidebarContent>
 
     <SidebarFooter>
