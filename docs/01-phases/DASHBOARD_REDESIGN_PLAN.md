@@ -54,3 +54,23 @@ UI redesign tidak menggantikan release gate Phase 1B.3. Jangan ubah database, AP
 ## Kandidat tahap 1
 
 Shell authenticated memakai sidebar existing dengan palet LX dan tautan modul berdasarkan effectiveRole. Pilot Command Overview menggunakan props controller yang sudah ada, KPI pathway, donut SVG, chart penempatan, rekrutmen, quick actions dan aktivitas aktual. GSAP entry dan bar memakai context/revert dan reduced motion. Superadmin/member belum di-redesign selain shared shell. Tidak ada perubahan backend, dependency atau storage. Build release, lint, CI dan screenshot desktop/mobile masih menjadi gate sebelum merge/approval pilot.
+
+## Verifikasi tahap 1 (Hermes, 6 Desember 2026)
+
+Quality checks lokal (branch `feat/dashboard-glass-pilot`):
+- Pest: 93 lulus, 2 skipped, 878 assertions.
+- Pint: passed.
+- Prettier: 5 file diformat ulang (app.css, AppSidebar.svelte, CommandOverview.svelte, NavMain.svelte, Overview.svelte) — semua lulus setelah fix.
+- ESLint: 3 error padding-line-between-statements diperbaiki (NavMain.svelte, CommandOverview.svelte) — semua lulus.
+- svelte-check: 0 error, 0 warning.
+
+Browser preview (desktop 1280px, mobile 375px):
+- Desktop: glass panel, hero card, KPI grid 4 kolom, donut SVG pathway, bar chart divisi, quick actions 2x3, activity feed — semua tampil dengan data aktual.
+- Mobile: tidak ada horizontal overflow (scrollWidth === innerWidth). Kartu menumpuk satu kolom; KPI grid 2 kolom; donut chart terpusat.
+- Sidebar: semua tautan modul management dan superadmin tampil berdasarkan role. Active state benar — "Command Overview" = `data-active="true"`. `aria-current="page"` terpasang.
+- View As: tombol "View As: Management" dan "View As: User" hadir sebagai elemen `<button>` Inertia.
+- Activity feed: menampilkan log management terbaru (filter `actor_role != 'superadmin'` benar); empty state saat tidak ada log management.
+- Reduced-motion: GSAP `onMount` return early, kartu pada opacity 1 tanpa transform. CSS `@media (prefers-reduced-motion: reduce)` meng-nol-kan transition/animation.
+- Aksesibilitas: `aria-labelledby` pada section, `aria-label` pada nav quick actions dan container View As, `aria-hidden` pada SVG/dekorasi, `alt=""` pada logo dekoratif, status rekrutmen menggunakan teks+warna.
+
+Tidak ditemukan defect responsif, overflow, atau aksesibilitas yang memerlukan perubahan kode di luar formatting Prettier dan fix ESLint. Backend, RBAC, View As, auth, persistent storage, dan audit log tidak mengalami regresi.

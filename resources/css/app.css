@@ -314,7 +314,6 @@ html {
     --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
-
 /* Authenticated LX shell only. Public portal tokens remain unchanged. */
 .lx-dashboard-shell {
     --sidebar-background: #0b1220;
@@ -352,8 +351,14 @@ html {
 .lx-command-panel {
     border: 1px solid rgb(148 163 184 / 21%);
     border-radius: 1.25rem;
-    background: linear-gradient(145deg, rgb(30 43 62 / 88%), rgb(12 20 34 / 92%));
-    box-shadow: inset 0 1px rgb(255 255 255 / 6%), 0 12px 36px rgb(0 0 0 / 14%);
+    background: linear-gradient(
+        145deg,
+        rgb(30 43 62 / 88%),
+        rgb(12 20 34 / 92%)
+    );
+    box-shadow:
+        inset 0 1px rgb(255 255 255 / 6%),
+        0 12px 36px rgb(0 0 0 / 14%);
 }
 
 .lx-command-action {

@@ -64,59 +64,73 @@
         const role = page.props.auth.effectiveRole;
 
         if (role === 'management' || role === 'superadmin') {
-            items.push({
-                title: 'Command Overview',
-                href: '/management',
-                icon: Swords,
-            }, {
-                title: 'Pengurus LX',
-                href: '/management/staff',
-                icon: Users,
-            }, {
-                title: 'Roster dan tim',
-                href: '/management/players',
-                icon: ClipboardList,
-            }, {
-                title: 'Akun member',
-                href: '/management/accounts',
-                icon: Users,
-            }, {
-                title: 'Impor Excel',
-                href: '/management/roster/import',
-                icon: FileSpreadsheet,
-            }, {
-                title: 'Rekrutmen',
-                href: '/management/settings',
-                icon: RadioTower,
-            }, {
-                title: 'Audit operasional',
-                href: '/management/logs',
-                icon: History,
-            });
+            items.push(
+                {
+                    title: 'Command Overview',
+                    href: '/management',
+                    icon: Swords,
+                },
+                {
+                    title: 'Pengurus LX',
+                    href: '/management/staff',
+                    icon: Users,
+                },
+                {
+                    title: 'Roster dan tim',
+                    href: '/management/players',
+                    icon: ClipboardList,
+                },
+                {
+                    title: 'Akun member',
+                    href: '/management/accounts',
+                    icon: Users,
+                },
+                {
+                    title: 'Impor Excel',
+                    href: '/management/roster/import',
+                    icon: FileSpreadsheet,
+                },
+                {
+                    title: 'Rekrutmen',
+                    href: '/management/settings',
+                    icon: RadioTower,
+                },
+                {
+                    title: 'Audit operasional',
+                    href: '/management/logs',
+                    icon: History,
+                },
+            );
         }
 
         if (role === 'superadmin') {
-            items.push({
-                title: 'System Governance',
-                href: '/superadmin',
-                icon: ShieldCheck,
-            }, {
-                title: 'Akun dan hak akses',
-                href: '/superadmin/accounts',
-                icon: Users,
-            }, {
-                title: 'Konten publik',
-                href: '/superadmin/content',
-                icon: Globe,
-            }, {
-                title: 'Diagnostik sistem',
-                href: '/superadmin/system',
-                icon: SlidersHorizontal,
-            }, {
-                title: 'Audit governance',
-                href: '/superadmin/logs',
-                icon: History,
-            });
+            items.push(
+                {
+                    title: 'System Governance',
+                    href: '/superadmin',
+                    icon: ShieldCheck,
+                },
+                {
+                    title: 'Akun dan hak akses',
+                    href: '/superadmin/accounts',
+                    icon: Users,
+                },
+                {
+                    title: 'Konten publik',
+                    href: '/superadmin/content',
+                    icon: Globe,
+                },
+                {
+                    title: 'Diagnostik sistem',
+                    href: '/superadmin/system',
+                    icon: SlidersHorizontal,
+                },
+                {
+                    title: 'Audit governance',
+                    href: '/superadmin/logs',
+                    icon: History,
+                },
+            );
         }
 
         return items;

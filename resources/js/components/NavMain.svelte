@@ -22,7 +22,13 @@
     function active(href: NavItem['href']) {
         const target = toUrl(href);
         const current = url.currentUrl;
-        return current === target || (typeof target === 'string' && target.split('/').filter(Boolean).length > 1 && current.startsWith(`${target}/`));
+
+        return (
+            current === target ||
+            (typeof target === 'string' &&
+                target.split('/').filter(Boolean).length > 1 &&
+                current.startsWith(`${target}/`))
+        );
     }
 </script>
 
@@ -41,7 +47,9 @@
                             {...props}
                             href={toUrl(item.href)}
                             class={props.class}
-                            aria-current={active(item.href) ? 'page' : undefined}
+                            aria-current={active(item.href)
+                                ? 'page'
+                                : undefined}
                         >
                             {#if item.icon}
                                 <item.icon class="size-4 shrink-0" />
