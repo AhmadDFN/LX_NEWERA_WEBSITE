@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\RosterImportController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\SiteContentController;
 use App\Http\Controllers\Admin\StaffController;
+use App\Http\Controllers\Admin\StaffProfileController;
 use App\Http\Controllers\Admin\SystemController;
 use App\Http\Controllers\Public\HomeController;
 use App\Http\Controllers\Public\RosterController;
@@ -50,6 +51,8 @@ Route::middleware('auth')->group(function () {
                 Route::post('/players/{profile}', [App\Http\Controllers\Admin\RosterController::class, 'update']);
                 Route::resource('players', App\Http\Controllers\Admin\RosterController::class)->only(['index', 'store', 'update', 'destroy'])->parameters(['players' => 'profile']);
                 Route::resource('roster', App\Http\Controllers\Admin\RosterController::class)->only(['index', 'store', 'update', 'destroy'])->parameters(['roster' => 'profile']);
+                Route::get('/staff', [StaffProfileController::class, 'index']);
+                Route::match(['patch', 'post'], '/staff/{profile}', [StaffProfileController::class, 'update']);
                 Route::get('/settings', [SettingsController::class, 'index']);
                 Route::patch('/settings', [SettingsController::class, 'update']);
             } else {

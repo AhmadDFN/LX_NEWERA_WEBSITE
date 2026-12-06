@@ -43,6 +43,9 @@
         >
         <Link href={`/${area}/logs`} class="lx-pill-secondary">Audit log</Link>
         {#if area === 'management'}
+            <Link href="/management/staff" class="lx-pill-secondary"
+                >Pengurus LX</Link
+            >
             <Link href="/management/players" class="lx-pill-secondary"
                 >Roster dan tim</Link
             >
