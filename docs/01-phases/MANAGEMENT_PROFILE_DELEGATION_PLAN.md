@@ -1,6 +1,6 @@
 # Phase 1B.4 — Delegasi pengelolaan profil pengurus
 
-Status: usulan perubahan dari owner 2026-12-06; rencana implementasi, belum aktif pada website. Owner meminta management dapat mengelola profil pengurus agar beban operasional superadmin berkurang. Domain rules yang berlaku belum diubah; setelah rencana disetujui, implementasi dan dokumen kebijakan harus diperbarui bersama.
+Status: disetujui owner; implementasi kandidat PR #12, belum aktif pada website. CI dan paket build revision-matched masih harus diverifikasi. Owner meminta management dapat mengelola profil pengurus agar beban operasional superadmin berkurang. Domain rules yang berlaku belum diubah; setelah rencana disetujui, implementasi dan dokumen kebijakan harus diperbarui bersama.
 
 ## Batas kewenangan yang diusulkan
 
@@ -19,4 +19,4 @@ Status: usulan perubahan dari owner 2026-12-06; rencana implementasi, belum akti
 4. Perbarui DOMAIN_RULES dan handoff setelah implementasi. Build public/lx-build yang cocok dengan source menggunakan pipeline PR #10. CI PHP 8.3/8.4/8.5, MySQL, quality, hostinger-assets dan dependency audit sesuai kebutuhan. Review sebelum merge; uji role management nyata di development host dengan persetujuan owner.
 5. Tidak ada perubahan database host, password, APP_KEY atau rilis produksi dari dokumen ini. Phase 2 tetap terkunci.
 
-Keputusan yang masih perlu disepakati: apakah perubahan profil owner dan perubahan status keanggotaan pengurus tetap eksklusif superadmin (default aman pada rencana ini). Jangan mengimplementasikan perluasan hak akses di luar cakupan yang disetujui.
+Batas disetujui: perubahan profil owner dan perubahan status keanggotaan pengurus tetap eksklusif superadmin. UID dan detail privat tidak disertakan dalam editor terdelegasi. Jangan memperluas hak akses di luar cakupan ini.
