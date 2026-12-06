@@ -21,6 +21,9 @@
         base,
         roles,
         rosterOptions,
+        ownerProfile = null,
+        ownerProfileAction = null,
+        unlinkedStaff = [],
     }: {
         accounts: {
             data: Account[];
@@ -30,6 +33,9 @@
         base: string;
         roles: string[];
         rosterOptions: Options | null;
+        ownerProfile?: Profile | null;
+        ownerProfileAction?: string | null;
+        unlinkedStaff?: Profile[];
     } = $props();
 </script>
 
@@ -106,6 +112,37 @@
             >
         {/snippet}
     </Form>
+    {#if rosterOptions && ownerProfileAction}
+        <details class="rounded-lg border p-4">
+            <summary class="cursor-pointer font-semibold"
+                >Profil publik owner</summary
+            >
+            <div class="mt-4">
+                <RosterProfileForm
+                    action={ownerProfileAction}
+                    profile={ownerProfile}
+                    options={rosterOptions}
+                    staff
+                    owner
+                />
+            </div>
+        </details>
+        {#each unlinkedStaff as profile (profile.id)}
+            <details class="rounded-lg border p-4">
+                <summary class="cursor-pointer font-semibold"
+                    >{profile.ign} · Pengurus tanpa akun</summary
+                >
+                <div class="mt-4">
+                    <RosterProfileForm
+                        action={`/superadmin/official-staff/${profile.id}`}
+                        {profile}
+                        options={rosterOptions}
+                        staff
+                    />
+                </div>
+            </details>
+        {/each}
+    {/if}
     {#each accounts.data as account (account.id)}
         <details class="rounded-lg border p-4">
             <summary class="cursor-pointer font-semibold"

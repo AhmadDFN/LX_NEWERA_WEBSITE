@@ -1,0 +1,186 @@
+{
+    "source_commit": "af2e60244f4ebbcd81e7714835a56853ca8e21de",
+    "staff": [
+        {
+            "key": "ironfist",
+            "ign": "IronFist`LX",
+            "title": "Leader",
+            "staff_division": "COMMAND",
+            "staff_display_order": 10,
+            "staff_is_leader": true,
+            "pathway": "competitive",
+            "file": "Iron Fist.webp",
+            "sha256": "bb5f8faae876b90c811a556bf474eb12d28ba4f3b9bb8a6500268bdb9f6bfe11"
+        },
+        {
+            "key": "ravenix",
+            "ign": "Ravenix`LX",
+            "title": "Social Media",
+            "staff_division": "DIV SOCMED",
+            "staff_display_order": 20,
+            "staff_is_leader": false,
+            "pathway": "casual",
+            "file": "Ravenix.webp",
+            "sha256": "8e11435a47a5ce26dfde7cde0c22d36390c31241007aca77e1cd6ee14a55643f"
+        },
+        {
+            "key": "lylith",
+            "ign": "Lylith`LX",
+            "title": "Social Media",
+            "staff_division": "DIV SOCMED",
+            "staff_display_order": 30,
+            "staff_is_leader": false,
+            "pathway": "casual",
+            "file": "Lylith.webp",
+            "sha256": "56fa22bd6c86b4d3941d59001a81dd99c54b1e92b7192dd1ac367a3983ccecc3"
+        },
+        {
+            "key": "cha",
+            "ign": "Cha`LX",
+            "title": "Social Media",
+            "staff_division": "DIV SOCMED",
+            "staff_display_order": 40,
+            "staff_is_leader": false,
+            "pathway": "casual",
+            "file": "Cha.webp",
+            "sha256": "af75978607985f55385a6fc0dfb8062a050cd6785c927a96f0d678aa2535a05a"
+        },
+        {
+            "key": "rimuru",
+            "ign": "Rimuru`LX",
+            "title": "Recruitment",
+            "staff_division": "DIV RECRUITMENT",
+            "staff_display_order": 50,
+            "staff_is_leader": false,
+            "pathway": "casual",
+            "file": "Rimuru.webp",
+            "sha256": "f8e3c381db1702e0d10c8c951fbc19354e66235c05cff952181241cb44154165"
+        },
+        {
+            "key": "xua",
+            "ign": "Xua`LX",
+            "title": "Recruitment",
+            "staff_division": "DIV RECRUITMENT",
+            "staff_display_order": 60,
+            "staff_is_leader": false,
+            "pathway": "competitive",
+            "file": "Xua.webp",
+            "sha256": "28f87de329547833041dcf5dde57f22dd21225dcade6412017c1e7946d3e2491"
+        },
+        {
+            "key": "irzell",
+            "ign": "iRzell`LX",
+            "title": "Public Relation",
+            "staff_division": "DIV PUBLIC RELATION",
+            "staff_display_order": 70,
+            "staff_is_leader": false,
+            "pathway": "casual",
+            "file": "iRzell.webp",
+            "sha256": "3b5a26d5e86fe3867602b9b69b613adca1e1436f21da1a643b116ed5b289be1e"
+        },
+        {
+            "key": "tuff",
+            "ign": "Tuff`LX",
+            "title": "Public Relation",
+            "staff_division": "DIV PUBLIC RELATION",
+            "staff_display_order": 80,
+            "staff_is_leader": false,
+            "pathway": "competitive",
+            "file": "Tuff.webp",
+            "sha256": "23b052a2a23b45b04db3a309631e38711e90d2ec75e666dde85bd4f3c0b6a424"
+        },
+        {
+            "key": "kesi",
+            "ign": "Kesi`LX",
+            "title": "Ladies Management",
+            "staff_division": "DIV LADIES",
+            "staff_display_order": 90,
+            "staff_is_leader": false,
+            "pathway": "casual",
+            "file": "Kesi.webp",
+            "sha256": "2612642b211cf88768243b0ec22270a91423d21674f9c8b94337d2b2a0225ba9"
+        },
+        {
+            "key": "asbak",
+            "ign": "ASBAK`LX",
+            "title": "Operation Management",
+            "staff_division": "DIV OPERATION",
+            "staff_display_order": 100,
+            "staff_is_leader": false,
+            "pathway": "casual",
+            "file": "Asbak.webp",
+            "sha256": "d251085ee8a8c9006b67a401f94150f8810af13166cfabfe0ac2d490fc1979b1"
+        },
+        {
+            "key": "asa",
+            "ign": "Asa`LX",
+            "title": "Penasihat",
+            "staff_division": "ADVISORY",
+            "staff_display_order": 110,
+            "staff_is_leader": false,
+            "pathway": "casual",
+            "file": "Asa.webp",
+            "sha256": "3a860fe8b6b42f106ac6d170ab9c3ce5c2bcc7ba9458ed44d1d3c2d619087cc9"
+        }
+    ],
+    "legacy": [
+        {
+            "key": "legacy-1",
+            "phase": "Era TBX",
+            "title": "TBX Fams",
+            "body": "Awal mula perjalanan komunitas. TBX membangun fondasi persaudaraan dan budaya kompetitif di Delta Force.",
+            "display_order": 10,
+            "is_verified": true
+        },
+        {
+            "key": "legacy-2",
+            "phase": "Transformasi",
+            "title": "Luxury Elite (LX)",
+            "body": "Evolusi identitas. TBX bertransformasi menjadi Luxury Elite, membawa standar baru: Precision is Our Luxury.",
+            "display_order": 20,
+            "is_verified": true
+        },
+        {
+            "key": "legacy-3",
+            "phase": "Saat Ini",
+            "title": "REFORM • New Era",
+            "body": "Luxury Elite memasuki era baru dengan struktur 9 divisi aktif dan kemitraan bersama Elite E-Sport di Delta Force Mobile. With Luxury Elite, We Rise.",
+            "display_order": 30,
+            "is_verified": false
+        }
+    ],
+    "achievements": [
+        {
+            "key": "achievement-1",
+            "title": "Peserta Group D — DFNC Season 2: Mobile Warfare (2026)",
+            "source_url": "https://liquipedia.net/deltaforce/Delta_Force_National_Championship/2026/Season_2/Mobile/Warfare/Group_Stage",
+            "is_verified": true
+        },
+        {
+            "key": "achievement-2",
+            "title": "Juara 1 — Tournament Squad Merdeka with 5 KAGE (Squad SSS • Era TBX, 17 Agu 2025)",
+            "source_url": "https://tbxfams.my.id/",
+            "is_verified": false
+        },
+        {
+            "key": "achievement-3",
+            "title": "Championship Victory — Turnamen Nasional Delta Force (TBX Fams • Era TBX, 27 Agu 2025)",
+            "source_url": "https://tbxfams.my.id/",
+            "is_verified": false
+        },
+        {
+            "key": "achievement-4",
+            "title": "Runner-Up — Tournament Zoids (Squad SSS • Era TBX, 2 Jul 2025)",
+            "source_url": "https://tbxfams.my.id/",
+            "is_verified": false
+        }
+    ],
+    "sponsors": [
+        {
+            "key": "elite-e-sport",
+            "name": "ELITE E-SPORT",
+            "logo_path": null,
+            "is_active": false
+        }
+    ]
+}

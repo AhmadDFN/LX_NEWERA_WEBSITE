@@ -56,6 +56,9 @@
             <Link href="/superadmin/system" class="lx-pill-secondary"
                 >Diagnostik dan feature flags</Link
             >
+            <Link href="/superadmin/content" class="underline"
+                >Konten publik</Link
+            >
         {/if}
         {#if role === 'superadmin' && area === 'superadmin'}
             <Link href="/management" class="lx-pill-secondary"

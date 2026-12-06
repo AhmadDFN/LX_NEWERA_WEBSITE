@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Public;
 
 use App\Http\Controllers\Controller;
+use App\Services\PublicStaff;
 use App\Services\RosterAvatar;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
@@ -97,13 +98,7 @@ class RosterController extends Controller
     /** @return list<array{id: int, ign: string, avatarUrl: ?string, title: string}> */
     private function managementMembers(): array
     {
-        return Schema::getConnection()->table('player_profiles')
-            ->join('users', 'users.id', '=', 'player_profiles.user_id')
-            ->where('player_profiles.status', 'active')
-            ->where('player_profiles.publish_consent', true)
-            ->whereIn('users.role', ['superadmin', 'management'])
-            ->select('player_profiles.id', 'player_profiles.ign', 'player_profiles.avatar_path', 'player_profiles.title')
-            ->get()
+        return PublicStaff::query()->get()
             ->map(fn (object $profile): array => [
                 'id' => (int) $profile->id,
                 'ign' => $profile->ign,

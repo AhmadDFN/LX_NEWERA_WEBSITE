@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\ActivityLogController;
 use App\Http\Controllers\Admin\CommandOverviewController;
 use App\Http\Controllers\Admin\RosterImportController;
 use App\Http\Controllers\Admin\SettingsController;
+use App\Http\Controllers\Admin\SiteContentController;
 use App\Http\Controllers\Admin\StaffController;
 use App\Http\Controllers\Admin\SystemController;
 use App\Http\Controllers\Public\HomeController;
@@ -56,6 +57,9 @@ Route::middleware('auth')->group(function () {
                 Route::resource('staff', StaffController::class)->only(['index', 'store', 'update'])->parameters(['staff' => 'account']);
                 Route::patch('/accounts/{account}/profile', [StaffController::class, 'profile']);
                 Route::post('/accounts/{account}/profile', [StaffController::class, 'profile']);
+                Route::match(['patch', 'post'], '/official-staff/{profile}', [StaffController::class, 'officialProfile']);
+                Route::get('/content', [SiteContentController::class, 'index']);
+                Route::post('/content/{section}/{id?}', [SiteContentController::class, 'save'])->whereNumber('id');
                 Route::get('/system', [SystemController::class, 'index']);
                 Route::patch('/system/{flag}', [SystemController::class, 'update']);
             }

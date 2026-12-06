@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\UserRole;
 use App\Models\Division;
+use App\Models\PlayerProfile;
 use App\Models\User;
 use App\Policies\MemberManagementPolicy;
 use App\Services\ActivityLogger;
@@ -11,6 +12,7 @@ use App\Services\RosterData;
 use App\Support\RolePreview;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
@@ -21,7 +23,14 @@ class AccountController
     {
         $roles = RolePreview::effective($request) === UserRole::Superadmin ? ['user', 'management'] : ['user'];
 
+        $ownerArea = $request->segment(1) === 'superadmin' && RolePreview::effective($request) === UserRole::Superadmin;
+        $ownerProfile = $ownerArea ? $request->user()->playerProfile()->with(['placements', 'gameAccounts'])->first() : null;
+
         return Inertia::render('admin/Accounts', [
+            'ownerProfile' => $ownerProfile,
+            'ownerProfileAction' => $ownerArea ? '/superadmin/accounts/'.$request->user()->id.'/profile' : null,
+            'unlinkedStaff' => $ownerArea && Schema::hasColumn('player_profiles', 'official_staff_key') ? PlayerProfile::whereNull('user_id')->whereNotNull('official_staff_key')
+                ->with(['placements', 'gameAccounts'])->orderBy('staff_display_order')->orderBy('ign')->get() : [],
             'accounts' => User::query()->whereIn('role', $roles)->when(in_array('management', $roles, true), fn ($q) => $q->with(['playerProfile.placements', 'playerProfile.gameAccounts']))->orderBy('username')->paginate(25, ['id', 'name', 'username', 'role', 'is_active', 'email']),
             'rosterOptions' => $request->segment(1) === 'superadmin' ? ['divisions' => Division::with('teams:id,division_id,name')->get(['id', 'slug', 'name']), 'classes' => RosterData::CLASSES, 'vehicles' => RosterData::VEHICLES] : null,
             'base' => '/'.$request->segment(1).'/accounts', 'roles' => $roles,

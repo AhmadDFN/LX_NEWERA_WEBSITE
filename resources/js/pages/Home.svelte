@@ -15,7 +15,7 @@
             leader: ManagementProfile | null;
             members: ManagementProfile[];
         };
-        legacy: { phase: string; title: string; body: string }[];
+        legacy: { id: number; phase: string; title: string; body: string }[];
         achievements: { title: string; source?: string }[];
         upcomingEvents: { title: string; date: string }[];
         sponsors: { name: string; logoUrl?: string }[];

@@ -14,6 +14,8 @@
         id: number;
         ign: string;
         title: string | null;
+        staff_division?: string | null;
+        staff_display_order?: number | null;
         pathway: string;
         status: string;
         publish_consent: boolean;
@@ -49,12 +51,14 @@
         profile = null,
         options,
         staff = false,
+        owner = false,
         accounts = [],
     }: {
         action: string;
         profile?: Profile | null;
         options: Options;
         staff?: boolean;
+        owner?: boolean;
         accounts?: { id: number; username: string }[];
     } = $props();
     let vehicle = $derived(profile?.is_vehicle_user ?? false);
@@ -121,7 +125,15 @@
             province: String(data.province ?? ''),
             city: String(data.city ?? ''),
             is_ladies: Number(data.is_ladies === 'on'),
-            ...(staff ? { title: String(data.title ?? '') } : {}),
+            ...(staff
+                ? {
+                      title: String(data.title ?? ''),
+                      staff_division: String(data.staff_division ?? ''),
+                      staff_display_order: String(
+                          data.staff_display_order ?? '',
+                      ),
+                  }
+                : {}),
             ...(avatar ? { avatar } : {}),
         };
         saved = false;
@@ -182,7 +194,24 @@
                 value={profile?.title ?? ''}
                 maxlength={100}
             /></label
-        >{/if}
+        >
+        <label class="grid gap-1 text-sm"
+            >Divisi organisasi<Input
+                name="staff_division"
+                value={profile?.staff_division ?? ''}
+                maxlength={100}
+            /></label
+        >
+        <label class="grid gap-1 text-sm"
+            >Urutan tampil<Input
+                type="number"
+                name="staff_display_order"
+                value={profile?.staff_display_order ?? ''}
+                min={0}
+                max={65535}
+            /></label
+        >
+    {/if}
     <label class="grid gap-1 text-sm"
         >Jalur<select
             name="pathway"
@@ -197,6 +226,7 @@
     <label class="grid gap-1 text-sm"
         >Status<select
             name="status"
+            disabled={owner}
             class={select}
             value={profile?.status ?? 'active'}
             ><option value="active">Aktif</option><option value="inactive"
