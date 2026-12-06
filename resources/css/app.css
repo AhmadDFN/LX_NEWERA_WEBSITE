@@ -392,3 +392,85 @@ html {
         animation-duration: 0s !important;
     }
 }
+
+/* Shared authenticated workspace surfaces; public pages remain untouched. */
+.lx-workspace {
+    background:
+        radial-gradient(ellipse at 8% 0%, rgb(34 211 238 / 9%), transparent 42%),
+        radial-gradient(ellipse at 94% 5%, rgb(212 175 55 / 10%), transparent 36%),
+        var(--background);
+    color: var(--foreground);
+}
+
+.lx-work-panel {
+    min-width: 0;
+    border: 1px solid var(--border);
+    border-radius: 1.25rem;
+    background: color-mix(in srgb, var(--card) 92%, transparent);
+    box-shadow:
+        inset 0 1px rgb(255 255 255 / 6%),
+        0 12px 32px rgb(2 6 18 / 6%);
+}
+
+.dark .lx-workspace {
+    background:
+        radial-gradient(ellipse at 10% 0%, #123a4b 0%, transparent 42%),
+        radial-gradient(ellipse at 95% 8%, #332a1b 0%, transparent 36%),
+        #080e1b;
+}
+
+.dark .lx-work-panel {
+    border-color: rgb(148 163 184 / 21%);
+    background: linear-gradient(145deg, rgb(30 43 62 / 88%), rgb(12 20 34 / 92%));
+    box-shadow: inset 0 1px rgb(255 255 255 / 6%), 0 12px 36px rgb(0 0 0 / 14%);
+}
+
+.lx-work-eyebrow {
+    color: #805f12;
+}
+
+.dark .lx-work-eyebrow {
+    color: #d4af37;
+}
+
+.lx-work-action {
+    text-decoration: none;
+    color: inherit;
+    transition: border-color 220ms ease, transform 220ms ease;
+}
+
+.lx-work-action:hover {
+    border-color: #0891b2;
+}
+
+.lx-work-action:focus-visible,
+.lx-work-back:focus-visible,
+.lx-workspace summary:focus-visible {
+    outline: 2px solid #0891b2;
+    outline-offset: 3px;
+}
+
+.lx-workspace summary {
+    overflow-wrap: anywhere;
+    min-height: 2.75rem;
+    align-content: center;
+}
+
+.lx-workspace input,
+.lx-workspace select,
+.lx-workspace textarea {
+    max-width: 100%;
+    min-width: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .lx-work-action:hover {
+        transform: translateY(-2px);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .lx-workspace * {
+        transition-duration: 0s !important;
+        animation-duration: 0s !important;
+    }
+}
