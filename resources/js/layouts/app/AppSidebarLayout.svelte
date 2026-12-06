@@ -16,7 +16,7 @@
     } = $props();
 </script>
 
-<AppShell variant="sidebar">
+<AppShell variant="sidebar" class="lx-dashboard-shell">
     <AppSidebar />
     <AppContent variant="sidebar" class="overflow-x-hidden">
         <AppSidebarHeader {breadcrumbs} />

@@ -313,3 +313,82 @@ html {
     --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
     --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 }
+
+/* Authenticated LX shell only. Public portal tokens remain unchanged. */
+.lx-dashboard-shell {
+    --sidebar-background: #0b1220;
+    --sidebar-foreground: #e2e8f0;
+    --sidebar-accent: #173244;
+    --sidebar-accent-foreground: #a5f3fc;
+    --sidebar-border: #233146;
+    --sidebar-ring: #22d3ee;
+    --sidebar-primary: #d4af37;
+    --sidebar-primary-foreground: #020612;
+    background: #080e1b;
+}
+
+.lx-dashboard-shell [data-sidebar='sidebar'] {
+    background-image: linear-gradient(160deg, #111e2c, #090e19 70%);
+    border: 1px solid #263246;
+    border-radius: 1rem;
+}
+
+.lx-dashboard-shell [data-sidebar='menu-button'][data-active='true'] {
+    box-shadow: inset 3px 0 #22d3ee;
+}
+
+.lx-dashboard-shell [data-mobile='true'] {
+    border-radius: 0;
+}
+
+.lx-command-canvas {
+    background:
+        radial-gradient(ellipse at 12% 0%, #123a4b 0%, transparent 45%),
+        radial-gradient(ellipse at 90% 12%, #332a1b 0%, transparent 40%),
+        #080e1b;
+}
+
+.lx-command-panel {
+    border: 1px solid rgb(148 163 184 / 21%);
+    border-radius: 1.25rem;
+    background: linear-gradient(
+        145deg,
+        rgb(30 43 62 / 88%),
+        rgb(12 20 34 / 92%)
+    );
+    box-shadow:
+        inset 0 1px rgb(255 255 255 / 6%),
+        0 12px 36px rgb(0 0 0 / 14%);
+}
+
+.lx-command-action {
+    display: flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    border: 1px solid rgb(148 163 184 / 20%);
+    border-radius: 0.75rem;
+    padding: 0.65rem 0.85rem;
+    color: #e2e8f0;
+    font-size: 0.875rem;
+    background: rgb(15 23 42 / 55%);
+}
+
+.lx-command-action:hover {
+    border-color: #22d3ee;
+    color: #a5f3fc;
+}
+
+.lx-command-action:focus-visible {
+    outline: 2px solid #22d3ee;
+    outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lx-dashboard-shell *,
+    .lx-command-canvas * {
+        transition-duration: 0s !important;
+        animation-duration: 0s !important;
+    }
+}
