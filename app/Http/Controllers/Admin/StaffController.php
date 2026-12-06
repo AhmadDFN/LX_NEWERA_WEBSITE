@@ -11,6 +11,7 @@ use App\Services\RosterAvatar;
 use App\Services\RosterData;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Throwable;
@@ -34,25 +35,56 @@ class StaffController
 
     public function profile(Request $request, User $account, RosterData $rules, RosterAvatar $avatars)
     {
-        abort_unless($account->role === UserRole::Management, 403);
-        $request->validate(['avatar' => ['nullable', 'file', 'mimetypes:image/jpeg,image/png,image/webp', 'max:4096'], 'pathway' => ['sometimes', 'required', 'in:competitive,casual']]);
+        abort_unless(in_array($account->role, [UserRole::Superadmin, UserRole::Management], true), 403);
+
+        return $this->saveProfile($request, $rules, $avatars, $account);
+    }
+
+    public function officialProfile(Request $request, PlayerProfile $profile, RosterData $rules, RosterAvatar $avatars)
+    {
+        abort_unless($profile->official_staff_key !== null && $profile->user_id === null, 403);
+
+        return $this->saveProfile($request, $rules, $avatars, unlinked: $profile);
+    }
+
+    private function saveProfile(Request $request, RosterData $rules, RosterAvatar $avatars, ?User $account = null, ?PlayerProfile $unlinked = null)
+    {
+        $metadata = $request->validate([
+            'avatar' => ['nullable', 'file', 'mimetypes:image/jpeg,image/png,image/webp', 'max:4096'],
+            'pathway' => ['sometimes', 'required', 'in:competitive,casual'],
+            'staff_division' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'staff_display_order' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:65535'],
+        ]);
+        unset($metadata['avatar'], $metadata['pathway']);
+        if (! Schema::hasColumn('player_profiles', 'staff_division')) {
+            abort_if(array_filter($metadata, fn ($value) => $value !== null), 503);
+            $metadata = [];
+        }
         abort_if($request->hasFile('avatar') && ! FeatureFlag::enabled('avatar_upload'), 403);
         $freshAvatar = $request->hasFile('avatar') ? $avatars->store($request->file('avatar')) : null;
         try {
-            $old = DB::transaction(function () use ($request, $account, $rules, $freshAvatar) {
-                $account = User::query()->lockForUpdate()->findOrFail($account->id);
-                abort_unless($account->role === UserRole::Management, 403);
-                $profile = $account->playerProfile()->first() ?? new PlayerProfile(['user_id' => $account->id]);
+            $old = DB::transaction(function () use ($request, $account, $unlinked, $rules, $freshAvatar, $metadata) {
+                if ($account) {
+                    $account = User::query()->lockForUpdate()->findOrFail($account->id);
+                    abort_unless(in_array($account->role, [UserRole::Superadmin, UserRole::Management], true), 403);
+                    $profile = $account->playerProfile()->lockForUpdate()->first() ?? new PlayerProfile(['user_id' => $account->id]);
+                } else {
+                    $profile = PlayerProfile::query()->lockForUpdate()->findOrFail($unlinked->id);
+                    abort_unless($profile->official_staff_key !== null && $profile->user_id === null, 403);
+                }
                 $existing = $profile->exists;
                 $input = $request->hasFile('avatar') ? $rules->uploadFields($request->all()) : $request->all();
                 if (! $existing) {
                     $input['pathway'] = $this->initialPathway($input['ign'] ?? null);
                 }
-                $data = $rules->validate($input, $profile);
+                if ($account?->role === UserRole::Superadmin) {
+                    $input['status'] = $account->is_active ? 'active' : 'inactive';
+                }
+                $data = $rules->validate($input, $profile) + $metadata;
                 $before = $existing ? $rules->snapshot($profile) : [];
                 $old = $profile->avatar_path;
                 $rules->save($profile, ($freshAvatar ? ['avatar_path' => $freshAvatar] : []) + $data);
-                ActivityLogger::record($request, 'staff', 'profile.update', 'Profil pengurus diperbarui', 'user', $account->id, $before, $rules->snapshot($profile));
+                ActivityLogger::record($request, 'staff', 'profile.update', 'Profil pengurus diperbarui', 'player_profile', $profile->id, $before, $rules->snapshot($profile));
 
                 return $old;
             });

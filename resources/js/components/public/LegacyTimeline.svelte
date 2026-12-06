@@ -7,7 +7,7 @@
         legacy,
         achievements,
     }: {
-        legacy: { phase: string; title: string; body: string }[];
+        legacy: { id: number; phase: string; title: string; body: string }[];
         achievements: { title: string; source?: string }[];
     } = $props();
 
@@ -81,7 +81,7 @@
                 aria-hidden="true"
                 class="timeline-progress absolute inset-y-2 left-1.5 w-[1.5px] bg-linear-to-b from-cyan-300/70 via-[#d4af37]/60 to-transparent"
             ></li>
-            {#each legacy as item, index (item.phase)}
+            {#each legacy as item, index (item.id)}
                 <li class="relative">
                     <span
                         aria-hidden="true"
@@ -100,6 +100,10 @@
                     <p class="mt-2 text-sm leading-6 text-slate-300">
                         {item.body}
                     </p>
+                </li>
+            {:else}
+                <li class="text-sm text-slate-300">
+                    Belum ada riwayat terverifikasi yang dipublikasikan.
                 </li>
             {/each}
         </ol>

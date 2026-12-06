@@ -8,13 +8,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class PlayerProfile extends Model
 {
-    protected $fillable = ['user_id', 'ign', 'title', 'avatar_path', 'status', 'pathway', 'publish_consent', 'province', 'city', 'primary_role', 'secondary_roles', 'is_vehicle_user', 'vehicle_specialties', 'is_ladies'];
+    protected $fillable = ['user_id', 'ign', 'title', 'avatar_path', 'status', 'pathway', 'publish_consent', 'province', 'city', 'primary_role', 'secondary_roles', 'is_vehicle_user', 'vehicle_specialties', 'is_ladies', 'official_staff_key', 'staff_division', 'staff_display_order', 'staff_is_leader'];
 
     protected $attributes = ['status' => 'active'];
 
     protected function casts(): array
     {
-        return ['publish_consent' => 'boolean', 'is_vehicle_user' => 'boolean', 'is_ladies' => 'boolean', 'secondary_roles' => 'array', 'vehicle_specialties' => 'array'];
+        return ['publish_consent' => 'boolean', 'staff_is_leader' => 'boolean', 'staff_display_order' => 'integer', 'is_vehicle_user' => 'boolean', 'is_ladies' => 'boolean', 'secondary_roles' => 'array', 'vehicle_specialties' => 'array'];
     }
 
     public function user(): BelongsTo

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Public;
 
 use App\Http\Controllers\Controller;
+use App\Services\PublicStaff;
 use App\Services\RosterAvatar;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
@@ -45,25 +46,13 @@ class HomeController extends Controller
         }
 
         $achievements = $this->publicRows('achievements', ['title', 'source_url'], 'is_verified', ['source_url' => 'source']);
-        if ($achievements === [] && (! Schema::hasTable('achievements') || ! Schema::getConnection()->table('achievements')->exists())) {
-            $achievements = [
-                ['title' => 'Peserta Group D — DFNC Season 2: Mobile Warfare (2026)', 'source' => 'https://liquipedia.net/deltaforce/Delta_Force_National_Championship/2026/Season_2/Mobile/Warfare/Group_Stage'],
-                ['title' => 'Juara 1 — Tournament Squad Merdeka with 5 KAGE (Squad SSS • Era TBX, 17 Agu 2025)', 'source' => 'https://tbxfams.my.id/'],
-                ['title' => 'Championship Victory — Turnamen Nasional Delta Force (TBX Fams • Era TBX, 27 Agu 2025)', 'source' => 'https://tbxfams.my.id/'],
-                ['title' => 'Runner-Up — Tournament Zoids (Squad SSS • Era TBX, 2 Jul 2025)', 'source' => 'https://tbxfams.my.id/'],
-            ];
-        }
 
         return Inertia::render('Home', [
             'recruitmentOpen' => $recruitmentOpen,
             'recruitmentUrl' => $recruitmentUrl,
             'rosterPreview' => $rosterPreview,
             'management' => $this->publicManagement(),
-            'legacy' => [
-                ['phase' => 'Era TBX', 'title' => 'TBX Fams', 'body' => 'Awal mula perjalanan komunitas. TBX membangun fondasi persaudaraan dan budaya kompetitif di Delta Force.'],
-                ['phase' => 'Transformasi', 'title' => 'Luxury Elite (LX)', 'body' => 'Evolusi identitas. TBX bertransformasi menjadi Luxury Elite, membawa standar baru: Precision is Our Luxury.'],
-                ['phase' => 'Saat Ini', 'title' => 'REFORM • New Era', 'body' => 'Luxury Elite memasuki era baru dengan struktur 9 divisi aktif dan kemitraan bersama Elite E-Sport di Delta Force Mobile. With Luxury Elite, We Rise.'],
-            ],
+            'legacy' => $this->publicRows('legacy_entries', ['id', 'phase', 'title', 'body'], 'is_verified', order: 'display_order'),
             'achievements' => $achievements,
             'upcomingEvents' => $this->publicRows('events', ['title', 'starts_at'], 'is_active', ['starts_at' => 'date']),
             'sponsors' => $this->publicRows('sponsors', ['name', 'logo_path'], 'is_active', ['logo_path' => 'logoUrl']),
@@ -76,13 +65,10 @@ class HomeController extends Controller
         if (! Schema::hasTable('player_profiles') || ! Schema::hasColumns('player_profiles', ['user_id', 'ign', 'title', 'avatar_path', 'status', 'publish_consent']) || ! Schema::hasColumn('users', 'role')) {
             return $result;
         }
-        $rows = Schema::getConnection()->table('player_profiles as profiles')->join('users', 'users.id', '=', 'profiles.user_id')
-            ->whereIn('users.role', ['management', 'superadmin'])->where('profiles.status', 'active')->where('profiles.publish_consent', true)
-            ->orderBy('profiles.ign')->get(['profiles.ign', 'profiles.title', 'profiles.avatar_path']);
-        foreach ($rows as $row) {
-            $entry = ['nick' => $row->ign, 'role' => $row->title ?? 'Pengurus', 'div' => 'PENGURUS', 'avatarUrl' => RosterAvatar::publicUrl($row->avatar_path)];
-            if ($row->ign === 'IronFist`LX') {
-                $result['leader'] = ['div' => 'COMMAND'] + $entry;
+        foreach (PublicStaff::query()->get() as $row) {
+            $entry = ['nick' => $row->ign, 'role' => $row->title ?? 'Pengurus', 'div' => $row->staff_division ?? 'PENGURUS', 'avatarUrl' => RosterAvatar::publicUrl($row->avatar_path)];
+            if (($row->staff_is_leader ?? false) && $result['leader'] === null) {
+                $result['leader'] = $entry;
             } else {
                 $result['members'][] = $entry;
             }
@@ -94,7 +80,7 @@ class HomeController extends Controller
     /** @param list<string> $columns
      * @return list<array<string, mixed>>
      */
-    private function publicRows(string $table, array $columns, string $activeColumn, array $aliases = []): array
+    private function publicRows(string $table, array $columns, string $activeColumn, array $aliases = [], ?string $order = null): array
     {
         if (! Schema::hasTable($table) || ! Schema::hasColumn($table, $activeColumn)) {
             return [];
@@ -110,6 +96,7 @@ class HomeController extends Controller
             ->table($table)
             ->where($activeColumn, true)
             ->select($columns)
+            ->when($order !== null && Schema::hasColumn($table, (string) $order), fn ($query) => $query->orderBy($order)->orderBy('id'))
             ->get()
             ->map(function (object $row) use ($aliases): array {
                 $values = (array) $row;

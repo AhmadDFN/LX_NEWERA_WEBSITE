@@ -187,18 +187,8 @@
                 {/each}
             </ul>
         {:else}
-            <article class="lx-glass-silk p-6">
-                <p class="font-mono text-xs tracking-widest text-yellow-400">
-                    KEMITRAAN AKTIF
-                </p>
-                <h3 class="mt-3 text-xl font-black">ELITE E-SPORT</h3>
-                <p class="mt-2 text-sm text-slate-300">
-                    Kemitraan aktif dalam kompetisi Delta Force Mobile.
-                </p>
-            </article>
-            <p class="mt-4 text-sm leading-6 text-slate-400">
-                Arsip kompetisi juga mencatat Alter Ego x Elite. Entri historis
-                itu terpisah dari kemitraan LX saat ini.
+            <p class="lx-glass-silk p-6 text-sm text-slate-300">
+                Belum ada sponsor aktif yang dipublikasikan.
             </p>
         {/if}
     </section>

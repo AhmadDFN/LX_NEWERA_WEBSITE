@@ -107,7 +107,7 @@ class RosterData
 
     public function snapshot(PlayerProfile $profile): array
     {
-        return $profile->only('ign', 'status', 'pathway', 'publish_consent', 'primary_role', 'secondary_roles', 'is_vehicle_user', 'vehicle_specialties', 'avatar_path', 'title', 'province', 'city', 'is_ladies') + [
+        return $profile->only('ign', 'status', 'pathway', 'publish_consent', 'primary_role', 'secondary_roles', 'is_vehicle_user', 'vehicle_specialties', 'avatar_path', 'title', 'province', 'city', 'is_ladies', 'staff_division', 'staff_display_order') + [
             'account_uid' => $profile->gameAccounts()->where('game_slug', 'delta-force')->value('account_uid'),
             'placements' => $profile->placements()->get(['division_id', 'team_id', 'slot', 'squad_code'])->toArray(),
         ];

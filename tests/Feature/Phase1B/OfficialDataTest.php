@@ -1,0 +1,112 @@
+<?php
+
+use App\Models\ActivityLog;
+use App\Models\PlayerProfile;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Inertia\Testing\AssertableInertia as Assert;
+
+function withOfficialLxSyntheticPortraits(Closure $test): void
+{
+    $original = database_path();
+    $fixture = json_decode(File::get(database_path('data/lx-official-1b4.json')), true, flags: JSON_THROW_ON_ERROR);
+    $directory = sys_get_temp_dir().'/lx-official-'.Str::uuid();
+    File::ensureDirectoryExists($directory.'/data', 0700);
+    try {
+        $image = imagecreatetruecolor(20, 20);
+        foreach ($fixture['staff'] as &$row) {
+            $path = $directory.'/'.$row['file'];
+            imagewebp($image, $path);
+            $row['sha256'] = hash_file('sha256', $path);
+        }
+        unset($row);
+        File::put($directory.'/data/lx-official-1b4.json', json_encode($fixture, JSON_THROW_ON_ERROR));
+        app()->useDatabasePath($directory);
+        $test($directory);
+    } finally {
+        app()->useDatabasePath($original);
+        File::deleteDirectory($directory);
+    }
+}
+
+it('previews and safely imports official data without creating accounts or overriding profile and publication decisions', function () {
+    Storage::fake('local');
+    $owner = User::factory()->create(['username' => 'iRzell', 'role' => 'superadmin']);
+    $account = User::factory()->create(['username' => 'lylith', 'role' => 'management']);
+    $profile = $account->playerProfile()->create([
+        'ign' => 'Updated IGN', 'title' => 'Updated title', 'pathway' => 'competitive',
+        'publish_consent' => true,
+    ]);
+    withOfficialLxSyntheticPortraits(function (string $directory) use ($owner, $profile): void {
+        $this->artisan('lx:import-official', ['--portraits' => $directory, '--dry-run' => true])->assertSuccessful();
+        expect(PlayerProfile::count())->toBe(1)->and(ActivityLog::count())->toBe(0);
+        expect(Storage::disk('local')->allFiles())->toBe([]);
+
+        $this->artisan('lx:import-official', ['--portraits' => $directory, '--apply' => true])->assertSuccessful();
+        $this->assertDatabaseCount('users', 2);
+        $this->assertDatabaseCount('player_profiles', 11);
+        $this->assertDatabaseCount('achievements', 4);
+        $this->assertDatabaseCount('legacy_entries', 3);
+        $this->assertDatabaseCount('sponsors', 1);
+        expect(ActivityLog::count())->toBe(19);
+        expect($owner->playerProfile()->first()->ign)->toBe('iRzell`LX');
+        expect($profile->fresh()->only('ign', 'title', 'pathway', 'publish_consent', 'avatar_path'))
+            ->toBe(['ign' => 'Updated IGN', 'title' => 'Updated title', 'pathway' => 'competitive', 'publish_consent' => true, 'avatar_path' => null]);
+        $leader = PlayerProfile::where('official_staff_key', 'ironfist')->sole();
+        expect($leader->staff_is_leader)->toBeTrue()->and($leader->pathway)->toBe('competitive');
+        $this->get('/'.$leader->avatar_path)->assertNotFound();
+        $this->get('/')->assertInertia(fn (Assert $page) => $page->where('management.leader', null)
+            ->has('achievements', 1)->has('legacy', 2)->has('sponsors', 0));
+
+        $leader->update(['title' => 'Owner edit', 'staff_display_order' => 55, 'publish_consent' => true]);
+        DB::table('achievements')->where('official_key', 'achievement-1')->update(['title' => 'Reviewed title']);
+        $this->artisan('lx:import-official', ['--portraits' => $directory, '--apply' => true])->assertSuccessful();
+        expect($leader->fresh()->title)->toBe('Owner edit')->and(ActivityLog::count())->toBe(19);
+        expect(Storage::disk('local')->allFiles('roster-avatars'))->toHaveCount(10);
+        $this->get('/'.$leader->avatar_path)->assertOk();
+        $this->get('/')->assertInertia(fn (Assert $page) => $page
+            ->where('management.leader.nick', 'IronFist`LX')->where('management.leader.role', 'Owner edit')
+            ->where('management.leader.div', 'COMMAND')->where('achievements.0.title', 'Reviewed title'));
+    });
+});
+
+it('rolls back metadata and removes private writes when an original portrait is missing', function () {
+    Storage::fake('local');
+    User::factory()->create(['username' => 'iRzell', 'role' => 'superadmin']);
+    withOfficialLxSyntheticPortraits(function (string $directory): void {
+        File::delete($directory.'/Asa.webp');
+        $this->artisan('lx:import-official', ['--portraits' => $directory, '--apply' => true])->assertFailed();
+        expect(PlayerProfile::count())->toBe(0)->and(ActivityLog::count())->toBe(0);
+        expect(Storage::disk('local')->allFiles())->toBe([]);
+    });
+});
+
+it('allows the owner to edit official profiles and content without exposing them to management', function () {
+    $owner = User::factory()->create(['username' => 'iRzell', 'role' => 'superadmin']);
+    $manager = User::factory()->create(['role' => 'management']);
+    $profile = PlayerProfile::create(['official_staff_key' => 'ravenix', 'ign' => 'Ravenix`LX', 'pathway' => 'casual']);
+    $payload = ['ign' => $profile->ign, 'status' => 'active', 'pathway' => 'casual', 'title' => 'Social Media',
+        'staff_division' => 'DIV SOCMED', 'staff_display_order' => 20, 'publish_consent' => true];
+
+    $this->actingAs($manager)->patch('/management/players/'.$profile->id, $payload)->assertForbidden();
+    $this->delete('/management/players/'.$profile->id)->assertForbidden();
+    $this->get('/superadmin/content')->assertForbidden();
+    $this->patch('/superadmin/official-staff/'.$profile->id, $payload)->assertForbidden();
+
+    $this->actingAs($owner)->patch('/superadmin/official-staff/'.$profile->id, $payload)->assertSessionHasNoErrors();
+    $this->patch('/superadmin/accounts/'.$owner->id.'/profile', [
+        ...$payload, 'ign' => 'iRzell`LX', 'status' => 'inactive', 'staff_display_order' => 70,
+    ])->assertSessionHasNoErrors();
+    expect($owner->fresh()->is_active)->toBeTrue()->and($owner->playerProfile()->sole()->status)->toBe('active');
+
+    $this->post('/superadmin/content/sponsors', ['name' => 'QA Sponsor', 'is_active' => '1'])->assertSessionHasNoErrors();
+    $this->post('/superadmin/content/achievements', ['title' => 'QA Result', 'is_verified' => true])->assertSessionHasErrors('source_url');
+    $this->get('/')->assertInertia(fn (Assert $page) => $page
+        ->where('management.members.0.nick', 'Ravenix`LX')->where('management.members.1.nick', 'iRzell`LX')
+        ->where('sponsors.0.name', 'QA Sponsor'));
+    $this->get('/roster')->assertInertia(fn (Assert $page) => $page->where('membersByCategory.management.0.ign', 'Ravenix`LX'));
+    expect(ActivityLog::whereIn('action', ['profile.update', 'content.save'])->count())->toBe(3);
+});

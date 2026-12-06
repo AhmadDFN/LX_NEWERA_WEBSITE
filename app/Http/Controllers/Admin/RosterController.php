@@ -13,6 +13,7 @@ use App\Services\RosterAvatar;
 use App\Services\RosterData;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
@@ -25,7 +26,7 @@ class RosterController
     {
         return Inertia::render('admin/Roster', [
             'base' => '/management/players',
-            'profiles' => PlayerProfile::query()->where(fn ($q) => $q->whereNull('user_id')->orWhereHas('user', fn ($u) => $u->where('role', 'user')))
+            'profiles' => PlayerProfile::query()->where(fn ($q) => $q->whereNull('user_id')->when(Schema::hasColumn('player_profiles', 'official_staff_key'), fn ($q) => $q->whereNull('official_staff_key'))->orWhereHas('user', fn ($u) => $u->where('role', 'user')))
                 ->with(['user:id,name,email,username', 'placements', 'gameAccounts' => fn ($q) => $q->where('game_slug', 'delta-force')])->orderBy('ign')->paginate(20),
             'divisions' => Division::with('teams:id,division_id,name')->get(['id', 'slug', 'name']),
             'accounts' => User::where('role', 'user')->whereDoesntHave('playerProfile')->orderBy('username')->get(['id', 'username']),
@@ -186,6 +187,7 @@ class RosterController
 
     private function ensureMember(PlayerProfile $profile, bool $lock = false): void
     {
+        abort_if($profile->official_staff_key !== null, 403);
         if ($profile->user_id !== null) {
             $user = $lock ? $profile->user()->lockForUpdate()->first() : $profile->user;
             abort_unless($user?->role === UserRole::User, 403);
