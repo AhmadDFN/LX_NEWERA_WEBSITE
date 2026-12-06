@@ -45,17 +45,23 @@
     }
 </script>
 
-<Workspace title="Impor roster Excel" description="Validasi workbook terlebih dahulu, periksa pratinjau, lalu simpan seluruh baris secara atomik." eyebrow="LX / DATA IMPORT" backHref="/management/players" backLabel="Kembali ke roster">
+<Workspace
+    title="Impor roster Excel"
+    description="Validasi workbook terlebih dahulu, periksa pratinjau, lalu simpan seluruh baris secara atomik."
+    eyebrow="LX / DATA IMPORT"
+    backHref="/management/players"
+    backLabel="Kembali ke roster"
+>
     <div class="lx-work-panel space-y-4 p-5" data-workspace-enter>
-    <h2 class="text-lg font-semibold">Template dan aturan workbook</h2>
-    <p class="text-sm text-muted-foreground">
-        Gunakan template satu sheet. Maksimum 5 MB dan 500 baris. Format UID
-        sebagai teks agar nol di depan tidak hilang. Pisahkan pilihan jamak
-        dengan <code>|</code>.
-    </p>
-    <a href="/management/roster/import/template" class="underline" download
-        >Unduh template XLSX</a
-    >
+        <h2 class="text-lg font-semibold">Template dan aturan workbook</h2>
+        <p class="text-sm text-muted-foreground">
+            Gunakan template satu sheet. Maksimum 5 MB dan 500 baris. Format UID
+            sebagai teks agar nol di depan tidak hilang. Pisahkan pilihan jamak
+            dengan <code>|</code>.
+        </p>
+        <a href="/management/roster/import/template" class="underline" download
+            >Unduh template XLSX</a
+        >
     </div>
     {#if enabled}
         <form

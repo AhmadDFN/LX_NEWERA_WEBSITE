@@ -44,18 +44,33 @@
         [account.username, account.name, account.role].some((value) =>
             value.toLowerCase().includes(term),
         );
-    const matchingAccounts = $derived(accounts.data.filter((account) => matches(account, normalizedSearch)).length);
+    const matchingAccounts = $derived(
+        accounts.data.filter((account) => matches(account, normalizedSearch))
+            .length,
+    );
 </script>
 
-<Workspace title="Akun dan hak akses" description="Kelola akses login, profil pengurus, dan hubungan akun sesuai lingkup role." eyebrow="LX / ACCOUNT GOVERNANCE" backHref={base.replace('/accounts', '')} backLabel="Kembali ke ringkasan">
+<Workspace
+    title="Akun dan hak akses"
+    description="Kelola akses login, profil pengurus, dan hubungan akun sesuai lingkup role."
+    eyebrow="LX / ACCOUNT GOVERNANCE"
+    backHref={base.replace('/accounts', '')}
+    backLabel="Kembali ke ringkasan"
+>
     <div class="grid gap-3 sm:grid-cols-2">
         <article class="lx-work-panel p-5" data-workspace-enter>
             <p class="text-sm text-muted-foreground">Akun pada halaman ini</p>
-            <p class="mt-2 text-3xl font-semibold tabular-nums">{accounts.data.length}</p>
+            <p class="mt-2 text-3xl font-semibold tabular-nums">
+                {accounts.data.length}
+            </p>
         </article>
         <article class="lx-work-panel p-5" data-workspace-enter>
-            <p class="text-sm text-muted-foreground">Akun aktif pada halaman ini</p>
-            <p class="mt-2 text-3xl font-semibold tabular-nums">{accounts.data.filter((account) => account.is_active).length}</p>
+            <p class="text-sm text-muted-foreground">
+                Akun aktif pada halaman ini
+            </p>
+            <p class="mt-2 text-3xl font-semibold tabular-nums">
+                {accounts.data.filter((account) => account.is_active).length}
+            </p>
         </article>
     </div>
     <h2 class="text-xl font-semibold">Buat akun</h2>
@@ -179,15 +194,26 @@
         <h2 class="text-xl font-semibold">Daftar akun</h2>
         <label class="grid gap-2 text-sm">
             Cari pada halaman ini
-            <Input type="search" bind:value={accountSearch} placeholder="Username, nama atau role" />
+            <Input
+                type="search"
+                bind:value={accountSearch}
+                placeholder="Username, nama atau role"
+            />
         </label>
-        <p class="text-sm text-muted-foreground" aria-live="polite">{matchingAccounts} dari {accounts.data.length} akun pada halaman ini.</p>
+        <p class="text-sm text-muted-foreground" aria-live="polite">
+            {matchingAccounts} dari {accounts.data.length} akun pada halaman ini.
+        </p>
     </div>
     {#if accounts.data.length && matchingAccounts === 0}
-        <p class="lx-work-panel p-5 text-sm text-muted-foreground">Tidak ada akun yang cocok dengan pencarian.</p>
+        <p class="lx-work-panel p-5 text-sm text-muted-foreground">
+            Tidak ada akun yang cocok dengan pencarian.
+        </p>
     {/if}
     {#each accounts.data as account (account.id)}
-        <details class="lx-work-panel p-5" hidden={!matches(account, normalizedSearch)}>
+        <details
+            class="lx-work-panel p-5"
+            hidden={!matches(account, normalizedSearch)}
+        >
             <summary class="cursor-pointer font-semibold"
                 >{account.username} · {account.role} · {account.is_active
                     ? 'Aktif'

@@ -18,19 +18,21 @@
     } = $props();
 </script>
 
-<Workspace title="Diagnostik sistem" description="Periksa kondisi layanan berdasarkan data diagnostik aktual dan kelola feature flags." eyebrow="LX / SYSTEM GOVERNANCE" backHref="/superadmin">
+<Workspace
+    title="Diagnostik sistem"
+    description="Periksa kondisi layanan berdasarkan data diagnostik aktual dan kelola feature flags."
+    eyebrow="LX / SYSTEM GOVERNANCE"
+    backHref="/superadmin"
+>
     <dl class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {#each [
-            { label: 'Database', value: diagnostics.database ? 'Terhubung' : 'Tidak terhubung' },
-            { label: 'Environment', value: diagnostics.environment },
-            { label: 'Debug', value: diagnostics.debug ? 'Aktif' : 'Nonaktif' },
-            { label: 'Encoder WebP', value: diagnostics.webp ? 'Tersedia' : 'Tidak tersedia' },
-            { label: 'Direktori avatar', value: diagnostics.avatar_directory_exists ? 'Sudah dibuat' : 'Belum dibuat' },
-            { label: 'Storage bisa ditulis', value: diagnostics.avatar_storage_writable ? 'Ya' : 'Tidak' },
-        ] as diagnostic (diagnostic.label)}
+        {#each [{ label: 'Database', value: diagnostics.database ? 'Terhubung' : 'Tidak terhubung' }, { label: 'Environment', value: diagnostics.environment }, { label: 'Debug', value: diagnostics.debug ? 'Aktif' : 'Nonaktif' }, { label: 'Encoder WebP', value: diagnostics.webp ? 'Tersedia' : 'Tidak tersedia' }, { label: 'Direktori avatar', value: diagnostics.avatar_directory_exists ? 'Sudah dibuat' : 'Belum dibuat' }, { label: 'Storage bisa ditulis', value: diagnostics.avatar_storage_writable ? 'Ya' : 'Tidak' }] as diagnostic (diagnostic.label)}
             <div class="lx-work-panel p-5" data-workspace-enter>
-                <dt class="text-sm text-muted-foreground">{diagnostic.label}</dt>
-                <dd class="mt-2 break-words text-xl font-semibold">{diagnostic.value}</dd>
+                <dt class="text-sm text-muted-foreground">
+                    {diagnostic.label}
+                </dt>
+                <dd class="mt-2 break-words text-xl font-semibold">
+                    {diagnostic.value}
+                </dd>
             </div>
         {/each}
     </dl>

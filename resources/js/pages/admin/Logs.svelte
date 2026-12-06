@@ -37,11 +37,24 @@
     } = $props();
 </script>
 
-<Workspace title="Audit log" description="Telusuri aktivitas dalam lingkup akses saat ini, filter modul atau aksi, dan periksa perubahan sebelum serta sesudah." eyebrow="LX / AUDIT TRAIL" backHref={base.replace('/logs', '')} backLabel="Kembali ke ringkasan">
+<Workspace
+    title="Audit log"
+    description="Telusuri aktivitas dalam lingkup akses saat ini, filter modul atau aksi, dan periksa perubahan sebelum serta sesudah."
+    eyebrow="LX / AUDIT TRAIL"
+    backHref={base.replace('/logs', '')}
+    backLabel="Kembali ke ringkasan"
+>
     <div class="lx-work-panel space-y-3 p-5" data-workspace-enter>
-        <p class="lx-work-eyebrow font-mono text-xs tracking-widest">AUDIT SCOPE</p>
-        <h2 class="text-xl font-semibold">{full ? 'Governance' : 'Operasional'}</h2>
-        <p class="text-sm text-muted-foreground">{logs.data.length} entri pada halaman ini. Gunakan filter untuk menelusuri catatan.</p>
+        <p class="lx-work-eyebrow font-mono text-xs tracking-widest">
+            AUDIT SCOPE
+        </p>
+        <h2 class="text-xl font-semibold">
+            {full ? 'Governance' : 'Operasional'}
+        </h2>
+        <p class="text-sm text-muted-foreground">
+            {logs.data.length} entri pada halaman ini. Gunakan filter untuk menelusuri
+            catatan.
+        </p>
     </div>
     <nav aria-label="Filter audit" class="flex flex-wrap gap-3">
         <Link
@@ -70,7 +83,11 @@
             {/each}
         {/if}
     </nav>
-    <form method="get" action={base} class="lx-work-panel flex flex-wrap items-end gap-3 p-5">
+    <form
+        method="get"
+        action={base}
+        class="lx-work-panel flex flex-wrap items-end gap-3 p-5"
+    >
         <input type="hidden" name="tab" value={tab} />
         {#if actor}<input type="hidden" name="actor" value={actor} />{/if}
         <label class="grid gap-1 text-sm"

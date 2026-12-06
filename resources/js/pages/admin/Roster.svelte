@@ -31,10 +31,17 @@
         [profile.ign, profile.pathway, profile.status].some((value) =>
             value.toLowerCase().includes(term),
         );
-    const matchingProfiles = $derived(profiles.data.filter((profile) => matches(profile, normalizedSearch)).length);
+    const matchingProfiles = $derived(
+        profiles.data.filter((profile) => matches(profile, normalizedSearch))
+            .length,
+    );
 </script>
 
-<Workspace title="Roster dan tim" description="Kelola profil anggota, akun terkait, tim dan penempatan divisi dengan validasi yang sudah berlaku." eyebrow="LX / ROSTER OPERATIONS">
+<Workspace
+    title="Roster dan tim"
+    description="Kelola profil anggota, akun terkait, tim dan penempatan divisi dengan validasi yang sudah berlaku."
+    eyebrow="LX / ROSTER OPERATIONS"
+>
     <div class="flex flex-wrap gap-4 text-sm">
         <Link href="/management" class="underline">Ringkasan</Link><Link
             href="/management/roster/import"
@@ -44,11 +51,20 @@
     <div class="grid gap-3 sm:grid-cols-2">
         <article class="lx-work-panel p-5" data-workspace-enter>
             <p class="text-sm text-muted-foreground">Profil pada halaman ini</p>
-            <p class="mt-2 text-3xl font-semibold tabular-nums">{profiles.data.length}</p>
+            <p class="mt-2 text-3xl font-semibold tabular-nums">
+                {profiles.data.length}
+            </p>
         </article>
         <article class="lx-work-panel p-5" data-workspace-enter>
-            <p class="text-sm text-muted-foreground">Tim terdaftar di semua divisi</p>
-            <p class="mt-2 text-3xl font-semibold tabular-nums">{divisions.reduce((total, division) => total + division.teams.length, 0)}</p>
+            <p class="text-sm text-muted-foreground">
+                Tim terdaftar di semua divisi
+            </p>
+            <p class="mt-2 text-3xl font-semibold tabular-nums">
+                {divisions.reduce(
+                    (total, division) => total + division.teams.length,
+                    0,
+                )}
+            </p>
         </article>
     </div>
     <details class="lx-work-panel space-y-3 p-5">
@@ -58,15 +74,26 @@
     <div class="lx-work-panel space-y-3 p-5">
         <label class="grid gap-2 text-sm">
             Cari roster pada halaman ini
-            <Input type="search" bind:value={search} placeholder="IGN, pathway atau status" />
+            <Input
+                type="search"
+                bind:value={search}
+                placeholder="IGN, pathway atau status"
+            />
         </label>
-        <p class="text-sm text-muted-foreground" aria-live="polite">{matchingProfiles} dari {profiles.data.length} profil pada halaman ini.</p>
+        <p class="text-sm text-muted-foreground" aria-live="polite">
+            {matchingProfiles} dari {profiles.data.length} profil pada halaman ini.
+        </p>
     </div>
     {#if profiles.data.length && matchingProfiles === 0}
-        <p class="lx-work-panel p-5 text-sm text-muted-foreground">Tidak ada profil yang cocok dengan pencarian.</p>
+        <p class="lx-work-panel p-5 text-sm text-muted-foreground">
+            Tidak ada profil yang cocok dengan pencarian.
+        </p>
     {/if}
     {#each profiles.data as profile (profile.id)}
-        <details class="lx-work-panel space-y-3 p-5" hidden={!matches(profile, normalizedSearch)}>
+        <details
+            class="lx-work-panel space-y-3 p-5"
+            hidden={!matches(profile, normalizedSearch)}
+        >
             <summary class="cursor-pointer font-semibold"
                 >{profile.ign} · {profile.pathway} · {profile.status ===
                 'active'

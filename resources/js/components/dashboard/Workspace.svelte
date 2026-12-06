@@ -49,18 +49,43 @@
     <AppHead {title} />
 {/if}
 
-<section bind:this={root} class="lx-workspace min-w-0 flex-1 p-4 pb-24 sm:p-7" aria-labelledby="lx-workspace-title">
+<section
+    bind:this={root}
+    class="lx-workspace min-w-0 flex-1 p-4 pb-24 sm:p-7"
+    aria-labelledby="lx-workspace-title"
+>
     <div class="mx-auto w-full max-w-7xl space-y-5">
-        <header class="lx-work-panel relative isolate overflow-hidden p-5 sm:p-8" data-workspace-enter>
-            <img src="/images/logo-lx.png" alt="" class="pointer-events-none absolute right-4 bottom-0 -z-10 size-28 object-contain opacity-10 sm:right-8 sm:size-44" />
+        <header
+            class="lx-work-panel relative isolate overflow-hidden p-5 sm:p-8"
+            data-workspace-enter
+        >
+            <img
+                src="/images/logo-lx.png"
+                alt=""
+                class="pointer-events-none absolute right-4 bottom-0 -z-10 size-28 object-contain opacity-10 sm:right-8 sm:size-44"
+            />
             {#if backHref}
-                <Link href={backHref} class="lx-work-back mb-5 inline-flex items-center gap-2 text-sm">
+                <Link
+                    href={backHref}
+                    class="lx-work-back mb-5 inline-flex items-center gap-2 text-sm"
+                >
                     <ArrowLeft class="size-4" />{backLabel}
                 </Link>
             {/if}
-            <p class="lx-work-eyebrow font-mono text-xs tracking-widest">{eyebrow}</p>
-            <h1 id="lx-workspace-title" class="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">{title}</h1>
-            <p class="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">{description}</p>
+            <p class="lx-work-eyebrow font-mono text-xs tracking-widest">
+                {eyebrow}
+            </p>
+            <h1
+                id="lx-workspace-title"
+                class="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl"
+            >
+                {title}
+            </h1>
+            <p
+                class="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground"
+            >
+                {description}
+            </p>
         </header>
         {@render children?.()}
     </div>

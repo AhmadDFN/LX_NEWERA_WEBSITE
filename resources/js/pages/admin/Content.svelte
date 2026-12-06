@@ -104,13 +104,25 @@
     </Form>
 {/snippet}
 
-<Workspace title="Konten publik LX" description="Kelola riwayat, prestasi terverifikasi dan sponsor resmi. Perubahan publikasi tetap mengikuti aturan yang berlaku." eyebrow="LX / CONTENT GOVERNANCE" backHref="/superadmin" backLabel="Kembali ke ringkasan">
+<Workspace
+    title="Konten publik LX"
+    description="Kelola riwayat, prestasi terverifikasi dan sponsor resmi. Perubahan publikasi tetap mengikuti aturan yang berlaku."
+    eyebrow="LX / CONTENT GOVERNANCE"
+    backHref="/superadmin"
+    backLabel="Kembali ke ringkasan"
+>
     <div class="grid gap-3 sm:grid-cols-3">
         {#each sections as section (section.key)}
             <article class="lx-work-panel p-5" data-workspace-enter>
                 <p class="text-sm text-muted-foreground">{section.label}</p>
-                <p class="mt-2 text-3xl font-semibold tabular-nums">{collections[section.key].length}</p>
-                <p class="mt-1 text-xs text-muted-foreground">{collections[section.key].filter((entry) => Boolean(entry[section.published])).length} ditandai publik</p>
+                <p class="mt-2 text-3xl font-semibold tabular-nums">
+                    {collections[section.key].length}
+                </p>
+                <p class="mt-1 text-xs text-muted-foreground">
+                    {collections[section.key].filter((entry) =>
+                        Boolean(entry[section.published]),
+                    ).length} ditandai publik
+                </p>
             </article>
         {/each}
     </div>

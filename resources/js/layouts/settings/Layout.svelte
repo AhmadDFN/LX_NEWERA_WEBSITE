@@ -35,8 +35,12 @@
     const url = currentUrlState();
 </script>
 
-<Workspace title="Pengaturan akun" description="Kelola profil, keamanan dan preferensi tampilan akun LX." eyebrow="LX / ACCOUNT SETTINGS" manageTitle={false}>
-
+<Workspace
+    title="Pengaturan akun"
+    description="Kelola profil, keamanan dan preferensi tampilan akun LX."
+    eyebrow="LX / ACCOUNT SETTINGS"
+    manageTitle={false}
+>
     <div class="flex flex-col gap-5 lg:flex-row">
         <aside class="lx-work-panel h-fit w-full p-3 lg:w-52 lg:shrink-0">
             <nav
