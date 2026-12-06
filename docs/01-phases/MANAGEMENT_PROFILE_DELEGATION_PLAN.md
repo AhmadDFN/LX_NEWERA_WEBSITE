@@ -1,8 +1,8 @@
 # Phase 1B.4 — Delegasi pengelolaan profil pengurus
 
-Status: disetujui owner; implementasi kandidat PR #12, belum aktif pada website. CI dan paket build revision-matched masih harus diverifikasi. Owner meminta management dapat mengelola profil pengurus agar beban operasional superadmin berkurang. Domain rules yang berlaku belum diubah; setelah rencana disetujui, implementasi dan dokumen kebijakan harus diperbarui bersama.
+Status: implemented dan merged PR #12 pada fe075ee; CI kandidat dan main 6/6 lulus. Screenshot owner 23:23 WIB mengonfirmasi halaman /management/staff tersedia dalam View As Management. Uji penyimpanan edit, login management nyata, penolakan URL khusus owner dan audit pada host masih perlu dilakukan. Domain rules telah diselaraskan dengan implementasi. Ini bukan persetujuan rilis produksi.
 
-## Batas kewenangan yang diusulkan
+## Batas kewenangan yang disetujui
 
 - Management dapat mengedit profil organisasi pengurus existing (termasuk profil resmi tanpa akun): IGN, title, staff_division, staff_display_order, pathway, penempatan game dan avatar menggunakan layanan privat. Validasi kapasitas, UID dan aturan pathway tetap berlaku. Jangan mengizinkan pengubahan atribut identitas sumber resmi, pengaitan user atau flag leader secara terselubung.
 - Izin publikasi dapat dicatat berdasarkan persetujuan pemilik profil yang benar-benar diperoleh; simpan audit, jangan menganggap role sebagai consent. Perubahan IGN/foto perlu memastikan persetujuan mencakup konten baru. Penarikan consent harus segera berlaku.
