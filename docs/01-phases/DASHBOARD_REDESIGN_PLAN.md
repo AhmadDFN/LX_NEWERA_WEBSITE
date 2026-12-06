@@ -1,6 +1,6 @@
 # LX Dashboard Redesign — usulan Phase 1B.5
 
-Status: usulan desain, menunggu persetujuan owner sebelum editing source. Referensi yang diberikan owner: video Dashboard V63 (SETTIGATION_video_no_watermark.mp4, durasi 5,7 detik). Tidak menyalin aset, source code, logo, atau data bisnis referensi. Video hanya memperlihatkan sebagian UI desktop; mobile dan interaksi lain adalah usulan adaptasi LX.
+Status: tahap 1 disetujui owner melalui 'next'; kandidat pilot shell dan Command Overview dalam review, belum deployed. Tahap 2–5 belum disetujui untuk editing source. Referensi yang diberikan owner: video Dashboard V63 (SETTIGATION_video_no_watermark.mp4, durasi 5,7 detik). Tidak menyalin aset, source code, logo, atau data bisnis referensi. Video hanya memperlihatkan sebagian UI desktop; mobile dan interaksi lain adalah usulan adaptasi LX.
 
 ## Observasi referensi
 
@@ -50,3 +50,7 @@ UI redesign tidak menggantikan release gate Phase 1B.3. Jangan ubah database, AP
 - Desktop dan mobile usable, tanpa horizontal overflow; motion berkurang bila preferensi OS aktif.
 - Existing form, auth, privacy dan audit tidak mengalami regresi.
 - Screenshot pilot untuk review owner sebelum menerapkan ke semua halaman.
+
+## Kandidat tahap 1
+
+Shell authenticated memakai sidebar existing dengan palet LX dan tautan modul berdasarkan effectiveRole. Pilot Command Overview menggunakan props controller yang sudah ada, KPI pathway, donut SVG, chart penempatan, rekrutmen, quick actions dan aktivitas aktual. GSAP entry dan bar memakai context/revert dan reduced motion. Superadmin/member belum di-redesign selain shared shell. Tidak ada perubahan backend, dependency atau storage. Build release, lint, CI dan screenshot desktop/mobile masih menjadi gate sebelum merge/approval pilot.

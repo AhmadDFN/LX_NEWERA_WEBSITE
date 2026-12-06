@@ -1,9 +1,14 @@
 <script lang="ts">
     import { Link, page } from '@inertiajs/svelte';
+    import ClipboardList from 'lucide-svelte/icons/clipboard-list';
+    import FileSpreadsheet from 'lucide-svelte/icons/file-spreadsheet';
     import Globe from 'lucide-svelte/icons/globe';
+    import History from 'lucide-svelte/icons/history';
     import LayoutGrid from 'lucide-svelte/icons/layout-grid';
+    import RadioTower from 'lucide-svelte/icons/radio-tower';
     import Settings from 'lucide-svelte/icons/settings';
     import ShieldCheck from 'lucide-svelte/icons/shield-check';
+    import SlidersHorizontal from 'lucide-svelte/icons/sliders-horizontal';
     import Swords from 'lucide-svelte/icons/swords';
     import Users from 'lucide-svelte/icons/users';
     import type { Snippet } from 'svelte';
@@ -63,6 +68,30 @@
                 title: 'Command Overview',
                 href: '/management',
                 icon: Swords,
+            }, {
+                title: 'Pengurus LX',
+                href: '/management/staff',
+                icon: Users,
+            }, {
+                title: 'Roster dan tim',
+                href: '/management/players',
+                icon: ClipboardList,
+            }, {
+                title: 'Akun member',
+                href: '/management/accounts',
+                icon: Users,
+            }, {
+                title: 'Impor Excel',
+                href: '/management/roster/import',
+                icon: FileSpreadsheet,
+            }, {
+                title: 'Rekrutmen',
+                href: '/management/settings',
+                icon: RadioTower,
+            }, {
+                title: 'Audit operasional',
+                href: '/management/logs',
+                icon: History,
             });
         }
 
@@ -71,6 +100,22 @@
                 title: 'System Governance',
                 href: '/superadmin',
                 icon: ShieldCheck,
+            }, {
+                title: 'Akun dan hak akses',
+                href: '/superadmin/accounts',
+                icon: Users,
+            }, {
+                title: 'Konten publik',
+                href: '/superadmin/content',
+                icon: Globe,
+            }, {
+                title: 'Diagnostik sistem',
+                href: '/superadmin/system',
+                icon: SlidersHorizontal,
+            }, {
+                title: 'Audit governance',
+                href: '/superadmin/logs',
+                icon: History,
             });
         }
 
