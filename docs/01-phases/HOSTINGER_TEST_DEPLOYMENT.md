@@ -1,5 +1,7 @@
 # Hostinger development deployment
 
+**Current handoff (2026-12-06):** [deployment and owner acceptance status](HANDOFF_2026-12-06.md). PHP CLI 8.3 is available at /opt/alt/php83/usr/bin/php. Node was unavailable in the hPanel terminal. PR #10 deploys revision-matched public/lx-build via Git; see [build procedure](PHASE_1B_4_OFFICIAL_DATA.md#deployment-frontend-hostinger-melalui-git). Owner login and password change were reported successful; remaining security and restore gates are unchanged.
+
 The temporary Hostinger test site uses the main branch and a fixed public_html document root. The repository-root .htaccess provides an Apache-compatible shared-host routing fallback to public/. This is not physical document-root isolation and is not production approval.
 
 Before serving real member data, verify that the host serves only public/ (or deploy application files outside public_html), complete the Phase 1B.3 release checklist and obtain independent sign-off.

@@ -18,11 +18,16 @@ hosting: Business Web Hosting (PHP + MySQL + Static Vite Build)
 - Ikuti konvensi Laravel/Pest; verifikasi API berdasarkan versi terpasang sebelum implementasi.
 - Lindungi data roster sesuai `docs/00-core/DOMAIN_RULES.md`; jangan membuat data contoh fiktif.
 
+## Handoff sesi terbaru
+- Baca [handoff 2026-12-06](docs/01-phases/HANDOFF_2026-12-06.md) sebelum melanjutkan. Bedakan status implementasi, CI, konfirmasi owner, dan bukti host.
+- Hostinger sementara adalah development/testing; jangan menyamakan deploy main dengan rilis produksi.
+
 ## Status Fase
 - [x] **Phase 1A (Selesai):** Public Portal (Persistent HUD Layout, Landing Page, Roster 6 Kategori) — `docs/01-phases/PHASE_1_PUBLIC_AND_ROSTER.md`
 - [x] **Phase 1B.1 (Fondasi terimplementasi):** Skema inti, Fortify Username/Email, RBAC 3 level, sesi aktif, View As, akun dan audit.
 - [x] **Phase 1B.2 (Implementasi lokal):** CRUD akun/staf/profil dan tim, rekrutmen, impor XLSX atomik, dan portal publik berbasis persetujuan. Review browser terautentikasi dan smoke test database deploy masih terpisah.
 - [ ] **Phase 1B.3 (Stabilisasi):** [Checklist rilis, verifikasi, dan rollback](docs/01-phases/PHASE_1B_3_RELEASE.md). Persetujuan rilis dan verifikasi host terpisah.
+- [ ] **Phase 1B.4 (Implementasi merged; validasi host pending):** [Integrasi data resmi](docs/01-phases/PHASE_1B_4_OFFICIAL_DATA.md), akun pengurus dan build deployment.
 - [ ] **Phase 2 (Locked):** Schedule Availability Publik, Scrim Operations & Live RSVP
 - [ ] **Phase 3 (Locked):** Rekrutmen Baru & Jalur Casual → Trial → Competitive
 

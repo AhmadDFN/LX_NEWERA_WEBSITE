@@ -18,7 +18,7 @@
 - `title` adalah jabatan organisasi pengurus. Pada `/roster`, tampilkan hanya di kategori `Management`.
 
 - **6 Kategori Halaman Roster Publik (`/roster`):**
-  1. `Management` — Pengurus aktif dengan `publish_consent = true` (`users.role` dalam `['superadmin', 'management']`), menampilkan jabatan (`title`).
+  1. `Management` — Pengurus aktif dengan `publish_consent = true` (role website superadmin/management atau profil resmi dengan official_staff_key), menampilkan jabatan (title). Profil resmi boleh belum memiliki akun login. Pengaitan akun hanya oleh superadmin, sesuai Phase 1B.4.
   2. `Warfare` — Anggota aktif & `publish_consent = true` yang memiliki penempatan di divisi `warfare`.
   3. `Detonation` — Anggota aktif & `publish_consent = true` yang memiliki penempatan di divisi `detonation`.
   4. `Operation` — Anggota aktif & `publish_consent = true` yang memiliki penempatan di divisi `operation`.

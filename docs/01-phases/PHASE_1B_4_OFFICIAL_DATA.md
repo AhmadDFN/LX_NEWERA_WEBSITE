@@ -1,5 +1,7 @@
 # Phase 1B.4 — Integrasi data resmi LX
 
+**Pembaruan 2026-12-06:** lihat [handoff terbaru](HANDOFF_2026-12-06.md) untuk status host, akun login pengurus dan pekerjaan tersisa. Catatan pengujian sandbox di bawah adalah bukti historis, bukan status host terkini.
+
 Target pengujian [Hostinger development/testing](https://concise-aqua-wolf-03.hostingersite.com/). Gerbang rilis produksi, verifikasi staging resmi, dan penegakan MFA tetap mengikuti [checklist Phase 1B.3](PHASE_1B_3_RELEASE.md). Phase 2 masih terkunci.
 
 ## Sumber arsip dan aturan publikasi
