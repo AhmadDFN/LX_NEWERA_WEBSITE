@@ -17,6 +17,14 @@ Codex Cloud reran the following checks on 2026-12-06 against the Phase 1B.3 work
 
 The implementation session also verified audit grants and database restore on a disposable MySQL instance, and ran a local Chromium smoke test for role boundaries, recovery sign-in, View As, and the mobile roster. Complete the independent browser review and the deployment-host checks below before release.
 
+## Isolated Cloud staging rehearsal
+
+On 2026-12-06, Codex Cloud built and exercised candidate `fe1f00658c518e042b58eabc4cb052740a7adfac` using synthetic fixtures, a loopback-only Laravel server with debug disabled, and disposable MySQL Community Server 8.4.13. The [draft PR checks](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/pull/2/checks) passed on that candidate.
+
+- Chromium passed member dashboard access, role denials, manager and owner recovery-code sign-in, View As and exit, the mobile roster in reduced-motion mode, XLSX preview and commit, scoped audit-log access, consent withdrawal, and revocation of an existing member session. The retired portrait paths and the root environment file returned 404. The MFA gate was exercised only in the disposable synthetic environment.
+- The MySQL runtime account supported the application flows and could append audit entries. Direct audit updates and deletes were denied. A backup restored the profile, user, and audit row counts into a separate schema, and comparison of the restored private storage passed.
+- Target-host TLS, edge cache, mail and queues, owner TOTP enrollment and recovery, and independent staging sign-off remain pending. GitHub reported no configured staging environment and `main` as unprotected at the time of this rehearsal.
+
 ## Database and release preparation
 
 - Record the actual hosting engine, version, collation, PHP version, and support for separate database accounts. The MySQL 8.4 CI lane checks fresh migrations, legacy upgrades, and contended writes using a disposable `lx_ci` database. Repeat the upgrade and capacity, UID, import/manual-edit, and rollback scenarios on a scrubbed copy using the host's exact engine and settings.
