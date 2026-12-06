@@ -1,8 +1,7 @@
 <script module lang="ts">
     export const layout = {
         title: 'Masuk ke Luxury Elite',
-        description:
-            'Gunakan username atau email dan kata sandi akun LX kamu.',
+        description: 'Masuk dengan username atau email akun LX.',
     };
 </script>
 
