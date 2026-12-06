@@ -133,3 +133,41 @@ it('links a new or existing management login without replacing an official profi
     $this->assertDatabaseCount('player_profiles', 2);
     expect(ActivityLog::where('action', 'official.link')->count())->toBe(2);
 });
+
+it('recovers only missing original imported avatars without changing profiles or consent', function () {
+    $root = sys_get_temp_dir().'/lx-persistent-'.Str::uuid();
+    File::ensureDirectoryExists($root, 0700);
+    $previous = config('filesystems.disks.local.root');
+    config(['filesystems.disks.local.root' => $root]);
+    Storage::forgetDisk('local');
+    try {
+        User::factory()->create(['username' => 'iRzell', 'role' => 'superadmin']);
+        withOfficialLxSyntheticPortraits(function (string $directory): void {
+            $this->artisan('lx:import-official', ['--portraits' => $directory, '--apply' => true])->assertSuccessful();
+            $leader = PlayerProfile::where('official_staff_key', 'ironfist')->sole();
+            $leader->update(['publish_consent' => true]);
+            $path = $leader->avatar_path;
+            $original = $leader->fresh()->getAttributes();
+            $disk = Storage::disk('local');
+            $bytes = $disk->get($path);
+            $disk->delete($path);
+            $this->artisan('lx:restore-official-avatars', ['--portraits' => $directory])->assertSuccessful();
+            expect($disk->exists($path))->toBeFalse();
+            $this->artisan('lx:restore-official-avatars', ['--portraits' => $directory, '--apply' => true])->assertSuccessful();
+            expect($disk->get($path))->toBe($bytes)
+                ->and($leader->fresh()->getAttributes())->toBe($original);
+            $this->get('/'.$path)->assertOk();
+            $this->artisan('lx:restore-official-avatars', ['--portraits' => $directory, '--apply' => true])->assertSuccessful();
+            expect($disk->allFiles('roster-avatars'))->toHaveCount(11);
+            $customPath = 'roster-avatars/'.Str::uuid().'.webp';
+            $leader->update(['avatar_path' => $customPath]);
+            $this->artisan('lx:restore-official-avatars', ['--portraits' => $directory, '--apply' => true])->assertFailed();
+            expect($disk->exists($customPath))->toBeFalse()
+                ->and($leader->fresh()->avatar_path)->toBe($customPath);
+        });
+    } finally {
+        config(['filesystems.disks.local.root' => $previous]);
+        Storage::forgetDisk('local');
+        File::deleteDirectory($root);
+    }
+});
