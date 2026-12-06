@@ -50,3 +50,31 @@ Mapping dan salinan konten berasal dari [landing lama af2e602](https://github.co
 - Impor salinan lokal dari sumber asli menghasilkan 11 foto privat, 11 profil nonpublik, 4 prestasi, 3 entri legacy, dan 1 sponsor arsip. Pengulangan tidak menambah akun, record, foto, atau log audit.
 - Build Vite, Pint, Prettier, ESLint, dan pemeriksaan tipe Svelte lulus. Chromium headless memverifikasi landing, kategori roster, editor profil owner, dan editor konten di 1440, 390, serta 430 px. Screenshot sandbox memakai profil tampilan sintetis. File `landing-*.jpg`, `roster-*.jpg`, dan `owner-content-*.jpg` tersedia pada folder artefak `LX_PHASE_1B_4_VISUAL_QA`. Foto asli tetap privat pada pengujian tersebut.
 - Hostinger menjawab HTTP 200 sebelum publikasi. SSH menolak koneksi dari Cloud, sehingga backup, migrasi, dan impor host belum dapat dilakukan atau diverifikasi dari sesi ini. Jalankan playbook hPanel setelah akses dan persetujuan tersedia.
+
+## Pengaitan akun dan pemulihan dari Git hosting
+
+Di halaman akun superadmin, pilih role management dan profil resmi yang belum terhubung saat membuat akun baru. Akun management existing tanpa profil dapat ditautkan dari formulir edit akun. Status akun/profil harus selaras; pemilihan tidak mengganti IGN, avatar, consent, atau metadata. Profil owner tidak dapat ditautkan ke akun lain. Akun resmi yang terhubung tidak boleh diturunkan menjadi user melalui editor akun.
+
+Jika checkout hosting masih memiliki objek Git sumber, owner dapat memulihkan WebP asli tanpa mengunduh ulang arsip, tanpa token dan tanpa membuat salinan di public_html. Dari root aplikasi, jalankan pemeriksaan read-only berikut:
+
+```bash
+git cat-file -e '8acb4bf2f6731ab19f69d88db66e9268800efd91:public/images/Pengurus/Iron Fist.webp'
+```
+
+Jika sukses, setelah document root dan backup diverifikasi, buat direktori privat baru di luar document root dan ekstrak objek Git secara lokal:
+
+```bash
+(
+set -eu
+umask 077
+source=8acb4bf2f6731ab19f69d88db66e9268800efd91
+dir="$(mktemp -d "$HOME/lx-portraits.XXXXXXXX")"
+for name in 'Iron Fist' Ravenix Lylith Cha Rimuru Xua iRzell Tuff Kesi Asbak Asa; do
+    git show "$source:public/images/Pengurus/$name.webp" > "$dir/$name.webp"
+done
+php artisan lx:import-official --portraits="$dir" --dry-run
+printf 'Private source directory: %s\n' "$dir"
+)
+```
+
+Import command memeriksa checksum sumber. Jika objek Git tidak tersedia, hentikan dan gunakan arsip privat yang terverifikasi. Jangan menyalin foto ke document root, mengaktifkan consent secara massal, atau menjalankan apply sebelum backup dan pemeriksaan dry-run.

@@ -81,6 +81,23 @@
                         >{/each}</select
                 ></label
             >
+            {#if ownerProfileAction && unlinkedStaff.length}
+                <label class="grid gap-1">
+                    Profil pengurus resmi (opsional)
+                    <select
+                        name="official_profile_id"
+                        class="rounded border bg-background p-2"
+                    >
+                        <option value="">Tanpa tautan profil</option>
+                        {#each unlinkedStaff as profile (profile.id)}
+                            <option value={profile.id}>{profile.ign}</option>
+                        {/each}
+                    </select>
+                    <span class="text-xs text-muted-foreground">
+                        Pilih role management untuk menautkan profil.
+                    </span>
+                </label>
+            {/if}
             <label class="grid gap-1"
                 >Password<input
                     class="rounded border bg-transparent p-2"
@@ -200,6 +217,22 @@
                             ></select
                         ></label
                     >
+                    {#if ownerProfileAction && account.role === 'management' && !account.player_profile && unlinkedStaff.length}
+                        <label class="grid gap-1">
+                            Tautkan profil resmi
+                            <select
+                                name="official_profile_id"
+                                class="rounded border bg-background p-2"
+                            >
+                                <option value="">Tanpa tautan profil</option>
+                                {#each unlinkedStaff as profile (profile.id)}
+                                    <option value={profile.id}
+                                        >{profile.ign}</option
+                                    >
+                                {/each}
+                            </select>
+                        </label>
+                    {/if}
                     {#each Object.entries(errors) as [field, message] (field)}<p
                             role="alert"
                             class="text-sm text-red-500"
