@@ -1,4 +1,5 @@
 <script lang="ts">
+    import Workspace from '@/components/dashboard/Workspace.svelte';
     import { Link } from '@inertiajs/svelte';
     import { Button } from '@/components/ui/button';
     import { Input } from '@/components/ui/input';
@@ -36,23 +37,24 @@
     } = $props();
 </script>
 
-<main class="mx-auto w-full max-w-4xl space-y-5 p-5 sm:p-8">
-    <Link href={base.replace('/logs', '')} class="underline"
-        >Kembali ke ringkasan</Link
-    >
-    <h1 class="text-2xl font-bold">Audit log</h1>
+<Workspace title="Audit log" description="Telusuri aktivitas dalam lingkup akses saat ini, filter modul atau aksi, dan periksa perubahan sebelum serta sesudah." eyebrow="LX / AUDIT TRAIL" backHref={base.replace('/logs', '')} backLabel="Kembali ke ringkasan">
+    <div class="lx-work-panel space-y-3 p-5" data-workspace-enter>
+        <p class="lx-work-eyebrow font-mono text-xs tracking-widest">AUDIT SCOPE</p>
+        <h2 class="text-xl font-semibold">{full ? 'Governance' : 'Operasional'}</h2>
+        <p class="text-sm text-muted-foreground">{logs.data.length} entri pada halaman ini. Gunakan filter untuk menelusuri catatan.</p>
+    </div>
     <nav aria-label="Filter audit" class="flex flex-wrap gap-3">
         <Link
             href={base}
             aria-current={tab === 'all' ? 'page' : undefined}
-            class="rounded border px-3 py-2 aria-[current=page]:font-bold"
+            class="rounded border px-3 py-2 aria-[current=page]:bg-cyan-500/10 aria-[current=page]:font-bold"
             >All Logs</Link
         >
         {#if full}
             <Link
                 href={`${base}?tab=superadmin`}
                 aria-current={tab === 'superadmin' ? 'page' : undefined}
-                class="rounded border px-3 py-2 aria-[current=page]:font-bold"
+                class="rounded border px-3 py-2 aria-[current=page]:bg-cyan-500/10 aria-[current=page]:font-bold"
                 >Superadmin</Link
             >
             {#each actors as staff (staff.id)}
@@ -62,13 +64,13 @@
                     Number(actor) === staff.id
                         ? 'page'
                         : undefined}
-                    class="rounded border px-3 py-2 aria-[current=page]:font-bold"
+                    class="rounded border px-3 py-2 aria-[current=page]:bg-cyan-500/10 aria-[current=page]:font-bold"
                     >{staff.username}</Link
                 >
             {/each}
         {/if}
     </nav>
-    <form method="get" action={base} class="flex flex-wrap items-end gap-3">
+    <form method="get" action={base} class="lx-work-panel flex flex-wrap items-end gap-3 p-5">
         <input type="hidden" name="tab" value={tab} />
         {#if actor}<input type="hidden" name="actor" value={actor} />{/if}
         <label class="grid gap-1 text-sm"
@@ -88,7 +90,7 @@
         <Button type="submit" variant="outline">Terapkan filter</Button>
     </form>
     {#each logs.data as entry (entry.id)}
-        <details class="min-w-0 rounded-lg border p-4">
+        <details class="lx-work-panel min-w-0 p-5">
             <summary class="cursor-pointer"
                 ><strong
                     >{entry.actor_snapshot.username} · {entry.actor_role}</strong
@@ -131,4 +133,4 @@
                 class="underline">Berikutnya</Link
             >{/if}
     </nav>
-</main>
+</Workspace>

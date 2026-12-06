@@ -1,6 +1,6 @@
 <script lang="ts">
-    import { Form, Link } from '@inertiajs/svelte';
-    import AppHead from '@/components/AppHead.svelte';
+    import Workspace from '@/components/dashboard/Workspace.svelte';
+    import { Form } from '@inertiajs/svelte';
     import { Button } from '@/components/ui/button';
     import { Input } from '@/components/ui/input';
 
@@ -15,8 +15,6 @@
         { key: 'sponsors', label: 'Sponsor', published: 'is_active' },
     ];
 </script>
-
-<AppHead title="Konten publik LX" />
 
 {#snippet editor(section: (typeof sections)[number], entry: RecordFields = {})}
     <Form
@@ -106,20 +104,27 @@
     </Form>
 {/snippet}
 
-<main class="mx-auto w-full max-w-4xl space-y-6 p-5 sm:p-8">
-    <Link href="/superadmin" class="underline">Kembali ke ringkasan</Link>
-    <h1 class="text-2xl font-bold">Konten publik LX</h1>
+<Workspace title="Konten publik LX" description="Kelola riwayat, prestasi terverifikasi dan sponsor resmi. Perubahan publikasi tetap mengikuti aturan yang berlaku." eyebrow="LX / CONTENT GOVERNANCE" backHref="/superadmin" backLabel="Kembali ke ringkasan">
+    <div class="grid gap-3 sm:grid-cols-3">
+        {#each sections as section (section.key)}
+            <article class="lx-work-panel p-5" data-workspace-enter>
+                <p class="text-sm text-muted-foreground">{section.label}</p>
+                <p class="mt-2 text-3xl font-semibold tabular-nums">{collections[section.key].length}</p>
+                <p class="mt-1 text-xs text-muted-foreground">{collections[section.key].filter((entry) => Boolean(entry[section.published])).length} ditandai publik</p>
+            </article>
+        {/each}
+    </div>
     {#each sections as section (section.key)}
         <section class="space-y-3">
             <h2 class="text-xl font-semibold">{section.label}</h2>
-            <details class="rounded-lg border p-4">
+            <details class="lx-work-panel p-5">
                 <summary class="cursor-pointer font-semibold"
                     >Tambah {section.label.toLowerCase()}</summary
                 >
                 <div class="mt-4">{@render editor(section)}</div>
             </details>
             {#each collections[section.key] as entry (entry.id)}
-                <details class="rounded-lg border p-4">
+                <details class="lx-work-panel p-5">
                     <summary class="cursor-pointer"
                         >{entry.title ?? entry.name} · {entry[section.published]
                             ? 'Publik'
@@ -130,4 +135,4 @@
             {/each}
         </section>
     {/each}
-</main>
+</Workspace>

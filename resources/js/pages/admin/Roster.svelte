@@ -1,4 +1,5 @@
 <script lang="ts">
+    import Workspace from '@/components/dashboard/Workspace.svelte';
     import { Form, Link } from '@inertiajs/svelte';
     import RosterProfileForm from '@/components/RosterProfileForm.svelte';
     import type {
@@ -24,22 +25,45 @@
         accounts: { id: number; username: string }[];
     } = $props();
     let options = $derived({ divisions, classes, vehicles });
+    let search = $state('');
+    const normalizedSearch = $derived(search.trim().toLowerCase());
+    const matches = (profile: Profile, term: string) =>
+        [profile.ign, profile.pathway, profile.status].some((value) =>
+            value.toLowerCase().includes(term),
+        );
+    const matchingProfiles = $derived(profiles.data.filter((profile) => matches(profile, normalizedSearch)).length);
 </script>
 
-<section class="mx-auto w-full max-w-5xl space-y-6 p-5 sm:p-8">
+<Workspace title="Roster dan tim" description="Kelola profil anggota, akun terkait, tim dan penempatan divisi dengan validasi yang sudah berlaku." eyebrow="LX / ROSTER OPERATIONS">
     <div class="flex flex-wrap gap-4 text-sm">
         <Link href="/management" class="underline">Ringkasan</Link><Link
             href="/management/roster/import"
             class="underline">Impor Excel</Link
         ><Link href="/management/accounts" class="underline">Akun member</Link>
     </div>
-    <h1 class="text-2xl font-bold">Roster dan akun member</h1>
-    <details class="space-y-3 rounded-lg border p-4">
+    <div class="grid gap-3 sm:grid-cols-2">
+        <article class="lx-work-panel p-5" data-workspace-enter>
+            <p class="text-sm text-muted-foreground">Profil pada halaman ini</p>
+            <p class="mt-2 text-3xl font-semibold tabular-nums">{profiles.data.length}</p>
+        </article>
+        <article class="lx-work-panel p-5" data-workspace-enter>
+            <p class="text-sm text-muted-foreground">Tim terdaftar di semua divisi</p>
+            <p class="mt-2 text-3xl font-semibold tabular-nums">{divisions.reduce((total, division) => total + division.teams.length, 0)}</p>
+        </article>
+    </div>
+    <details class="lx-work-panel space-y-3 p-5">
         <summary class="cursor-pointer font-semibold">Tambah member</summary
         ><RosterProfileForm action={base} {options} {accounts} />
     </details>
+    <div class="lx-work-panel space-y-3 p-5">
+        <label class="grid gap-2 text-sm">
+            Cari roster pada halaman ini
+            <Input type="search" bind:value={search} placeholder="IGN, pathway atau status" />
+        </label>
+        <p class="text-sm text-muted-foreground" aria-live="polite">{matchingProfiles} dari {profiles.data.length} profil pada halaman ini.</p>
+    </div>
     {#each profiles.data as profile (profile.id)}
-        <details class="space-y-3 rounded-lg border p-4">
+        <details class="lx-work-panel space-y-3 p-5" hidden={!matches(profile, normalizedSearch)}>
             <summary class="cursor-pointer font-semibold"
                 >{profile.ign} · {profile.pathway} · {profile.status ===
                 'active'
@@ -83,7 +107,7 @@
     </nav>
     <h2 class="text-xl font-semibold">Tim per divisi</h2>
     {#each divisions as division (division.id)}
-        <section class="space-y-3 rounded-lg border p-4">
+        <section class="lx-work-panel space-y-3 p-5">
             <h3 class="font-semibold">{division.name}</h3>
             <Form
                 action="/management/teams"
@@ -167,4 +191,4 @@
             {/each}
         </section>
     {/each}
-</section>
+</Workspace>

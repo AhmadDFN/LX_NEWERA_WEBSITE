@@ -1,5 +1,6 @@
 <script lang="ts">
-    import { Form, Link } from '@inertiajs/svelte';
+    import Workspace from '@/components/dashboard/Workspace.svelte';
+    import { Form } from '@inertiajs/svelte';
     import { Button } from '@/components/ui/button';
     let {
         diagnostics,
@@ -17,44 +18,27 @@
     } = $props();
 </script>
 
-<section
-    class="dark w-full flex-1 space-y-5 bg-lx-canvas p-5 text-slate-100 sm:p-8"
->
-    <Link href="/superadmin" class="text-lx-cyan underline"
-        >Ringkasan superadmin</Link
-    >
-    <header class="lx-glass-silk space-y-3 p-5">
-        <p class="font-mono text-xs text-lx-gold">LX / SYSTEM GOVERNANCE</p>
-        <h1 class="text-2xl font-bold">Diagnostik sistem</h1>
-        <p class="text-sm text-slate-300">
-            Periksa kondisi layanan dan kelola fitur operasional.
-        </p>
-    </header>
-    <dl
-        class="grid grid-cols-2 gap-3 rounded-xl border border-white/12 bg-lx-surface p-5 text-sm"
-    >
-        <dt>Database</dt>
-        <dd>{diagnostics.database ? 'Terhubung' : 'Tidak terhubung'}</dd>
-        <dt>Environment</dt>
-        <dd>{diagnostics.environment}</dd>
-        <dt>Debug</dt>
-        <dd>{diagnostics.debug ? 'Aktif' : 'Nonaktif'}</dd>
-        <dt>Encoder WebP</dt>
-        <dd>{diagnostics.webp ? 'Tersedia' : 'Tidak tersedia'}</dd>
-        <dt>Direktori avatar</dt>
-        <dd>
-            {diagnostics.avatar_directory_exists
-                ? 'Sudah dibuat'
-                : 'Belum dibuat'}
-        </dd>
-        <dt>Storage bisa ditulis</dt>
-        <dd>{diagnostics.avatar_storage_writable ? 'Ya' : 'Tidak'}</dd>
+<Workspace title="Diagnostik sistem" description="Periksa kondisi layanan berdasarkan data diagnostik aktual dan kelola feature flags." eyebrow="LX / SYSTEM GOVERNANCE" backHref="/superadmin">
+    <dl class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {#each [
+            { label: 'Database', value: diagnostics.database ? 'Terhubung' : 'Tidak terhubung' },
+            { label: 'Environment', value: diagnostics.environment },
+            { label: 'Debug', value: diagnostics.debug ? 'Aktif' : 'Nonaktif' },
+            { label: 'Encoder WebP', value: diagnostics.webp ? 'Tersedia' : 'Tidak tersedia' },
+            { label: 'Direktori avatar', value: diagnostics.avatar_directory_exists ? 'Sudah dibuat' : 'Belum dibuat' },
+            { label: 'Storage bisa ditulis', value: diagnostics.avatar_storage_writable ? 'Ya' : 'Tidak' },
+        ] as diagnostic (diagnostic.label)}
+            <div class="lx-work-panel p-5" data-workspace-enter>
+                <dt class="text-sm text-muted-foreground">{diagnostic.label}</dt>
+                <dd class="mt-2 break-words text-xl font-semibold">{diagnostic.value}</dd>
+            </div>
+        {/each}
     </dl>
     <h2 class="text-xl font-semibold">Feature flags</h2>
     {#each flags as flag (flag.key)}<Form
             action={`/superadmin/system/${flag.key}`}
             method="patch"
-            class="flex flex-wrap items-center gap-3 rounded-xl border border-white/12 bg-lx-elevated p-4"
+            class="lx-work-panel flex flex-wrap items-center gap-3 p-5"
         >
             {#snippet children({ processing, errors })}
                 <p class="grow">
@@ -77,7 +61,7 @@
                         {error}
                     </p>{/each}
             {/snippet}
-        </Form>{:else}<p class="text-sm text-slate-300">
+        </Form>{:else}<p class="text-sm text-muted-foreground">
             Feature flags belum tersedia.
         </p>{/each}
-</section>
+</Workspace>

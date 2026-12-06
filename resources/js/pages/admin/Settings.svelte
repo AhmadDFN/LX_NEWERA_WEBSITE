@@ -1,5 +1,6 @@
 <script lang="ts">
-    import { Form, Link } from '@inertiajs/svelte';
+    import Workspace from '@/components/dashboard/Workspace.svelte';
+    import { Form } from '@inertiajs/svelte';
     import { Button } from '@/components/ui/button';
     import { Input } from '@/components/ui/input';
     let {
@@ -9,13 +10,16 @@
     } = $props();
 </script>
 
-<section class="mx-auto w-full max-w-3xl space-y-5 p-5 sm:p-8">
-    <Link href="/management" class="underline">Ringkasan</Link>
-    <h1 class="text-2xl font-bold">Pengaturan rekrutmen</h1>
+<Workspace title="Pengaturan rekrutmen" description="Atur status rekrutmen dan tautan formulir eksternal dari workspace operasional." eyebrow="LX / RECRUITMENT" backHref="/management" backLabel="Kembali ke ringkasan">
+    <article class="lx-work-panel space-y-2 p-5" data-workspace-enter>
+        <p class="lx-work-eyebrow font-mono text-xs tracking-widest">STATUS KONFIGURASI</p>
+        <h2 class="text-xl font-semibold">{settings.recruitment_open ? 'Rekrutmen diaktifkan' : 'Rekrutmen dinonaktifkan'}</h2>
+        <p class="text-sm text-muted-foreground">{settings.recruitment_url ? 'Tautan formulir tersedia.' : 'Tautan formulir belum tersedia. Rekrutmen publik memerlukan tautan yang valid.'}</p>
+    </article>
     <Form
         method="patch"
         action="/management/settings"
-        class="space-y-4 rounded-lg border p-4"
+        class="lx-work-panel space-y-4 p-5"
     >
         {#snippet children({ processing, errors, recentlySuccessful })}
             <label class="grid gap-1 text-sm"
@@ -49,4 +53,4 @@
             >
         {/snippet}
     </Form>
-</section>
+</Workspace>

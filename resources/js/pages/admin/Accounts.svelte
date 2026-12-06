@@ -1,4 +1,5 @@
 <script lang="ts">
+    import Workspace from '@/components/dashboard/Workspace.svelte';
     import { Form, Link } from '@inertiajs/svelte';
     import RosterProfileForm from '@/components/RosterProfileForm.svelte';
     import type {
@@ -37,18 +38,32 @@
         ownerProfileAction?: string | null;
         unlinkedStaff?: Profile[];
     } = $props();
+    let accountSearch = $state('');
+    const normalizedSearch = $derived(accountSearch.trim().toLowerCase());
+    const matches = (account: Account, term: string) =>
+        [account.username, account.name, account.role].some((value) =>
+            value.toLowerCase().includes(term),
+        );
+    const matchingAccounts = $derived(accounts.data.filter((account) => matches(account, normalizedSearch)).length);
 </script>
 
-<main class="mx-auto w-full max-w-4xl space-y-6 p-5 sm:p-8">
-    <Link href={base.replace('/accounts', '')} class="underline"
-        >Kembali ke ringkasan</Link
-    >
-    <h1 class="text-2xl font-bold">Pengelolaan akun</h1>
+<Workspace title="Akun dan hak akses" description="Kelola akses login, profil pengurus, dan hubungan akun sesuai lingkup role." eyebrow="LX / ACCOUNT GOVERNANCE" backHref={base.replace('/accounts', '')} backLabel="Kembali ke ringkasan">
+    <div class="grid gap-3 sm:grid-cols-2">
+        <article class="lx-work-panel p-5" data-workspace-enter>
+            <p class="text-sm text-muted-foreground">Akun pada halaman ini</p>
+            <p class="mt-2 text-3xl font-semibold tabular-nums">{accounts.data.length}</p>
+        </article>
+        <article class="lx-work-panel p-5" data-workspace-enter>
+            <p class="text-sm text-muted-foreground">Akun aktif pada halaman ini</p>
+            <p class="mt-2 text-3xl font-semibold tabular-nums">{accounts.data.filter((account) => account.is_active).length}</p>
+        </article>
+    </div>
+    <h2 class="text-xl font-semibold">Buat akun</h2>
     <Form
         action={base}
         method="post"
         resetOnSuccess
-        class="grid gap-3 rounded-lg border p-4 sm:grid-cols-2"
+        class="lx-work-panel grid gap-4 p-5 sm:grid-cols-2"
     >
         {#snippet children({ errors, processing })}
             <label class="grid gap-1"
@@ -130,7 +145,7 @@
         {/snippet}
     </Form>
     {#if rosterOptions && ownerProfileAction}
-        <details class="rounded-lg border p-4">
+        <details class="lx-work-panel p-5">
             <summary class="cursor-pointer font-semibold"
                 >Profil publik owner</summary
             >
@@ -145,7 +160,7 @@
             </div>
         </details>
         {#each unlinkedStaff as profile (profile.id)}
-            <details class="rounded-lg border p-4">
+            <details class="lx-work-panel p-5">
                 <summary class="cursor-pointer font-semibold"
                     >{profile.ign} · Pengurus tanpa akun</summary
                 >
@@ -160,8 +175,16 @@
             </details>
         {/each}
     {/if}
+    <div class="lx-work-panel space-y-3 p-5" data-workspace-enter>
+        <h2 class="text-xl font-semibold">Daftar akun</h2>
+        <label class="grid gap-2 text-sm">
+            Cari pada halaman ini
+            <Input type="search" bind:value={accountSearch} placeholder="Username, nama atau role" />
+        </label>
+        <p class="text-sm text-muted-foreground" aria-live="polite">{matchingAccounts} dari {accounts.data.length} akun pada halaman ini.</p>
+    </div>
     {#each accounts.data as account (account.id)}
-        <details class="rounded-lg border p-4">
+        <details class="lx-work-panel p-5" hidden={!matches(account, normalizedSearch)}>
             <summary class="cursor-pointer font-semibold"
                 >{account.username} · {account.role} · {account.is_active
                     ? 'Aktif'
@@ -323,4 +346,4 @@
                 class="underline">Berikutnya</Link
             >{/if}
     </nav>
-</main>
+</Workspace>
