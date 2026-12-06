@@ -1,0 +1,18 @@
+# Shared-host testing fallback. Production must serve only public/.
+Options -Indexes -MultiViews
+RewriteEngine On
+
+# Never serve internal project files or hidden paths from the web root.
+RewriteRule (^|/)\. - [F,L]
+RewriteRule ^(app|bootstrap|config|database|docs|resources|routes|storage|vendor|tests|node_modules)(/|$) - [F,L,NC]
+
+# Let Laravel's public/.htaccess handle rewritten requests.
+RewriteRule ^public(/|$) - [L]
+RewriteRule ^$ public/index.php [L]
+
+# Refuse any other existing root file or directory, including future additions.
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^. - [F,L]
+
+RewriteRule ^(.*)$ public/$1 [L]

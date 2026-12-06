@@ -5,6 +5,10 @@
 
     RewriteEngine On
 
+    # No direct access to hidden files, development hot marker or storage links.
+    RewriteRule (^|/)\. - [F,L]
+    RewriteRule ^(storage|hot)(/|$) - [F,L,NC]
+
     # Keep retired portrait URLs private even when an in-place deploy retains old files.
     RewriteRule ^images/(Pengurus(?:/|$)|irzell\.jpeg$) - [G,L,NC]
 
