@@ -1,7 +1,6 @@
 <script lang="ts">
     import { Link } from '@inertiajs/svelte';
     import type { Snippet } from 'svelte';
-    import AppLogoIcon from '@/components/AppLogoIcon.svelte';
     import { home } from '@/routes';
 
     let {
@@ -16,23 +15,23 @@
 </script>
 
 <div
-    class="flex min-h-svh flex-col items-center justify-center gap-6 bg-background p-6 md:p-10"
+    class="dark flex min-h-svh flex-col items-center justify-center bg-lx-canvas p-4 text-slate-100 md:p-10"
 >
-    <div class="w-full max-w-sm">
+    <div class="w-full max-w-md rounded-2xl border border-lx-gold/30 bg-background p-6 shadow-xl md:p-8">
         <div class="flex flex-col gap-8">
             <div class="flex flex-col items-center gap-4">
                 <Link
                     href={home()}
                     class="flex flex-col items-center gap-2 font-medium"
                 >
-                    <div
-                        class="mb-1 flex h-9 w-9 items-center justify-center rounded-md"
-                    >
-                        <AppLogoIcon
-                            class="size-9 fill-current text-(--foreground) dark:text-white"
-                        />
-                    </div>
-                    <span class="sr-only">{title}</span>
+                    <img
+                        src="/images/logo-lx.png"
+                        alt=""
+                        class="size-20 object-contain"
+                    />
+                    <span class="font-mono text-xs tracking-widest text-lx-gold">
+                        LUXURY ELITE
+                    </span>
                 </Link>
                 <div class="space-y-2 text-center">
                     <h1 class="text-xl font-medium">{title}</h1>

@@ -1,8 +1,8 @@
 <script module lang="ts">
     export const layout = {
-        title: 'Log in to your account',
+        title: 'Masuk ke Luxury Elite',
         description:
-            'Enter your username or email and password below to log in',
+            'Gunakan username atau email dan kata sandi akun LX kamu.',
     };
 </script>
 
@@ -38,7 +38,7 @@
     </div>
 {/if}
 
-<PasskeyVerify />
+<PasskeyVerify separator="Atau gunakan username atau email" />
 
 <Form
     {...store.form()}
@@ -88,7 +88,7 @@
 
             <Button
                 type="submit"
-                class="mt-4 w-full"
+                class="mt-4 min-h-11 w-full bg-lx-cyan text-slate-950 hover:bg-cyan-300"
                 disabled={processing}
                 data-test="login-button"
             >

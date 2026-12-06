@@ -1,11 +1,11 @@
 <script lang="ts">
     import { Link } from '@inertiajs/svelte';
-    import BookOpen from 'lucide-svelte/icons/book-open';
-    import FolderGit2 from 'lucide-svelte/icons/folder-git-2';
+    import Globe from 'lucide-svelte/icons/globe';
     import LayoutGrid from 'lucide-svelte/icons/layout-grid';
+    import Settings from 'lucide-svelte/icons/settings';
+    import Users from 'lucide-svelte/icons/users';
     import type { Snippet } from 'svelte';
     import AppLogo from '@/components/AppLogo.svelte';
-    import NavFooter from '@/components/NavFooter.svelte';
     import NavMain from '@/components/NavMain.svelte';
     import NavUser from '@/components/NavUser.svelte';
     import {
@@ -18,7 +18,9 @@
         SidebarMenuItem,
     } from '@/components/ui/sidebar';
     import { toUrl } from '@/lib/utils';
-    import { dashboard } from '@/routes';
+    import { dashboard, home } from '@/routes';
+    import { edit } from '@/routes/profile';
+    import { index } from '@/routes/roster';
     import type { NavItem } from '@/types';
 
     let {
@@ -33,18 +35,20 @@
             href: dashboard(),
             icon: LayoutGrid,
         },
-    ];
-
-    const footerNavItems: NavItem[] = [
         {
-            title: 'Repository',
-            href: 'https://github.com/laravel/svelte-starter-kit',
-            icon: FolderGit2,
+            title: 'Roster LX',
+            href: index(),
+            icon: Users,
         },
         {
-            title: 'Documentation',
-            href: 'https://laravel.com/docs/starter-kits#svelte',
-            icon: BookOpen,
+            title: 'Pengaturan akun',
+            href: edit(),
+            icon: Settings,
+        },
+        {
+            title: 'Portal LX',
+            href: home(),
+            icon: Globe,
         },
     ];
 </script>
@@ -73,7 +77,6 @@
     </SidebarContent>
 
     <SidebarFooter>
-        <NavFooter items={footerNavItems} />
         <NavUser />
     </SidebarFooter>
 </Sidebar>
