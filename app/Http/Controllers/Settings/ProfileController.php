@@ -6,10 +6,13 @@ use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
+use App\Models\User;
+use App\Services\ActivityLogger;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -21,7 +24,9 @@ class ProfileController extends Controller
     public function edit(Request $request): Response
     {
         return Inertia::render('settings/Profile', [
-            'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
+            'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail && $request->user()->email !== null,
+            'profile' => $request->user()->only('name', 'email', 'email_verified_at'),
+            'canDeleteAccount' => $request->user()->role === UserRole::User,
             'status' => $request->session()->get('status'),
         ]);
     }
@@ -49,12 +54,23 @@ class ProfileController extends Controller
      */
     public function destroy(ProfileDeleteRequest $request): RedirectResponse
     {
-        $user = $request->user();
-        abort_if($user->role === UserRole::Superadmin, 403);
+        abort_unless($request->user()->role === UserRole::User, 403);
+
+        DB::transaction(function () use ($request): void {
+            $user = User::query()->lockForUpdate()->findOrFail($request->user()->id);
+            abort_unless($user->role === UserRole::User, 403);
+
+            $profile = $user->playerProfile;
+            $before = ['profile_id' => $profile?->id, 'status' => $profile?->status];
+            $profile?->update(['status' => 'inactive']);
+            ActivityLogger::record($request, 'accounts', 'self_delete', 'Member account deleted', 'user', $user->id, $before, [
+                'profile_id' => $profile?->id,
+                'status' => $profile?->status,
+            ]);
+            $user->delete();
+        }, 3);
 
         Auth::logout();
-
-        $user->delete();
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();

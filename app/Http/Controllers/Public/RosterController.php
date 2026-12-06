@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Public;
 
 use App\Http\Controllers\Controller;
+use App\Services\RosterAvatar;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -82,7 +83,7 @@ class RosterController extends Controller
             $members[$id] ??= [
                 'id' => $id,
                 'ign' => $row->ign,
-                'avatarUrl' => $row->avatar_path ? asset(preg_replace('/\.png$/i', '.webp', $row->avatar_path)) : null,
+                'avatarUrl' => RosterAvatar::publicUrl($row->avatar_path),
                 'divisions' => $row->pathway === 'casual' ? ['casual'] : [],
             ];
             if ($row->slug && in_array($row->slug, ['warfare', 'detonation', 'operation'], true)) {
@@ -106,7 +107,7 @@ class RosterController extends Controller
             ->map(fn (object $profile): array => [
                 'id' => (int) $profile->id,
                 'ign' => $profile->ign,
-                'avatarUrl' => $profile->avatar_path ? asset(preg_replace('/\.png$/i', '.webp', $profile->avatar_path)) : null,
+                'avatarUrl' => RosterAvatar::publicUrl($profile->avatar_path),
                 'title' => $profile->title,
             ])
             ->all();

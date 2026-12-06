@@ -24,7 +24,17 @@
     import { Label } from '@/components/ui/label';
     import { send } from '@/routes/verification';
 
-    const user = $derived(page.props.auth.user);
+    let {
+        profile,
+        canDeleteAccount,
+    }: {
+        profile: {
+            name: string;
+            email: string | null;
+            email_verified_at: string | null;
+        };
+        canDeleteAccount: boolean;
+    } = $props();
 </script>
 
 <AppHead title="Profile settings" />
@@ -50,7 +60,7 @@
                     id="name"
                     name="name"
                     class="mt-1 block w-full"
-                    value={user.name}
+                    value={profile.name}
                     required
                     autocomplete="name"
                     placeholder="Full name"
@@ -65,18 +75,18 @@
                     type="email"
                     name="email"
                     class="mt-1 block w-full"
-                    value={user.email ?? ''}
+                    value={profile.email ?? ''}
                     autocomplete="username"
                     placeholder="Email address"
                 />
                 <InputError class="mt-2" message={errors.email} />
             </div>
 
-            {#if Boolean(page.props.mustVerifyEmail) && !user.email_verified_at}
+            {#if Boolean(page.props.mustVerifyEmail) && !profile.email_verified_at}
                 <div>
                     <p class="-mt-4 text-sm text-muted-foreground">
                         Your email address is unverified.
-                        <TextLink href={send()} as="button">
+                        <TextLink href={send()} as="button" method="post">
                             Click here to re-send the verification email.
                         </TextLink>
                     </p>
@@ -101,6 +111,6 @@
     </Form>
 </div>
 
-{#if !('role' in user) || user.role !== 'superadmin'}
+{#if canDeleteAccount}
     <DeleteUser />
 {/if}

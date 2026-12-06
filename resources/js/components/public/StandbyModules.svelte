@@ -1,9 +1,13 @@
 <script lang="ts">
-    import { onMount } from 'svelte';
     import { gsap } from 'gsap';
     import { ScrollTrigger } from 'gsap/ScrollTrigger';
+    import { onMount } from 'svelte';
 
-    let { rosterPreview, upcomingEvents, sponsors }: {
+    let {
+        rosterPreview,
+        upcomingEvents,
+        sponsors,
+    }: {
         rosterPreview: { ign: string; avatarUrl: string | null }[];
         upcomingEvents: { title: string; date: string }[];
         sponsors: { name: string; logoUrl?: string }[];
@@ -12,87 +16,190 @@
     onMount(() => {
         const media = gsap.matchMedia();
         const context = gsap.context(() => {
-            media.add('(prefers-reduced-motion: no-preference)', motion => {
+            media.add('(prefers-reduced-motion: no-preference)', (motion) => {
                 gsap.registerPlugin(ScrollTrigger);
                 gsap.set('[data-lobby-module]', { y: 18, opacity: 0 });
-                ScrollTrigger.batch('[data-lobby-module]', { start: 'top 86%', once: true,
-                    onEnter: batch => motion.add(() => { gsap.to(batch, { y: 0, opacity: 1, duration: .8, stagger: .12, ease: 'power3.out', clearProps: 'transform,opacity' }); }) });
+                ScrollTrigger.batch('[data-lobby-module]', {
+                    start: 'top 86%',
+                    once: true,
+                    onEnter: (batch) =>
+                        motion.add(() => {
+                            gsap.to(batch, {
+                                y: 0,
+                                opacity: 1,
+                                duration: 0.8,
+                                stagger: 0.12,
+                                ease: 'power3.out',
+                                clearProps: 'transform,opacity',
+                            });
+                        }),
+                });
             });
         });
-        return () => { media.revert(); context.revert(); };
+
+        return () => {
+            media.revert();
+            context.revert();
+        };
     });
 </script>
 
 {#snippet standby(status: string, message: string)}
-    <div class="lx-glass relative flex min-h-28 items-center gap-4 overflow-hidden px-5 py-5 sm:px-7">
+    <div
+        class="lx-glass relative flex min-h-28 items-center gap-4 overflow-hidden px-5 py-5 sm:px-7"
+    >
         <div class="relative">
-            <p class="mb-2 font-mono text-[10px] tracking-widest text-yellow-400"><span aria-hidden="true" class="mr-2 inline-block size-1.5 bg-amber-400"></span>STANDBY CHANNEL</p>
-            <p class="font-mono text-xs font-bold tracking-wider text-cyan-300">{status}</p>
+            <p
+                class="mb-2 font-mono text-[10px] tracking-widest text-yellow-400"
+            >
+                <span
+                    aria-hidden="true"
+                    class="mr-2 inline-block size-1.5 bg-amber-400"
+                ></span>STANDBY CHANNEL
+            </p>
+            <p class="font-mono text-xs font-bold tracking-wider text-cyan-300">
+                {status}
+            </p>
             <p class="mt-2 text-sm leading-6 text-slate-300">{message}</p>
         </div>
     </div>
 {/snippet}
 
-<section id="roster-preview" data-lobby-module class="mx-auto max-w-7xl scroll-mt-32 px-5 py-16 sm:px-8 md:py-24">
+<section
+    id="roster-preview"
+    data-lobby-module
+    class="mx-auto max-w-7xl scroll-mt-32 px-5 py-16 sm:px-8 md:py-24"
+>
     <div class="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
-            <p class="font-mono text-xs tracking-widest text-cyan-400">PERSONNEL // PUBLIC ROSTER</p>
-            <h2 class="mt-3 text-3xl font-black tracking-tight sm:text-5xl">Roster <span class="outline-stroke">Preview</span></h2>
+            <p class="font-mono text-xs tracking-widest text-cyan-400">
+                PERSONNEL // PUBLIC ROSTER
+            </p>
+            <h2 class="mt-3 text-3xl font-black tracking-tight sm:text-5xl">
+                Roster <span class="outline-stroke">Preview</span>
+            </h2>
         </div>
-        <a href="/roster" class="inline-flex min-h-11 items-center border-b border-cyan-400 motion-safe:active:scale-[0.97] text-xs font-bold tracking-widest text-cyan-200 hover:text-white focus-visible:outline-2 focus-visible:outline-cyan-300">BUKA ROSTER</a>
+        <a
+            href="/roster"
+            class="inline-flex min-h-11 items-center border-b border-cyan-400 motion-safe:active:scale-[0.97] text-xs font-bold tracking-widest text-cyan-200 hover:text-white focus-visible:outline-2 focus-visible:outline-cyan-300"
+            >BUKA ROSTER</a
+        >
     </div>
     {#if rosterPreview.length}
-        <div class="grid grid-cols-2 gap-2.5 md:grid-cols-3 md:gap-5 lg:grid-cols-4">
+        <div
+            class="grid grid-cols-2 gap-2.5 md:grid-cols-3 md:gap-5 lg:grid-cols-4"
+        >
             {#each rosterPreview as member (member.ign)}
-                <article class="group relative aspect-[4/5] overflow-hidden lx-glass">
-                    <img src={member.avatarUrl ?? '/images/logo-lx.png'} alt="" width="240" height="300" loading="lazy" decoding="async" class="size-full object-top {member.avatarUrl ? 'object-cover' : 'object-contain object-center'}" />
-                    <div class="absolute inset-x-0 bottom-0 bg-linear-to-t from-lx-canvas from-50% to-transparent px-3 pt-10 pb-3 md:px-5 md:pb-5">
-                        <div class="mb-3 h-0.5 w-8 bg-cyan-400 transition-[width] group-hover:w-16 motion-reduce:transition-none"></div>
-                        <h3 class="text-base font-black wrap-anywhere md:text-xl">{member.ign}</h3>
+                <article
+                    class="group relative aspect-[4/5] overflow-hidden lx-glass"
+                >
+                    <img
+                        src={member.avatarUrl ?? '/images/logo-lx.png'}
+                        alt=""
+                        width="240"
+                        height="300"
+                        loading="lazy"
+                        decoding="async"
+                        class="size-full object-top {member.avatarUrl
+                            ? 'object-cover'
+                            : 'object-contain object-center'}"
+                    />
+                    <div
+                        class="absolute inset-x-0 bottom-0 bg-linear-to-t from-lx-canvas from-50% to-transparent px-3 pt-10 pb-3 md:px-5 md:pb-5"
+                    >
+                        <div
+                            class="mb-3 h-0.5 w-8 bg-cyan-400 transition-[width] group-hover:w-16 motion-reduce:transition-none"
+                        ></div>
+                        <h3
+                            class="text-base font-black wrap-anywhere md:text-xl"
+                        >
+                            {member.ign}
+                        </h3>
                     </div>
                 </article>
             {/each}
         </div>
     {:else}
-        <ul aria-label="Ringkasan divisi" class="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+        <ul
+            aria-label="Ringkasan divisi"
+            class="grid grid-cols-2 gap-2.5 lg:grid-cols-4"
+        >
             {#each ['Havoc Warfare 20v20', 'Detonation 5v5', 'Hazard Operations 3v3', 'Casual Community'] as division (division)}
-                <li class="lx-glass p-3.5 text-sm font-bold md:p-5 md:text-base">{division}</li>
+                <li
+                    class="lx-glass p-3.5 text-sm font-bold md:p-5 md:text-base"
+                >
+                    {division}
+                </li>
             {/each}
         </ul>
-        <p class="mt-4 text-sm text-slate-300">Profil aktif tampil setelah izin publikasi tersedia.</p>
+        <p class="mt-4 text-sm text-slate-300">
+            Profil aktif tampil setelah izin publikasi tersedia.
+        </p>
     {/if}
 </section>
 
-<div class="mx-auto grid max-w-7xl gap-10 px-5 pt-6 pb-20 sm:px-8 md:grid-cols-2 md:pb-28">
+<div
+    class="mx-auto grid max-w-7xl gap-10 px-5 pt-6 pb-20 sm:px-8 md:grid-cols-2 md:pb-28"
+>
     <section id="events" data-lobby-module class="scroll-mt-32">
-        <h2 class="mb-5 text-2xl font-black tracking-tight sm:text-3xl">Upcoming Operations</h2>
+        <h2 class="mb-5 text-2xl font-black tracking-tight sm:text-3xl">
+            Upcoming Operations
+        </h2>
         {#if upcomingEvents.length}
             <ul class="lx-glass divide-y divide-white/10 px-5">
-                {#each upcomingEvents as event}
-                    <li class="flex flex-wrap items-center justify-between gap-2 py-4"><span class="font-bold">{event.title}</span><span class="font-mono text-xs text-cyan-300">{event.date}</span></li>
+                {#each upcomingEvents as event (event)}
+                    <li
+                        class="flex flex-wrap items-center justify-between gap-2 py-4"
+                    >
+                        <span class="font-bold">{event.title}</span><span
+                            class="font-mono text-xs text-cyan-300"
+                            >{event.date}</span
+                        >
+                    </li>
                 {/each}
             </ul>
         {:else}
-            {@render standby('OPERATIONS // STANDBY', 'Aktivitas rutin: Weekly Internal 20v20 Draft & Clan Scrim. Jadwal turnamen resmi akan diperbarui oleh manajemen.')}
+            {@render standby(
+                'OPERATIONS // STANDBY',
+                'Aktivitas rutin: Weekly Internal 20v20 Draft & Clan Scrim. Jadwal turnamen resmi akan diperbarui oleh manajemen.',
+            )}
         {/if}
     </section>
     <section id="sponsors" data-lobby-module class="scroll-mt-32">
-        <h2 class="mb-5 text-2xl font-black tracking-tight sm:text-3xl">Partnership</h2>
+        <h2 class="mb-5 text-2xl font-black tracking-tight sm:text-3xl">
+            Partnership
+        </h2>
         {#if sponsors.length}
             <ul class="lx-glass flex flex-wrap gap-4 p-5">
-                {#each sponsors as sponsor}
+                {#each sponsors as sponsor (sponsor)}
                     <li class="grid min-h-16 min-w-24 place-items-center">
-                        {#if sponsor.logoUrl}<img src={sponsor.logoUrl} alt={sponsor.name} width="180" height="72" loading="lazy" class="max-h-14 w-auto object-contain" />{:else}<span class="font-bold">{sponsor.name}</span>{/if}
+                        {#if sponsor.logoUrl}<img
+                                src={sponsor.logoUrl}
+                                alt={sponsor.name}
+                                width="180"
+                                height="72"
+                                loading="lazy"
+                                class="max-h-14 w-auto object-contain"
+                            />{:else}<span class="font-bold"
+                                >{sponsor.name}</span
+                            >{/if}
                     </li>
                 {/each}
             </ul>
         {:else}
             <article class="lx-glass-silk p-6">
-                <p class="font-mono text-xs tracking-widest text-yellow-400">KEMITRAAN AKTIF</p>
+                <p class="font-mono text-xs tracking-widest text-yellow-400">
+                    KEMITRAAN AKTIF
+                </p>
                 <h3 class="mt-3 text-xl font-black">ELITE E-SPORT</h3>
-                <p class="mt-2 text-sm text-slate-300">Kemitraan aktif dalam kompetisi Delta Force Mobile.</p>
+                <p class="mt-2 text-sm text-slate-300">
+                    Kemitraan aktif dalam kompetisi Delta Force Mobile.
+                </p>
             </article>
-            <p class="mt-4 text-sm leading-6 text-slate-400">Arsip kompetisi juga mencatat Alter Ego x Elite. Entri historis itu terpisah dari kemitraan LX saat ini.</p>
+            <p class="mt-4 text-sm leading-6 text-slate-400">
+                Arsip kompetisi juga mencatat Alter Ego x Elite. Entri historis
+                itu terpisah dari kemitraan LX saat ini.
+            </p>
         {/if}
     </section>
 </div>

@@ -1,6 +1,6 @@
 <script lang="ts">
-    import ViewAsBanner from '@/components/ViewAsBanner.svelte';
     import type { Snippet } from 'svelte';
+    import ViewAsBanner from '@/components/ViewAsBanner.svelte';
     import AppLayout from '@/layouts/app/AppSidebarLayout.svelte';
     import type { BreadcrumbItem } from '@/types';
 

@@ -25,4 +25,4 @@ Definisikan token berikut di `@theme` pada `resources/css/app.css`:
 - Perubahan kategori Roster memakai `gsap/Flip`; `TiltCard` menggunakan `gsap.quickTo()` di dalam `gsap.context()` dan me-revert saat unmount.
 - Dengan `@inertiajs/svelte`, baca URL dari objek reaktif `page.url` langsung; jangan gunakan pola store `$page`.
 - Rute publik menggunakan path statis `/` dan `/roster`; jangan memanggil helper Ziggy `route()` dari Svelte.
-- URL foto potret publik harus berakhiran `.webp`; path `.png` lama dinormalisasi ke pasangan `.webp`. Emblem memakai `/images/logo-lx.png`.
+- URL foto potret publik harus berakhiran `.webp`; potret lama perlu dipetakan dan diunggah ke penyimpanan privat setelah persetujuan. Emblem memakai `/images/logo-lx.png`.

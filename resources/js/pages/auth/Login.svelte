@@ -1,7 +1,8 @@
 <script module lang="ts">
     export const layout = {
         title: 'Log in to your account',
-        description: 'Enter your username or email and password below to log in',
+        description:
+            'Enter your username or email and password below to log in',
     };
 </script>
 
@@ -95,6 +96,5 @@
                 Log in
             </Button>
         </div>
-
     {/snippet}
 </Form>

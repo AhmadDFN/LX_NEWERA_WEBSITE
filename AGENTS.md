@@ -22,6 +22,7 @@ hosting: Business Web Hosting (PHP + MySQL + Static Vite Build)
 - [x] **Phase 1A (Selesai):** Public Portal (Persistent HUD Layout, Landing Page, Roster 6 Kategori) — `docs/01-phases/PHASE_1_PUBLIC_AND_ROSTER.md`
 - [x] **Phase 1B.1 (Fondasi terimplementasi):** Skema inti, Fortify Username/Email, RBAC 3 level, sesi aktif, View As, akun dan audit.
 - [x] **Phase 1B.2 (Implementasi lokal):** CRUD akun/staf/profil dan tim, rekrutmen, impor XLSX atomik, dan portal publik berbasis persetujuan. Review browser terautentikasi dan smoke test database deploy masih terpisah.
+- [ ] **Phase 1B.3 (Stabilisasi):** [Checklist rilis, verifikasi, dan rollback](docs/01-phases/PHASE_1B_3_RELEASE.md). Persetujuan rilis dan verifikasi host terpisah.
 - [ ] **Phase 2 (Locked):** Schedule Availability Publik, Scrim Operations & Live RSVP
 - [ ] **Phase 3 (Locked):** Rekrutmen Baru & Jalur Casual → Trial → Competitive
 

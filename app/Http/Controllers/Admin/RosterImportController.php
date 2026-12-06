@@ -85,7 +85,7 @@ class RosterImportController
                     $rules->save($profile, $row);
                     ActivityLogger::record($request, 'roster', 'import.create', 'Profil dibuat lewat impor', 'player_profile', $profile->id, [], $rules->snapshot($profile));
                 }
-            });
+            }, 3);
         } catch (ValidationException $e) {
             throw ValidationException::withMessages(isset($e->errors()['workbook']) ? ['workbook' => $e->errors()['workbook']] : (str_starts_with((string) array_key_first($e->errors()), 'rows.') ? $e->errors() : $this->rowErrors($line, $e)));
         } catch (QueryException) {
@@ -200,7 +200,7 @@ class RosterImportController
                 $team = Team::with('division')->findOrFail($placement['team_id']);
                 $slot = $placement['slot'];
                 $key = $team->id.':'.$slot;
-                $counts[$key] ??= $team->placements()->where('slot', $slot)->when($latest, fn ($query) => $query->lockForUpdate())->count();
+                $counts[$key] ??= $team->placements()->where('slot', $slot)->when($latest, fn ($query) => $query->lockForUpdate())->pluck('id')->count();
                 if (++$counts[$key] > RosterData::capacity($team->division->slug, $slot)) {
                     $errors['rows.'.$line.'.placements.'.$i.'.slot'] = $team->name.': kapasitas slot '.$slot.' penuh.';
                 }

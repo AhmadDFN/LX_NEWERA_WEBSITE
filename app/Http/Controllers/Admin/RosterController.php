@@ -64,7 +64,7 @@ class RosterController
             $old = DB::transaction(function () use ($request, $profile, $account, $credentials, $rules, $data, $new) {
                 $existing = $profile->exists;
                 $expectedAccount = $profile->user_id;
-                $profile = $existing ? PlayerProfile::query()->lockForUpdate()->findOrFail($profile->id) : $profile;
+                $profile = $existing ? PlayerProfile::query()->lockForUpdate()->findOrFail($profile->id) : new PlayerProfile;
                 $this->ensureMember($profile, true);
                 if ($profile->user_id !== $expectedAccount) {
                     throw ValidationException::withMessages(['user_id' => 'Tautan akun telah berubah. Muat ulang profil.']);
@@ -93,7 +93,7 @@ class RosterController
                 ActivityLogger::record($request, 'roster', $existing ? 'update' : 'create', 'Perubahan profil roster', 'player_profile', $profile->id, $before, $rules->snapshot($profile) + ['account' => $user?->fresh()->only('username', 'name', 'is_active')]);
 
                 return $old;
-            });
+            }, 3);
         } catch (Throwable $e) {
             $avatars->remove($new);
             throw $e;

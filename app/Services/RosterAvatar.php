@@ -9,6 +9,17 @@ use Illuminate\Validation\ValidationException;
 
 class RosterAvatar
 {
+    public const PUBLIC_FILENAME = '[0-9a-f-]{36}\.webp';
+
+    public static function publicUrl(?string $path): ?string
+    {
+        if ($path === null || ! preg_match('~^roster-avatars/('.self::PUBLIC_FILENAME.')$~D', $path, $matches)) {
+            return null;
+        }
+
+        return route('roster.avatar', ['file' => $matches[1]]);
+    }
+
     public function store(UploadedFile $file): string
     {
         $bytes = $file->get();

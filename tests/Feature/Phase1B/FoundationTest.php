@@ -12,7 +12,7 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 it('seeds only the official modes and closed recruitment', function () {
     $this->seed()->seed();
-    expect(DB::table('divisions')->orderBy('slug')->pluck('slug')->all())->toBe(['detonation', 'operation', 'warfare']);
+    expect(DB::table('divisions')->pluck('slug')->sort()->values()->all())->toBe(['detonation', 'operation', 'warfare']);
     $this->assertDatabaseCount('users', 0);
     $this->assertDatabaseHas('site_settings', ['id' => 1, 'recruitment_open' => false]);
 });

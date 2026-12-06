@@ -15,7 +15,7 @@ on:
       - workos
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   quality:
@@ -30,22 +30,32 @@ jobs:
         with:
           php-version: '8.4'
 
+      - name: Setup Node
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
+        with:
+          node-version: '22'
+
       - name: Install Dependencies
         run: |
-          composer install -q --no-ansi --no-interaction --no-scripts --no-progress --prefer-dist
-          npm install
+          npm ci
+          composer install --no-interaction --prefer-dist
+          cp .env.example .env
+          php artisan key:generate
 
-      - name: Run Pint
-        run: composer lint
+      - name: Check PHP style
+        run: composer lint:check
 
-      - name: Format Frontend
-        run: npm run format
+      - name: Check frontend formatting
+        run: npm run format:check
 
-      - name: Lint Frontend
-        run: npm run lint
+      - name: Check frontend lint
+        run: npm run lint:check
 
-      # - name: Commit Changes
-      #   uses: stefanzweifel/git-auto-commit-action@v7
-      #   with:
-      #     commit_message: fix code style
-      #     commit_options: '--no-verify'
+      - name: Generate Wayfinder types
+        run: php artisan wayfinder:generate --with-form --skip-database
+
+      - name: Check frontend types
+        run: npm run types:check
+
+      - name: Verify checks left tracked files unchanged
+        run: git diff --exit-code

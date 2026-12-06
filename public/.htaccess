@@ -5,6 +5,9 @@
 
     RewriteEngine On
 
+    # Keep retired portrait URLs private even when an in-place deploy retains old files.
+    RewriteRule ^images/(Pengurus(?:/|$)|irzell\.jpeg$) - [G,L,NC]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]

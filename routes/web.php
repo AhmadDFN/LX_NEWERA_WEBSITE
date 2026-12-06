@@ -10,8 +10,10 @@ use App\Http\Controllers\Admin\SystemController;
 use App\Http\Controllers\Public\HomeController;
 use App\Http\Controllers\Public\RosterController;
 use App\Http\Controllers\ViewAsController;
+use App\Http\Middleware\EnsurePrivilegedAuthentication;
 use App\Http\Middleware\EnsureRole;
 use App\Models\PlayerProfile;
+use App\Services\RosterAvatar;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 
@@ -24,18 +26,18 @@ Route::get('/roster-avatars/{file}', function (string $file) {
     abort_unless(Storage::disk('local')->exists($path), 404);
 
     return Storage::disk('local')->response($path, null, ['Content-Type' => 'image/webp', 'Cache-Control' => 'no-store']);
-})->where('file', '[0-9a-f-]{36}\.webp');
+})->where('file', RosterAvatar::PUBLIC_FILENAME)->name('roster.avatar');
 
-Route::middleware(['auth', 'verified'])->group(function () {
+Route::middleware('auth')->group(function () {
     Route::inertia('dashboard', 'Dashboard')->name('dashboard');
 });
 
 Route::middleware('auth')->group(function () {
-    Route::post('/view-as', [ViewAsController::class, 'store']);
+    Route::post('/view-as', [ViewAsController::class, 'store'])->middleware(EnsurePrivilegedAuthentication::class);
     Route::delete('/view-as', [ViewAsController::class, 'destroy']);
 
     foreach (['management' => 'management,superadmin', 'superadmin' => 'superadmin'] as $area => $roles) {
-        Route::prefix($area)->name($area.'.')->middleware(EnsureRole::class.':'.$roles)->group(function () use ($area) {
+        Route::prefix($area)->name($area.'.')->middleware([EnsureRole::class.':'.$roles, EnsurePrivilegedAuthentication::class])->group(function () use ($area) {
             if ($area === 'management') {
                 Route::get('/', CommandOverviewController::class)->name('overview');
                 Route::get('/roster/import', [RosterImportController::class, 'index']);

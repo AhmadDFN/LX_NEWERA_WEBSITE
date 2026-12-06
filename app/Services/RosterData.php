@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\PlayerProfile;
 use App\Models\Team;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -88,7 +89,11 @@ class RosterData
             if ($uid === null || $uid === '') {
                 $profile->gameAccounts()->where('game_slug', 'delta-force')->delete();
             } else {
-                $profile->gameAccounts()->updateOrCreate(['game_slug' => 'delta-force'], ['account_uid' => $uid]);
+                try {
+                    $profile->gameAccounts()->updateOrCreate(['game_slug' => 'delta-force'], ['account_uid' => $uid]);
+                } catch (UniqueConstraintViolationException) {
+                    throw ValidationException::withMessages(['account_uid' => 'UID sudah terdaftar untuk game ini.']);
+                }
             }
         }
 

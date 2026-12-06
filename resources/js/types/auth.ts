@@ -1,17 +1,10 @@
-export type User = {
-    id: number;
-    name: string;
-    email: string;
-    avatar?: string;
-    two_factor_enabled?: boolean;
-    email_verified_at: string | null;
-    created_at: string;
-    updated_at: string;
-    [key: string]: unknown;
-};
+export type User = { id: number; name: string };
+export type UserRole = 'user' | 'management' | 'superadmin';
 
 export type Auth = {
-    user: User;
+    user: User | null;
+    viewAs: Exclude<UserRole, 'superadmin'> | null;
+    effectiveRole: UserRole | null;
 };
 
 /* @chisel-passkeys */

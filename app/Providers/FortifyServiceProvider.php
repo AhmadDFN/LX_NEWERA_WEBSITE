@@ -3,15 +3,19 @@
 namespace App\Providers;
 
 use App\Actions\Fortify\ResetUserPassword;
+use App\Http\Middleware\EnsurePrivilegedAuthentication;
 use App\Models\User;
+use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
+use Laravel\Fortify\Events\ValidTwoFactorAuthenticationCodeProvided;
 use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
 
@@ -30,6 +34,26 @@ class FortifyServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Event::listen(ValidTwoFactorAuthenticationCodeProvided::class, function (ValidTwoFactorAuthenticationCodeProvided $event): void {
+            request()->attributes->set(
+                EnsurePrivilegedAuthentication::SESSION_KEY,
+                EnsurePrivilegedAuthentication::fingerprint($event->user),
+            );
+        });
+
+        Event::listen(Login::class, function (Login $event): void {
+            $request = request();
+            if ($event->guard !== 'web' || ! $request->hasSession()) {
+                return;
+            }
+
+            $key = EnsurePrivilegedAuthentication::SESSION_KEY;
+            $request->session()->forget($key);
+            if ($proof = $request->attributes->get($key)) {
+                $request->session()->put($key, $proof);
+            }
+        });
+
         $this->configureActions();
         $this->configureViews();
         $this->configureRateLimiting();

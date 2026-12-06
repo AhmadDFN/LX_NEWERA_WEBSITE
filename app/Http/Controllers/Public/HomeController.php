@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Public;
 
 use App\Http\Controllers\Controller;
+use App\Services\RosterAvatar;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -38,7 +39,7 @@ class HomeController extends Controller
                 ->get()
                 ->map(fn (object $profile): array => [
                     'ign' => $profile->ign,
-                    'avatarUrl' => $profile->avatar_path ? asset(preg_replace('/\.png$/i', '.webp', $profile->avatar_path)) : null,
+                    'avatarUrl' => RosterAvatar::publicUrl($profile->avatar_path),
                 ])
                 ->all();
         }
@@ -79,7 +80,7 @@ class HomeController extends Controller
             ->whereIn('users.role', ['management', 'superadmin'])->where('profiles.status', 'active')->where('profiles.publish_consent', true)
             ->orderBy('profiles.ign')->get(['profiles.ign', 'profiles.title', 'profiles.avatar_path']);
         foreach ($rows as $row) {
-            $entry = ['nick' => $row->ign, 'role' => $row->title ?? 'Pengurus', 'div' => 'PENGURUS', 'avatarUrl' => $row->avatar_path ? asset(preg_replace('/\.png$/i', '.webp', $row->avatar_path)) : null];
+            $entry = ['nick' => $row->ign, 'role' => $row->title ?? 'Pengurus', 'div' => 'PENGURUS', 'avatarUrl' => RosterAvatar::publicUrl($row->avatar_path)];
             if ($row->ign === 'IronFist`LX') {
                 $result['leader'] = ['div' => 'COMMAND'] + $entry;
             } else {

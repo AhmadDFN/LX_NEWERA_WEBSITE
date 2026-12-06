@@ -8,6 +8,9 @@
 - **`user` (Level 1 — Member)**: portal publik dan fitur member (mis. RSVP scrim di Phase 2); `403 Forbidden` pada `/management/*` dan `/superadmin/*`.
 - **`View As`** berbasis session, hanya turun: `superadmin` → `Management` / `User`; `management` → `User`. Tampilkan banner persisten dan aksi keluar preview. Jangan ganti identitas atau role tersimpan. Role efektif membatasi akses saat preview; tetap periksa role asli dan target pada server, dan audit mencatat aktor asli.
 
+- **Autentikasi area pengurus:** Saat gerbang Phase 1B.3 diaktifkan, akun `management` dan `superadmin` memerlukan tantangan 2FA Fortify dalam sesi berjalan. Email tetap opsional. Jika email diisi, verifikasi diperlukan untuk akses pengurus. Akses pengaturan, verifikasi, dan pemulihan tetap tersedia untuk menuntaskan persyaratan.
+- **Hapus akun sendiri:** Hanya akun `user`; wajib konfirmasi password. Nonaktifkan profil roster terkait dan catat snapshot aktor dalam transaksi penghapusan akun. Profil roster dipertahankan sebagai profil nonaktif tanpa tautan akun.
+
 ## 2. Lapisan 2 — Status & Jalur Keanggotaan Clan (`player_profiles`)
 
 - `status`: `active` | `inactive`. Sinkronkan `users.is_active` dan status profil terkait secara atomik. Fortify menolak login nonaktif. `EnsureActiveUser` memutus sesi yang masih berjalan pada request autentikasi berikutnya: logout, invalidasi sesi, regenerasi token CSRF. Tidak ada push ke tab idle.

@@ -105,7 +105,7 @@ it('serves the active and consented public roster preview only', function () {
         ->where('rosterPreview.0.ign', 'Approved')
         ->has('rosterPreview', 2)
         ->where('rosterPreview.1.ign', 'LegacyPng')
-        ->where('rosterPreview.1.avatarUrl', asset('images/Pengurus/Asa.webp'))
+        ->where('rosterPreview.1.avatarUrl', null)
         ->missing('rosterPreview.0.account_uid')
     );
 });
@@ -212,7 +212,7 @@ it('excludes private profile fields from public roster props and separates manag
         ->where('membersByCategory.management.0.ign', 'PublicMember')
         ->where('membersByCategory.management.0.title', 'Founder')
         ->where('membersByCategory.all.0.ign', 'PublicMember')
-        ->where('membersByCategory.all.0.avatarUrl', asset('images/Pengurus/Asa.webp'))
+        ->where('membersByCategory.all.0.avatarUrl', null)
         ->has('membersByCategory.all', 1)
         ->where('membersByCategory.warfare.0.ign', 'PublicMember')
         ->where('membersByCategory.detonation.0.ign', 'PublicMember')
