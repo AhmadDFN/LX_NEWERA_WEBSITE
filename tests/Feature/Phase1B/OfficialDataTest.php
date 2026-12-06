@@ -110,3 +110,26 @@ it('allows the owner to edit official profiles and content without exposing them
     $this->get('/roster')->assertInertia(fn (Assert $page) => $page->where('membersByCategory.management.0.ign', 'Ravenix`LX'));
     expect(ActivityLog::whereIn('action', ['profile.update', 'content.save'])->count())->toBe(3);
 });
+
+it('links a new or existing management login without replacing an official profile', function () {
+    $owner = User::factory()->create(['username' => 'iRzell', 'role' => 'superadmin']);
+    $manager = User::factory()->create(['role' => 'management']);
+    $existing = User::factory()->create(['role' => 'management']);
+    $profile = PlayerProfile::create(['official_staff_key' => 'ravenix', 'ign' => 'Ravenix`LX', 'pathway' => 'casual', 'title' => 'Social Media', 'publish_consent' => true, 'avatar_path' => 'roster-avatars/'.Str::uuid().'.webp']);
+    $second = PlayerProfile::create(['official_staff_key' => 'asa', 'ign' => 'Asa`LX', 'pathway' => 'casual', 'status' => 'active']);
+    $original = $profile->only('ign', 'pathway', 'title', 'publish_consent', 'avatar_path', 'status');
+    $payload = ['name' => 'Ravenix', 'username' => 'ravenix', 'role' => 'management', 'password' => 'Example-Password-2026', 'password_confirmation' => 'Example-Password-2026', 'official_profile_id' => $profile->id];
+
+    $this->actingAs($manager)->post('/management/accounts', $payload)->assertForbidden();
+    $this->actingAs($owner)->post('/superadmin/accounts', $payload)->assertSessionHasNoErrors();
+    $account = User::where('username', 'ravenix')->sole();
+    expect($profile->fresh()->user_id)->toBe($account->id)
+        ->and($profile->fresh()->only(array_keys($original)))->toBe($original);
+    $this->patch('/superadmin/accounts/'.$existing->id, ['official_profile_id' => $second->id])->assertSessionHasNoErrors();
+    expect($second->fresh()->user_id)->toBe($existing->id);
+    $this->patch('/superadmin/accounts/'.$account->id, ['role' => 'user'])->assertUnprocessable();
+    $this->post('/superadmin/accounts', [...$payload, 'username' => 'duplicate'])->assertUnprocessable();
+    $this->assertDatabaseMissing('users', ['username' => 'duplicate']);
+    $this->assertDatabaseCount('player_profiles', 2);
+    expect(ActivityLog::where('action', 'official.link')->count())->toBe(2);
+});

@@ -42,10 +42,19 @@ class AccountController
         $role = $this->requestedRole($request, UserRole::User);
         $this->authorize($request, $policy, $role);
         $data = $this->validated($request);
-        DB::transaction(function () use ($request, $data, $role) {
+        $profileId = $this->officialProfileId($request, $role);
+        DB::transaction(function () use ($request, $data, $role, $profileId) {
+            $profile = $profileId ? $this->unlinkedOfficialProfile($profileId) : null;
+            if ($profile) {
+                abort_if(isset($data['is_active']) && (bool) $data['is_active'] !== ($profile->status === 'active'), 422, 'Status akun dan profil harus sama.');
+                $data['is_active'] = $profile->status === 'active';
+            }
             $user = new User;
             $user->forceFill($data + ['role' => $role])->save();
             $this->log($request, $user, 'create', [], $this->snapshot($user));
+            if ($profile) {
+                $this->linkOfficialProfile($request, $profile, $user);
+            }
         });
 
         return back();
@@ -60,6 +69,15 @@ class AccountController
             $this->authorize($request, $policy, $role);
             $before = $this->snapshot($user);
             $data = $this->validated($request, $user);
+            $profileId = $this->officialProfileId($request, $role);
+            $currentProfile = $user->playerProfile()->lockForUpdate()->first();
+            abort_if($currentProfile?->official_staff_key !== null && $role !== UserRole::Management, 422, 'Akun pengurus resmi tidak dapat diturunkan selama terhubung.');
+            $profile = null;
+            if ($profileId) {
+                abort_unless($user->role === UserRole::Management && $currentProfile === null, 422, 'Pilih akun management yang belum memiliki profil.');
+                $profile = $this->unlinkedOfficialProfile($profileId);
+                abort_if(($profile->status === 'active') !== (bool) ($data['is_active'] ?? $user->is_active), 422, 'Status akun dan profil harus sama.');
+            }
             if (array_key_exists('email', $data) && $data['email'] !== $user->email) {
                 $user->email_verified_at = null;
             }
@@ -68,6 +86,9 @@ class AccountController
                 $user->playerProfile?->update(['status' => $data['is_active'] ? 'active' : 'inactive']);
             }
             $this->log($request, $user, array_key_exists('password', $data) ? 'update_credentials' : 'update', $before, $this->snapshot($user));
+            if ($profile) {
+                $this->linkOfficialProfile($request, $profile, $user);
+            }
         });
 
         return back();
@@ -114,6 +135,32 @@ class AccountController
             'is_active' => ['sometimes', 'required', 'boolean'],
             'profile' => ['prohibited'], 'pathway' => ['prohibited'],
         ]);
+    }
+
+    private function officialProfileId(Request $request, UserRole $role): ?int
+    {
+        $value = $request->validate(['official_profile_id' => ['nullable', 'integer', 'min:1']])['official_profile_id'] ?? null;
+        if ($value === null) {
+            return null;
+        }
+        abort_unless($request->segment(1) === 'superadmin' && RolePreview::effective($request) === UserRole::Superadmin && $role === UserRole::Management, 403);
+        abort_unless(Schema::hasColumn('player_profiles', 'official_staff_key'), 503);
+
+        return (int) $value;
+    }
+
+    private function unlinkedOfficialProfile(int $id): PlayerProfile
+    {
+        $profile = PlayerProfile::query()->lockForUpdate()->findOrFail($id);
+        abort_unless($profile->official_staff_key !== null && $profile->official_staff_key !== 'irzell' && $profile->user_id === null, 422, 'Profil resmi tidak tersedia untuk ditautkan.');
+
+        return $profile;
+    }
+
+    private function linkOfficialProfile(Request $request, PlayerProfile $profile, User $user): void
+    {
+        $profile->update(['user_id' => $user->id]);
+        ActivityLogger::record($request, 'staff', 'official.link', 'Akun pengurus ditautkan ke profil resmi', 'player_profile', $profile->id, ['user_id' => null], ['user_id' => $user->id]);
     }
 
     private function snapshot(User $user): array
