@@ -62,6 +62,9 @@
         </label>
         <p class="text-sm text-muted-foreground" aria-live="polite">{matchingProfiles} dari {profiles.data.length} profil pada halaman ini.</p>
     </div>
+    {#if profiles.data.length && matchingProfiles === 0}
+        <p class="lx-work-panel p-5 text-sm text-muted-foreground">Tidak ada profil yang cocok dengan pencarian.</p>
+    {/if}
     {#each profiles.data as profile (profile.id)}
         <details class="lx-work-panel space-y-3 p-5" hidden={!matches(profile, normalizedSearch)}>
             <summary class="cursor-pointer font-semibold"

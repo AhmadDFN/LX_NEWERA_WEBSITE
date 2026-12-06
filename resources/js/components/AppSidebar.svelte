@@ -59,82 +59,73 @@
         },
     ];
 
-    const visibleNavItems = $derived.by(() => {
-        const items = [...mainNavItems];
-        const role = page.props.auth.effectiveRole;
+    const role = $derived(page.props.auth.effectiveRole);
 
-        if (role === 'management' || role === 'superadmin') {
-            items.push(
-                {
-                    title: 'Command Overview',
-                    href: '/management',
-                    icon: Swords,
-                },
-                {
-                    title: 'Pengurus LX',
-                    href: '/management/staff',
-                    icon: Users,
-                },
-                {
-                    title: 'Roster dan tim',
-                    href: '/management/players',
-                    icon: ClipboardList,
-                },
-                {
-                    title: 'Akun member',
-                    href: '/management/accounts',
-                    icon: Users,
-                },
-                {
-                    title: 'Impor Excel',
-                    href: '/management/roster/import',
-                    icon: FileSpreadsheet,
-                },
-                {
-                    title: 'Rekrutmen',
-                    href: '/management/settings',
-                    icon: RadioTower,
-                },
-                {
-                    title: 'Audit operasional',
-                    href: '/management/logs',
-                    icon: History,
-                },
-            );
-        }
+    const managementNavItems: NavItem[] = [
+        {
+            title: 'Command Overview',
+            href: '/management',
+            icon: Swords,
+        },
+        {
+            title: 'Pengurus LX',
+            href: '/management/staff',
+            icon: Users,
+        },
+        {
+            title: 'Roster dan tim',
+            href: '/management/players',
+            icon: ClipboardList,
+        },
+        {
+            title: 'Akun member',
+            href: '/management/accounts',
+            icon: Users,
+        },
+        {
+            title: 'Impor Excel',
+            href: '/management/roster/import',
+            icon: FileSpreadsheet,
+        },
+        {
+            title: 'Rekrutmen',
+            href: '/management/settings',
+            icon: RadioTower,
+        },
+        {
+            title: 'Audit operasional',
+            href: '/management/logs',
+            icon: History,
+        },
+    ];
 
-        if (role === 'superadmin') {
-            items.push(
-                {
-                    title: 'System Governance',
-                    href: '/superadmin',
-                    icon: ShieldCheck,
-                },
-                {
-                    title: 'Akun dan hak akses',
-                    href: '/superadmin/accounts',
-                    icon: Users,
-                },
-                {
-                    title: 'Konten publik',
-                    href: '/superadmin/content',
-                    icon: Globe,
-                },
-                {
-                    title: 'Diagnostik sistem',
-                    href: '/superadmin/system',
-                    icon: SlidersHorizontal,
-                },
-                {
-                    title: 'Audit governance',
-                    href: '/superadmin/logs',
-                    icon: History,
-                },
-            );
-        }
-
-        return items;
-    });
+    const governanceNavItems: NavItem[] = [
+        {
+            title: 'System Governance',
+            href: '/superadmin',
+            icon: ShieldCheck,
+        },
+        {
+            title: 'Akun dan hak akses',
+            href: '/superadmin/accounts',
+            icon: Users,
+        },
+        {
+            title: 'Konten publik',
+            href: '/superadmin/content',
+            icon: Globe,
+        },
+        {
+            title: 'Diagnostik sistem',
+            href: '/superadmin/system',
+            icon: SlidersHorizontal,
+        },
+        {
+            title: 'Audit governance',
+            href: '/superadmin/logs',
+            icon: History,
+        },
+    ];
 </script>
 
 <Sidebar collapsible="icon" variant="inset">
@@ -157,7 +148,13 @@
     </SidebarHeader>
 
     <SidebarContent>
-        <NavMain items={visibleNavItems} />
+        <NavMain label="Member Center" items={mainNavItems} />
+        {#if role === 'management' || role === 'superadmin'}
+            <NavMain label="Command Center" items={managementNavItems} />
+        {/if}
+        {#if role === 'superadmin'}
+            <NavMain label="System Governance" items={governanceNavItems} />
+        {/if}
     </SidebarContent>
 
     <SidebarFooter>

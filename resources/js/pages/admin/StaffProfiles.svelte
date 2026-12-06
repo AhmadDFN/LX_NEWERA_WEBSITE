@@ -36,6 +36,9 @@
         </label>
         <p class="text-sm text-muted-foreground" aria-live="polite">{matchingProfiles} dari {profiles.length} profil.</p>
     </div>
+    {#if profiles.length && matchingProfiles === 0}
+        <p class="lx-work-panel p-5 text-sm text-muted-foreground">Tidak ada pengurus yang cocok dengan pencarian.</p>
+    {/if}
     {#each profiles as profile (profile.id)}
         <details class="lx-work-panel p-5" hidden={!matches(profile, normalizedSearch)}>
             <summary class="cursor-pointer font-semibold">

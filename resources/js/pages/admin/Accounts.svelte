@@ -183,6 +183,9 @@
         </label>
         <p class="text-sm text-muted-foreground" aria-live="polite">{matchingAccounts} dari {accounts.data.length} akun pada halaman ini.</p>
     </div>
+    {#if accounts.data.length && matchingAccounts === 0}
+        <p class="lx-work-panel p-5 text-sm text-muted-foreground">Tidak ada akun yang cocok dengan pencarian.</p>
+    {/if}
     {#each accounts.data as account (account.id)}
         <details class="lx-work-panel p-5" hidden={!matches(account, normalizedSearch)}>
             <summary class="cursor-pointer font-semibold"

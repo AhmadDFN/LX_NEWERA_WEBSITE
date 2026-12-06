@@ -1,6 +1,6 @@
 # LX Dashboard Redesign — usulan Phase 1B.5
 
-Status: tahap 1 disetujui owner melalui 'next'; kandidat pilot shell dan Command Overview dalam review, belum deployed. Tahap 2–5 belum disetujui untuk editing source. Referensi yang diberikan owner: video Dashboard V63 (SETTIGATION_video_no_watermark.mp4, durasi 5,7 detik). Tidak menyalin aset, source code, logo, atau data bisnis referensi. Video hanya memperlihatkan sebagian UI desktop; mobile dan interaksi lain adalah usulan adaptasi LX.
+Status: owner menyetujui implementasi seluruh dashboard dalam satu branch kandidat, tanpa merge main sebelum QA Hermes dan CI. Pilot tahap 1 menjadi baseline; tahap 2–3 source candidate, tahap 4–5 pending. Referensi owner: video Dashboard V63 (SETTIGATION_video_no_watermark.mp4, durasi 5,7 detik). Tidak menyalin aset, source code, logo atau data bisnis referensi. Video tidak tersedia untuk inspeksi ulang di sesi implementasi ini; gunakan catatan observasi sebelumnya.
 
 ## Observasi referensi
 
@@ -74,3 +74,24 @@ Browser preview (desktop 1280px, mobile 375px):
 - Aksesibilitas: `aria-labelledby` pada section, `aria-label` pada nav quick actions dan container View As, `aria-hidden` pada SVG/dekorasi, `alt=""` pada logo dekoratif, status rekrutmen menggunakan teks+warna.
 
 Tidak ditemukan defect responsif, overflow, atau aksesibilitas yang memerlukan perubahan kode di luar formatting Prettier dan fix ESLint. Backend, RBAC, View As, auth, persistent storage, dan audit log tidak mengalami regresi.
+
+## Kandidat dashboard lengkap (branch feat/dashboard-lx-v63)
+
+Persetujuan owner: lanjutkan seluruh implementasi UI/UX dan integrasi dengan backend existing dalam satu branch, lalu serahkan satu QA/build handoff ke Hermes. Main baseline 6f432eacedfbea8d1e24b2f35ec1120ca01839c3. Jangan merge sebelum QA, bundle release baru dan CI lulus.
+
+- Shared Workspace dan WorkspaceAction: header, panel glass, ambient gradient, kartu aksi, fokus keyboard, responsive grid, tema terang/gelap, GSAP entry terisolasi dengan revert dan reduced motion. Public portal dan autentikasi tidak diubah.
+- Member Center dan System Governance: bento hero, akses efektif, modul dan View As sesuai role. Tidak membuat statistik sistem fiktif; diagnostik tetap pada endpoint yang telah ada. Command Overview mempertahankan pilot KPI/bar/donut dan feed aktual.
+- Sidebar: kelompok Member Center, Command Center dan System Governance berdasarkan effectiveRole. Route existing dipertahankan.
+- Accounts, StaffProfiles, Roster/Teams: workspace panels, hitungan dari props, pencarian sisi client (accounts/roster hanya halaman pagination saat ini), consent label untuk profil terdelegasi. Filter menyembunyikan elemen tanpa menghapus form dari DOM.
+- Import: aturan workbook, preview, hasil validasi dan apply existing. Logs: scope, tab/filter, detail before/after dan pagination existing. Content: jumlah record dan publikasi dari props; editor existing. Recruitment dan System: status dari props dan kontrol existing. Settings Layout: navigasi profil, keamanan, appearance dengan shared workspace.
+- Tidak ada perubahan backend, database, permission, auth, consent, private storage, dependency, migration, public page atau .htaccess. Build tracked public/lx-build sengaja belum diperbarui; Hermes harus menghasilkan pasangan source/build terverifikasi sebelum merge.
+
+### Gate QA/Hermes
+
+1. Checkout branch, pastikan working tree bersih; review diff dari baseline. Jangan gunakan database/file nyata untuk tes mutasi. Jalankan Pint, Prettier, ESLint, Svelte check, Pest, MySQL dan build sesuai workflow. Format source dengan tool repository, bukan menonaktifkan aturan.
+2. Uji setiap role asli dan View As. Desktop 1440/1280, mobile 390/375, keyboard, drawer, navigasi aktif, light/dark/system dan reduced motion. Cek scrollWidth, focus, error states, empty states, filter dan pagination. Uji profile/account creation/link, roster dan tim, preview/commit XLSX, audit scopes, consent, konten, feature flags serta pengaturan; gunakan fixture sintetis di database disposable. Uji direct URL 403 dan validasi. Jangan ubah data host.
+3. Perbaiki defect hanya di branch kandidat. Catat hasil dengan screenshot desktop/mobile sanitized untuk setiap dashboard dan modul. Pastikan data aktual tidak diganti mock angka. Jangan mengubah policy backend tanpa scope.
+4. Bangun ulang public/lx-build memakai script/pipeline Hostinger existing; verifikasi source fingerprint, checksum dan manifest. Commit source fixes sebelum build dan commit bundel setelahnya. Laporkan SHA final, job CI, artifact dan blocker. Jangan merge sendiri; ChatGPT melakukan review final dan merge setelah gate hijau.
+5. Production release, MFA enforcement dan Phase 2/3 tetap terkunci. Tidak ada perubahan domain/DNS, credential atau hosting sampai review final.
+
+Status kandidat: source telah ditulis dan didorong ke branch; belum menjalankan browser/local testing atau build release pada sesi ini. Desktop Commander offline, video V63 asli tidak tersedia; detail visual mengikuti catatan pilot. CI dan bukti QA terbaru masih pending.

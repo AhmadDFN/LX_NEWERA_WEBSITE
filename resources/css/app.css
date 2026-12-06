@@ -474,3 +474,18 @@ html {
         animation-duration: 0s !important;
     }
 }
+
+.lx-dashboard-shell [data-sidebar='group'] {
+    margin-top: 0.35rem;
+}
+
+.lx-workspace [hidden] {
+    display: none !important;
+}
+
+.lx-workspace pre {
+    max-width: 100%;
+    overflow-x: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}

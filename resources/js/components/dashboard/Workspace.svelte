@@ -12,6 +12,7 @@
         eyebrow,
         backHref,
         backLabel = 'Kembali ke ringkasan',
+        manageTitle = true,
         children,
     }: {
         title: string;
@@ -19,6 +20,7 @@
         eyebrow: string;
         backHref?: string;
         backLabel?: string;
+        manageTitle?: boolean;
         children?: Snippet;
     } = $props();
     let root: HTMLElement;
@@ -43,7 +45,9 @@
     });
 </script>
 
-<AppHead {title} />
+{#if manageTitle}
+    <AppHead {title} />
+{/if}
 
 <section bind:this={root} class="lx-workspace min-w-0 flex-1 p-4 pb-24 sm:p-7" aria-labelledby="lx-workspace-title">
     <div class="mx-auto w-full max-w-7xl space-y-5">
