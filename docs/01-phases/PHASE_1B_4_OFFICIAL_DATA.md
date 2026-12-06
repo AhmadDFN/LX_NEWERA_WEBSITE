@@ -128,4 +128,4 @@ Periksa audit log dan editor profil/konten superadmin setelah apply. Setujui pub
 
 ## Host recovery status — 2026-12-06
 
-PR #13 (e194e46) introduced persistent private disk configuration and recovery of missing original avatars. Owner terminal screenshots confirm all 11 files restored to the external local disk after dry-run validation; no profile reimport was required. See [host deployment and post-redeploy acceptance](HOSTINGER_TEST_DEPLOYMENT.md). Browser/HTTP validation and persistence after the next deployment remain pending, as do production gates. Official target domain: luxuryelite.web.id.
+PR #13 (e194e46) introduced persistent private disk configuration and recovery of missing original avatars. Owner terminal screenshots confirm all 11 files restored to the external local disk after dry-run validation; no profile reimport was required. See [host deployment and post-redeploy acceptance](HOSTINGER_TEST_DEPLOYMENT.md). Owner subsequently reported the docs-only redeploy test was safe; independent HTTP and post-deploy evidence and production gates remain pending. Official target domain: luxuryelite.web.id.

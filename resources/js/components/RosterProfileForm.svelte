@@ -52,6 +52,7 @@
         options,
         staff = false,
         owner = false,
+        delegated = false,
         accounts = [],
     }: {
         action: string;
@@ -59,6 +60,7 @@
         options: Options;
         staff?: boolean;
         owner?: boolean;
+        delegated?: boolean;
         accounts?: { id: number; username: string }[];
     } = $props();
     let vehicle = $derived(profile?.is_vehicle_user ?? false);
@@ -111,20 +113,30 @@
         const payload = {
             ...account,
             ign: String(data.ign),
-            status: String(data.status),
             pathway: String(data.pathway),
             publish_consent: Number(data.publish_consent === 'on'),
-            primary_role: String(data.primary_role ?? ''),
-            secondary_roles: fields.getAll('secondary_roles').map(String),
-            is_vehicle_user: Number(vehicle),
-            vehicle_specialties: vehicle
-                ? fields.getAll('vehicle_specialties').map(String)
-                : [],
             placements,
-            account_uid: String(data.account_uid ?? ''),
-            province: String(data.province ?? ''),
-            city: String(data.city ?? ''),
-            is_ladies: Number(data.is_ladies === 'on'),
+            ...(delegated
+                ? {
+                      consent_confirmed: Number(
+                          data.consent_confirmed === 'on',
+                      ),
+                  }
+                : {
+                      status: String(data.status),
+                      primary_role: String(data.primary_role ?? ''),
+                      secondary_roles: fields
+                          .getAll('secondary_roles')
+                          .map(String),
+                      is_vehicle_user: Number(vehicle),
+                      vehicle_specialties: vehicle
+                          ? fields.getAll('vehicle_specialties').map(String)
+                          : [],
+                      account_uid: String(data.account_uid ?? ''),
+                      province: String(data.province ?? ''),
+                      city: String(data.city ?? ''),
+                      is_ladies: Number(data.is_ladies === 'on'),
+                  }),
             ...(staff
                 ? {
                       title: String(data.title ?? ''),
@@ -223,43 +235,45 @@
             >{#if !staff}<option value="trial">Trial</option>{/if}</select
         ></label
     >
-    <label class="grid gap-1 text-sm"
-        >Status<select
-            name="status"
-            disabled={owner}
-            class={select}
-            value={profile?.status ?? 'active'}
-            ><option value="active">Aktif</option><option value="inactive"
-                >Nonaktif</option
-            ></select
-        ></label
-    >
-    <label class="grid gap-1 text-sm"
-        >UID Delta Force<Input
-            name="account_uid"
-            value={profile?.game_accounts?.[0]?.account_uid ?? ''}
-        /></label
-    >
-    <label class="grid gap-1 text-sm"
-        >Provinsi<Input
-            name="province"
-            value={profile?.province ?? ''}
-        /></label
-    >
-    <label class="grid gap-1 text-sm"
-        >Kota<Input name="city" value={profile?.city ?? ''} /></label
-    >
-    <label class="grid gap-1 text-sm"
-        >Class utama<select
-            name="primary_role"
-            class={select}
-            value={profile?.primary_role ?? ''}
-            ><option value="">Tidak dipilih</option
-            >{#each options.classes as item (item)}<option value={item}
-                    >{item}</option
-                >{/each}</select
-        ></label
-    >
+    {#if !delegated}
+        <label class="grid gap-1 text-sm"
+            >Status<select
+                name="status"
+                disabled={owner}
+                class={select}
+                value={profile?.status ?? 'active'}
+                ><option value="active">Aktif</option><option value="inactive"
+                    >Nonaktif</option
+                ></select
+            ></label
+        >
+        <label class="grid gap-1 text-sm"
+            >UID Delta Force<Input
+                name="account_uid"
+                value={profile?.game_accounts?.[0]?.account_uid ?? ''}
+            /></label
+        >
+        <label class="grid gap-1 text-sm"
+            >Provinsi<Input
+                name="province"
+                value={profile?.province ?? ''}
+            /></label
+        >
+        <label class="grid gap-1 text-sm"
+            >Kota<Input name="city" value={profile?.city ?? ''} /></label
+        >
+        <label class="grid gap-1 text-sm"
+            >Class utama<select
+                name="primary_role"
+                class={select}
+                value={profile?.primary_role ?? ''}
+                ><option value="">Tidak dipilih</option
+                >{#each options.classes as item (item)}<option value={item}
+                        >{item}</option
+                    >{/each}</select
+            ></label
+        >
+    {/if}
     <label class="grid gap-1 text-sm"
         >Avatar JPEG, PNG, atau WebP<Input
             type="file"
@@ -267,41 +281,46 @@
             accept="image/jpeg,image/png,image/webp"
         /></label
     >
-    <fieldset class="flex flex-wrap gap-3 border p-3 text-sm sm:col-span-2">
-        <legend>Class sekunder</legend
-        >{#each options.classes as item (item)}<label class="flex gap-2"
-                ><input
-                    type="checkbox"
-                    name="secondary_roles"
-                    value={item}
-                    checked={profile?.secondary_roles?.includes(item) ?? false}
-                />{item}</label
-            >{/each}
-    </fieldset>
-    <label class="flex gap-2 text-sm"
-        ><input type="checkbox" bind:checked={vehicle} />Spesialis kendaraan</label
-    >
-    {#if vehicle}<fieldset
-            class="flex flex-wrap gap-3 border p-3 text-sm sm:col-span-2"
-        >
-            <legend>Kendaraan</legend
-            >{#each options.vehicles as item (item)}<label class="flex gap-2"
+    {#if !delegated}
+        <fieldset class="flex flex-wrap gap-3 border p-3 text-sm sm:col-span-2">
+            <legend>Class sekunder</legend
+            >{#each options.classes as item (item)}<label class="flex gap-2"
                     ><input
                         type="checkbox"
-                        name="vehicle_specialties"
+                        name="secondary_roles"
                         value={item}
-                        checked={profile?.vehicle_specialties?.includes(item) ??
+                        checked={profile?.secondary_roles?.includes(item) ??
                             false}
                     />{item}</label
                 >{/each}
-        </fieldset>{/if}
-    <label class="flex gap-2 text-sm"
-        ><input
-            type="checkbox"
-            name="is_ladies"
-            checked={profile?.is_ladies ?? false}
-        />Ladies (internal)</label
-    >
+        </fieldset>
+        <label class="flex gap-2 text-sm"
+            ><input type="checkbox" bind:checked={vehicle} />Spesialis kendaraan</label
+        >
+        {#if vehicle}<fieldset
+                class="flex flex-wrap gap-3 border p-3 text-sm sm:col-span-2"
+            >
+                <legend>Kendaraan</legend
+                >{#each options.vehicles as item (item)}<label
+                        class="flex gap-2"
+                        ><input
+                            type="checkbox"
+                            name="vehicle_specialties"
+                            value={item}
+                            checked={profile?.vehicle_specialties?.includes(
+                                item,
+                            ) ?? false}
+                        />{item}</label
+                    >{/each}
+            </fieldset>{/if}
+        <label class="flex gap-2 text-sm"
+            ><input
+                type="checkbox"
+                name="is_ladies"
+                checked={profile?.is_ladies ?? false}
+            />Ladies (internal)</label
+        >
+    {/if}
     <label class="flex gap-2 text-sm sm:col-span-2"
         ><input
             type="checkbox"
@@ -309,6 +328,12 @@
             checked={profile?.publish_consent ?? false}
         />Ada persetujuan publikasi IGN dan foto</label
     >
+    {#if delegated}
+        <label class="flex gap-2 text-sm sm:col-span-2">
+            <input type="checkbox" name="consent_confirmed" />
+            Saya telah memperoleh persetujuan pemilik untuk IGN dan foto ini.
+        </label>
+    {/if}
     {#each options.divisions as division (division.id)}
         {@const current = profile?.placements?.find(
             (placement) => placement.division_id === division.id,
