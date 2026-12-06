@@ -135,11 +135,16 @@ it('imports only a validated workbook, attributes the audit and denies staff tar
     $this->post($url, ['workbook' => $make($row(['ign' => 'Fixture', 'pathway' => 'unknown']), $row(['ign' => 'Fixture', 'pathway' => 'casual', 'status' => 'active']))])
         ->assertSessionHasErrors(['rows.2.pathway', 'rows.2.status', 'rows.3.ign']);
     $data = $row(['ign' => 'Fixture imported', 'pathway' => 'casual', 'status' => 'active', 'account_uid' => '0000123', 'publish_consent' => '1']);
-    $this->post($url, ['workbook' => $make($data), 'commit' => true])->assertSessionHasErrors('workbook');
-    $this->from($url)->post($url, ['workbook' => $make($data)])->assertRedirect($url);
+    $bytes = RosterWorkbook::write([$header, $data]);
+    $file = fn () => UploadedFile::fake()->createWithContent('roster.xlsx', $bytes);
+    $this->post($url, ['workbook' => $file(), 'commit' => true])->assertSessionHasErrors('workbook');
+    $this->from($url)->post($url, ['workbook' => $file()])->assertRedirect($url);
     $this->get($url)->assertInertia(fn (Assert $page) => $page->where('preview.0.ign', 'Fixture imported'));
+    $different = $make($row(['ign' => 'Different fixture', 'pathway' => 'casual', 'status' => 'active']));
+    $this->post($url, ['workbook' => $different, 'commit' => true])
+        ->assertSessionHasErrors(['workbook' => 'Preview ulang file yang sama sebelum menyimpan.']);
     $this->assertDatabaseCount('player_profiles', 0);
-    $this->post($url, ['workbook' => $make($data), 'commit' => true])->assertRedirect('/management/players');
+    $this->post($url, ['workbook' => $file(), 'commit' => true])->assertRedirect('/management/players');
     expect(PlayerProfile::sole()->gameAccounts()->sole()->account_uid)->toBe('0000123');
     $this->assertDatabaseHas('activity_logs', ['actor_user_id' => $manager->id, 'module' => 'roster', 'action' => 'import.create']);
 });
@@ -184,12 +189,13 @@ it('rejects an import when a resolved user id changes after preview', function (
     $target = User::factory()->create(['username' => 'fixture-target']);
     $header = RosterWorkbook::HEADERS;
     $row = array_values(array_replace(array_fill_keys($header, ''), ['ign' => 'Snapshot fixture', 'pathway' => 'casual', 'status' => 'active', 'username' => 'fixture-target']));
-    $file = fn () => UploadedFile::fake()->createWithContent('roster.xlsx', RosterWorkbook::write([$header, $row]));
+    $bytes = RosterWorkbook::write([$header, $row]);
+    $file = fn () => UploadedFile::fake()->createWithContent('roster.xlsx', $bytes);
     $url = '/management/roster/import';
     $this->actingAs($manager)->from($url)->post($url, ['workbook' => $file()])->assertRedirect($url);
     $target->delete();
     User::factory()->create(['username' => 'fixture-target']);
-    $this->post($url, ['workbook' => $file(), 'commit' => true])->assertSessionHasErrors('workbook');
+    $this->post($url, ['workbook' => $file(), 'commit' => true])->assertSessionHasErrors(['workbook' => 'Akun atau tim tujuan berubah sejak pratinjau. Lakukan pratinjau ulang.']);
     $this->assertDatabaseCount('player_profiles', 0);
     $this->assertDatabaseCount('activity_logs', 0);
     $this->assertArrayNotHasKey('roster_import_targets', session()->all());
@@ -202,12 +208,13 @@ it('rejects an import when a resolved team id changes after preview', function (
     $team = $division->teams()->create(['name' => 'Snapshot Team']);
     $header = RosterWorkbook::HEADERS;
     $row = array_values(array_replace(array_fill_keys($header, ''), ['ign' => 'Snapshot team fixture', 'pathway' => 'casual', 'status' => 'active', 'operation_team' => 'Snapshot Team', 'operation_slot' => 'starter']));
-    $file = fn () => UploadedFile::fake()->createWithContent('roster.xlsx', RosterWorkbook::write([$header, $row]));
+    $bytes = RosterWorkbook::write([$header, $row]);
+    $file = fn () => UploadedFile::fake()->createWithContent('roster.xlsx', $bytes);
     $url = '/management/roster/import';
     $this->actingAs($manager)->from($url)->post($url, ['workbook' => $file()])->assertRedirect($url);
     $team->delete();
     $division->teams()->create(['name' => 'Snapshot Team']);
-    $this->post($url, ['workbook' => $file(), 'commit' => true])->assertSessionHasErrors('workbook');
+    $this->post($url, ['workbook' => $file(), 'commit' => true])->assertSessionHasErrors(['workbook' => 'Akun atau tim tujuan berubah sejak pratinjau. Lakukan pratinjau ulang.']);
     $this->assertDatabaseCount('player_profiles', 0);
     $this->assertDatabaseCount('division_placements', 0);
     $this->assertDatabaseCount('activity_logs', 0);
