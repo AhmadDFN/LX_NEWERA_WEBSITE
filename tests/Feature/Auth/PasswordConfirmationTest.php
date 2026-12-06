@@ -31,11 +31,12 @@ test('a username-only superadmin can confirm their current password', function (
     ]);
 
     $this->actingAs($user)
-        ->postJson(route('password.confirm.store'), ['password' => 'incorrect'])
-        ->assertUnprocessable()
+        ->post(route('password.confirm.store'), ['password' => 'incorrect'])
+        ->assertSessionHasErrors('password')
         ->assertSessionMissing('auth.password_confirmed_at');
 
-    $this->postJson(route('password.confirm.store'), ['password' => 'password'])
-        ->assertSuccessful()
+    $this->post(route('password.confirm.store'), ['password' => 'password'])
+        ->assertRedirect()
+        ->assertSessionHasNoErrors()
         ->assertSessionHas('auth.password_confirmed_at');
 });
