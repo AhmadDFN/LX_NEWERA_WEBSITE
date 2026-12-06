@@ -98,8 +98,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        foreach (['activity_logs', 'sponsors', 'achievements', 'division_placements', 'player_game_accounts', 'player_profiles', 'teams', 'divisions', 'site_settings'] as $table) {
-            Schema::dropIfExists($table);
-        }
+        throw new LogicException('LX Phase 1B migrations are forward-only. Use a forward fix or restore a verified backup.');
     }
 };

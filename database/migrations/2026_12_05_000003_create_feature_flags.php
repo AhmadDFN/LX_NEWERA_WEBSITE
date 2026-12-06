@@ -16,6 +16,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('feature_flags');
+        throw new LogicException('LX Phase 1B migrations are forward-only. Use a forward fix or restore a verified backup.');
     }
 };

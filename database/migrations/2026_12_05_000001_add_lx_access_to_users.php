@@ -31,10 +31,7 @@ return new class extends Migration
         if (DB::table('users')->whereNull('email')->exists()) {
             throw new LogicException('Cannot restore required email while accounts without emails exist.');
         }
-        Schema::table('users', function (Blueprint $table) {
-            $table->string('email')->nullable(false)->change();
-            $table->dropUnique(['username']);
-            $table->dropColumn(['username', 'role', 'is_active']);
-        });
+
+        throw new LogicException('LX Phase 1B migrations are forward-only. Use a forward fix or restore a verified backup.');
     }
 };

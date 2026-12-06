@@ -103,7 +103,7 @@ jobs:
           npm run build
       - name: Verify migrated database behavior
         run: php vendor/bin/pest tests/Feature/Phase1B
-      - name: Verify legacy upgrade and concurrent writes
+      - name: Verify upgrade, concurrent writes, and rollback safeguards
         env:
           LX_TEST_DISPOSABLE_MYSQL: '1'
         run: php vendor/bin/pest tests/Feature/DatabaseEngineTest.php

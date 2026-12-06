@@ -5,6 +5,7 @@ use App\Models\Division;
 use App\Models\PlayerProfile;
 use App\Models\Team;
 use App\Models\User;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\Process\Process;
 
@@ -98,4 +99,76 @@ it('upgrades legacy accounts and serializes concurrent roster writes', function 
     } finally {
         unlink($trace);
     }
+});
+
+it('rejects LX migration rollbacks before any DDL and preserves the schema and records', function () {
+    if (! getenv('LX_TEST_DISPOSABLE_MYSQL')) {
+        $this->markTestSkipped('Requires the isolated MySQL CI database.');
+    }
+
+    expect(DB::connection()->getDriverName())->toBe('mysql')
+        ->and(DB::connection()->getDatabaseName())->toBe('lx_ci');
+    $this->artisan('migrate:fresh', ['--seed' => true])->assertSuccessful();
+
+    $owner = User::factory()->create(['username' => 'iRzell', 'role' => 'superadmin', 'email' => null]);
+    $profile = PlayerProfile::create(['ign' => 'Rollback fixture', 'pathway' => 'casual']);
+    DB::table('feature_flags')->insert(['key' => 'rollback_fixture', 'enabled' => true]);
+    ActivityLog::create([
+        'actor_user_id' => $owner->id, 'actor_snapshot' => ['id' => $owner->id],
+        'actor_role' => 'superadmin', 'module' => 'test', 'action' => 'rollback.fixture',
+        'subject_type' => 'player_profile', 'subject_id' => $profile->id,
+        'summary' => 'Rollback fixture', 'changes' => ['before' => [], 'after' => []],
+    ]);
+
+    $snapshot = function (): array {
+        $tables = DB::getSchemaBuilder()->getTableListing();
+        sort($tables);
+
+        return [
+            'tables' => $tables,
+            'users_schema' => DB::selectOne('SHOW CREATE TABLE users'),
+            'migrations' => DB::table('migrations')->orderBy('id')->get()->all(),
+            'users' => DB::table('users')->orderBy('id')->get()->all(),
+            'roster' => DB::table('player_profiles')->orderBy('id')->get()->all(),
+            'audit' => DB::table('activity_logs')->orderBy('id')->get()->all(),
+            'flags' => DB::table('feature_flags')->orderBy('key')->get()->all(),
+        ];
+    };
+
+    $forwardOnly = 'LX Phase 1B migrations are forward-only. Use a forward fix or restore a verified backup.';
+    $attempts = [
+        [[], $forwardOnly],
+        [['database/migrations/2026_12_05_000003_create_feature_flags.php'], $forwardOnly],
+        [['database/migrations/2026_12_05_000002_create_lx_foundation.php'], $forwardOnly],
+        [['database/migrations/2026_12_05_000001_add_lx_access_to_users.php'], 'Cannot restore required email while accounts without emails exist.'],
+    ];
+
+    $assertRejected = function (array $paths, string $message) use ($snapshot): void {
+        $before = $snapshot();
+        $options = ['--step' => 3];
+        if ($paths !== []) {
+            $options['--path'] = $paths;
+        }
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        try {
+            expect(fn () => Artisan::call('migrate:rollback', $options))->toThrow(LogicException::class, $message);
+            foreach (DB::getQueryLog() as $query) {
+                expect($query['query'])->not->toMatch('/^\s*(?:alter|create|drop|rename|truncate)\b/i');
+            }
+        } finally {
+            DB::disableQueryLog();
+            DB::flushQueryLog();
+        }
+
+        expect($snapshot())->toEqual($before);
+    };
+
+    foreach ($attempts as [$paths, $message]) {
+        $assertRejected($paths, $message);
+    }
+
+    $owner->update(['email' => 'rollback-fixture@example.test']);
+    $assertRejected(['database/migrations/2026_12_05_000001_add_lx_access_to_users.php'], $forwardOnly);
 });
