@@ -31,9 +31,7 @@
                         alt=""
                         class="size-20 object-contain"
                     />
-                    <p class="font-mono text-xs text-lx-gold">
-                        LUXURY ELITE
-                    </p>
+                    <p class="font-mono text-xs text-lx-gold">LUXURY ELITE</p>
                 </Link>
                 <div class="space-y-2 text-center">
                     <h1 class="text-xl font-medium">{title}</h1>
