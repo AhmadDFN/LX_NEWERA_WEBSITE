@@ -16,6 +16,7 @@ export default defineConfig({
     plugins: [
         laravel({
             input: ['resources/css/app.css', 'resources/js/app.ts'],
+            buildDirectory: process.env.LX_RELEASE_BUILD === '1' ? 'lx-build' : 'build',
             refresh: true,
             fonts: [
                 bunny('Instrument Sans', {

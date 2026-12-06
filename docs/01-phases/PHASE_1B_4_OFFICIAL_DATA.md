@@ -78,3 +78,48 @@ printf 'Private source directory: %s\n' "$dir"
 ```
 
 Import command memeriksa checksum sumber. Jika objek Git tidak tersedia, hentikan dan gunakan arsip privat yang terverifikasi. Jangan menyalin foto ke document root, mengaktifkan consent secara massal, atau menjalankan apply sebelum backup dan pemeriksaan dry-run.
+
+## Deployment frontend Hostinger melalui Git
+
+Job `hostinger-assets` membangun paket dari lockfile dengan PHP 8.3 dan Node 22. Paket publik berisi bundel Vite, manifest, font, revisi source dan SHA-256. CI membandingkan file yang akan dideploy dengan hasil rebuild dan menolak manifest tidak lengkap, aset rusak, atau source yang sudah berubah. Laravel memakai `public/lx-build` setelah marker rilis tersedia. Aset lama di `public/build` tidak perlu dihapus dari hosting. Hostinger Git auto-deploy menggunakan `main`; PHP dan aset frontend dikirim bersama oleh checkout tersebut. Node dan perubahan kredensial tidak diperlukan pada hosting.
+
+Setelah perubahan source, maintainer harus mengambil artefak terbaru sebelum merge. Pastikan checkout lokal berada di revisi sumber yang sama dengan run dan working tree bersih. Dari root repo:
+
+```bash
+bundle="$(mktemp -d)"
+gh run download RUN_ID --name lx-hostinger-frontend --dir "$bundle"
+(
+    set -eu
+    cd "$bundle"
+    sha256sum -c SHA256SUMS
+)
+test "$(git rev-parse HEAD)" = "$(cat "$bundle/source-commit.txt")" &&
+    tar -xzf "$bundle/lx-build.tar.gz" -C "$bundle" &&
+    node scripts/hostinger-assets.mjs verify "$bundle/lx-build"
+```
+
+Setelah verifikasi lulus, ganti isi `public/lx-build` dengan direktori `lx-build` dari paket, commit aset, dan tunggu seluruh pemeriksaan kandidat lulus. Jika web belum beralih setelah merge, gunakan **Deploy** pada integrasi Git hPanel untuk checkout ulang commit `main` yang sama. Periksa `/lx-build/release.json`, checksum aset, dan field `Username or Email` di `/login`. Gunakan revert Git atas pasangan perubahan source dan build atau forward fix tervalidasi jika rilis aplikasi perlu dipulihkan. Pemulihan aset tidak membutuhkan reset database.
+
+### Dry-run official data pada host
+
+Setelah frontend live terverifikasi, periksa backup database dan private storage serta status migrasi. Perintah berikut siap dijalankan dari root Laravel di hPanel:
+
+```bash
+(
+    set -eu
+    php83=/opt/alt/php83/usr/bin/php
+    portraits=/home/u925451093/lx-portraits.g4V7wYzN
+    test -f artisan
+    test -d "$portraits"
+    "$php83" artisan migrate:status
+    "$php83" artisan lx:import-official --portraits="$portraits" --dry-run
+)
+```
+
+Dry-run memeriksa checksum setiap foto terhadap manifest resmi. Setelah backup database dan private storage dapat dipulihkan, migrasi prasyarat dan data dasar sudah terverifikasi, serta hasil dry-run ditelaah, jalankan:
+
+```bash
+/opt/alt/php83/usr/bin/php artisan lx:import-official --portraits=/home/u925451093/lx-portraits.g4V7wYzN --apply
+```
+
+Periksa audit log dan editor profil/konten superadmin setelah apply. Setujui publikasi per profil sesuai persetujuan yang tercatat.
