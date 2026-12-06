@@ -65,6 +65,8 @@ class FortifyServiceProvider extends ServiceProvider
     private function configureActions(): void
     {
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
+        Fortify::confirmPasswordsUsing(fn (User $user, ?string $password): bool => $password !== null
+            && Hash::check($password, $user->getAuthPassword()));
         Fortify::authenticateUsing(function (Request $request): ?User {
             $login = strtolower(trim((string) $request->input('login')));
             $column = str_contains($login, '@') ? 'email' : 'username';

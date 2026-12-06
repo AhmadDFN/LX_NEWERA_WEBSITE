@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Support\RolePreview;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Vite;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -24,7 +25,7 @@ class HandleInertiaRequests extends Middleware
      */
     public function version(Request $request): ?string
     {
-        return parent::version($request);
+        return Vite::manifestHash() ?? parent::version($request);
     }
 
     /**

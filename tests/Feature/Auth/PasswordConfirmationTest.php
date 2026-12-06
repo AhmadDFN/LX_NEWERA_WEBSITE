@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\UserRole;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -19,4 +20,22 @@ test('password confirmation requires authentication', function () {
     $response = $this->get(route('password.confirm'));
 
     $response->assertRedirect(route('login'));
+});
+
+test('a username-only superadmin can confirm their current password', function () {
+    $user = User::factory()->create([
+        'username' => 'iRzell',
+        'role' => UserRole::Superadmin,
+        'email' => null,
+        'email_verified_at' => null,
+    ]);
+
+    $this->actingAs($user)
+        ->postJson(route('password.confirm.store'), ['password' => 'incorrect'])
+        ->assertUnprocessable()
+        ->assertSessionMissing('auth.password_confirmed_at');
+
+    $this->postJson(route('password.confirm.store'), ['password' => 'password'])
+        ->assertSuccessful()
+        ->assertSessionHas('auth.password_confirmed_at');
 });
