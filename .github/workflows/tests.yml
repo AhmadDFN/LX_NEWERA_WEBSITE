@@ -60,6 +60,25 @@ jobs:
       - name: Tests
         run: ./vendor/bin/pest
 
+      - name: Package tested frontend for PHP hosting
+        if: matrix.php-version == '8.3'
+        run: |
+          test -s public/build/manifest.json
+          mkdir -p "$RUNNER_TEMP/lx-frontend"
+          tar -czf "$RUNNER_TEMP/lx-frontend/build.tar.gz" -C public build
+          git rev-parse HEAD > "$RUNNER_TEMP/lx-frontend/source-commit.txt"
+          cd "$RUNNER_TEMP/lx-frontend"
+          sha256sum build.tar.gz > SHA256SUMS
+
+      - name: Upload tested frontend
+        if: matrix.php-version == '8.3'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: lx-frontend-${{ github.sha }}
+          path: ${{ runner.temp }}/lx-frontend/
+          if-no-files-found: error
+          retention-days: 7
+
   mysql:
     runs-on: ubuntu-latest
     services:
