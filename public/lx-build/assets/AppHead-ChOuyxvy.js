@@ -1,1 +1,0 @@
-import{$ as e,Ct as t,E as n,Et as r,Tt as i,U as a,Z as o,ct as s,et as c,ft as l,gt as u,kt as d,ot as f}from"./app-BZMXbtzd.js";function p(p,m){r(m,!0);let h=n(m,`title`,3,``),g=`Luxury Elite`,_=t(()=>h()?`${h()} - ${g}`:g);a(`6lre40`,t=>{var n=c(),r=s(n);o(r,()=>m.children??d),u(()=>{f.title=l(_)??``}),e(t,n)}),i()}export{p as t};
