@@ -1,6 +1,6 @@
 <script lang="ts">
-    import Workspace from '@/components/dashboard/Workspace.svelte';
     import { router } from '@inertiajs/svelte';
+    import Workspace from '@/components/dashboard/Workspace.svelte';
     import { Button } from '@/components/ui/button';
     import { Input } from '@/components/ui/input';
     let {

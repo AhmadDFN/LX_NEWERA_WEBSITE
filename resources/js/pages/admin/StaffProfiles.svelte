@@ -1,11 +1,11 @@
 <script lang="ts">
     import Workspace from '@/components/dashboard/Workspace.svelte';
-    import { Input } from '@/components/ui/input';
     import RosterProfileForm from '@/components/RosterProfileForm.svelte';
     import type {
         Options,
         Profile,
     } from '@/components/RosterProfileForm.svelte';
+    import { Input } from '@/components/ui/input';
 
     let { profiles, options }: { profiles: Profile[]; options: Options } =
         $props();

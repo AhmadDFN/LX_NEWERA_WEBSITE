@@ -1,6 +1,6 @@
 <script lang="ts">
-    import Workspace from '@/components/dashboard/Workspace.svelte';
     import { Form, Link } from '@inertiajs/svelte';
+    import Workspace from '@/components/dashboard/Workspace.svelte';
     import RosterProfileForm from '@/components/RosterProfileForm.svelte';
     import type {
         Options,
