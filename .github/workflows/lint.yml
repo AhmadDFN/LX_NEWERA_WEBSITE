@@ -49,7 +49,19 @@ jobs:
         run: php artisan wayfinder:generate --with-form --skip-database
 
       - name: Check frontend formatting
+        id: frontend-format
         run: npm run format:check
+
+      - name: Show formatting differences
+        if: failure() && steps.frontend-format.outcome == 'failure'
+        run: |
+          formatted="$(mktemp)"
+          trap 'rm -f "$formatted"' EXIT
+          while IFS= read -r file; do
+            [ -f "$file" ] || continue
+            ./node_modules/.bin/prettier "$file" > "$formatted"
+            diff -u --label "$file" --label "$file (formatted)" "$file" "$formatted" || true
+          done < <(./node_modules/.bin/prettier --list-different resources/ || true)
 
       - name: Check frontend lint
         run: npm run lint:check
