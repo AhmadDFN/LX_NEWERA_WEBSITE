@@ -289,7 +289,8 @@
                         type="checkbox"
                         name="secondary_roles"
                         value={item}
-                        checked={profile?.secondary_roles?.includes(item) ?? false}
+                        checked={profile?.secondary_roles?.includes(item) ??
+                            false}
                     />{item}</label
                 >{/each}
         </fieldset>
@@ -300,13 +301,15 @@
                 class="flex flex-wrap gap-3 border p-3 text-sm sm:col-span-2"
             >
                 <legend>Kendaraan</legend
-                >{#each options.vehicles as item (item)}<label class="flex gap-2"
+                >{#each options.vehicles as item (item)}<label
+                        class="flex gap-2"
                         ><input
                             type="checkbox"
                             name="vehicle_specialties"
                             value={item}
-                            checked={profile?.vehicle_specialties?.includes(item) ??
-                                false}
+                            checked={profile?.vehicle_specialties?.includes(
+                                item,
+                            ) ?? false}
                         />{item}</label
                     >{/each}
             </fieldset>{/if}

@@ -14,8 +14,8 @@
     <Link href="/management" class="underline">Kembali ke ringkasan</Link>
     <h1 class="text-2xl font-bold">Pengurus LX</h1>
     <p class="text-sm text-muted-foreground">
-        Kelola profil organisasi dan penempatan pengurus. Hak akses, status akun,
-        dan profil owner tetap dikelola Superadmin.
+        Kelola profil organisasi dan penempatan pengurus. Hak akses, status
+        akun, dan profil owner tetap dikelola Superadmin.
     </p>
     {#each profiles as profile (profile.id)}
         <details class="rounded-lg border p-4">
