@@ -9,9 +9,9 @@
 | Item | Nilai |
 |---|---|
 | Kandidat branch | `feat/dashboard-lx-v63` |
-| Kandidat terakhir diverifikasi | `bc542547e5e041caf133dc1543442554fe130a7e` — tests, linter, dependency audit PASS; app candidate 91f2fb5, patch 2e46e9b |
+| Kandidat terakhir diverifikasi | `67e04b443545c41428f87948d00cdffa323cfc06` — 7/7 PASS; app candidate 91f2fb5, patch 2e46e9b |
 | Main baseline | `6f432eacedfbea8d1e24b2f35ec1120ca01839c3` |
-| Commits ahead of main | 20 pada checkpoint bc54254, 0 behind |
+| Commits ahead of main | 21 pada checkpoint 67e04b4, 0 behind |
 | PR | [#15](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/pull/15) — open, mergeable=true, clean |
 | Release revision | `2e46e9b92b2a9fb13259aa78e8b962c129735ec0` (52 file) |
 | Tanggal verifikasi | 2026-12-07 |
@@ -355,3 +355,12 @@ Setelah owner approval dan backup verified:
 Checkpoint bc54254 verified via GitHub, three workflows completed successfully. Hermes' server HEAD evidence is recorded, not an independently repeated terminal check. API assigned DB user and permission metadata are not proof of the actual authenticated application runtime identity or effective grants; Phase D/F permission gate remains FAIL until verified. Remote '%' on legacy DB is a separate risk finding, not proof of breach or internet reachability. Identify authorized dependent clients before proposing a narrow replacement rule. Do not alter unrelated application databases.
 
 Use only a dedicated owner-approved LX SSH key; the existing id_ed25519_hostinger_staging.pub has a PPDBM-labelled comment observed on the laptop. Do not treat it as LX-specific. Key authorization and live configuration changes require explicit owner approval. For APP_DEBUG, inspect effective Laravel config without dumping secrets; grep -c only counts matching lines, not the effective boolean. Validate actual disk root/file references without printing personal data. Preserve existing official application and backups, including its public roots, subdomain routes, configs and associated data/storage, separately from LX. Cutover and rollback must preserve both applications until an approved transition. Final acceptance, backup restore, runtime grants, physical isolation, MFA and independent review still outstanding. No hosting changes made in this documentation review.
+
+
+## LX dedicated SSH access checkpoint
+
+Owner approved continuation and dedicated LX key preparation. Existing local key pair named `id_ed25519_lx_hostinger` with comment `lx-hostinger-staging` was found and preserved; no new key generated and no existing key overwritten. Private file ACL inheritance disabled; local user, SYSTEM and Administrators only observed. Public-key fingerprint `SHA256:OAM9T/2+NWrtiWwsbC3QjBGjM50oyz+mDVZiQGwlfCw`. A single normal authentication attempt using this identity only, BatchMode and strict host-key checking, to the established staging SSH endpoint returned Permission denied (publickey,password), exit 255. Incoming authorization remains BLOCKED until the owner adds the dedicated public key in hPanel. Do not try alternative credentials or modify access controls as a workaround. No private key contents or other secrets retrieved.
+
+Local branch synchronized at 67e04b4 and revision-matched release verified. The application preview at 127.0.0.1:7367 was restarted in the existing isolated worktree at 91f2fb5 after its SQLite isolation check; public /, /roster, /login returned 200 and unauthenticated /dashboard, /management, /superadmin returned 302. Release marker 2e46e9b. Authenticated browser acceptance still pending. CI at 67e04b4: audit success; mysql success; ci (8.5) success; ci (8.3) success; hostinger-assets success; ci (8.4) success; quality success.
+
+Next executable action: owner authorizes the dedicated public key via normal hPanel SSH Access. Then verify connection using only that key, check LX staging runtime and backup inventory per runbook, and perform isolated restore rehearsal before any hosting changes. The owner's broad continuation approval does not replace visual acceptance, backup evidence, independent review, or a final GO for the specific cutover plan. PR #15 remains draft; no changes to Hostinger, live data, DNS, main or credentials.
