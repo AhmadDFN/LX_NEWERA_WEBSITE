@@ -95,3 +95,13 @@ Persetujuan owner: lanjutkan seluruh implementasi UI/UX dan integrasi dengan bac
 5. Production release, MFA enforcement dan Phase 2/3 tetap terkunci. Tidak ada perubahan domain/DNS, credential atau hosting sampai review final.
 
 Status kandidat: source telah ditulis dan didorong ke branch; belum menjalankan browser/local testing atau build release pada sesi ini. Desktop Commander offline, video V63 asli tidak tersedia; detail visual mengikuti catatan pilot. CI dan bukti QA terbaru masih pending.
+
+## QA lokal dan revisi View As — 7 Desember 2026
+
+Source candidate 86f7fc9ea4ca2caac7cba2225a5e9bedcb58da09. Owner meminta kontrol View As mengambang tetap di kanan atas. Kontrol dipusatkan di authenticated layout; duplikasi pada System Governance dan Command Overview dihapus. Superadmin dapat memilih Management/User, Management hanya User, dan mode preview memiliki aksi Keluar. Endpoint, audit, role asli dan batas akses backend tidak berubah. Banner exit portal publik tetap seperti sebelumnya.
+
+- Preview Windows/PHP 8.3.31 menggunakan worktree terpisah, database SQLite sintetis dan server loopback; database lokal existing dan Hostinger tidak digunakan. Build lokal Node 24 hanya untuk preview. Rilis deploy memakai artefak CI resmi dari source 86f7fc9.
+- Prettier dan ESLint lima file perubahan lulus; Svelte check 0 error/0 warning. Pest Phase1B: 44 passed, 523 assertions, SQLite in-memory.
+- Browser Playwright/Chrome headless: 15 kombinasi role/viewport (superadmin, management, user × 1440, 1280, 768, 390, 375). 65 kunjungan halaman HTTP 200; 0 horizontal overflow, 0 page errors, 65 screenshot. Semua modul utama diperiksa pada 1440 dan 375, overview role pada tiga ukuran lain. Mode gelap, reduced motion. Uji login biasa dengan akun sintetis, pembatasan direct URL 403, View As turun dan exit ke role asli lulus. Posisi panel tetap saat scroll dan berada dalam viewport. Screenshot dan results.json tersimpan lokal, tidak di-commit. Owner telah membuka preview; approval visual akhir belum dicatat.
+- CI source: PHP 8.3/8.4/8.5, MySQL dan quality lulus; hostinger-assets menolak bundel lama sebagaimana dirancang. Artefak lx-hostinger-frontend dari run 47738283280, ID 16023838836, diverifikasi source-commit, SHA256SUMS, release fingerprint, manifest dan checksum file. Bundel resmi diimpor dalam commit berikut.
+- Masih perlu: uji interaksi browser semua form, drawer/keyboard, light/system, password confirmation, dan smoke pada bundel final; pemeriksaan CI kandidat final. Jangan mengklaim release production. PR #15 tetap draft sampai review; Phase 2/3 dan release gate 1B.3 tidak berubah.
