@@ -27,7 +27,7 @@
                 href="/view-as"
                 data={{ role: 'management' }}
                 aria-label="View As: Management"
-                class="min-h-9 rounded-lg border border-white/15 px-2 font-semibold hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-lx-cyan"
+                class="min-h-9 rounded-lg border border-white/15 px-2 font-semibold transition-transform hover:bg-white/10 motion-safe:active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-lx-cyan"
                 >Management</Link
             >
         {/if}
@@ -38,7 +38,7 @@
                 href="/view-as"
                 data={{ role: 'user' }}
                 aria-label="View As: User"
-                class="min-h-9 rounded-lg border border-white/15 px-2 font-semibold hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-lx-cyan"
+                class="min-h-9 rounded-lg border border-white/15 px-2 font-semibold transition-transform hover:bg-white/10 motion-safe:active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-lx-cyan"
                 >User</Link
             >
         {/if}
@@ -48,7 +48,7 @@
                 method="delete"
                 href="/view-as"
                 aria-label="Keluar pratinjau"
-                class="min-h-9 rounded-lg bg-amber-200 px-2 font-semibold text-slate-950 hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-lx-cyan"
+                class="min-h-9 rounded-lg bg-amber-200 px-2 font-semibold text-slate-950 transition-transform hover:bg-amber-100 motion-safe:active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-lx-cyan"
                 >Keluar</Link
             >
         {/if}

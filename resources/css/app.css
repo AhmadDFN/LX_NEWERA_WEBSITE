@@ -450,12 +450,18 @@ html {
     text-decoration: none;
     color: inherit;
     transition:
-        border-color 220ms ease,
-        transform 220ms ease;
+        border-color 220ms var(--ease-in-out),
+        transform 220ms var(--ease-in-out);
 }
 
 .lx-work-action:hover {
     border-color: #0891b2;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .lx-work-action:active {
+        transform: scale(0.98);
+    }
 }
 
 .lx-work-action:focus-visible,

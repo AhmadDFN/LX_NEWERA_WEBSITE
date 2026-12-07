@@ -33,11 +33,11 @@
         const context = gsap.context(() => {
             gsap.from('[data-workspace-enter]', {
                 y: 10,
-                opacity: 0,
+                autoAlpha: 0,
                 duration: 0.3,
                 stagger: 0.05,
                 ease: 'power2.out',
-                clearProps: 'transform,opacity',
+                clearProps: 'transform,opacity,visibility',
             });
         }, root);
 
