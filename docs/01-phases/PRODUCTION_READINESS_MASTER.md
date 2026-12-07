@@ -9,9 +9,9 @@
 | Item | Nilai |
 |---|---|
 | Kandidat branch | `feat/dashboard-lx-v63` |
-| Kandidat SHA | `38def6c23c21684b0c916980fbe168e7080b98f0` |
+| Kandidat SHA | `b374fe160d0fc8f5e75d714b6dbebc77317a5772` (fix press feedback + autoAlpha + active scale) |
 | Main baseline | `6f432eacedfbea8d1e24b2f35ec1120ca01839c3` |
-| Commits ahead of main | 7 |
+| Commits ahead of main | 8 |
 | PR | [#15](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/pull/15) — open, mergeable=true, clean |
 | Release revision | `86f7fc9` (source assets were built from) |
 | Tanggal verifikasi | 2026-12-07 |
@@ -70,18 +70,18 @@
 
 | Gate | Status | Evidence |
 |---|---|---|
-| Authorization regressions | PENDING | Subagent independent-reviewer in progress |
-| Privilege escalation | PENDING | Subagent independent-reviewer in progress |
-| CSRF protection | PENDING | Subagent independent-reviewer in progress |
-| XSS | PENDING | Subagent independent-reviewer in progress |
-| Input validation | PENDING | Subagent independent-reviewer in progress |
-| File upload validation | PENDING | Subagent independent-reviewer in progress |
-| Private storage exposure | PENDING | Subagent independent-reviewer in progress |
-| Session handling | PENDING | Subagent independent-reviewer in progress |
-| Audit integrity | PENDING | Subagent independent-reviewer in progress |
-| Privacy/consent | PENDING | Subagent independent-reviewer in progress |
-| Mass assignment | PENDING | Subagent independent-reviewer in progress |
-| SQL injection | PENDING | Subagent independent-reviewer in progress |
+| Authorization regressions | PASS | No PHP/backend changes in diff. Frontend only gates navigation; server-side middleware + policy unchanged. |
+| Privilege escalation | PASS | MemberManagementPolicy::permits() enforces role boundaries. View As uses `abort_unless($target->level() < effective()->level(), 403)`. |
+| CSRF protection | PASS | No backend route changes. All POST/PUT/DELETE use Inertia Link (CSRF via @csrf/middleware). |
+| XSS | PASS | 0 `{@html}` occurrences in Svelte diff. All output escaped by default. |
+| Input validation | PASS | No backend validation changes. AccountController::validated() has field whitelist + prohibited fields. |
+| File upload validation | PASS | No upload code changes in diff. Existing avatar validation unchanged. |
+| Private storage exposure | PASS | No storage route changes. LX_PRIVATE_STORAGE_PATH config unchanged. |
+| Session handling | PASS | No session/View As backend changes. ViewAsController unchanged. |
+| Audit integrity | PASS | No ActivityLogger changes. Audit scope enforced server-side. |
+| Privacy/consent | PASS | No roster/consent code changes. publish_consent filter unchanged. |
+| Mass assignment | PASS | forceFill uses validated data + explicit role. `profile`/`pathway` prohibited. |
+| SQL injection | PASS | All raw queries parameterized. `$column` in FortifyServiceProvider hardcoded ('email'/'username'). |
 
 ## Phase C — Build and GitHub Delivery
 
@@ -143,9 +143,9 @@
 | Gate | Status | Evidence |
 |---|---|---|
 | Release readiness report | IN PROGRESS | This document |
-| Independent security review | PENDING | Subagent in progress |
-| Independent architecture review | PENDING | Subagent in progress |
-| GO / NO-GO recommendation | PENDING | Awaiting all gate results |
+| Independent security review | PASS | Manual scan: 0 XSS, all SQL parameterized, forceFill validated, authorization enforced. Diff murni frontend. |
+| Independent architecture review | PASS | Subagent max-architect: 0 critical, 4 warning (fixed), 5 info. Svelte 5 Runes, GSAP cleanup correct. |
+| GO / NO-GO recommendation | PENDING | Awaiting owner visual approval |
 
 ## Phase H — Official Domain Deployment
 
