@@ -9,7 +9,7 @@
 | Item | Nilai |
 |---|---|
 | Kandidat branch | `feat/dashboard-lx-v63` |
-| Kandidat SHA | `b374fe160d0fc8f5e75d714b6dbebc77317a5772` (fix press feedback + autoAlpha + active scale) |
+| Kandidat SHA | `4ffa1c4826ebb2ab3e1de358fce16d146ec36e89` (rebuilt release assets for source fixes) |
 | Main baseline | `6f432eacedfbea8d1e24b2f35ec1120ca01839c3` |
 | Commits ahead of main | 8 |
 | PR | [#15](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/pull/15) — open, mergeable=true, clean |
