@@ -9,9 +9,9 @@
 | Item | Nilai |
 |---|---|
 | Kandidat branch | `feat/dashboard-lx-v63` |
-| Kandidat terakhir diverifikasi | `f30305e580f432ab7a5bba312d28a2da67f1ecd7` — 7/7 PASS; app candidate 91f2fb5, patch 2e46e9b |
+| Kandidat terakhir diverifikasi | `e069356fb0475432a4268137aeb6bfd8094e9e02` — 7/7 PASS; app candidate 91f2fb5, patch 2e46e9b |
 | Main baseline | `6f432eacedfbea8d1e24b2f35ec1120ca01839c3` |
-| Commits ahead of main | 22 pada checkpoint f30305e, 0 behind |
+| Commits ahead of main | 23 pada checkpoint e069356, 0 behind |
 | PR | [#15](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/pull/15) — open, mergeable=true, clean |
 | Release revision | `2e46e9b92b2a9fb13259aa78e8b962c129735ec0` (52 file) |
 | Tanggal verifikasi | 2026-12-07 |
@@ -140,7 +140,7 @@ Tidak ada pencetakan isi .env, key, atau body internal. Bukti HTTP mempersempit 
 | Restore rehearsal | PENDING | Separate target MariaDB 12.3.4 needed; archive validation does not equal database restore. |
 | Recovery procedure documented | PASS | Rencana backup dan restore rehearsal terdokumentasi di bawah, mengikuti `PRODUCTION_RELEASE_RUNBOOK.md` §3. |
 
-### Rencana backup terverifikasi (siap dieksekusi setelah akses)
+### Prosedur backup terverifikasi (referensi untuk pengulangan)
 
 Dijalankan oleh owner di hPanel terminal atau SSH yang sah, dari root aplikasi (ada `artisan`). Jangan mencetak isi `.env`, key, password, atau DSN.
 
@@ -164,7 +164,7 @@ Dijalankan oleh owner di hPanel terminal atau SSH yang sah, dari root aplikasi (
 | Gate | Status | Evidence |
 |---|---|---|
 | Document-root isolation | FAIL | MCP confirms Laravel app, config, storage, .env and composer files within registered public_html root; HTTP denial is not physical isolation. Remediation plan ready. |
-| Database permissions | FAIL | Dev assigned DB user has broad schema privileges including ALTER, DROP, TRIGGER, UPDATE, DELETE. Runtime identity still needs terminal verification. Remediation plan ready. |
+| Database permissions | FAIL | Authorized SSH handoff confirms actual runtime identity and schema-wide ALL PRIVILEGES. Least-privilege and append-only audit remediation pending. |
 | Remote DB access | FAIL (legacy) | `u925451093_luxury_app` allows host `%` (any host). `u925451093_lx_newera` has no remote rule (good). Legacy DB exposure must be reported to owner; do not change without approval. |
 | HTTPS certificate | PASS (configuration) | Both sites active SSL, HTTPS redirect enabled; official expiry 2027-02-24. |
 | Session/cookie security | PARTIAL | Runtime secure flag null (not explicitly true); HTTP-only true, SameSite lax. Previous HTTPS cookies observed Secure. Verify explicit configuration and proxy handling before production. |
@@ -195,27 +195,30 @@ Dijalankan oleh owner di hPanel terminal atau SSH yang sah, dari root aplikasi (
 | SSL certificate | BLOCKED | Requires hosting access |
 | Post-deployment verification | BLOCKED | Requires deployment completion |
 
-## Critical Blockers
+## Critical Blockers — current after authorized SSH backup
 
-1. **Terminal access remains blocked** — Hostinger MCP connected for metadata, but no shared-host terminal, incoming SSH key authorization or backup/restore operation found. Existing SSH key has a different project label; do not authorize it automatically. Obtain owner-approved dedicated LX access or hPanel terminal. Physical isolation and broad DB grants are now concrete release findings.
-2. **Owner visual approval** — PR #15 masih draft. Butuh persetujuan visual owner sebelum merge.
-3. **Independent review** — Security review manual sudah PASS (12 kategori); independent reviewer gagal 3× (model rate limit). Arsitektur review PASS via max-architect.
+1. **Restore rehearsal** — encrypted development archive verified, but no database restore to an isolated MariaDB 12.3.4 target has been demonstrated. Confirm an owner-approved target before decrypting or importing; never restore into live LX or legacy databases.
+2. **Host hardening** — schema-wide ALL PRIVILEGES confirmed for runtime; physical document-root isolation remains FAIL. Plan and test least privilege, append-only audit grants and public-only document root on an isolated target before separately approved host changes.
+3. **Owner visual approval and final browser smoke** — PR #15 remains draft. Earlier browser evidence is not a rerun of the final security-patched candidate.
+4. **Independent review and remaining runtime checks** — mail delivery, queue processing, secure cookie configuration, MFA/recovery, branch protection and independent staging sign-off remain open.
+5. **Official cutover** — separate legacy application backup and explicit owner GO remain mandatory.
+
+SSH access and encrypted development backup creation are no longer blocked, according to the authorized SSH handoff below. Archive verification is not proof of restore.
 
 ## Owner Action Required
 
-1. **Terminal access** — use owner-authorized LX-specific SSH key or authenticated hPanel terminal. Do not reuse an unrelated project key or share secrets.
-2. **Visual approval** — Inspeksi dashboard di preview lokal `http://127.0.0.1:7367` atau screenshot QA, approve atau request changes.
-3. **MFA enrollment** — Enroll superadmin dan management TOTP setelah approval.
-4. **Production approval** — Explicit GO sebelum perubahan DNS/deployment.
+1. Confirm an isolated restore destination (prefer a disposable MariaDB 12.3.4 instance, with no public access or live DB credentials). Keep recovery material local and restricted; approve any new host/database resource separately.
+2. Review the final dashboard preview and approve or request changes.
+3. Review the proposed least-privilege, physical isolation, MFA and branch protection changes before execution.
+4. Explicit GO before official cutover or DNS change.
 
-## Next Executable Tasks (setelah SSH key ditambahkan)
+## Next Executable Tasks
 
-1. SSH masuk, jalankan read-only script runbook §2: `git rev-parse HEAD`, PHP version, `migrate:status`, ekstensi, docroot isolation, private storage path, file/avatar counts.
-2. Verify actual staging HEAD against expected main 6f432ea before merge; after approved merge verify the new main SHA and installed vendor versions. Never assume candidate already deployed.
-3. Eksekusi backup terverifikasi (runbook §3) ke penyimpanan terenkripsi owner.
-4. Restore rehearsal ke tujuan terpisah.
-5. Laporkan hasil ke dokumen ini + form Phase 1B.3.
-
+1. Locate the approved encrypted backup and confirm availability of the isolated target; verify archive integrity without displaying keys, credentials or personal data.
+2. Rehearse restore of database, private storage and compatible application release on the isolated target per runbook §3. Verify counts, migration ledger, role/audit scope, avatar checksums, smoke and rollback safeguards. Record evidence or blocker.
+3. Test runtime grants and physical public-root isolation on disposable infrastructure; do not alter live grants or hosting configuration.
+4. Complete final authenticated browser acceptance on candidate 91f2fb5 (security patch 2e46e9b), then independent review and owner visual approval.
+5. Recheck branch HEAD and all CI jobs before any approved staging merge; verify installed vendor versions and host smoke after deployment. Production remains NO-GO.
 
 ## Revalidasi langsung ChatGPT — 7 Desember 2026, setelah handoff Hermes
 
@@ -373,3 +376,7 @@ Owner authorized the dedicated LX SSH public key. Normal SSH authentication succ
 Development backup created via authorized SSH and encrypted on the owner laptop (AES-256-GCM) at UTC timestamp 20261207T164720Z. Included transactional logical dump (21 base tables), all private files, full development checkout/vendor/compatible assets and config recovery material. Temporary server backup directory cleaned on exit. Archive has 14830 entries; all 11 private-file checksums matched and nonvolatile row counts stable before/after. Verified encrypted archive decryption in memory, dump checksum, file checksums and required members. Ciphertext size 19409232 bytes; SHA-256 0f4687d59251491f884c65b38bf228ca9ba9dafe1d0459e79acdf5fcf85dd909. Backup is in owner-restricted LX-Secure-Backups folder; key in separate owner-restricted LX-Backup-Keys folder on same laptop. No archive, key, credentials or personal records committed. Store a second protected copy and recovery key separately; this backup is not yet a successful database restore, proof of fully quiesced cross-store snapshot, or backup of the existing official-domain application.
 
 Owner plans to handle deployment using Git auto-deploy. Preserve the existing development target/main mapping; feature branch stays draft until acceptance, backup/restore and release prerequisites satisfied. Do not configure official domain to follow development commits; legacy application must be preserved and official cutover explicitly approved. Git sync alone cannot install PHP dependencies, check effective permissions, prove migration success or isolate physical document root. After any owner-triggered deployment verify actual HEAD, release marker, installed package versions, database and private files, debug/cookies and guest/authenticated smoke. No main merge, host deployment, live DB grant change, DNS or production write performed in this handoff. CI 7/7 confirmed at f30305e. Remaining: separate restore rehearsal on target engine, runtime grants and docroot hardening, owner visual/authenticated acceptance, mail/queue, MFA, independent sign-off and official GO.
+
+## GitHub review — 8 December 2026
+
+At e069356, all seven hosted jobs passed: tests 47871300196, linter 47871300164, dependency audit 47871300133. Release marker 2e46e9b and 52 recorded files; main remains 6f432ea. Earlier SSH/backup evidence is reported by the authorized handoff, not independently repeated in this review. Desktop Commander reported the owner laptop online but its read-only terminal request remained pending; no restore, host mutation or new deployment was performed. Next gate is an approved isolated restore target and final browser acceptance. PR #15 remains draft; production NO-GO.

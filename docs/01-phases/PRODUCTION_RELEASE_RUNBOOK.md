@@ -47,7 +47,7 @@ Sesudah GO: deploy pasangan source/assets terverifikasi sesuai runbook host, jal
 
 - Dependency patch telah disetujui dan diterapkan di kandidat; verifikasi instalasi vendor dan audit di staging masih pending.
 - Dashboard visual final dan merge staging.
-- Akses internal Hostinger melalui jalur aman dan tujuan backup/restore terpisah.
+- SSH LX telah diotorisasi dan backup development terenkripsi telah dibuat menurut handoff 7 Desember 2026; tujuan restore terisolasi dan rehearsal masih pending.
 - MFA enrollment/enforcement, perubahan grants/physical document root bila dibutuhkan, branch protection dan independent review.
 - GO produksi dan perubahan domain/DNS yang spesifik.
 
@@ -62,3 +62,7 @@ Actual staging HEAD reported by Hermes is main 6f432ea. Do not deploy candidate 
 The runtime audit gate requires explicit table grants: SELECT/INSERT for activity_logs, operational-table privileges only where needed. MySQL privileges are additive; a narrow table grant never cancels broad schema/global grants. Verify actual CURRENT_USER and effective grants with a supported authorized terminal. If shared hosting cannot enforce the rule, record the blocker and seek owner decision rather than weakening the gate. Legacy remote '%' rule requires independent dependency inventory and approval before changes. Do not infer compromise from rule metadata.
 
 The existing SSH key labelled PPDBM must not be reused automatically. Use a dedicated LX key or owner-authenticated hPanel terminal. Check effective APP_DEBUG boolean via Laravel, not a line count in .env. Never print credentials or full environment/config dumps.
+
+## Restore checkpoint — 8 December 2026
+
+The authorized SSH handoff in PRODUCTION_READINESS_MASTER.md supersedes the earlier access blocker. Development backup archive integrity was reported verified; this is not a completed restore. Before importing, confirm a separate owner-approved MariaDB 12.3.4 target, no public exposure and no connection to live LX or legacy schemas. Keep backup key and recovery material local and restricted. Use the compatible baseline 6f432ea and private files for recovery smoke, then separately test the candidate upgrade. Run mutation and negative-grant tests only against disposable fixtures. Record checksums/counts, engine, target isolation and outcome without committing personal data. Do not create paid hosting resources, change live grants, physical docroot, DNS, or deploy without separate approval.
