@@ -380,3 +380,7 @@ Owner plans to handle deployment using Git auto-deploy. Preserve the existing de
 ## GitHub review — 8 December 2026
 
 At e069356, all seven hosted jobs passed: tests 47871300196, linter 47871300164, dependency audit 47871300133. Release marker 2e46e9b and 52 recorded files; main remains 6f432ea. Earlier SSH/backup evidence is reported by the authorized handoff, not independently repeated in this review. Desktop Commander reported the owner laptop online but its read-only terminal request remained pending; no restore, host mutation or new deployment was performed. Next gate is an approved isolated restore target and final browser acceptance. PR #15 remains draft; production NO-GO.
+
+## Static backend review — 8 December 2026
+
+[Security source audit](SECURITY_SOURCE_AUDIT_2026-12-08.md) records credential/session lifecycle, email reauthentication, consent confirmation consistency, rate/resource limits and audit coverage findings. Previous code-level PASS findings remain scoped observations, not blanket approval. New findings require regression tests and owner-approved remediation plan; no source, dependency or host changes in this audit. Independent acceptance and production remain pending/NO-GO.
