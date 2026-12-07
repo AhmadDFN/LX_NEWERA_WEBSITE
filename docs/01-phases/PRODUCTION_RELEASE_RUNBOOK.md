@@ -1,0 +1,52 @@
+# LX — Runbook validasi host dan rilis resmi
+
+Status 7 Desember 2026: **NO-GO produksi**. Dokumen persiapan, belum dieksekusi di host. Acuan wajib: [Phase 1B.3](PHASE_1B_3_RELEASE.md), [Hostinger testing](HOSTINGER_TEST_DEPLOYMENT.md), [Master readiness](PRODUCTION_READINESS_MASTER.md). Target resmi luxuryelite.web.id; staging development/testing concise-aqua-wolf-03.hostingersite.com.
+
+## 1. Gate kandidat sebelum merge ke main (staging saja)
+
+1. Perbaiki dependency advisory setelah approval; audit ulang, test WebAuthn/auth dan jalankan seluruh quality gate. Commit source sebelum rebuild artefak CI. Verifikasi release marker dan 6 job CI terbaru.
+2. Lakukan smoke kandidat final, termasuk light/dark/system, keyboard/drawer, form, View As, security setting dan role boundaries; gunakan data sintetis. Catat acceptance owner.
+3. Review diff dari main, pastikan tidak ada file lokal/QA/secret, lakukan review independen. Merge hanya setelah gate kandidat dan persetujuan visual; main merupakan deployment staging, bukan GO produksi. Catat SHA main dan CI push.
+
+## 2. Pemeriksaan read-only di hPanel/SSH
+
+Owner membuka terminal hPanel atau mengaktifkan akses SSH yang sudah diotorisasi secara privat. Jangan mengirim password, token atau private key ke chat. Jalankan dari root aplikasi yang benar (ada artisan). Jangan menjalankan perintah pada repository lain.
+
+```bash
+set -eu
+php83=/opt/alt/php83/usr/bin/php
+test -f artisan
+test -x "$php83"
+git rev-parse HEAD
+"$php83" -v | head -n 1
+"$php83" artisan migrate:status
+"$php83" -r 'foreach (["pdo_mysql","zip","dom","gd"] as $x) { echo $x,": ",extension_loaded($x)?"yes":"no",PHP_EOL; } echo "GD WebP: ",function_exists("imagewebp")?"yes":"no",PHP_EOL;'
+```
+
+Periksa via panel dan aplikasi tanpa mencetak isi .env, key, password atau DSN: PHP web runtime, engine/version/collation, APP_DEBUG off, konfigurasi URL, physical public document root, runtime/migration identities, root private storage di luar web root dan checkout, jumlah profil/consent/avatar/path yang aktual dan file tersedia. Catat hanya metadata/count yang disanitasi. Verifikasi public marker dan checksum dengan CI SHA; HTTP status-only untuk jalur privat. Uji origin dan edge sesuai akses. Jangan ubah pengaturan di tahap ini.
+
+## 3. Backup dan rehearsal (sebelum perubahan hosting)
+
+- Identifikasi database LX yang benar dan private disk external. Gunakan backup hPanel atau mekanisme database resmi yang konsisten, dengan akses owner. Simpan database dump, private storage, compatible application+asset release, metadata migrasi dan konfigurasi pemulihan di penyimpanan privat terenkripsi di luar document root; APP_KEY dipertahankan, jangan dicetak/di-commit. Verifikasi checksum, ukuran dan keberadaan artefak; catat tanggal dan retensi.
+- Buat tujuan restore terpisah yang disetujui, jangan gunakan schema/database production. Restore database dan private storage matching; cek row counts, role, actor snapshots, migration ledger, seluruh avatar checksum dan referensi. Rehearse aplikasi dengan key kompatibel dan salinan data yang aksesnya terbatas; gunakan data scrubbed/sintetis untuk mutasi dan pengujian. Jangan membuka salinan publik.
+- Uji rollback rejection/upgrade dan concurrency pada database disposable engine/collation target; runtime audit SELECT/INSERT dan denied UPDATE/DELETE/DDL. Jangan mengubah live grants tanpa persetujuan. Jika restore/grant tidak didukung, tandai blocker dan ajukan keputusan owner.
+
+## 4. Staging hardening dan acceptance
+
+- Physical isolation: public/ saja atau aplikasi di luar public_html; root fallback .htaccess saja tidak cukup. Lindungi private files, log, .git, environment, vendor, foto lama. Uji HTTP response dari origin/CDN; unexpected success pada private route = stop.
+- Verifikasi HTTPS/SSL, secure/HttpOnly session cookies dan SameSite, header hardening yang kompatibel, debug off, PHP extensions, mail dan queue dengan test sink yang disetujui. Tinjau branch protection/required checks bersama owner.
+- Owner dan manager enroll TOTP secara privat; uji owner recovery dan enforcement pada staging sebelum mengaktifkan di produksi. Jangan mengubah kredensial/APP_KEY. Uji role, consent withdrawal dengan synthetic fixtures, audit append/scope, roster, XLSX, session revocation dan foto persistence. Independent reviewer isi form Phase 1B.3.
+
+## 5. GO dan cutover domain
+
+Sebelum perubahan, catat exact SHA, verified backup reference, migration status, source/target document root, domain/DNS existing dan proposed records, TTL, sertifikat, app URL, cookie domain, storage continuity, rollback criteria dan siapa yang berwenang. Jangan menganggap HTTP 200 pada domain resmi sebagai bukti domain sudah menunjuk kandidat. Owner harus menyetujui exact changes dan GO; jangan mengubah DNS, domain, MFA enforcement, runtime grants, live database atau credentials tanpa approval.
+
+Sesudah GO: deploy pasangan source/assets terverifikasi sesuai runbook host, jalankan hanya migrasi maju yang memang pending setelah backup, preserve key/database/storage; verifikasi TLS dan DNS lalu guest/public/authenticated smoke, audit writes, consent/cache, assets, mail/queue, error logs. Jika gagal, hentikan cutover atau pause writes sesuai risiko; utamakan compatible application/asset revert atau forward fix. Restore database hanya ke tujuan terpisah dulu, cocokkan row count/checksum dan rekonsiliasi writes, switch dengan persetujuan owner. LX migrations forward-only, tidak memakai migrate:fresh/db:wipe/rollback LX. Catat release SHA, waktu, bukti dan reviewer sign-off.
+
+## 6. Persetujuan yang belum ada
+
+- Dependency patch terbatas (dua paket runtime; hasil dry-run tersedia di master).
+- Dashboard visual final dan merge staging.
+- Akses internal Hostinger melalui jalur aman dan tujuan backup/restore terpisah.
+- MFA enrollment/enforcement, perubahan grants/physical document root bila dibutuhkan, branch protection dan independent review.
+- GO produksi dan perubahan domain/DNS yang spesifik.

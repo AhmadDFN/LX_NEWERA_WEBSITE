@@ -9,11 +9,11 @@
 | Item | Nilai |
 |---|---|
 | Kandidat branch | `feat/dashboard-lx-v63` |
-| Kandidat SHA | `a796b085796c35e7fd02208ae8e75b7d4a26b27a` (CI-verified release assets, all 6 CI jobs PASS) |
+| Kandidat aplikasi terakhir diverifikasi | `82cd6aa5a8d1d756cf4b4a1279fb1604afcfc3d8` (CI 6/6 PASS; pembaruan docs berikutnya tidak mengubah source) |
 | Main baseline | `6f432eacedfbea8d1e24b2f35ec1120ca01839c3` |
-| Commits ahead of main | 8 |
+| Commits ahead of main | 13 pada kandidat yang diperiksa |
 | PR | [#15](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/pull/15) — open, mergeable=true, clean |
-| Release revision | `86f7fc9` (source assets were built from) |
+| Release revision | `4ffa1c4826ebb2ab3e1de358fce16d146ec36e89` (marker resmi; 52 file) |
 | Tanggal verifikasi | 2026-12-07 |
 
 ## Phase A — Dashboard Acceptance
@@ -64,7 +64,7 @@
 | Pest | PASS | 93 passed, 2 skipped, 878 assertions |
 | npm build | PASS | Vite build sukses, 4762 modules |
 | npm audit | PASS | 0 vulnerabilities |
-| composer audit | PASS | No security vulnerability advisories found |
+| composer audit | FAIL | Audit ulang 7 Des: 13 advisories pada dua dependency WebAuthn/kriptografi; lihat bagian revalidasi. |
 
 ### Security review
 
@@ -143,9 +143,9 @@
 | Gate | Status | Evidence |
 |---|---|---|
 | Release readiness report | IN PROGRESS | This document |
-| Independent security review | PASS | Manual scan: 0 XSS, all SQL parameterized, forceFill validated, authorization enforced. Diff murni frontend. |
-| Independent architecture review | PASS | Subagent max-architect: 0 critical, 4 warning (fixed), 5 info. Svelte 5 Runes, GSAP cleanup correct. |
-| GO / NO-GO recommendation | PENDING | Awaiting owner visual approval |
+| Independent security review | PENDING | Review kode frontend dilaporkan lulus, namun audit Composer FAIL dan validasi host serta sign-off independen belum lengkap. |
+| Architecture review (code-level) | PASS | Subagent max-architect melaporkan 0 critical, 4 warning diperbaiki, 5 info. Bukan independent staging release sign-off. |
+| GO / NO-GO recommendation | NO-GO | Audit Composer FAIL, target-host/recovery belum lulus, visual approval dan independent sign-off belum dicatat. |
 
 ## Phase H — Official Domain Deployment
 
@@ -177,3 +177,37 @@
 3. After merge, verify main CI.
 4. Prepare Hostinger deployment commands for owner if SSH remains unavailable.
 5. Prepare backup and restore procedure documentation.
+
+
+## Revalidasi langsung ChatGPT — 7 Desember 2026, setelah handoff Hermes
+
+### Kandidat dan pengujian
+
+- GitHub PR #15 draft, mergeable, 13 commit ahead, 0 behind main pada 82cd6aa; main 6f432ea belum berubah dan belum protected. [CI kandidat](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/actions/runs/47749924189) dan [quality](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/actions/runs/47749924003) lulus 6/6. Perubahan terhadap main hanya resource frontend, build dan dokumentasi; bukan audit seluruh backend.
+- Laptop repository 82cd6aa, tracked source bersih, lima file owner tidak dilacak dipertahankan. `node scripts/hostinger-assets.mjs verify` lulus untuk release 4ffa1c4, 52 file. Preview worktree diperbarui ke 82cd6aa, isolasi SQLite lama diverifikasi ulang dan server loopback 7366 dijalankan. Bukti browser 65 halaman adalah kandidat source sebelumnya (86f7fc9); belum mengklaim browser rerun perubahan motion terbaru. Verifikasi keyboard/focus style tidak sama dengan uji interaksi penuh. Perlu uji final/approval owner.
+- Pest SQLite in-memory: 93 passed, 2 skipped, 878 assertions; Pint 103 file PASS; Prettier PASS; ESLint PASS; Svelte 0 error/0 warning. MySQL engine terverifikasi lewat CI. npm audit lockfile penuh dan production-only masing-masing 0 vulnerability.
+
+### Temuan baru — dependency security (BLOCKER)
+
+Composer audit --locked mengembalikan exit 2 dan 13 advisories dilaporkan, 1 pada spomky-labs/cbor-php 3.4.2 dan 12 pada spomky-labs/pki-framework 1.6.3. Rentang advisories menunjukkan patch minimum 3.4.3 dan 1.6.4. Temuan berkaitan dengan pemrosesan CBOR/ASN.1 dan validasi sertifikat, termasuk potensi resource exhaustion. Tidak ada klaim eksploitasi pada LX; keterpaparan spesifik perlu ditelaah. Paket runtime transitif dari web-auth/webauthn-lib / cose-lib, digunakan bersama laravel/passkeys. Contoh advisory: GHSA-38w6-mw8w-m6fx dan GHSA-xmjr-hx87-4x33 (dilaporkan 5 Desember 2026).
+
+Dry-run `composer update spomky-labs/cbor-php:3.4.3 spomky-labs/pki-framework:1.6.4 --dry-run --no-interaction --no-scripts` berhasil, hanya 2 update, 0 install/removal. Audit lockfile existing tetap FAIL karena dry-run tidak mengubah lockfile. Patch belum diterapkan sesuai batasan persetujuan dependency. Setelah owner menyetujui: lakukan update terarah di branch kandidat, telaah lockfile, audit ulang, uji WebAuthn/Fortify dan semua CI, rebuild release revision-matched karena composer.lock termasuk source fingerprint. Jangan menyatakan GO sampai remediasi atau keputusan risiko yang sah terdokumentasi.
+
+### Pemeriksaan eksternal Hostinger development/testing
+
+Dilakukan dari laptop terhadap https://concise-aqua-wolf-03.hostingersite.com/ dengan TLS verification aktif, tanpa mengambil isi file internal. Bukan pemeriksaan origin/CDN terpisah atau bukti physical document-root isolation.
+
+| Gate | Hasil teramati |
+|---|---|
+| Public /, /roster, /login, /favicon.ico, release marker | HTTP 200 |
+| /management dan /superadmin tanpa login | HTTP 302 (guest redirect) |
+| /.env, /.git/config, /composer.json, /app/Models/User.php, /vendor/autoload.php, /storage/logs/laravel.log, /public/.env, /public/storage/ | HTTP 403, body discarded |
+| Retired sample /images/Pengurus/Iron%20Fist.webp dan prefix /public | HTTP 410, body discarded; belum mencakup semua foto/edge |
+| HTTP → HTTPS | 301 ke HTTPS, sertifikat diterima klien |
+| Session cookie | laravel-session: Secure, HttpOnly, SameSite=Lax; XSRF-TOKEN: Secure, SameSite=Lax, bukan HttpOnly sesuai kebutuhan CSRF client |
+| Release marker | 02e815a75f29218ff29d60a2f3bbf59633ea5a2c; source fingerprint 27e7918d4ef6090e11cb17da9b2c86b62c9db4d6ff3fd6545201f606b6bb00e3 cocok dengan main 6f432ea |
+| Published assets | 51/51 SHA-256 cocok dengan marker, seluruh asset bytes diverifikasi |
+| Header tambahan pada /login | CSP upgrade-insecure-requests teramati; HSTS, X-Content-Type-Options, X-Frame-Options dan Referrer-Policy tidak teramati. Review hardening dengan kompatibilitas UI sebelum konfigurasi produksi |
+| Domain luxuryelite.web.id | HTTPS 200; belum diverifikasi identitas aplikasi atau konfigurasi DNS/target. Tidak ada perubahan domain |
+
+SSH alias hostinger-staging: autentikasi ditolak (publickey,password) dalam batch mode dengan strict host-key checking. Tidak mencoba kredensial lain. Akses internal, HEAD aktual checkout, PHP/DB, grants, backup/restore, mail/queue, MFA, privacy/consent dan physical docroot tetap PENDING/BLOCKED. Bukti HTTP mempersempit blocker tetapi tidak menggantikan pemeriksaan host. Gunakan [runbook validasi dan rilis](PRODUCTION_RELEASE_RUNBOOK.md) setelah akses sah tersedia. Tidak ada perubahan main, Hostinger, database, consent atau DNS.
