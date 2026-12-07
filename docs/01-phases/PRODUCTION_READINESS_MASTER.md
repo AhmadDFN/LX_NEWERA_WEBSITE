@@ -9,7 +9,7 @@
 | Item | Nilai |
 |---|---|
 | Kandidat branch | `feat/dashboard-lx-v63` |
-| Kandidat aplikasi terakhir diverifikasi | `82cd6aa5a8d1d756cf4b4a1279fb1604afcfc3d8` (CI 6/6 PASS; pembaruan docs berikutnya tidak mengubah source) |
+| Kandidat aplikasi terakhir diverifikasi | `2edb966761a2503b12f24608d9e6bc30864dd0d4` (docs + CI-verified release assets; 7/7 green, dependency patch 2e46e9b applied) |
 | Main baseline | `6f432eacedfbea8d1e24b2f35ec1120ca01839c3` |
 | Commits ahead of main | 13 pada kandidat yang diperiksa |
 | PR | [#15](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/pull/15) — open, mergeable=true, clean |
@@ -98,29 +98,60 @@
 
 | Gate | Status | Evidence |
 |---|---|---|
-| Deployed commit | BLOCKED | No SSH/hPanel access from this session |
-| PHP version | BLOCKED | No hosting access |
-| MySQL engine | BLOCKED | No hosting access |
-| Migration status | BLOCKED | No hosting access |
-| Frontend release integrity | BLOCKED | No hosting access |
-| APP_DEBUG disabled | BLOCKED | No hosting access |
-| Persistent private storage | BLOCKED | No hosting access |
-| HTTPS | BLOCKED | No hosting access |
-| Session cookie security | BLOCKED | No hosting access |
-| Avatar persistence | BLOCKED | No hosting access |
+| Deployed commit | BLOCKED | No SSH/hPanel access. HTTP does not expose release revision. Need owner to add `~/.ssh/id_ed25519_hostinger_staging.pub` via hPanel SSH Access ("Tambah SSH key") to allow internal checkout hash check. |
+| PHP version | BLOCKED | SSH blocked. Runbook: `/opt/alt/php83/usr/bin/php -v`. Needs internal access. |
+| MySQL engine | BLOCKED | SSH blocked. Runbook: `php artisan migrate:status` + extension checks. Needs internal access. |
+| Migration status | BLOCKED | SSH blocked. Needs internal access. |
+| Frontend release integrity | BLOCKED | SSH blocked; cannot inspect `public/lx-build` on host. Local CI artifact verified offline. |
+| APP_DEBUG disabled | PARTIAL | HTTPS enforced (301 from HTTP), cookies Secure+HttpOnly+SameSite=Lax, CSP upgrade-insecure-requests observed. Cannot confirm APP_DEBUG off without internal config access. |
+| Persistent private storage | BLOCKED | SSH blocked; cannot verify external private storage path or file persistence. |
+| HTTPS | PASS | HTTP → HTTPS 301, TLS accepted by client. |
+| Session cookie security | PARTIAL | `laravel-session`: Secure, HttpOnly, SameSite=Lax; `XSRF-TOKEN`: Secure, SameSite=Lax. Internal cookie domain/flag config not verified. |
+| Avatar persistence | BLOCKED | SSH blocked; cannot verify avatar file counts or consent-bound serving. |
 
-> Baseline tercatat: 11 profil, 11 consent, 11 avatar path, 11 avatar file.
-> Perlu verifikasi ulang setelah akses hosting tersedia.
+> Baseline tercatat: 11 profil, 11 consent, 11 avatar path, 11 avatar file. Perlu verifikasi ulang setelah akses internal tersedia.
+
+### HTTP read-only evidence (publik, tidak membuka body internal)
+
+| Gate | Hasil |
+|---|---|
+| Public `/`, `/roster`, `/login`, `/favicon.ico` | HTTP 200 |
+| `/management`, `/superadmin`, `/dashboard` tanpa login | HTTP 302 (redirect ke `/login`) |
+| `/.env`, `/.git/config`, `/composer.json`, `/vendor/autoload.php`, `/storage/logs/laravel.log`, `/artisan`, `/public/.env` | HTTP 403 |
+| HTTP → HTTPS | 301 ke `https://concise-aqua-wolf-03.hostingersite.com/` |
+| Session cookie | `laravel-session`: Secure, HttpOnly, SameSite=Lax; `XSRF-TOKEN`: Secure, SameSite=Lax |
+| Response headers | CSP `upgrade-insecure-requests` teramati; HSTS, X-Content-Type-Options, X-Frame-Options, Referrer-Policy tidak teramati |
+
+Tidak ada pencetakan isi .env, key, atau body internal. Bukti HTTP mempersempit cakupan tetapi tidak menggantikan pemeriksaan host.
 
 ## Phase E — Backup and Disaster Recovery
 
 | Gate | Status | Evidence |
 |---|---|---|
-| Database backup | BLOCKED | No hosting access |
-| Private avatar storage backup | BLOCKED | No hosting access |
-| Application release backup | BLOCKED | No hosting access |
-| Restore rehearsal | BLOCKED | No hosting access |
-| Recovery procedure documented | PENDING | |
+| Database backup | BLOCKED | Butuh akses hPanel/SSH. Rencana siap dijalankan (lihat di bawah). |
+| Private avatar storage backup | BLOCKED | Butuh akses hPanel/SSH. |
+| Application release backup | BLOCKED | Butuh akses hPanel/SSH. |
+| Restore rehearsal | BLOCKED | Butuh tujuan restore terpisah + akses. |
+| Recovery procedure documented | PASS | Rencana backup dan restore rehearsal terdokumentasi di bawah, mengikuti `PRODUCTION_RELEASE_RUNBOOK.md` §3. |
+
+### Rencana backup terverifikasi (siap dieksekusi setelah akses)
+
+Dijalankan oleh owner di hPanel terminal atau SSH yang sah, dari root aplikasi (ada `artisan`). Jangan mencetak isi `.env`, key, password, atau DSN.
+
+1. **Database dump** — Gunakan backup hPanel atau `mysqldump` resmi terhadap database LX yang benar. Verifikasi ukuran dan checksum dump. Simpan terenkripsi di luar document root.
+2. **Private storage** — Salin root `LX_PRIVATE_STORAGE_PATH` (di luar web root) ke penyimpanan privat terenkripsi. Verifikasi jumlah file = jumlah avatar path pada database (baseline: 11). Cocokkan checksum sampel.
+3. **Application release** — Catat exact SHA checkout + marker `public/lx-build/release.json`. Simpan salinan source + assets terverifikasi (CI artifact SHA256SUMS).
+4. **Migration ledger** — Ekspor `php artisan migrate:status` (metadata only). Catat migration mana yang pending.
+5. **Metadata** — Catat tanggal, retensi, engine/collation, jumlah row tabel kunci (users, player_profiles, activity_log), dan referensi checksum.
+
+### Rencana restore rehearsal (terisolasi, sebelum perubahan hosting)
+
+1. **Tujuan terpisah** — Restore ke database/disposable instance yang disetujui. Jangan pernah ke schema produksi.
+2. **Restore DB + private storage** — Cocokkan migration ledger, row counts, role snapshot, semua avatar checksum dan referensi path.
+3. **Aplikasi** — Deploy source + assets SHA yang sama, dengan APP_KEY kompatibel (diambil dari backup terenkripsi, jangan dicetak). Jalankan smoke ringan: `/login` 200, `/roster` 200, avatar ter-consent ter-load.
+4. **Uji konsumen DB** — Jalankan audit SELECT/INSERT pada salinan; verifikasi UPDATE/DELETE/DDL ditolak sesuai grant (tanpa mengubah live grants).
+5. **Rollback drill** — Uji rejection/upgrade pada engine/collation target. Verifikasi backward compatibility.
+6. **Catat hasil** — Waktu, checksum match/mismatch, jumlah baris, kendala. Setelah itu siap untuk hardening acceptance (§4 runbook).
 
 ## Phase F — Production Hardening
 
@@ -159,24 +190,24 @@
 
 ## Critical Blockers
 
-1. **No hosting access** — Phase D, E, F partially blocked. Need SSH or hPanel access to verify deployment, backup, and hardening.
-2. **Owner visual approval** — PR #15 must not be merged until owner approves dashboard appearance.
-3. **Independent review** — Security and architecture reviews in progress via subagents.
+1. **No hosting SSH access** — Phase D/E/F internal checks blocked. `hostinger-staging` SSH (46.202.186.90:65002) menolak `~/.ssh/id_ed25519_hostinger_staging` (`Permission denied (publickey,password)`). Perlu owner menambahkan public key `~/.ssh/id_ed25519_hostinger_staging.pub` via hPanel → SSH Access → "Tambah SSH key".
+2. **Owner visual approval** — PR #15 masih draft. Butuh persetujuan visual owner sebelum merge.
+3. **Independent review** — Security review manual sudah PASS (12 kategori); independent reviewer gagal 3× (model rate limit). Arsitektur review PASS via max-architect.
 
 ## Owner Action Required
 
-1. **Visual approval** — Inspect dashboard at local preview or screenshots, approve or request changes.
-2. **Hosting access** — Provide SSH key or hPanel access for Phase D/E/F verification.
-3. **MFA enrollment** — Enroll superadmin and management TOTP after approval.
-4. **Production approval** — Explicit GO before any DNS or deployment change.
+1. **SSH key** — Buka hPanel → SSH Access → "Tambah SSH key", tempel isi `~/.ssh/id_ed25519_hostinger_staging.pub` (satu baris, atau minta saya tampilkan). Ini membuka semua pemeriksaan internal Phase D/E/F.
+2. **Visual approval** — Inspeksi dashboard di preview lokal `http://127.0.0.1:7367` atau screenshot QA, approve atau request changes.
+3. **MFA enrollment** — Enroll superadmin dan management TOTP setelah approval.
+4. **Production approval** — Explicit GO sebelum perubahan DNS/deployment.
 
-## Next Executable Tasks
+## Next Executable Tasks (setelah SSH key ditambahkan)
 
-1. Incorporate subagent findings into security/architecture gates.
-2. If no critical defects found, request owner visual approval for PR #15 merge.
-3. After merge, verify main CI.
-4. Prepare Hostinger deployment commands for owner if SSH remains unavailable.
-5. Prepare backup and restore procedure documentation.
+1. SSH masuk, jalankan read-only script runbook §2: `git rev-parse HEAD`, PHP version, `migrate:status`, ekstensi, docroot isolation, private storage path, file/avatar counts.
+2. Verifikasi deployed revision vs candidate `2edb966`.
+3. Eksekusi backup terverifikasi (runbook §3) ke penyimpanan terenkripsi owner.
+4. Restore rehearsal ke tujuan terpisah.
+5. Laporkan hasil ke dokumen ini + form Phase 1B.3.
 
 
 ## Revalidasi langsung ChatGPT — 7 Desember 2026, setelah handoff Hermes
