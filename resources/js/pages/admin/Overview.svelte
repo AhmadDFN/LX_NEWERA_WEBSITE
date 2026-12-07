@@ -94,36 +94,5 @@
                 />
             {/if}
         </nav>
-        {#if role === 'superadmin'}
-            <section
-                class="lx-work-panel space-y-4 p-5"
-                data-workspace-enter
-                aria-label="View As"
-            >
-                <h2 class="text-lg font-semibold">
-                    Pratinjau pengalaman pengguna
-                </h2>
-                <p class="text-sm text-muted-foreground">
-                    Lihat antarmuka dengan akses yang lebih rendah tanpa
-                    mengubah role akun asli.
-                </p>
-                <div class="flex flex-wrap gap-3">
-                    <Link
-                        as="button"
-                        method="post"
-                        href="/view-as"
-                        data={{ role: 'management' }}
-                        class="lx-pill-secondary">View As: Management</Link
-                    >
-                    <Link
-                        as="button"
-                        method="post"
-                        href="/view-as"
-                        data={{ role: 'user' }}
-                        class="rounded-lg border px-4 py-2">View As: User</Link
-                    >
-                </div>
-            </section>
-        {/if}
     </Workspace>
 {/if}

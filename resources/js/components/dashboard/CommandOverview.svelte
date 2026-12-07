@@ -355,25 +355,5 @@
                 </div>
             </article>
         </div>
-        <div aria-label="View As" class="flex flex-wrap gap-3">
-            {#if role === 'superadmin'}
-                <Link
-                    as="button"
-                    method="post"
-                    href="/view-as"
-                    data={{ role: 'management' }}
-                    class="lx-pill-secondary">View As: Management</Link
-                >
-            {/if}
-            {#if role === 'superadmin' || role === 'management'}
-                <Link
-                    as="button"
-                    method="post"
-                    href="/view-as"
-                    data={{ role: 'user' }}
-                    class="lx-command-action">View As: User</Link
-                >
-            {/if}
-        </div>
     </div>
 </section>
