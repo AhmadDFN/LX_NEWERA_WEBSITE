@@ -9,7 +9,7 @@
 | Item | Nilai |
 |---|---|
 | Kandidat branch | `feat/dashboard-lx-v63` |
-| Kandidat SHA | `4ffa1c4826ebb2ab3e1de358fce16d146ec36e89` (rebuilt release assets for source fixes) |
+| Kandidat SHA | `a796b085796c35e7fd02208ae8e75b7d4a26b27a` (CI-verified release assets, all 6 CI jobs PASS) |
 | Main baseline | `6f432eacedfbea8d1e24b2f35ec1120ca01839c3` |
 | Commits ahead of main | 8 |
 | PR | [#15](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/pull/15) — open, mergeable=true, clean |
@@ -92,7 +92,7 @@
 | CI tests | PASS | Run 47738606208 — success on 38def6c |
 | CI linter | PASS | Run 47738606140 — success on 38def6c |
 | PR mergeable | PASS | PR #15: mergeable=true, mergeable_state=clean |
-| All 6 CI jobs | PENDING | Need to verify hostinger-assets job specifically |
+| All 6 CI jobs | PASS | PHP 8.3 ✅ PHP 8.4 ✅ PHP 8.5 ✅ MySQL ✅ hostinger-assets ✅ linter ✅ — Run 47749589767 on `a796b08` |
 
 ## Phase D — Hostinger Development Acceptance
 
