@@ -9,9 +9,9 @@
 | Item | Nilai |
 |---|---|
 | Kandidat branch | `feat/dashboard-lx-v63` |
-| Kandidat terakhir diverifikasi | `67e04b443545c41428f87948d00cdffa323cfc06` — 7/7 PASS; app candidate 91f2fb5, patch 2e46e9b |
+| Kandidat terakhir diverifikasi | `f30305e580f432ab7a5bba312d28a2da67f1ecd7` — 7/7 PASS; app candidate 91f2fb5, patch 2e46e9b |
 | Main baseline | `6f432eacedfbea8d1e24b2f35ec1120ca01839c3` |
-| Commits ahead of main | 21 pada checkpoint 67e04b4, 0 behind |
+| Commits ahead of main | 22 pada checkpoint f30305e, 0 behind |
 | PR | [#15](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/pull/15) — open, mergeable=true, clean |
 | Release revision | `2e46e9b92b2a9fb13259aa78e8b962c129735ec0` (52 file) |
 | Tanggal verifikasi | 2026-12-07 |
@@ -99,20 +99,20 @@
 | Gate | Status | Evidence |
 |---|---|---|
 | Deployed commit | PASS | `.git/HEAD` = `6f432ea` (main); packed-refs origin/main = `6f432ea`; release marker `02e815a` cocok main. Kandidat 91f2fb5/2edb966 BELUM dideploy. |
-| PHP version | PASS (web) | MCP `hosting_php_get`: PHP 8.3.37. CLI verifikasi tetap pending (butuh shell). |
-| PHP extensions (ZIP, DOM, GD) | PASS (web) | zip, dom, gd, nd_pdo_mysql enabled. GD WebP `imagewebp` belum terverifikasi runtime. |
-| MySQL engine/version/collation | PENDING | Database `u925451093_lx_newera` @ srv1865.hstgr.io:3306; versi engine/collation tidak tersedia via API. |
-| Migration status | BLOCKED | Butuh shell hPanel (`php artisan migrate:status`). |
-| APP_DEBUG disabled | PENDING | PHP display_errors Off, log_errors On (hosting default). Laravel APP_DEBUG belum terverifikasi (.env tidak dibaca). |
+| PHP version | PASS | Web and CLI PHP 8.3.37 verified on development host. |
+| PHP extensions (ZIP, DOM, GD) | PASS | Web settings and CLI extension checks including WebP verified. |
+| MySQL engine/version/collation | PASS (inventory) | MariaDB 12.3.4, utf8mb4_unicode_ci; exact-engine rehearsal pending. |
+| Migration status | PASS (main) | 9/9 Ran on 6f432ea. Candidate upgrade not yet deployed. |
+| APP_DEBUG disabled | PASS | Effective Laravel config false on development host. |
 | Frontend release integrity | PASS (main) | Release marker + 51/51 asset checksum cocok main 6f432ea (verifikasi sebelumnya). |
 | HTTPS | PASS | 301 HTTP→HTTPS; TLS ok. |
 | Session cookie security | PARTIAL | Secure+HttpOnly+SameSite=Lax (laravel-session), Secure+SameSite=Lax (XSRF). |
-| Persistent private storage | BLOCKED | `storage/app/private` = 0 file (hanya .gitignore); external path tidak terlihat via MCP. |
-| Avatar persistence | BLOCKED | 0 avatar file di default private path; eksternal path perlu shell. |
-| Database permissions | FAIL (broad grants) | Schema grants mencakup ALTER/DROP/CREATE/TRIGGER/EVENT/UPDATE/DELETE. Remediation plan siap (lihat di bawah). |
-| Mail | BLOCKED | Runtime config tidak terbaca tanpa shell. |
-| Queue | BLOCKED | Cron account kosong; queue worker tidak terbukti. |
-| Backup availability | BLOCKED | Tidak ada endpoint backup di API; jalur hPanel UI oleh owner. |
+| Persistent private storage | PASS (current main) | Actual local disk outside checkout, mode 0700, 11 files; post-candidate deployment persistence pending. |
+| Avatar persistence | PASS (current main) | 11 profiles, 11 consents, 11 avatar references, 11 existing files; post-deploy recheck required. |
+| Database permissions | FAIL (broad grants) | Effective runtime SHOW GRANTS confirms ALL PRIVILEGES on LX database; append-only gate remains unsatisfied. |
+| Mail | PENDING | Effective driver log, no actual delivery tested. |
+| Queue | PARTIAL | Database driver, zero jobs/failed jobs, no LX worker observed. Processing not verified. |
+| Backup availability | PASS (development archive) | Encrypted off-host copy verified; database restore and separate official legacy backup pending. |
 | Document-root isolation | FAIL | Software isolation via .htaccess; file fisik Laravel masih di public_html. Remediation plan siap. |
 
 > Baseline tercatat: 11 profil, 11 consent, 11 avatar path, 11 avatar file. Perlu verifikasi ulang setelah akses internal tersedia.
@@ -134,10 +134,10 @@ Tidak ada pencetakan isi .env, key, atau body internal. Bukti HTTP mempersempit 
 
 | Gate | Status | Evidence |
 |---|---|---|
-| Database backup | BLOCKED | Butuh akses hPanel/SSH. Rencana siap dijalankan (lihat di bawah). |
-| Private avatar storage backup | BLOCKED | Butuh akses hPanel/SSH. |
-| Application release backup | BLOCKED | Butuh akses hPanel/SSH. |
-| Restore rehearsal | BLOCKED | Butuh tujuan restore terpisah + akses. |
+| Database backup | PASS (archive) | MariaDB single-transaction logical dump, checksum verified, encrypted local copy. Restore not yet tested. |
+| Private avatar storage backup | PASS (archive) | All 11 private files verified against before/after SHA-256 manifest. |
+| Application release backup | PASS (development archive) | Full development checkout, vendor, config and compatible assets included in encrypted archive. |
+| Restore rehearsal | PENDING | Separate target MariaDB 12.3.4 needed; archive validation does not equal database restore. |
 | Recovery procedure documented | PASS | Rencana backup dan restore rehearsal terdokumentasi di bawah, mengikuti `PRODUCTION_RELEASE_RUNBOOK.md` §3. |
 
 ### Rencana backup terverifikasi (siap dieksekusi setelah akses)
@@ -167,13 +167,13 @@ Dijalankan oleh owner di hPanel terminal atau SSH yang sah, dari root aplikasi (
 | Database permissions | FAIL | Dev assigned DB user has broad schema privileges including ALTER, DROP, TRIGGER, UPDATE, DELETE. Runtime identity still needs terminal verification. Remediation plan ready. |
 | Remote DB access | FAIL (legacy) | `u925451093_luxury_app` allows host `%` (any host). `u925451093_lx_newera` has no remote rule (good). Legacy DB exposure must be reported to owner; do not change without approval. |
 | HTTPS certificate | PASS (configuration) | Both sites active SSL, HTTPS redirect enabled; official expiry 2027-02-24. |
-| Session/cookie security | PARTIAL | Secure+HttpOnly+SameSite flags observed via HTTP. Internal config pending. |
+| Session/cookie security | PARTIAL | Runtime secure flag null (not explicitly true); HTTP-only true, SameSite lax. Previous HTTPS cookies observed Secure. Verify explicit configuration and proxy handling before production. |
 | MFA enrollment | PENDING | Requires owner action |
 | Privacy verification | PENDING | Code-level review in progress |
-| Mail delivery | BLOCKED | Runtime config not readable via MCP. |
-| Queue processing | BLOCKED | Cron account empty; queue driver unverified. |
-| Storage permissions | BLOCKED | External path not visible via MCP. |
-| PHP extensions (ZIP, DOM, GD WebP) | PARTIAL | ZIP/DOM/GD enabled; GD WebP `imagewebp` not verified. |
+| Mail delivery | PENDING | Driver log; real delivery untested. |
+| Queue processing | PENDING | Database driver; zero pending/failed jobs; no worker observed. |
+| Storage permissions | PASS (development) | Actual private root mode 0700; no symlinks observed. |
+| PHP extensions (ZIP, DOM, GD WebP) | PASS (CLI) | pdo_mysql, zip, dom, gd, openssl, mbstring, fileinfo, gmp, bcmath and imagewebp verified. |
 | Branch protection | PENDING | Needs repository governance review |
 
 ## Phase G — Independent Release Acceptance
@@ -364,3 +364,12 @@ Owner approved continuation and dedicated LX key preparation. Existing local key
 Local branch synchronized at 67e04b4 and revision-matched release verified. The application preview at 127.0.0.1:7367 was restarted in the existing isolated worktree at 91f2fb5 after its SQLite isolation check; public /, /roster, /login returned 200 and unauthenticated /dashboard, /management, /superadmin returned 302. Release marker 2e46e9b. Authenticated browser acceptance still pending. CI at 67e04b4: audit success; mysql success; ci (8.5) success; ci (8.3) success; hostinger-assets success; ci (8.4) success; quality success.
 
 Next executable action: owner authorizes the dedicated public key via normal hPanel SSH Access. Then verify connection using only that key, check LX staging runtime and backup inventory per runbook, and perform isolated restore rehearsal before any hosting changes. The owner's broad continuation approval does not replace visual acceptance, backup evidence, independent review, or a final GO for the specific cutover plan. PR #15 remains draft; no changes to Hostinger, live data, DNS, main or credentials.
+
+
+## Authorized SSH runtime and encrypted backup — 7 December 2026, 23:47 WIB
+
+Owner authorized the dedicated LX SSH public key. Normal SSH authentication succeeded (exit 0), strict host-key checking; the earlier access blocker is resolved. Read-only inspection confirmed actual HEAD 6f432ea and PHP CLI 8.3.37, nine migrations Ran, MariaDB 12.3.4-MariaDB-log and utf8mb4_unicode_ci. All required listed extensions plus imagewebp present. Laravel app environment production, debug OFF, key configured (not disclosed), config uncached. Actual runtime DB identity matches the assigned LX admin account; SHOW GRANTS confirms schema-wide ALL PRIVILEGES. Security gate FAIL. Session database driver, secure flag null, HttpOnly true, SameSite lax. Mail log, queue database, 0 jobs, 0 failed jobs, no LX queue/schedule process observed. Installed vendor packages still cbor-php 3.4.2 and pki-framework 1.6.3 (main baseline), pending candidate deployment and composer installation. Private disk resolves outside checkout with mode 0700; 11 profiles, 11 consents, 11 avatar paths, 11 existing files (452286 bytes, no symlinks), 1 user, 51 audit records, 9 migration rows. These are point-in-time development counts, not mandated future counts.
+
+Development backup created via authorized SSH and encrypted on the owner laptop (AES-256-GCM) at UTC timestamp 20261207T164720Z. Included transactional logical dump (21 base tables), all private files, full development checkout/vendor/compatible assets and config recovery material. Temporary server backup directory cleaned on exit. Archive has 14830 entries; all 11 private-file checksums matched and nonvolatile row counts stable before/after. Verified encrypted archive decryption in memory, dump checksum, file checksums and required members. Ciphertext size 19409232 bytes; SHA-256 0f4687d59251491f884c65b38bf228ca9ba9dafe1d0459e79acdf5fcf85dd909. Backup is in owner-restricted LX-Secure-Backups folder; key in separate owner-restricted LX-Backup-Keys folder on same laptop. No archive, key, credentials or personal records committed. Store a second protected copy and recovery key separately; this backup is not yet a successful database restore, proof of fully quiesced cross-store snapshot, or backup of the existing official-domain application.
+
+Owner plans to handle deployment using Git auto-deploy. Preserve the existing development target/main mapping; feature branch stays draft until acceptance, backup/restore and release prerequisites satisfied. Do not configure official domain to follow development commits; legacy application must be preserved and official cutover explicitly approved. Git sync alone cannot install PHP dependencies, check effective permissions, prove migration success or isolate physical document root. After any owner-triggered deployment verify actual HEAD, release marker, installed package versions, database and private files, debug/cookies and guest/authenticated smoke. No main merge, host deployment, live DB grant change, DNS or production write performed in this handoff. CI 7/7 confirmed at f30305e. Remaining: separate restore rehearsal on target engine, runtime grants and docroot hardening, owner visual/authenticated acceptance, mail/queue, MFA, independent sign-off and official GO.
