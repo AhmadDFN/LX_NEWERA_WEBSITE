@@ -9,9 +9,9 @@
 | Item | Nilai |
 |---|---|
 | Kandidat branch | `feat/dashboard-lx-v63` |
-| Kandidat terakhir diverifikasi | `9d1546472be9e55e0a0f6ba92b13f7f0eafabb68` — 7/7 PASS; app candidate 91f2fb5, patch 2e46e9b |
+| Kandidat terakhir diverifikasi | `bc542547e5e041caf133dc1543442554fe130a7e` — tests, linter, dependency audit PASS; app candidate 91f2fb5, patch 2e46e9b |
 | Main baseline | `6f432eacedfbea8d1e24b2f35ec1120ca01839c3` |
-| Commits ahead of main | 18 pada checkpoint 9d15464, 0 behind |
+| Commits ahead of main | 20 pada checkpoint bc54254, 0 behind |
 | PR | [#15](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/pull/15) — open, mergeable=true, clean |
 | Release revision | `2e46e9b92b2a9fb13259aa78e8b962c129735ec0` (52 file) |
 | Tanggal verifikasi | 2026-12-07 |
@@ -89,10 +89,10 @@
 |---|---|---|
 | Source commit | PASS | Security patch 2e46e9b; app bundle 91f2fb5; docs-only checkpoint 9d15464 |
 | Release bundle checksums | PASS | 52/52 files verified OK |
-| CI tests | PASS | Run 47834353502, 9d15464 |
-| CI linter | PASS | Run 47834353793, 9d15464 |
+| CI tests | PASS | Run 47866521072, bc54254 |
+| CI linter | PASS | Run 47866520946, bc54254 |
 | PR mergeable | PASS | PR #15: mergeable=true, mergeable_state=clean |
-| All 7 CI jobs | PASS | 5 tests/build jobs, quality and dependency audit (47834353336) at 9d15464 |
+| Hosted workflows | PASS | Tests, linter and dependency audit (47866521167) at bc54254; 7/7 jobs previously verified on 9d15464 |
 
 ## Phase D — Hostinger Development Acceptance
 
@@ -148,7 +148,7 @@ Dijalankan oleh owner di hPanel terminal atau SSH yang sah, dari root aplikasi (
 2. **Private storage** — Salin root `LX_PRIVATE_STORAGE_PATH` (di luar web root) ke penyimpanan privat terenkripsi. Verifikasi jumlah file = jumlah avatar path pada database (baseline: 11). Cocokkan checksum sampel.
 3. **Application release** — Catat exact SHA checkout + marker `public/lx-build/release.json`. Simpan salinan source + assets terverifikasi (CI artifact SHA256SUMS).
 4. **Migration ledger** — Ekspor `php artisan migrate:status` (metadata only). Catat migration mana yang pending.
-5. **Metadata** — Catat tanggal, retensi, engine/collation, jumlah row tabel kunci (users, player_profiles, activity_log), dan referensi checksum.
+5. **Metadata** — Catat tanggal, retensi, engine/collation, jumlah row tabel kunci (users, player_profiles, activity_logs), dan referensi checksum.
 
 ### Rencana restore rehearsal (terisolasi, sebelum perubahan hosting)
 
@@ -300,7 +300,7 @@ Menggunakan endpoint baca-saja yang sama; tidak ada perubahan hosting.
 - Seven databases total on the account; only `u925451093_lx_newera` is assigned to the development domain. `luxuryelite.web.id` has zero assigned databases.
 - Permissions (hosting API, schema-wide): Alter, Create routine/view, Drop, Index, Lock tables, Select, Trigger, Create, Create temporary tables, Delete, Execute, Insert, References, Show view, Update, Alter routine, Event — semua `1`. Broad grants terkonfirmasi; belum least-privilege.
 - Engine/versi/collation MySQL: tidak tersedia via API — butuh shell/owner.
-- Remote access: hanya `u925451093_luxury_app` mengizinkan host `%` (any host). `u925451093_lx_newera` tidak punya remote rule — good. Temuan keamanan terpisah: DB produksi legacy `luxury_app` terbuka dari mana-mana; lapor ke owner, jangan ubah sendiri.
+- Remote access: hanya `u925451093_luxury_app` mengizinkan host `%` (any host). `u925451093_lx_newera` tidak punya remote rule — good. Temuan keamanan terpisah: DB legacy `luxury_app` memiliki aturan remote `%` yang mengizinkan sumber koneksi apa pun menurut panel; tidak membuktikan database bisa diakses tanpa autentikasi atau dari seluruh internet. Inventarisasi klien sah dan cek keterpaparan sebelum perubahan, lapor owner, jangan ubah sendiri.
 
 ### Private storage dan avatar — BLOCKED (findings)
 
@@ -332,9 +332,9 @@ Menggunakan endpoint baca-saja yang sama; tidak ada perubahan hosting.
 Setelah akses shell/owner tersedia dan tanpa mengubah live grants tanpa approval:
 
 1. Inventarisasi: `SHOW GRANTS FOR CURRENT_USER();` dari aplikasi untuk mengonfirmasi runtime identity (`u925451093_lx_admin`).
-2. Buat akun runtime baru read/write terbatas (SELECT, INSERT, UPDATE, DELETE, CREATE TEMPORARY TABLES, LOCK TABLES, SHOW VIEW, INDEX, REFERENCES) pada schema LX saja. Jangan beri ALTER/DROP/TRIGGER/EVENT.
+2. Jika host mendukung, gunakan akun runtime terpisah dengan grants eksplisit per tabel operasional sesuai kebutuhan aplikasi. Jangan beri schema-wide UPDATE/DELETE atau global grants yang mencakup activity_logs; jangan beri DDL/INDEX/ALTER/DROP/TRIGGER/EVENT. Verifikasi kebutuhan privilege tambahan, bukan mengasumsikannya.
 3. Buat akun migration terpisah (ALTER, CREATE, DROP, INDEX, REFERENCES, SELECT, INSERT, UPDATE, DELETE) hanya dipakai saat deploy.
-4. Untuk `activity_logs`: tabel-level grant SELECT, INSERT saja (dan FK-related SELECT). Pastikan grant schema-level tidak melewati tabel ini via column-level revoke atau tabel terpisah.
+4. Untuk `activity_logs`: grant SELECT dan INSERT saja. Grants MySQL bersifat aditif: grant tabel yang sempit tidak membatalkan UPDATE/DELETE pada schema atau global. Pastikan tidak ada grants luas melalui akun maupun role aktif. Jangan mengandalkan column-level revoke untuk meniadakan schema grant. Bila shared hosting tidak menyediakan grants per tabel / identitas terpisah, record keterbatasan sebagai gate FAIL dan ajukan keputusan owner sesuai Phase 1B.3; jangan memperlemah aturan secara diam-diam.
 5. Uji: SELECT/INSERT audit sukses; UPDATE/DELETE/ALTER audit ditolak; FK database-managed actor nulling tetap bekerja. Rehearse pada disposable copy dulu, bukan live.
 
 ### Remediation plan — Physical document-root isolation (proposal, tidak dieksekusi)
@@ -347,4 +347,11 @@ Setelah owner approval dan backup verified:
 4. Set `LX_PRIVATE_STORAGE_PATH` ke `/home/u925451093/lx-private/` (di luar document root), 0750, bukan symlink ke public.
 5. Verifikasi: `/`, `/roster`, `/login` 200; `/.env`, `/.git/config`, `/.git/HEAD`, `/vendor/autoload.php`, `/storage/logs/laravel.log`, `/artisan`, `/app/Models/User.php` 404/403 dari origin dan CDN; retired `/images/Pengurus/*` tetap 410.
 6. Old `public_html` fallback .htaccess dihapus atau direduksi menjadi redirect-only; verifikasi tidak ada leakage.
-7. Rollback: kembalikan root `.htaccess` lama + simpan salinan release baru; tidak ada perubahan database/DNS.
+7. Rollback harus mengembalikan pasangan source/vendor/assets yang kompatibel, seluruh isi public root dan entrypoint yang telah diverifikasi, konfigurasi vhost/routing dan path private storage yang sesuai. Kembalikan .htaccess saja tidak cukup. Rehearse switch dan reversal pada staging setelah backup terverifikasi; jangan melakukan rollback migrasi LX. Pertahankan APP_KEY dan data; bila perlu restore, gunakan tujuan terpisah dan rekonsiliasi writes sesuai Phase 1B.3.
+
+
+## Review koreksi rencana sebelum eksekusi — ChatGPT
+
+Checkpoint bc54254 verified via GitHub, three workflows completed successfully. Hermes' server HEAD evidence is recorded, not an independently repeated terminal check. API assigned DB user and permission metadata are not proof of the actual authenticated application runtime identity or effective grants; Phase D/F permission gate remains FAIL until verified. Remote '%' on legacy DB is a separate risk finding, not proof of breach or internet reachability. Identify authorized dependent clients before proposing a narrow replacement rule. Do not alter unrelated application databases.
+
+Use only a dedicated owner-approved LX SSH key; the existing id_ed25519_hostinger_staging.pub has a PPDBM-labelled comment observed on the laptop. Do not treat it as LX-specific. Key authorization and live configuration changes require explicit owner approval. For APP_DEBUG, inspect effective Laravel config without dumping secrets; grep -c only counts matching lines, not the effective boolean. Validate actual disk root/file references without printing personal data. Preserve existing official application and backups, including its public roots, subdomain routes, configs and associated data/storage, separately from LX. Cutover and rollback must preserve both applications until an approved transition. Final acceptance, backup restore, runtime grants, physical isolation, MFA and independent review still outstanding. No hosting changes made in this documentation review.

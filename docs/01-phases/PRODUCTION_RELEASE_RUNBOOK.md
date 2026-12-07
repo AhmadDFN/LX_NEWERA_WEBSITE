@@ -4,7 +4,7 @@ Status 7 Desember 2026: **NO-GO produksi**. Dokumen persiapan, belum dieksekusi 
 
 ## 1. Gate kandidat sebelum merge ke main (staging saja)
 
-1. Perbaiki dependency advisory setelah approval; audit ulang, test WebAuthn/auth dan jalankan seluruh quality gate. Commit source sebelum rebuild artefak CI. Verifikasi release marker dan 6 job CI terbaru.
+1. Perbaiki dependency advisory setelah approval; audit ulang, test WebAuthn/auth dan jalankan seluruh quality gate. Commit source sebelum rebuild artefak CI. Verifikasi release marker dan semua job CI terbaru (termasuk dependency audit).
 2. Lakukan smoke kandidat final, termasuk light/dark/system, keyboard/drawer, form, View As, security setting dan role boundaries; gunakan data sintetis. Catat acceptance owner.
 3. Review diff dari main, pastikan tidak ada file lokal/QA/secret, lakukan review independen. Merge hanya setelah gate kandidat dan persetujuan visual; main merupakan deployment staging, bukan GO produksi. Catat SHA main dan CI push.
 
@@ -45,7 +45,7 @@ Sesudah GO: deploy pasangan source/assets terverifikasi sesuai runbook host, jal
 
 ## 6. Persetujuan yang belum ada
 
-- Dependency patch terbatas (dua paket runtime; hasil dry-run tersedia di master).
+- Dependency patch telah disetujui dan diterapkan di kandidat; verifikasi instalasi vendor dan audit di staging masih pending.
 - Dashboard visual final dan merge staging.
 - Akses internal Hostinger melalui jalur aman dan tujuan backup/restore terpisah.
 - MFA enrollment/enforcement, perubahan grants/physical document root bila dibutuhkan, branch protection dan independent review.
@@ -54,3 +54,11 @@ Sesudah GO: deploy pasangan source/assets terverifikasi sesuai runbook host, jal
 ## Dependency remediation update
 
 Owner approved and candidate source 2e46e9b contains the two narrow security patches. Local audit is clear, regression suite and hosted dependency audit passed. Verify final asset commit CI; ensure Hostinger actually installs dependencies from the new lockfile with its supported PHP 8.3/Composer procedure after staging approval, rather than retaining vulnerable vendor files. Verify installed versions, audit, and approved passkey/authentication acceptance. Do not change production credentials or MFA enforcement.
+
+## Safety clarification following host inventory
+
+Actual staging HEAD reported by Hermes is main 6f432ea. Do not deploy candidate until authorized staging acceptance/merge and backup prerequisites are met. The existing official domain serves an older application layout: inventory its actual data dependencies and secure verified backups before any cutover. Use a separate LX release root and rehearse full reversal of public entrypoints, routing, assets, vendor, storage and compatible configuration. Restore only .htaccess is not a rollback plan.
+
+The runtime audit gate requires explicit table grants: SELECT/INSERT for activity_logs, operational-table privileges only where needed. MySQL privileges are additive; a narrow table grant never cancels broad schema/global grants. Verify actual CURRENT_USER and effective grants with a supported authorized terminal. If shared hosting cannot enforce the rule, record the blocker and seek owner decision rather than weakening the gate. Legacy remote '%' rule requires independent dependency inventory and approval before changes. Do not infer compromise from rule metadata.
+
+The existing SSH key labelled PPDBM must not be reused automatically. Use a dedicated LX key or owner-authenticated hPanel terminal. Check effective APP_DEBUG boolean via Laravel, not a line count in .env. Never print credentials or full environment/config dumps.
