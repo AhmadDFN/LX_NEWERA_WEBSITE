@@ -98,16 +98,22 @@
 
 | Gate | Status | Evidence |
 |---|---|---|
-| Deployed commit | PARTIAL | Public release marker previously matched main 6f432ea; exact server HEAD still requires authorized terminal. MCP Git repository listing empty (auto-deployments not listed). |
-| PHP version | PASS (web configuration) | Hostinger MCP reports PHP 8.3.37 on both domains. CLI still pending. |
-| MySQL engine | BLOCKED | SSH blocked. Runbook: `php artisan migrate:status` + extension checks. Needs internal access. |
-| Migration status | BLOCKED | SSH blocked. Needs internal access. |
-| Frontend release integrity | PARTIAL | 51/51 public main assets previously verified; candidate not deployed. |
-| APP_DEBUG disabled | PARTIAL | HTTPS enforced (301 from HTTP), cookies Secure+HttpOnly+SameSite=Lax, CSP upgrade-insecure-requests observed. Cannot confirm APP_DEBUG off without internal config access. |
-| Persistent private storage | BLOCKED | SSH blocked; cannot verify external private storage path or file persistence. |
-| HTTPS | PASS | HTTP → HTTPS 301, TLS accepted by client. |
-| Session cookie security | PARTIAL | `laravel-session`: Secure, HttpOnly, SameSite=Lax; `XSRF-TOKEN`: Secure, SameSite=Lax. Internal cookie domain/flag config not verified. |
-| Avatar persistence | BLOCKED | SSH blocked; cannot verify avatar file counts or consent-bound serving. |
+| Deployed commit | PASS | `.git/HEAD` = `6f432ea` (main); packed-refs origin/main = `6f432ea`; release marker `02e815a` cocok main. Kandidat 91f2fb5/2edb966 BELUM dideploy. |
+| PHP version | PASS (web) | MCP `hosting_php_get`: PHP 8.3.37. CLI verifikasi tetap pending (butuh shell). |
+| PHP extensions (ZIP, DOM, GD) | PASS (web) | zip, dom, gd, nd_pdo_mysql enabled. GD WebP `imagewebp` belum terverifikasi runtime. |
+| MySQL engine/version/collation | PENDING | Database `u925451093_lx_newera` @ srv1865.hstgr.io:3306; versi engine/collation tidak tersedia via API. |
+| Migration status | BLOCKED | Butuh shell hPanel (`php artisan migrate:status`). |
+| APP_DEBUG disabled | PENDING | PHP display_errors Off, log_errors On (hosting default). Laravel APP_DEBUG belum terverifikasi (.env tidak dibaca). |
+| Frontend release integrity | PASS (main) | Release marker + 51/51 asset checksum cocok main 6f432ea (verifikasi sebelumnya). |
+| HTTPS | PASS | 301 HTTP→HTTPS; TLS ok. |
+| Session cookie security | PARTIAL | Secure+HttpOnly+SameSite=Lax (laravel-session), Secure+SameSite=Lax (XSRF). |
+| Persistent private storage | BLOCKED | `storage/app/private` = 0 file (hanya .gitignore); external path tidak terlihat via MCP. |
+| Avatar persistence | BLOCKED | 0 avatar file di default private path; eksternal path perlu shell. |
+| Database permissions | FAIL (broad grants) | Schema grants mencakup ALTER/DROP/CREATE/TRIGGER/EVENT/UPDATE/DELETE. Remediation plan siap (lihat di bawah). |
+| Mail | BLOCKED | Runtime config tidak terbaca tanpa shell. |
+| Queue | BLOCKED | Cron account kosong; queue worker tidak terbukti. |
+| Backup availability | BLOCKED | Tidak ada endpoint backup di API; jalur hPanel UI oleh owner. |
+| Document-root isolation | FAIL | Software isolation via .htaccess; file fisik Laravel masih di public_html. Remediation plan siap. |
 
 > Baseline tercatat: 11 profil, 11 consent, 11 avatar path, 11 avatar file. Perlu verifikasi ulang setelah akses internal tersedia.
 
@@ -157,16 +163,17 @@ Dijalankan oleh owner di hPanel terminal atau SSH yang sah, dari root aplikasi (
 
 | Gate | Status | Evidence |
 |---|---|---|
-| Document-root isolation | FAIL | MCP confirms Laravel app, config, storage, .env and composer files within registered public_html root; HTTP denial is not physical isolation. |
-| Database permissions | PARTIAL / FAIL gate | Development assigned DB user has broad schema privileges including ALTER, DROP, TRIGGER, UPDATE, DELETE. Runtime identity and table-level grants require terminal verification; append-only DB gate not satisfied. |
-| HTTPS certificate | PASS (configuration) | Both sites active SSL, HTTPS redirect enabled; staging expiry not returned; official expiry 2027-02-24. |
-| Session/cookie security | BLOCKED | Needs hosting verification |
+| Document-root isolation | FAIL | MCP confirms Laravel app, config, storage, .env and composer files within registered public_html root; HTTP denial is not physical isolation. Remediation plan ready. |
+| Database permissions | FAIL | Dev assigned DB user has broad schema privileges including ALTER, DROP, TRIGGER, UPDATE, DELETE. Runtime identity still needs terminal verification. Remediation plan ready. |
+| Remote DB access | FAIL (legacy) | `u925451093_luxury_app` allows host `%` (any host). `u925451093_lx_newera` has no remote rule (good). Legacy DB exposure must be reported to owner; do not change without approval. |
+| HTTPS certificate | PASS (configuration) | Both sites active SSL, HTTPS redirect enabled; official expiry 2027-02-24. |
+| Session/cookie security | PARTIAL | Secure+HttpOnly+SameSite flags observed via HTTP. Internal config pending. |
 | MFA enrollment | PENDING | Requires owner action |
 | Privacy verification | PENDING | Code-level review in progress |
-| Mail delivery | BLOCKED | Needs hosting verification |
-| Queue processing | PENDING | MCP account cron list empty; application queue driver and workers not verified. No new cron jobs created. |
-| Storage permissions | BLOCKED | Needs hosting verification |
-| PHP extensions (ZIP, DOM, GD WebP) | PARTIAL | MCP shows ZIP, DOM, GD enabled; actual WebP support and CLI/PDO driver remain to verify. |
+| Mail delivery | BLOCKED | Runtime config not readable via MCP. |
+| Queue processing | BLOCKED | Cron account empty; queue driver unverified. |
+| Storage permissions | BLOCKED | External path not visible via MCP. |
+| PHP extensions (ZIP, DOM, GD WebP) | PARTIAL | ZIP/DOM/GD enabled; GD WebP `imagewebp` not verified. |
 | Branch protection | PENDING | Needs repository governance review |
 
 ## Phase G — Independent Release Acceptance
@@ -270,3 +277,74 @@ Hostinger MCP connection confirmed by successful authenticated API reads for bot
 - API supports PHP configuration, SSL/CDN/cache settings, document-root file listing, DB inventory, Git repository management and DNS; no applicable shared-host shell, incoming SSH authorization or database/private-storage backup/restore operation discovered. Git deployment public key is outgoing Git access, not laptop SSH access. Do not use cron or file upload as an alternate terminal. Use authorized hPanel terminal or dedicated LX SSH instead.
 
 Next: complete read-only runtime checks, verify backup inventory and separate restore target, then plan isolation/grant changes with owner approval. Final visual/authenticated acceptance, independent sign-off, staging merge and official GO remain separate. No hosting writes, DNS, deployment, database, account or settings changes were performed. CI 7/7 confirmed at 9d15464; docs-only update follows.
+
+## Hostinger MCP file/git/database evidence — 7 Desember 2026 (putaran kedua)
+
+Menggunakan endpoint baca-saja yang sama; tidak ada perubahan hosting.
+
+### Deployed Git HEAD — PASS
+
+- `.git/HEAD` → `6f432eacedfbea8d1e24b2f35ec1120ca01839c3` (main baseline).
+- `.git/packed-refs` → hanya `refs/remotes/origin/main` = `6f432ea`; `.git/shallow` menandai shallow clone.
+- Kesimpulan: development site menjalankan main 6f432ea, bukan kandidat 91f2fb5/2edb966. Release marker `02e815a` cocok dengan main. Kandidat belum dideploy; jangan asumsikan sebaliknya.
+
+### PHP runtime — PASS (web configuration)
+
+- `hosting_php_get`: PHP 8.3.37. Ekstensi enabled: zip, dom, gd, mbstring, fileinfo, intl, gmp, bcmath, pdo, nd_pdo_mysql, mysqlnd, imagick, opcache, imap, soap, sockets, xmlreader/writer/xsl, posix, sysv*.
+- PDO MySQL driver hadir (`nd_pdo_mysql` enabled). `sodium` disabled — tidak dipakai aplikasi. CLI path belum terverifikasi (butuh shell).
+- `display_errors` default Off, `log_errors` On — bukan bukti APP_DEBUG Laravel off.
+
+### Database — engine/version/collation PENDING; grants verified
+
+- Database yang di-assign ke development site: `u925451093_lx_newera`, user `u925451093_lx_admin`, host `srv1865.hstgr.io:3306`, 3 MB dari 3072 MB kuota, dibuat 2026-12-05.
+- Seven databases total on the account; only `u925451093_lx_newera` is assigned to the development domain. `luxuryelite.web.id` has zero assigned databases.
+- Permissions (hosting API, schema-wide): Alter, Create routine/view, Drop, Index, Lock tables, Select, Trigger, Create, Create temporary tables, Delete, Execute, Insert, References, Show view, Update, Alter routine, Event — semua `1`. Broad grants terkonfirmasi; belum least-privilege.
+- Engine/versi/collation MySQL: tidak tersedia via API — butuh shell/owner.
+- Remote access: hanya `u925451093_luxury_app` mengizinkan host `%` (any host). `u925451093_lx_newera` tidak punya remote rule — good. Temuan keamanan terpisah: DB produksi legacy `luxury_app` terbuka dari mana-mana; lapor ke owner, jangan ubah sendiri.
+
+### Private storage dan avatar — BLOCKED (findings)
+
+- `storage/app/private` di development root hanya berisi `.gitignore` (0 file avatar). Baseline 11 avatar belum ada di path default.
+- LX_PRIVATE_STORAGE_PATH eksternal (di luar web root) tidak bisa dibaca via MCP (file list terbatas document root). Perlu shell/owner atau cek konfigurasi `.env` (tidak dibaca).
+
+### Document-root isolation — FAIL (fallback .htaccess, bukan fisik)
+
+- Root `.htaccess` melarang dotfiles, app/bootstrap/config/database/docs/resources/routes/storage/vendor/tests/node_modules, dan melayani hanya `public/index.php` + fallback. Semua HTTP 403 sampling sesuai.
+- Ini software-level isolation. File fisik Laravel tetap di dalam `public_html` (MCP listing mengonfirmasi .env, app/, config/, storage/, vendor/, artisan ada). Physical isolation gate tetap FAIL.
+
+### Official domain (luxuryelite.web.id) inventory — BUKAN overwrite target
+
+- Root `public_html` berisi: `_main_app/` (Laravel legacy TBX, punya composer.json, artisan, app/, storage/, public/), `_subdomains/test/`, `docs/`, `.vscode/`, `.htaccess`, `BRAINSTORM_TBX_TO_LX.md`, `VISI_PLATFORM.md`, `TODO_PLATFORM.md`, `MANAGEMENT_SPEC.md`, `REFERENCE_SCP_ALLIANCE.md`, `MANAGEMENT_DOCS.md`, `REVIEW_LEGACY_TBX.md`.
+- `_main_app/public/`: `build/`, `images/Pengurus/`, `irzell.png`, `irzell.jpeg`, `Jersey.jpeg`, `favicon*`, `index.php`, `.htaccess`, `storage/players/`. Ini aplikasi lama TBX, terpisah dari aplikasi LX baru.
+- Perintah owner: JANGAN menghapus/menimpa `_main_app`, `_subdomains`, atau file lama. Gunakan direktori baru untuk LX produksi.
+
+### Mail dan queue — BLOCKED
+
+- Cron account list kosong (0 job). Tidak ada bukti queue worker.
+- Konfigurasi mail runtime (.env) tidak bisa dibaca tanpa membuka secret; tidak dibaca.
+
+### Backup inventory — BLOCKED
+
+- API hosting tidak menyediakan endpoint backup/restore untuk shared hosting. Backup hanya bisa dijalankan lewat hPanel UI oleh owner atau via shell.
+
+### Remediation plan — Database permissions (proposal, tidak dieksekusi)
+
+Setelah akses shell/owner tersedia dan tanpa mengubah live grants tanpa approval:
+
+1. Inventarisasi: `SHOW GRANTS FOR CURRENT_USER();` dari aplikasi untuk mengonfirmasi runtime identity (`u925451093_lx_admin`).
+2. Buat akun runtime baru read/write terbatas (SELECT, INSERT, UPDATE, DELETE, CREATE TEMPORARY TABLES, LOCK TABLES, SHOW VIEW, INDEX, REFERENCES) pada schema LX saja. Jangan beri ALTER/DROP/TRIGGER/EVENT.
+3. Buat akun migration terpisah (ALTER, CREATE, DROP, INDEX, REFERENCES, SELECT, INSERT, UPDATE, DELETE) hanya dipakai saat deploy.
+4. Untuk `activity_logs`: tabel-level grant SELECT, INSERT saja (dan FK-related SELECT). Pastikan grant schema-level tidak melewati tabel ini via column-level revoke atau tabel terpisah.
+5. Uji: SELECT/INSERT audit sukses; UPDATE/DELETE/ALTER audit ditolak; FK database-managed actor nulling tetap bekerja. Rehearse pada disposable copy dulu, bukan live.
+
+### Remediation plan — Physical document-root isolation (proposal, tidak dieksekusi)
+
+Setelah owner approval dan backup verified:
+
+1. Siapkan direktori release baru di luar `public_html`, misal `/home/u925451093/lx-releases/<sha>/` berisi full app (app/, config/, database/, resources/, routes/, vendor/, artisan, .env).
+2. `public_html` untuk LX baru hanya berisi isi `public/` (index.php, .htaccess, build/, lx-build/, favicon*, robots.txt) dengan `index.php` yang menunjuk ke `../lx-releases/<sha>/vendor/autoload.php` dan `../lx-releases/<sha>/bootstrap/app.php` via symlink atau rel path.
+3. Jangan pakai symlink jika hPanel menonaktifkan `FollowSymLinks`; alternatif: copy `index.php` dengan path relatif yang benar.
+4. Set `LX_PRIVATE_STORAGE_PATH` ke `/home/u925451093/lx-private/` (di luar document root), 0750, bukan symlink ke public.
+5. Verifikasi: `/`, `/roster`, `/login` 200; `/.env`, `/.git/config`, `/.git/HEAD`, `/vendor/autoload.php`, `/storage/logs/laravel.log`, `/artisan`, `/app/Models/User.php` 404/403 dari origin dan CDN; retired `/images/Pengurus/*` tetap 410.
+6. Old `public_html` fallback .htaccess dihapus atau direduksi menjadi redirect-only; verifikasi tidak ada leakage.
+7. Rollback: kembalikan root `.htaccess` lama + simpan salinan release baru; tidak ada perubahan database/DNS.
