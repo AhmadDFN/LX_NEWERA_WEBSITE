@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Http\Middleware\EnsurePrivilegedAuthentication;
 use App\Models\User;
+use App\Services\CredentialSecurity;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -15,6 +16,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
+use Laravel\Fortify\Events\TwoFactorAuthenticationChallenged;
 use Laravel\Fortify\Events\ValidTwoFactorAuthenticationCodeProvided;
 use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
@@ -34,6 +36,10 @@ class FortifyServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Event::listen(TwoFactorAuthenticationChallenged::class, function (TwoFactorAuthenticationChallenged $event): void {
+            request()->session()->put(CredentialSecurity::CHALLENGE_KEY, CredentialSecurity::fingerprint($event->user));
+        });
+
         Event::listen(ValidTwoFactorAuthenticationCodeProvided::class, function (ValidTwoFactorAuthenticationCodeProvided $event): void {
             request()->attributes->set(
                 EnsurePrivilegedAuthentication::SESSION_KEY,
@@ -48,7 +54,8 @@ class FortifyServiceProvider extends ServiceProvider
             }
 
             $key = EnsurePrivilegedAuthentication::SESSION_KEY;
-            $request->session()->forget($key);
+            $request->session()->forget([$key, CredentialSecurity::CHALLENGE_KEY, 'view_as', 'auth.password_confirmed_at']);
+            $request->session()->put(CredentialSecurity::SESSION_KEY, CredentialSecurity::fingerprint($event->user));
             if ($proof = $request->attributes->get($key)) {
                 $request->session()->put($key, $proof);
             }

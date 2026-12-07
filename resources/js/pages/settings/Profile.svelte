@@ -18,6 +18,7 @@
     import DeleteUser from '@/components/DeleteUser.svelte';
     import Heading from '@/components/Heading.svelte';
     import InputError from '@/components/InputError.svelte';
+    import PasswordInput from '@/components/PasswordInput.svelte';
     import TextLink from '@/components/TextLink.svelte';
     import { Button } from '@/components/ui/button';
     import { Input } from '@/components/ui/input';
@@ -52,6 +53,8 @@
         {...ProfileController.update.form()}
         class="space-y-6"
         options={{ preserveScroll: true }}
+        resetOnSuccess={['current_password']}
+        resetOnError={['current_password']}
     >
         {#snippet children({ errors, processing })}
             <div class="grid gap-2">
@@ -80,6 +83,21 @@
                     placeholder="Email address"
                 />
                 <InputError class="mt-2" message={errors.email} />
+            </div>
+
+            <div class="grid gap-2">
+                <Label for="current_password">Current password</Label>
+                <PasswordInput
+                    id="current_password"
+                    name="current_password"
+                    autocomplete="current-password"
+                    placeholder="Required when changing email"
+                />
+                <p class="text-sm text-muted-foreground">
+                    Required only for email changes. Other sessions will be
+                    signed out after a change.
+                </p>
+                <InputError message={errors.current_password} />
             </div>
 
             {#if Boolean(page.props.mustVerifyEmail) && !profile.email_verified_at}

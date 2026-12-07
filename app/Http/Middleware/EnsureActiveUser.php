@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\User;
+use App\Services\CredentialSecurity;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -16,8 +17,14 @@ class EnsureActiveUser
             return $this->signOut($request);
         }
 
+        if ($request->user() && $request->session()->has(Auth::guard('web')->getName())
+            && ! CredentialSecurity::matches($request->user(), $request->session()->get(CredentialSecurity::SESSION_KEY))) {
+            return $this->signOut($request);
+        }
+
         if ($request->routeIs('two-factor.login', 'two-factor.login.store') && $id = $request->session()->get('login.id')) {
-            if (! User::find($id)?->mayAuthenticate()) {
+            $challenged = User::find($id);
+            if (! $challenged?->mayAuthenticate() || ! CredentialSecurity::matches($challenged, $request->session()->get(CredentialSecurity::CHALLENGE_KEY))) {
                 return $this->signOut($request);
             }
         }
@@ -33,7 +40,7 @@ class EnsureActiveUser
 
     private function signOut(Request $request): Response
     {
-        Auth::guard('web')->logout();
+        Auth::guard('web')->logoutCurrentDevice();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 

@@ -9,6 +9,7 @@ use App\Models\PlayerProfile;
 use App\Models\Team;
 use App\Models\User;
 use App\Services\ActivityLogger;
+use App\Services\CredentialSecurity;
 use App\Services\RosterAvatar;
 use App\Services\RosterData;
 use Illuminate\Http\Request;
@@ -86,7 +87,7 @@ class RosterController
                     if ($user->isDirty('email')) {
                         $user->email_verified_at = null;
                     }
-                    $user->save();
+                    CredentialSecurity::save($user);
                     $profile->user_id = $user->id;
                 }
                 $old = $profile->avatar_path;

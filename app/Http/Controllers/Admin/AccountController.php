@@ -8,6 +8,7 @@ use App\Models\PlayerProfile;
 use App\Models\User;
 use App\Policies\MemberManagementPolicy;
 use App\Services\ActivityLogger;
+use App\Services\CredentialSecurity;
 use App\Services\RosterData;
 use App\Support\RolePreview;
 use Illuminate\Http\Request;
@@ -81,7 +82,8 @@ class AccountController
             if (array_key_exists('email', $data) && $data['email'] !== $user->email) {
                 $user->email_verified_at = null;
             }
-            $user->forceFill($data + ['role' => $role])->save();
+            $user->forceFill($data + ['role' => $role]);
+            CredentialSecurity::save($user);
             if (array_key_exists('is_active', $data)) {
                 $user->playerProfile?->update(['status' => $data['is_active'] ? 'active' : 'inactive']);
             }
