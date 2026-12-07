@@ -9,11 +9,11 @@
 | Item | Nilai |
 |---|---|
 | Kandidat branch | `feat/dashboard-lx-v63` |
-| Kandidat aplikasi terakhir diverifikasi | `2edb966761a2503b12f24608d9e6bc30864dd0d4` (docs + CI-verified release assets; 7/7 green, dependency patch 2e46e9b applied) |
+| Kandidat terakhir diverifikasi | `9d1546472be9e55e0a0f6ba92b13f7f0eafabb68` — 7/7 PASS; app candidate 91f2fb5, patch 2e46e9b |
 | Main baseline | `6f432eacedfbea8d1e24b2f35ec1120ca01839c3` |
-| Commits ahead of main | 13 pada kandidat yang diperiksa |
+| Commits ahead of main | 18 pada checkpoint 9d15464, 0 behind |
 | PR | [#15](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/pull/15) — open, mergeable=true, clean |
-| Release revision | `4ffa1c4826ebb2ab3e1de358fce16d146ec36e89` (marker resmi; 52 file) |
+| Release revision | `2e46e9b92b2a9fb13259aa78e8b962c129735ec0` (52 file) |
 | Tanggal verifikasi | 2026-12-07 |
 
 ## Phase A — Dashboard Acceptance
@@ -87,22 +87,22 @@
 
 | Gate | Status | Evidence |
 |---|---|---|
-| Source commit | PASS | `38def6c` — hanya docs + build artifacts, no source changes |
+| Source commit | PASS | Security patch 2e46e9b; app bundle 91f2fb5; docs-only checkpoint 9d15464 |
 | Release bundle checksums | PASS | 52/52 files verified OK |
-| CI tests | PASS | Run 47738606208 — success on 38def6c |
-| CI linter | PASS | Run 47738606140 — success on 38def6c |
+| CI tests | PASS | Run 47834353502, 9d15464 |
+| CI linter | PASS | Run 47834353793, 9d15464 |
 | PR mergeable | PASS | PR #15: mergeable=true, mergeable_state=clean |
-| All 6 CI jobs | PASS | PHP 8.3 ✅ PHP 8.4 ✅ PHP 8.5 ✅ MySQL ✅ hostinger-assets ✅ linter ✅ — Run 47749589767 on `a796b08` |
+| All 7 CI jobs | PASS | 5 tests/build jobs, quality and dependency audit (47834353336) at 9d15464 |
 
 ## Phase D — Hostinger Development Acceptance
 
 | Gate | Status | Evidence |
 |---|---|---|
-| Deployed commit | BLOCKED | No SSH/hPanel access. HTTP does not expose release revision. Need owner to add `~/.ssh/id_ed25519_hostinger_staging.pub` via hPanel SSH Access ("Tambah SSH key") to allow internal checkout hash check. |
-| PHP version | BLOCKED | SSH blocked. Runbook: `/opt/alt/php83/usr/bin/php -v`. Needs internal access. |
+| Deployed commit | PARTIAL | Public release marker previously matched main 6f432ea; exact server HEAD still requires authorized terminal. MCP Git repository listing empty (auto-deployments not listed). |
+| PHP version | PASS (web configuration) | Hostinger MCP reports PHP 8.3.37 on both domains. CLI still pending. |
 | MySQL engine | BLOCKED | SSH blocked. Runbook: `php artisan migrate:status` + extension checks. Needs internal access. |
 | Migration status | BLOCKED | SSH blocked. Needs internal access. |
-| Frontend release integrity | BLOCKED | SSH blocked; cannot inspect `public/lx-build` on host. Local CI artifact verified offline. |
+| Frontend release integrity | PARTIAL | 51/51 public main assets previously verified; candidate not deployed. |
 | APP_DEBUG disabled | PARTIAL | HTTPS enforced (301 from HTTP), cookies Secure+HttpOnly+SameSite=Lax, CSP upgrade-insecure-requests observed. Cannot confirm APP_DEBUG off without internal config access. |
 | Persistent private storage | BLOCKED | SSH blocked; cannot verify external private storage path or file persistence. |
 | HTTPS | PASS | HTTP → HTTPS 301, TLS accepted by client. |
@@ -157,16 +157,16 @@ Dijalankan oleh owner di hPanel terminal atau SSH yang sah, dari root aplikasi (
 
 | Gate | Status | Evidence |
 |---|---|---|
-| Document-root isolation | BLOCKED | Needs hosting verification |
-| Database permissions | BLOCKED | Needs hosting verification |
-| HTTPS certificate | BLOCKED | Needs hosting verification |
+| Document-root isolation | FAIL | MCP confirms Laravel app, config, storage, .env and composer files within registered public_html root; HTTP denial is not physical isolation. |
+| Database permissions | PARTIAL / FAIL gate | Development assigned DB user has broad schema privileges including ALTER, DROP, TRIGGER, UPDATE, DELETE. Runtime identity and table-level grants require terminal verification; append-only DB gate not satisfied. |
+| HTTPS certificate | PASS (configuration) | Both sites active SSL, HTTPS redirect enabled; staging expiry not returned; official expiry 2027-02-24. |
 | Session/cookie security | BLOCKED | Needs hosting verification |
 | MFA enrollment | PENDING | Requires owner action |
 | Privacy verification | PENDING | Code-level review in progress |
 | Mail delivery | BLOCKED | Needs hosting verification |
-| Queue processing | BLOCKED | Needs hosting verification |
+| Queue processing | PENDING | MCP account cron list empty; application queue driver and workers not verified. No new cron jobs created. |
 | Storage permissions | BLOCKED | Needs hosting verification |
-| PHP extensions (ZIP, DOM, GD WebP) | BLOCKED | Needs hosting verification |
+| PHP extensions (ZIP, DOM, GD WebP) | PARTIAL | MCP shows ZIP, DOM, GD enabled; actual WebP support and CLI/PDO driver remain to verify. |
 | Branch protection | PENDING | Needs repository governance review |
 
 ## Phase G — Independent Release Acceptance
@@ -182,7 +182,7 @@ Dijalankan oleh owner di hPanel terminal atau SSH yang sah, dari root aplikasi (
 
 | Gate | Status | Evidence |
 |---|---|---|
-| Deployment runbook | PENDING | |
+| Deployment runbook | PASS (draft) | PRODUCTION_RELEASE_RUNBOOK.md exists; exact cutover steps pending target verification. |
 | Owner production approval | BLOCKED | Requires explicit owner GO |
 | DNS change | BLOCKED | Requires owner approval |
 | SSL certificate | BLOCKED | Requires hosting access |
@@ -190,13 +190,13 @@ Dijalankan oleh owner di hPanel terminal atau SSH yang sah, dari root aplikasi (
 
 ## Critical Blockers
 
-1. **No hosting SSH access** — Phase D/E/F internal checks blocked. `hostinger-staging` SSH (46.202.186.90:65002) menolak `~/.ssh/id_ed25519_hostinger_staging` (`Permission denied (publickey,password)`). Perlu owner menambahkan public key `~/.ssh/id_ed25519_hostinger_staging.pub` via hPanel → SSH Access → "Tambah SSH key".
+1. **Terminal access remains blocked** — Hostinger MCP connected for metadata, but no shared-host terminal, incoming SSH key authorization or backup/restore operation found. Existing SSH key has a different project label; do not authorize it automatically. Obtain owner-approved dedicated LX access or hPanel terminal. Physical isolation and broad DB grants are now concrete release findings.
 2. **Owner visual approval** — PR #15 masih draft. Butuh persetujuan visual owner sebelum merge.
 3. **Independent review** — Security review manual sudah PASS (12 kategori); independent reviewer gagal 3× (model rate limit). Arsitektur review PASS via max-architect.
 
 ## Owner Action Required
 
-1. **SSH key** — Buka hPanel → SSH Access → "Tambah SSH key", tempel isi `~/.ssh/id_ed25519_hostinger_staging.pub` (satu baris, atau minta saya tampilkan). Ini membuka semua pemeriksaan internal Phase D/E/F.
+1. **Terminal access** — use owner-authorized LX-specific SSH key or authenticated hPanel terminal. Do not reuse an unrelated project key or share secrets.
 2. **Visual approval** — Inspeksi dashboard di preview lokal `http://127.0.0.1:7367` atau screenshot QA, approve atau request changes.
 3. **MFA enrollment** — Enroll superadmin dan management TOTP setelah approval.
 4. **Production approval** — Explicit GO sebelum perubahan DNS/deployment.
@@ -204,7 +204,7 @@ Dijalankan oleh owner di hPanel terminal atau SSH yang sah, dari root aplikasi (
 ## Next Executable Tasks (setelah SSH key ditambahkan)
 
 1. SSH masuk, jalankan read-only script runbook §2: `git rev-parse HEAD`, PHP version, `migrate:status`, ekstensi, docroot isolation, private storage path, file/avatar counts.
-2. Verifikasi deployed revision vs candidate `2edb966`.
+2. Verify actual staging HEAD against expected main 6f432ea before merge; after approved merge verify the new main SHA and installed vendor versions. Never assume candidate already deployed.
 3. Eksekusi backup terverifikasi (runbook §3) ke penyimpanan terenkripsi owner.
 4. Restore rehearsal ke tujuan terpisah.
 5. Laporkan hasil ke dokumen ini + form Phase 1B.3.
@@ -257,3 +257,16 @@ Application candidate 91f2fb547d525477d912acdf56c5b0ef12413d3f: all 7 hosted job
 A separate loopback preview of 91f2fb5 was created at D:\Luxury Elite\LX-dashboard-preview-91f2fb5, http://127.0.0.1:7367. Patched vendor versions checked, official assets verified, disposable SQLite migrations and synthetic three-role seed succeeded, distinct local session cookie configured. Existing port 7366 and its database/session were preserved. The new preview serves home, roster, login and release.json at 200 and redirects guests from dashboard, management and superadmin at 302. Browser public smoke: six visits (home/roster/login at 1440 and 375), zero horizontal overflow, page errors or asset errors. Screenshots and result JSON saved in qa-artifact/LX_FINAL_QA; local QA credentials and DB excluded from commits. This is not final authenticated browser acceptance.
 
 Remaining blockers: owner visual approval and staging merge, authenticated UI interaction acceptance (including real passkey flows), authorized internal Hostinger access, target-host backup/restore and security gates, MFA/recovery, independent staging sign-off, and explicit production GO. SSH was previously denied; no credential retry or change was attempted. No live host changes or DNS changes. Continue from this checkpoint instead of rebuilding or repeating completed tests.
+
+## Hostinger MCP read-only acceptance — 7 Desember 2026
+
+Hostinger MCP connection confirmed by successful authenticated API reads for both LX domains only. No tokens or credential contents retrieved. Both sites are enabled, same shared hosting account/order, separate registered public_html directories. Development has one assigned database (3 MB of 3072 MB quota); official domain has zero assigned databases in the API. This does not prove no existing application database use. Do not create/attach/repoint a database without verifying live dependencies and cutover plan.
+
+- Both web PHP configurations 8.3.37; zip, dom, gd, mbstring, fileinfo, intl, gmp and bcmath enabled; OpenSSL built-in. PDO MySQL not explicitly listed; sodium disabled; actual CLI and GD WebP capability require runtime check. PHP display_errors default Off and log_errors On; this is not proof of Laravel APP_DEBUG=false.
+- Development SSL active, HTTPS redirect true, CDN enabled, server cache enabled, cacheless false. Official SSL active/lifetime (provider hssl, expires 2027-02-24 UTC), HTTPS redirect true, CDN enabled, server cache disabled. No settings changed. Origin and CDN consent/cache verification remains pending.
+- Development root file metadata confirms .env, composer files, app/, config/, storage/, public/ in registered public_html. Physical public-only isolation gate FAIL; existing .htaccess/403 checks protect sampled routes but do not replace separation. No .env contents requested. Official root has a pre-existing different layout (_main_app, _subdomains, docs and .htaccess). Do not overwrite or repurpose without approved inventory, verified backup and rollback.
+- Development assigned DB permissions include SELECT/INSERT plus UPDATE/DELETE, ALTER/DROP/CREATE and TRIGGER. This does not establish the active Laravel runtime identity or effective table-level grants, but does not meet documented least-privilege audit gate. Verify actual runtime grants before designing a scoped remedy; no permission changes performed.
+- Account cron list empty; queue, scheduler and mail runtime checks pending. Website Git repository list empty for both; endpoint explicitly excludes GitHub/GitLab auto-deployments, so absence is not evidence that auto-deploy is disabled. Public marker evidence remains historical until terminal check. File content request for public release marker returned no usable result; do not infer server HEAD from it.
+- API supports PHP configuration, SSL/CDN/cache settings, document-root file listing, DB inventory, Git repository management and DNS; no applicable shared-host shell, incoming SSH authorization or database/private-storage backup/restore operation discovered. Git deployment public key is outgoing Git access, not laptop SSH access. Do not use cron or file upload as an alternate terminal. Use authorized hPanel terminal or dedicated LX SSH instead.
+
+Next: complete read-only runtime checks, verify backup inventory and separate restore target, then plan isolation/grant changes with owner approval. Final visual/authenticated acceptance, independent sign-off, staging merge and official GO remain separate. No hosting writes, DNS, deployment, database, account or settings changes were performed. CI 7/7 confirmed at 9d15464; docs-only update follows.
