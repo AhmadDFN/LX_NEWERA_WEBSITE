@@ -64,7 +64,7 @@
 | Pest | PASS | 93 passed, 2 skipped, 878 assertions |
 | npm build | PASS | Vite build sukses, 4762 modules |
 | npm audit | PASS | 0 vulnerabilities |
-| composer audit | FAIL | Audit ulang 7 Des: 13 advisories pada dua dependency WebAuthn/kriptografi; lihat bagian revalidasi. |
+| composer audit | PASS | Patch 2e46e9b: 0 advisories, local exit 0 and hosted dependency audit PASS. See remediation evidence below. |
 
 ### Security review
 
@@ -143,9 +143,9 @@
 | Gate | Status | Evidence |
 |---|---|---|
 | Release readiness report | IN PROGRESS | This document |
-| Independent security review | PENDING | Review kode frontend dilaporkan lulus, namun audit Composer FAIL dan validasi host serta sign-off independen belum lengkap. |
+| Independent security review | PENDING | Code review reported passed; dependency patch audit passed. Host validation and independent staging sign-off remain incomplete. |
 | Architecture review (code-level) | PASS | Subagent max-architect melaporkan 0 critical, 4 warning diperbaiki, 5 info. Bukan independent staging release sign-off. |
-| GO / NO-GO recommendation | NO-GO | Audit Composer FAIL, target-host/recovery belum lulus, visual approval dan independent sign-off belum dicatat. |
+| GO / NO-GO recommendation | NO-GO | Dependency patch applied to candidate; target-host/recovery, visual approval and independent sign-off remain outstanding. |
 
 ## Phase H — Official Domain Deployment
 
@@ -211,3 +211,11 @@ Dilakukan dari laptop terhadap https://concise-aqua-wolf-03.hostingersite.com/ d
 | Domain luxuryelite.web.id | HTTPS 200; belum diverifikasi identitas aplikasi atau konfigurasi DNS/target. Tidak ada perubahan domain |
 
 SSH alias hostinger-staging: autentikasi ditolak (publickey,password) dalam batch mode dengan strict host-key checking. Tidak mencoba kredensial lain. Akses internal, HEAD aktual checkout, PHP/DB, grants, backup/restore, mail/queue, MFA, privacy/consent dan physical docroot tetap PENDING/BLOCKED. Bukti HTTP mempersempit blocker tetapi tidak menggantikan pemeriksaan host. Gunakan [runbook validasi dan rilis](PRODUCTION_RELEASE_RUNBOOK.md) setelah akses sah tersedia. Tidak ada perubahan main, Hostinger, database, consent atau DNS.
+
+## Remediasi dependency keamanan
+
+Owner menyetujui patch terbatas pada dua paket. Commit source 2e46e9b92b2a9fb13259aa78e8b962c129735ec0 mengubah hanya composer.lock (13 insertions, 24 deletions): spomky-labs/cbor-php 3.4.2 -> 3.4.3 dan spomky-labs/pki-framework 1.6.3 -> 1.6.4. Tidak ada paket lain ditambah, dihapus atau diubah versinya; composer.json tetap. Composer validate PASS, Composer audit --locked exit 0 (no security vulnerability advisories found), installed versions diperiksa. Pest SQLite in-memory: 93 passed, 2 skipped, 878 assertions. Existing authentication, password confirmation, MFA, role, and security settings tests included; actual browser passkey registration/assertion and physical authenticator flows not separately tested.
+
+Hosted dependency audit run 47823619357 PASS. Source quality run 47823619352 PASS; PHP 8.3/8.4/8.5 passed on source. Hostinger gate rejected the previous fingerprint as expected; CI artifact lx-hostinger-frontend ID 16061587971 from run 47823619414 matches source 2e46e9b. Archive SHA256SUMS, source-commit and release fingerprint/file checksums verified, and official assets imported in this commit. Final CI to be checked on the new candidate. Historical findings above reflect pre-patch audit, not current candidate status.
+
+Security remediation is candidate-only. Main and the Hostinger deployment remain unpatched until an approved staging merge/deploy; verify host installed vendor versions and composer audit after deployment. Preview worktree has not been upgraded to these dependencies. Target-host gates, backup/restore, actual browser passkey verification and final independent/owner approval remain pending. No database, auth implementation, live environment or DNS changes.

@@ -50,3 +50,7 @@ Sesudah GO: deploy pasangan source/assets terverifikasi sesuai runbook host, jal
 - Akses internal Hostinger melalui jalur aman dan tujuan backup/restore terpisah.
 - MFA enrollment/enforcement, perubahan grants/physical document root bila dibutuhkan, branch protection dan independent review.
 - GO produksi dan perubahan domain/DNS yang spesifik.
+
+## Dependency remediation update
+
+Owner approved and candidate source 2e46e9b contains the two narrow security patches. Local audit is clear, regression suite and hosted dependency audit passed. Verify final asset commit CI; ensure Hostinger actually installs dependencies from the new lockfile with its supported PHP 8.3/Composer procedure after staging approval, rather than retaining vulnerable vendor files. Verify installed versions, audit, and approved passkey/authentication acceptance. Do not change production credentials or MFA enforcement.
