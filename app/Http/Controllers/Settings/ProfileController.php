@@ -6,13 +6,17 @@ use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
+use App\Models\FeatureFlag;
 use App\Models\User;
 use App\Services\ActivityLogger;
+use App\Services\RosterData;
+use App\Support\RolePreview;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -25,7 +29,11 @@ class ProfileController extends Controller
     {
         return Inertia::render('settings/Profile', [
             'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail && $request->user()->email !== null,
-            'profile' => $request->user()->only('name', 'email', 'email_verified_at'),
+            'profile' => $request->user()->only('name', 'username', 'email', 'email_verified_at', 'role', 'is_active'),
+            'rosterProfile' => PersonalRosterController::projection(Schema::hasTable('player_profiles') ? $request->user()->playerProfile : null),
+            'rosterOptions' => ['classes' => RosterData::CLASSES, 'vehicles' => RosterData::VEHICLES],
+            'canEditRoster' => RolePreview::current($request) === null,
+            'avatarUpload' => Schema::hasTable('feature_flags') && FeatureFlag::enabled('avatar_upload'),
             'canDeleteAccount' => $request->user()->role === UserRole::User,
             'status' => $request->session()->get('status'),
         ]);
@@ -36,13 +44,19 @@ class ProfileController extends Controller
      */
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
-        $request->user()->fill($request->validated());
-
-        if ($request->user()->isDirty('email')) {
-            $request->user()->email_verified_at = null;
-        }
-
-        $request->user()->save();
+        abort_if(array_diff(array_keys($request->all()), ['name', 'email', '_method']) !== [], 403);
+        DB::transaction(function () use ($request): void {
+            $user = User::query()->lockForUpdate()->findOrFail($request->user()->id);
+            $user->fill($request->validated());
+            if ($user->isDirty('email')) {
+                $user->email_verified_at = null;
+            }
+            $changed = array_keys($user->getDirty());
+            $user->save();
+            if ($changed !== []) {
+                ActivityLogger::record($request, 'profile', 'account.self_update', 'Informasi akun diperbarui', 'user', $user->id, [], ['changed_fields' => $changed]);
+            }
+        });
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Profile updated.')]);
 

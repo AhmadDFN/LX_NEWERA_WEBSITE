@@ -20,7 +20,7 @@ use Throwable;
 
 class StaffProfileController
 {
-    private const FIELDS = ['ign', 'title', 'staff_division', 'staff_display_order', 'pathway', 'publish_consent', 'placements', 'avatar', 'consent_confirmed'];
+    private const FIELDS = ['ign', 'title', 'staff_division', 'pathway', 'publish_consent', 'placements', 'avatar', 'consent_confirmed'];
 
     public function index()
     {
@@ -50,7 +50,6 @@ class StaffProfileController
             'avatar' => ['nullable', 'file', 'mimetypes:image/jpeg,image/png,image/webp', 'max:4096'],
             'pathway' => ['required', 'in:competitive,casual'],
             'staff_division' => ['sometimes', 'nullable', 'string', 'max:100'],
-            'staff_display_order' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:65535'],
             'publish_consent' => ['required', 'boolean'],
             'consent_confirmed' => ['sometimes', 'boolean'],
         ]);
@@ -75,7 +74,7 @@ class StaffProfileController
                     $freshAvatar = $avatars->store($request->file('avatar'));
                     $data['avatar_path'] = $freshAvatar;
                 }
-                $rules->save($current, $data + Arr::only($metadata, ['staff_division', 'staff_display_order']));
+                $rules->save($current, $data + Arr::only($metadata, ['staff_division']));
                 ActivityLogger::record($request, 'staff', 'profile.delegated_update', 'Profil pengurus diperbarui melalui management', 'player_profile', $current->id, $before, $this->snapshot($current) + ['consent_confirmed' => $request->boolean('consent_confirmed')]);
 
                 return $old;

@@ -4,7 +4,7 @@ Status: implemented dan merged PR #12 pada fe075ee; CI kandidat dan main 6/6 lul
 
 ## Batas kewenangan yang disetujui
 
-- Management dapat mengedit profil organisasi pengurus existing (termasuk profil resmi tanpa akun): IGN, title, staff_division, staff_display_order, pathway, penempatan game dan avatar menggunakan layanan privat. Validasi kapasitas, UID dan aturan pathway tetap berlaku. Jangan mengizinkan pengubahan atribut identitas sumber resmi, pengaitan user atau flag leader secara terselubung.
+- Management dapat mengedit profil organisasi pengurus existing (termasuk profil resmi tanpa akun): IGN, title, staff_division, pathway (staff_display_order hanya dibaca; perubahan khusus Superadmin sejak 2026-12-08), penempatan game dan avatar menggunakan layanan privat. Validasi kapasitas, UID dan aturan pathway tetap berlaku. Jangan mengizinkan pengubahan atribut identitas sumber resmi, pengaitan user atau flag leader secara terselubung.
 - Izin publikasi dapat dicatat berdasarkan persetujuan pemilik profil yang benar-benar diperoleh; simpan audit, jangan menganggap role sebagai consent. Perubahan IGN/foto perlu memastikan persetujuan mencakup konten baru. Penarikan consent harus segera berlaku.
 - Profil khusus owner iRzell tetap hanya dapat diubah owner, termasuk bila profil belum terhubung; periksa reserved key/linked role pada server.
 - Management tidak boleh membuat, menghapus, menonaktifkan, mempromosikan, mengubah username/email autentikasi atau mereset password akun management lain; tidak boleh mengubah role superadmin, status profil pengurus yang tersinkron ke status akun, official_staff_key atau user_id. Perubahan status pengurus tetap owner-only. Akses pengaturan password akun sendiri tetap tersedia.

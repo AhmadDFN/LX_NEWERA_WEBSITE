@@ -1,1 +1,0 @@
-import{$ as e,O as t,T as n,W as r,_ as i,et as a,lt as o}from"./app-DFqi4ele.js";function s(s,c){let l=n(c,[`children`,`$$slots`,`$$events`,`$$legacy`]),u=[[`path`,{d:`M20 6 9 17l-5-5`}]];i(s,t({name:`check`},()=>l,{get iconNode(){return u},children:(t,n)=>{var i=a(),s=o(i);r(s,c,`default`,{},null),e(t,i)},$$slots:{default:!0}}))}export{s as t};
