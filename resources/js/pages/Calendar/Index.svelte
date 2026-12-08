@@ -22,6 +22,7 @@
     let {
         available,
         canEdit,
+        discordAvailable,
         selectedDate,
         today,
         events,
@@ -30,6 +31,7 @@
     }: {
         available: boolean;
         canEdit: boolean;
+        discordAvailable: boolean;
         selectedDate: string;
         today: string;
         events: CalendarEvent[];
@@ -314,7 +316,9 @@
             </section>
         {/if}
         <p class="text-xs text-muted-foreground">
-            Jadwal internal LX. Sinkronisasi Discord belum diaktifkan.
+            Jadwal internal LX. {discordAvailable
+                ? 'Discord tersedia untuk publikasi jadwal tersimpan.'
+                : 'Sinkronisasi Discord belum diaktifkan.'}
         </p>
     {/if}
 </section>
@@ -326,6 +330,7 @@
             {duplicate}
             date={selectedDate}
             {canEdit}
+            {discordAvailable}
             {divisions}
             {people}
             close={() => {
