@@ -1,5 +1,6 @@
 """Disposable CI-only browser smoke for the shared LX calendar."""
 import os
+import re
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
@@ -32,13 +33,14 @@ with sync_playwright() as p:
     page.get_by_role("button", name="+ Buat jadwal", exact=True).click()
     editor = page.locator("dialog[open]")
     expect(editor).to_be_visible()
+    page.screenshot(path=str(OUT / "create-desktop.png"), full_page=True)
     editor.get_by_label("Nama kegiatan").fill("QA Scrim Sunday")
-    editor.get_by_label("Divisi", exact=True).select_option(label="Havoc Warfare")
-    editor.get_by_label("Tim", exact=True).select_option(label="QA Team")
-    editor.get_by_label("PIC", exact=True).select_option(label="QA Manager")
+    editor.get_by_label(re.compile(r"^Divisi\b")).select_option(label="Havoc Warfare")
+    editor.get_by_label(re.compile(r"^Tim\b")).select_option(label="QA Team")
+    editor.get_by_label(re.compile(r"^PIC\b")).select_option(label="QA Manager")
     editor.get_by_label("Lawan", exact=True).fill("QA Opponent")
     editor.get_by_label("Format", exact=True).fill("20v20")
-    editor.get_by_label("Status", exact=True).select_option("confirmed")
+    editor.get_by_label(re.compile(r"^Status\b")).select_option("confirmed")
     editor.get_by_label("Catatan bersama").fill("Synthetic shared note")
     editor.get_by_role("button", name="Simpan jadwal").click()
     expect(editor).to_have_count(0)
@@ -47,8 +49,8 @@ with sync_playwright() as p:
     expect(card).to_have_count(1)
     page.screenshot(path=str(OUT / "agenda-desktop.png"), full_page=True)
     card.click()
-    expect(editor.get_by_label("Tim", exact=True)).to_have_value("1")
-    editor.get_by_label("Status", exact=True).select_option("cancelled")
+    expect(editor.get_by_label(re.compile(r"^Tim\b")).locator("option:checked")).to_have_text("QA Team")
+    editor.get_by_label(re.compile(r"^Status\b")).select_option("cancelled")
     editor.get_by_role("button", name="Simpan jadwal").click()
     expect(editor).to_have_count(0)
     expect(card).to_contain_text("Dibatalkan")
