@@ -315,10 +315,10 @@
         ></div>
     </div>
     <div
-        class="mx-auto grid w-full max-w-7xl items-center gap-5 px-5 sm:px-8 lg:grid-cols-[4fr_6fr] lg:gap-10 lg:px-12 xl:max-w-[1440px] xl:grid-cols-1 xl:justify-items-center xl:gap-8 2xl:max-w-[1536px]"
+        class="mx-auto grid w-full max-w-7xl items-center gap-5 px-5 sm:px-8 lg:grid-cols-[5fr_7fr] lg:gap-12 lg:px-12 xl:max-w-[1440px] xl:gap-16 2xl:max-w-[1536px]"
     >
         <figure
-            class="hero-mark relative mx-auto my-6 grid size-44 place-items-center sm:my-13 sm:size-64 md:my-[68px] md:size-76 lg:my-0"
+            class="hero-mark relative mx-auto my-6 grid size-44 place-items-center sm:my-13 sm:size-64 md:my-[68px] md:size-76 lg:my-0 lg:size-[22rem] xl:size-[26rem] 2xl:size-[28rem]"
         >
             <div
                 class="hero-mark-breath lx-logo-breathing relative isolate grid size-full place-items-center"
@@ -381,10 +381,10 @@
             </div>
         </figure>
         <div
-            class="hero-copy min-w-0 space-y-3 text-center lg:space-y-6 lg:text-left xl:text-center"
+            class="hero-copy min-w-0 space-y-3 text-center lg:space-y-6 lg:text-left"
         >
             <p
-                class="hero-eyebrow inline-flex items-center justify-center gap-2 font-mono text-xs font-bold tracking-[0.22em] text-cyan-400 sm:tracking-[0.4em] md:justify-start xl:justify-center"
+                class="hero-eyebrow inline-flex items-center justify-center gap-2 font-mono text-xs font-bold tracking-[0.22em] text-cyan-400 sm:tracking-[0.4em] md:justify-start"
             >
                 <span
                     class="inline-block size-1.5 rounded-full bg-cyan-400 shadow-[0_0_10px_#22d3ee] motion-safe:animate-pulse"
@@ -407,11 +407,11 @@
                 >
             </p>
             <blockquote
-                class="hero-manifesto relative max-w-xl text-sm leading-7 text-slate-300 sm:text-base md:pl-5 xl:mx-auto xl:pl-0"
+                class="hero-manifesto relative max-w-xl text-sm leading-7 text-slate-300 sm:text-base md:pl-5 lg:max-w-none"
             >
                 <span
                     aria-hidden="true"
-                    class="hero-manifesto-rail lx-manifesto-rail absolute top-1 bottom-1 left-0 hidden w-[2px] overflow-hidden rounded-full bg-cyan-500/25 md:block xl:hidden"
+                    class="hero-manifesto-rail lx-manifesto-rail absolute top-1 bottom-1 left-0 hidden w-[2px] overflow-hidden rounded-full bg-cyan-500/25 md:block"
                 ></span>
                 <span class="hero-manifesto-text block"
                     >Di medan pertempuran, kemenangan bukan hanya tentang siapa
@@ -420,7 +420,7 @@
                 >
             </blockquote>
             <div
-                class="hero-actions grid grid-cols-2 gap-2.5 pt-2 sm:flex sm:flex-wrap sm:justify-center lg:justify-start xl:justify-center"
+                class="hero-actions grid grid-cols-2 gap-2.5 pt-2 sm:flex sm:flex-wrap sm:justify-center lg:justify-start"
             >
                 <a
                     href="#pengurus"
