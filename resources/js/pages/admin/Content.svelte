@@ -7,7 +7,13 @@
     type Section = 'legacy' | 'achievements' | 'sponsors';
     type RecordFields = Record<string, string | number | boolean | null>;
     type Entry = RecordFields & { id: number };
-    let { collections }: { collections: Record<Section, Entry[]> } = $props();
+    let {
+        area,
+        collections,
+    }: {
+        area: 'management' | 'superadmin';
+        collections: Record<Section, Entry[]>;
+    } = $props();
 
     const sections: { key: Section; label: string; published: string }[] = [
         { key: 'legacy', label: 'Riwayat LX', published: 'is_verified' },
@@ -20,7 +26,7 @@
 
 {#snippet editor(section: (typeof sections)[number], entry: RecordFields = {})}
     <Form
-        action={`/superadmin/content/${section.key}${entry.id ? '/' + entry.id : ''}`}
+        action={`/${area}/content/${section.key}${entry.id ? '/' + entry.id : ''}`}
         method="post"
         errorBag={`content-${section.key}-${entry.id ?? 'new'}`}
         resetOnSuccess={!entry.id}
@@ -107,7 +113,7 @@
 {/snippet}
 
 <main class="mx-auto w-full max-w-4xl space-y-6 p-5 sm:p-8">
-    <Link href="/superadmin" class="underline">Kembali ke ringkasan</Link>
+    <Link href={`/${area}`} class="underline">Kembali ke ringkasan</Link>
     <h1 class="text-2xl font-bold">Konten publik LX</h1>
     {#each sections as section (section.key)}
         <section class="space-y-3">

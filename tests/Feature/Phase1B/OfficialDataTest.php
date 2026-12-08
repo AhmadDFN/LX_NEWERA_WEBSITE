@@ -84,7 +84,7 @@ it('rolls back metadata and removes private writes when an original portrait is 
     });
 });
 
-it('allows the owner to edit official profiles and content without exposing them to management', function () {
+it('allows the owner to edit official profiles and content while protecting superadmin routes', function () {
     $owner = User::factory()->create(['username' => 'iRzell', 'role' => 'superadmin']);
     $manager = User::factory()->create(['role' => 'management']);
     $profile = PlayerProfile::create(['official_staff_key' => 'ravenix', 'ign' => 'Ravenix`LX', 'pathway' => 'casual']);

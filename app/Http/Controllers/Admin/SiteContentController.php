@@ -17,11 +17,12 @@ class SiteContentController
         'sponsors' => ['sponsors', ['name', 'logo_path', 'is_active']],
     ];
 
-    public function index()
+    public function index(Request $request)
     {
         abort_unless(Schema::hasTable('legacy_entries'), 503, 'Jalankan migrasi konten LX terlebih dahulu.');
 
         return Inertia::render('admin/Content', [
+            'area' => $request->routeIs('management.content.index') ? 'management' : 'superadmin',
             'collections' => collect(self::SECTIONS)->map(fn (array $section) => DB::table($section[0])->orderBy('id')->get(['id', ...$section[1]])),
         ]);
     }

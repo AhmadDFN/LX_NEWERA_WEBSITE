@@ -61,11 +61,11 @@ Route::middleware('auth')->group(function () {
                 Route::patch('/accounts/{account}/profile', [StaffController::class, 'profile']);
                 Route::post('/accounts/{account}/profile', [StaffController::class, 'profile']);
                 Route::match(['patch', 'post'], '/official-staff/{profile}', [StaffController::class, 'officialProfile']);
-                Route::get('/content', [SiteContentController::class, 'index']);
-                Route::post('/content/{section}/{id?}', [SiteContentController::class, 'save'])->whereNumber('id');
                 Route::get('/system', [SystemController::class, 'index']);
                 Route::patch('/system/{flag}', [SystemController::class, 'update']);
             }
+            Route::get('/content', [SiteContentController::class, 'index'])->name('content.index');
+            Route::post('/content/{section}/{id?}', [SiteContentController::class, 'save'])->whereNumber('id')->name('content.save');
             Route::resource('accounts', AccountController::class)->only(['index', 'store', 'update', 'destroy'])->parameters(['accounts' => 'account']);
             Route::get('/logs', [ActivityLogController::class, 'index'])->name('logs.index');
             Route::get('/logs/{log}', [ActivityLogController::class, 'show'])->whereNumber('log')->name('logs.show');
