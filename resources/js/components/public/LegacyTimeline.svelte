@@ -48,6 +48,7 @@
                             duration: 0.75,
                             stagger: 0.12,
                             ease: 'power3.out',
+                            immediateRender: false,
                         },
                         0.1,
                     );

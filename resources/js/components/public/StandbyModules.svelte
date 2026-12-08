@@ -13,6 +13,11 @@
         sponsors: { name: string; logoUrl?: string }[];
     } = $props();
 
+    const taglines: Record<string, string> = {
+        'ELITE E-SPORT': 'Official Partner — aktif sejak rebranding LX.',
+        DEFAULT: 'Official Partner',
+    };
+
     onMount(() => {
         const media = gsap.matchMedia();
         const context = gsap.context(() => {
@@ -170,19 +175,26 @@
             Partnership
         </h2>
         {#if sponsors.length}
-            <ul class="lx-glass flex flex-wrap gap-4 p-5">
+            <ul class="grid gap-4 sm:grid-cols-2">
                 {#each sponsors as sponsor (sponsor)}
-                    <li class="grid min-h-16 min-w-24 place-items-center">
+                    <li class="lx-glass-silk flex items-center gap-4 p-5">
                         {#if sponsor.logoUrl}<img
                                 src={sponsor.logoUrl}
                                 alt={sponsor.name}
                                 width="180"
                                 height="72"
                                 loading="lazy"
-                                class="max-h-14 w-auto object-contain"
-                            />{:else}<span class="font-bold"
-                                >{sponsor.name}</span
+                                class="max-h-16 w-auto shrink-0 object-contain"
+                            />{:else}<span
+                                class="grid size-16 shrink-0 place-items-center rounded-lg border border-[#d4af37]/30 bg-[#d4af37]/10 font-black text-yellow-400"
+                                >{sponsor.name.slice(0, 2).toUpperCase()}</span
                             >{/if}
+                        <div class="min-w-0">
+                            <p class="truncate font-bold">{sponsor.name}</p>
+                            <p class="mt-0.5 text-xs leading-5 text-slate-400">
+                                {taglines[sponsor.name] ?? 'Official Partner'}
+                            </p>
+                        </div>
                     </li>
                 {/each}
             </ul>
@@ -191,5 +203,29 @@
                 Belum ada sponsor aktif yang dipublikasikan.
             </p>
         {/if}
+        <a
+            href="mailto:irzell@luxuryelite.web.id?subject=Sponsorship%20%2F%20Partnership%20Luxury%20Elite"
+            class="lx-glass group mt-4 flex flex-wrap items-center justify-between gap-4 p-5 hover:border-yellow-400/40"
+        >
+            <div>
+                <p
+                    class="font-mono text-[10px] tracking-[0.24em] text-cyan-300"
+                >
+                    OPEN FOR COLLABORATION
+                </p>
+                <p class="mt-1.5 font-black tracking-tight">
+                    Ready for Sponsorship
+                </p>
+                <p class="mt-1 text-xs leading-5 text-slate-400">
+                    Luxury Elite terbuka untuk sponsorship dan partnership —
+                    mari tumbuh bersama.
+                </p>
+            </div>
+            <span
+                class="inline-flex min-h-10 items-center rounded-lg border border-[#d4af37]/45 bg-[#d4af37]/10 px-4 font-mono text-[11px] font-bold tracking-[0.16em] text-yellow-400 transition-colors group-hover:bg-yellow-400 group-hover:text-black"
+            >
+                HUBUNGI KAMI →
+            </span>
+        </a>
     </section>
 </div>
