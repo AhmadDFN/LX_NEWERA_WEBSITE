@@ -4,6 +4,9 @@ on:
   pull_request:
     branches: [integration/izuna-calendar]
     paths:
+      - 'app/Http/Controllers/Admin/DiscordCenterController.php'
+      - 'routes/web.php'
+      - 'tests/Feature/Phase2A/DiscordCenterTest.php'
       - 'resources/js/**'
       - 'resources/css/**'
       - '.github/workflows/dashboard-draft-qa.yml'
@@ -46,6 +49,8 @@ jobs:
           php artisan key:generate --no-interaction
           npm ci
           php artisan wayfinder:generate --with-form --skip-database
+      - name: PHP style
+        run: vendor/bin/pint --test app/Http/Controllers/Admin/DiscordCenterController.php routes/web.php tests/Feature/Phase2A/DiscordCenterTest.php
       - name: Frontend checks
         run: |
           npm run format:check
