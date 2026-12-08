@@ -1,6 +1,6 @@
 # Phase 1B.4 — Integrasi data resmi LX
 
-**Pembaruan 2026-12-06:** lihat [handoff terbaru](HANDOFF_2026-12-06.md) untuk status host, akun login pengurus dan pekerjaan tersisa. Catatan pengujian sandbox di bawah adalah bukti historis, bukan status host terkini.
+**Pembaruan 2026-12-08:** lihat [handoff terbaru](HANDOFF_2026-12-06.md) dan bagian status host di bawah. Catatan pengujian sandbox di bawah adalah bukti historis, bukan status host terkini.
 
 Target pengujian [Hostinger development/testing](https://concise-aqua-wolf-03.hostingersite.com/). Gerbang rilis produksi, verifikasi staging resmi, dan penegakan MFA tetap mengikuti [checklist Phase 1B.3](PHASE_1B_3_RELEASE.md). Phase 2 masih terkunci.
 
@@ -51,7 +51,7 @@ Mapping dan salinan konten berasal dari [landing lama af2e602](https://github.co
 - SQLite 89 tes lulus, 812 asersi, dua tes khusus MySQL dilewati. MySQL disposable 8.4.13 meluluskan 41 tes Phase 1B (463 asersi) dan 2 tes engine (43 asersi). Regresi mencakup dry-run, re-run, rollback impor dan pembersihan foto ketika input rusak, akun nullable, guard role, consent, serta proteksi rollback migrasi.
 - Impor salinan lokal dari sumber asli menghasilkan 11 foto privat, 11 profil nonpublik, 4 prestasi, 3 entri legacy, dan 1 sponsor arsip. Pengulangan tidak menambah akun, record, foto, atau log audit.
 - Build Vite, Pint, Prettier, ESLint, dan pemeriksaan tipe Svelte lulus. Chromium headless memverifikasi landing, kategori roster, editor profil owner, dan editor konten di 1440, 390, serta 430 px. Screenshot sandbox memakai profil tampilan sintetis. File `landing-*.jpg`, `roster-*.jpg`, dan `owner-content-*.jpg` tersedia pada folder artefak `LX_PHASE_1B_4_VISUAL_QA`. Foto asli tetap privat pada pengujian tersebut.
-- Hostinger menjawab HTTP 200 sebelum publikasi. SSH menolak koneksi dari Cloud, sehingga backup, migrasi, dan impor host belum dapat dilakukan atau diverifikasi dari sesi ini. Jalankan playbook hPanel setelah akses dan persetujuan tersedia.
+- Catatan 2026-12-06 tentang SSH yang ditolak berasal dari sesi Cloud dan merupakan bukti historis. Pada 2026-12-08, production diinisialisasi pada MariaDB 12.3.4: database sebelumnya 0 tabel, 10 migrasi selesai, dan schema memiliki 21 tabel. Import resmi diterapkan setelah dry-run: 11 profil Management unpublished, 4 achievement, 3 entri legacy, dan 1 sponsor arsip. Dry-run berikutnya menunjukkan semua item `Keep`; HEAD `/`, `/login`, dan `/roster` merespons 200. Ini bukan bukti backup/restore, authenticated QA, atau sign-off production.
 
 ## Pengaitan akun dan pemulihan dari Git hosting
 

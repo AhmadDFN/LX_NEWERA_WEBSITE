@@ -4,6 +4,12 @@
 
 The canonical [domain rules](../00-core/DOMAIN_RULES.md) govern the existing Laravel, Inertia, and Svelte implementation. Phase 2 stays locked. The historical 1B plan's Laravel Excel proposal was superseded by the bounded native workbook parser. The current CI commands are `composer lint:check`, `npm run lint:check`, `npm run format:check`, `php artisan wayfinder:generate --with-form --skip-database`, `npm run types:check`, `npm run build`, and `php vendor/bin/pest`.
 
+## Target-host update — 2026-12-08
+
+The production database for `luxuryelite.web.id` was confirmed to have zero tables before initialization. On Hostinger MariaDB 12.3.4, all 10 Laravel migrations completed with `php artisan migrate --force`; no `migrate:fresh`, seeder, or APP_KEY rotation was used. The database now has 21 tables, including `sessions`. The official import applied 11 unpublished Management profiles, 4 achievements, 3 legacy landing entries, and 1 inactive sponsor after a successful dry-run. A second dry-run reported every item as `Keep`. HEAD checks for `/`, `/login`, and `/roster` returned 200; this is not authenticated or browser QA.
+
+This bootstrap does not close the release gate. Production database/private-storage backup and restore, physical document-root isolation, authenticated role/privacy QA, independent staging review, and formal owner/reviewer sign-off remain outstanding. The production checkout is `b8ca451819799b7e24e145258201d05219ad6036`, while its frontend release marker still names `c6e85dc17a8547e3fd3e20bd957a0baf38b2cc58`. The post-merge `tests` workflow failed at `hostinger-assets` with `TRACKED_STATUS=failure`; refresh and verify a matching frontend artifact before release.
+
 ## Release candidate local evidence
 
 Codex Cloud reran the following checks on 2026-12-06 against the Phase 1B.3 working tree with the built Vite assets. Hosted CI and staging are separate release gates.
