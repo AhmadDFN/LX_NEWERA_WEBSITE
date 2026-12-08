@@ -1,0 +1,97 @@
+"""Disposable CI-only browser smoke for the shared LX calendar."""
+import os
+from pathlib import Path
+
+from playwright.sync_api import expect, sync_playwright
+
+BASE = "http://127.0.0.1:8091"
+PASSWORD = os.environ["LX_QA_PASSWORD"]
+OUT = Path(os.environ["RUNNER_TEMP"]) / "lx-calendar-browser"
+OUT.mkdir(exist_ok=True)
+
+
+def login(page, username):
+    page.goto(BASE + "/login")
+    page.locator("#login").fill(username)
+    page.locator("#password").fill(PASSWORD)
+    page.locator('[data-test="login-button"]').click()
+    page.wait_for_url("**/dashboard")
+
+
+with sync_playwright() as p:
+    browser = p.chromium.launch()
+    context = browser.new_context(viewport={"width": 1440, "height": 900}, reduced_motion="reduce")
+    page = context.new_page()
+    errors = []
+    page.on("pageerror", lambda exc: errors.append(str(exc)))
+    page.set_default_timeout(12000)
+    assert page.request.get(BASE + "/calendar", max_redirects=0).status == 302
+    login(page, "qa-calendar-manager")
+    page.goto(BASE + "/management/calendar?date=2026-12-20")
+    expect(page.get_by_role("heading", name="LX Calendar", exact=True)).to_be_visible()
+    page.get_by_role("button", name="+ Buat jadwal", exact=True).click()
+    editor = page.locator("dialog[open]")
+    expect(editor).to_be_visible()
+    editor.get_by_label("Nama kegiatan").fill("QA Scrim Sunday")
+    editor.get_by_label("Divisi", exact=True).select_option(label="Havoc Warfare")
+    editor.get_by_label("Tim", exact=True).select_option(label="QA Team")
+    editor.get_by_label("PIC", exact=True).select_option(label="QA Manager")
+    editor.get_by_label("Lawan", exact=True).fill("QA Opponent")
+    editor.get_by_label("Format", exact=True).fill("20v20")
+    editor.get_by_label("Status", exact=True).select_option("confirmed")
+    editor.get_by_label("Catatan bersama").fill("Synthetic shared note")
+    editor.get_by_role("button", name="Simpan jadwal").click()
+    expect(editor).to_have_count(0)
+    page.get_by_role("button", name="Agenda", exact=True).click()
+    card = page.get_by_role("button", name="QA Scrim Sunday", exact=False)
+    expect(card).to_have_count(1)
+    page.screenshot(path=str(OUT / "agenda-desktop.png"), full_page=True)
+    card.click()
+    expect(editor.get_by_label("Tim", exact=True)).to_have_value("1")
+    editor.get_by_label("Status", exact=True).select_option("cancelled")
+    editor.get_by_role("button", name="Simpan jadwal").click()
+    expect(editor).to_have_count(0)
+    expect(card).to_contain_text("Dibatalkan")
+    card.click()
+    editor.get_by_role("button", name="Duplikasi", exact=True).click()
+    expect(editor.get_by_role("heading", name="Duplikasi jadwal")).to_be_visible()
+    editor.get_by_label("Nama kegiatan").fill("QA Weekly Training")
+    editor.get_by_label("Ulang mingguan").fill("2")
+    editor.get_by_role("button", name="Simpan jadwal").click()
+    expect(editor).to_have_count(0)
+    expect(page.get_by_role("button", name="QA Weekly Training", exact=False)).to_have_count(2)
+    page.get_by_role("button", name="Bulan", exact=True).click()
+    page.screenshot(path=str(OUT / "month-desktop.png"), full_page=True)
+    page.get_by_role("button", name="Minggu", exact=True).click()
+    expect(page.get_by_role("heading", name="LX Calendar", exact=True)).to_be_visible()
+    page.set_viewport_size({"width": 375, "height": 812})
+    page.get_by_role("button", name="Bulan", exact=True).click()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), "Mobile page overflow"
+    page.get_by_role("button", name="+ Buat jadwal", exact=True).click()
+    expect(editor).to_be_visible()
+    assert editor.evaluate("(e) => e.scrollWidth <= e.clientWidth + 1"), "Mobile modal overflow"
+    page.screenshot(path=str(OUT / "editor-mobile.png"), full_page=True)
+    page.keyboard.press("Escape")
+    expect(editor).to_have_count(0)
+    page.screenshot(path=str(OUT / "month-mobile.png"), full_page=True)
+    assert not errors, errors
+    context.close()
+
+    context = browser.new_context(viewport={"width": 1280, "height": 800}, reduced_motion="reduce")
+    page = context.new_page()
+    errors = []
+    page.on("pageerror", lambda exc: errors.append(str(exc)))
+    login(page, "qa-calendar-member")
+    page.goto(BASE + "/calendar?date=2026-12-20")
+    expect(page.get_by_role("button", name="+ Buat jadwal", exact=True)).to_have_count(0)
+    page.get_by_role("button", name="Agenda", exact=True).click()
+    page.get_by_role("button", name="QA Scrim Sunday", exact=False).click()
+    editor = page.locator("dialog[open]")
+    expect(editor.get_by_role("heading", name="Detail jadwal", exact=True)).to_be_visible()
+    expect(editor.get_by_text("Synthetic shared note")).to_be_visible()
+    expect(editor.get_by_role("button", name="Simpan jadwal")).to_have_count(0)
+    assert page.request.get(BASE + "/management/calendar").status == 403
+    assert not errors, errors
+    context.close()
+    browser.close()
+    print("PASS: manager CRUD, cancellation, duplication, repeats, month/week/agenda, 375px modal, Escape, member read-only and direct route denial; zero browser page errors.")
