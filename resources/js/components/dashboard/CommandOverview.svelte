@@ -38,6 +38,24 @@
         },
     ]);
     const total = $derived(groups.reduce((sum, group) => sum + group.count, 0));
+    // Any pathway outside the three primary groups would make `total` partial,
+    // so count the remainder and label the card instead of claiming full roster.
+    const extraCount = $derived(
+        Object.entries(pathways)
+            .filter(
+                ([key]) =>
+                    key !== 'competitive' &&
+                    key !== 'casual' &&
+                    key !== 'trial',
+            )
+            .reduce((sum, [, count]) => sum + Number(count ?? 0), 0),
+    );
+    const rosterDetail = $derived(
+        extraCount > 0
+            ? `3 jalur utama; ${extraCount} profil di jalur lain`
+            : 'Jumlah profil aktif',
+    );
+    const centerLabel = $derived(extraCount > 0 ? '3 jalur' : 'Aktif');
     const maximum = $derived(
         Math.max(1, ...divisions.map((division) => division.active_count)),
     );
@@ -52,15 +70,13 @@
             return segment;
         });
     });
+    // Daily operations only. Import, public content and audit stay reachable
+    // through the sidebar plus the audit link in the activity panel.
     const actions = [
         { label: 'LX Calendar', href: '/management/calendar' },
-        { label: 'Pengurus LX', href: '/management/staff' },
         { label: 'Roster dan tim', href: '/management/players' },
+        { label: 'Pengurus LX', href: '/management/staff' },
         { label: 'Akun member', href: '/management/accounts' },
-        { label: 'Impor Excel', href: '/management/roster/import' },
-        { label: 'Rekrutmen', href: '/management/settings' },
-        { label: 'Konten publik', href: '/management/content' },
-        { label: 'Audit log', href: '/management/logs' },
     ];
 
     onMount(() => {
@@ -76,6 +92,7 @@
                 stagger: 0.045,
                 ease: 'power2.out',
                 clearProps: 'transform,opacity',
+                immediateRender: false,
             });
             gsap.from('[data-command-bar]', {
                 scaleX: 0,
@@ -83,6 +100,7 @@
                 duration: 0.5,
                 ease: 'power2.out',
                 clearProps: 'transform',
+                immediateRender: false,
             });
         }, root);
 
@@ -94,10 +112,10 @@
 
 <section
     bind:this={root}
-    class="lx-command-canvas min-w-0 flex-1 space-y-5 p-4 pb-24 text-slate-100 sm:p-7"
+    class="lx-command-canvas min-w-0 flex-1 space-y-4 p-4 pb-24 text-slate-100 sm:p-7"
     aria-labelledby="command-heading"
 >
-    <div class="mx-auto max-w-7xl space-y-5">
+    <div class="mx-auto max-w-7xl space-y-4">
         <header class="flex flex-wrap items-end justify-between gap-3">
             <div>
                 <p class="font-mono text-xs tracking-widest text-lx-gold">
@@ -122,9 +140,9 @@
         <div class="grid gap-4 lg:grid-cols-3">
             <article
                 data-command-card
-                class="lx-command-panel relative isolate overflow-hidden p-6 sm:p-8 lg:col-span-2"
+                class="lx-command-panel relative isolate overflow-hidden p-5 sm:p-8 lg:col-span-2"
             >
-                <div class="relative z-10 max-w-md space-y-4">
+                <div class="relative z-10 max-w-md space-y-3 sm:space-y-4">
                     <p class="font-mono text-xs tracking-widest text-lx-cyan">
                         CLAN OPERATIONS
                     </p>
@@ -142,7 +160,7 @@
                 <img
                     src="/images/logo-lx.png"
                     alt=""
-                    class="pointer-events-none absolute right-3 bottom-4 -z-10 size-32 object-contain opacity-20 sm:right-8 sm:size-48 sm:opacity-45"
+                    class="pointer-events-none absolute right-3 bottom-4 -z-10 size-28 object-contain opacity-20 sm:right-8 sm:size-48 sm:opacity-45"
                 />
             </article>
             <article
@@ -166,7 +184,10 @@
                         {recruitmentOpen ? 'Dibuka' : 'Ditutup'}
                     </span>
                 </div>
-                <Link href="/management/settings" class="lx-command-action">
+                <Link
+                    href="/management/settings"
+                    class="lx-command-action transition-transform motion-safe:active:scale-[0.97]"
+                >
                     Pengaturan rekrutmen <ArrowUpRight
                         class="size-4 shrink-0"
                     />
@@ -177,7 +198,7 @@
             <KpiCard
                 label="Roster aktif"
                 value={total}
-                detail="Jumlah profil aktif"
+                detail={rosterDetail}
                 tone="neutral"
             />
             <KpiCard
@@ -208,13 +229,15 @@
                     Pemain aktif per divisi; satu pemain dapat memiliki beberapa
                     penempatan.
                 </p>
-                <div class="mt-6 space-y-5">
+                <div class="mt-4 space-y-4 sm:mt-5 sm:space-y-5">
                     {#each divisions as division (division.id)}
                         <div>
                             <div
                                 class="mb-2 flex items-center justify-between gap-3 text-sm"
                             >
-                                <span>{division.name}</span>
+                                <span class="min-w-0 truncate"
+                                    >{division.name}</span
+                                >
                                 <span class="font-mono text-lx-cyan"
                                     >{division.active_count}</span
                                 >
@@ -288,7 +311,7 @@
                             y="74"
                             text-anchor="middle"
                             fill="#cbd5e1"
-                            font-size="9">Aktif</text
+                            font-size="9">{centerLabel}</text
                         >
                     </svg>
                 </div>
@@ -312,17 +335,28 @@
         </div>
         <div class="grid gap-4 lg:grid-cols-2">
             <article class="lx-command-panel p-5" data-command-card>
-                <h2 class="text-lg font-semibold">Quick actions</h2>
+                <h2 class="text-lg font-semibold">Aksi utama harian</h2>
+                <p class="mt-1 text-xs text-slate-300">
+                    Impor, konten publik dan audit tetap tersedia di sidebar.
+                </p>
                 <nav
-                    aria-label="Operasi admin"
+                    aria-label="Aksi utama harian"
                     class="mt-4 grid gap-2 sm:grid-cols-2"
                 >
-                    {#each actions as action (action.href)}
-                        <Link href={action.href} class="lx-command-action"
-                            >{action.label}<ArrowUpRight
-                                class="size-4 shrink-0"
-                            /></Link
+                    {#each actions as action, index (action.href)}
+                        <Link
+                            href={action.href}
+                            class="lx-command-action transition-transform motion-safe:active:scale-[0.97]"
                         >
+                            <span class="flex min-w-0 items-center gap-3">
+                                <span
+                                    class="font-mono text-xs text-slate-400"
+                                    aria-hidden="true">0{index + 1}</span
+                                >
+                                <span class="truncate">{action.label}</span>
+                            </span>
+                            <ArrowUpRight class="size-4 shrink-0" />
+                        </Link>
                     {/each}
                 </nav>
             </article>

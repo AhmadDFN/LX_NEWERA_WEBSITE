@@ -81,6 +81,8 @@ Usulan: ganti `confirm()` native dengan dialog konfirmasi yang menyebut objek, j
 
 Usulan: semua KPI wajib mencantumkan cakupan (“halaman ini” / “semua”), sumber, dan Reply waktu. Tidak boleh ada angka statis atau placeholder. Jika `pathways` bisa memiliki nilai di luar tiga jalur, tambahkan kategori “Lainnya” atau hitung total dari query terpisah.
 
+**Status slice 1 (feat/hermes-management-ux):** KPI "Roster aktif" tetap memakai `total` (3 jalur). Jika ada `pathways` di luar `competitive/casual/trial`, kartu kini diberi label cakupan yang jujur dan jumlah sisanya ditampilkan, tanpa mengubah query atau mengarang kategori. Backend tetap sumber kebenaran; keputusan menambah kategori "Lainnya" atau query agregat diserahkan ke slice berikutnya setelah owner mengonfirmasi data.
+
 ### 3.7 Peran dan pratinjau (P1)
 
 - `routes/web.php:54-55`: area `/management` dibuka untuk `management,superadmin`, `/superadmin` hanya `superadmin`, keduanya melalui `EnsurePrivilegedAuthentication`. `AccountController.php:25-27` membatasi daftar role berdasarkan `RolePreview::effective($request)`: saat superadmin sedang **view-as management/user**, daftar peran menyusut. Itu benar.
@@ -102,6 +104,8 @@ Usulan: audit silang `EnsureRole` + `RolePreview` untuk setiap endpoint MANAGEME
 Jika `lx-command-panel` tidak memaksa latar gelap pada tema terang, teks ini akan berwarna terang di atas latar terang. `AppSidebar.svelte` dan `ViewAsBanner.svelte` juga memakai `bg-slate-950`, tetapi keduanya di luar paket ini. **Belum diverifikasi dengan screenshot** — lihat §6.
 
 Usulan: ganti token hardcoded dengan `text-foreground`/`text-muted-foreground`/`border-border`/`bg-muted` dan warna SVG yang mengikuti CSS variable, kecuali panel memang didesain gelap permanen (maka nyatakan eksplisit dan uji kontras).
+
+**Status slice 1 (feat/hermes-management-ux):** terverifikasi terhadap CSS aktual. `.lx-command-canvas` (app.css:364-369) dan `.lx-command-panel` (app.css:371-382) **selalu** gelap pada kedua tema (tidak ada varian `.dark`), jadi tidak ada light-on-light. Token hardcoded di atas adalah desain gelap permanen dan **dipertahankan**; menggantinya dengan `text-foreground` justru membuat teks terang di atas kanvas gelap saat tema terang. Kontras diverifikasi lewat build/type check, bukan screenshot.
 
 ## 4. Usulan per halaman dan kepemilikan file
 
@@ -187,15 +191,16 @@ Semua entrance: `/management`, `/management/calendar`, `/management/players`, `/
 
 ## 7. Keputusan terbuka
 
-- Apakah `pathways` bisa berisi nilai di luar `competitive/casual/trial`? Need konfirmasi owner/DB sebelum mengubah KPI. **Jangan mengarang kategori.**
+- Apakah `pathways` bisa berisi nilai di luar `competitive/casual/trial`? Need konfirmasi owner/DB sebelum mengubah KPI. **Jangan mengarang kategori.** → Slice 1: UI kini menghitung sisa di luar 3 jalur dan melabeli cakupannya; query backend tidak diubah.
 - Apakah `is_verified` pada legacy/achievements benar-benar berkorelasi dengan publikasi? Perlu cek `SiteContentController` dan halaman publik.
-- Apakah panel Command Overview memang didesain gelap permanen? Menentukan apakah token hardcoded perlu diganti atau cukup dikonfirmasi kontrasnya.
+- Apakah panel Command Overview memang didesain gelap permanen? Menentukan apakah token hardcoded perlu diganti atau cukup dikonfirmasi kontrasnya. → Terjawab: ya, `.lx-command-canvas`/`.lx-command-panel` selalu gelap; token dipertahankan.
 - Siapa pemilik final kontrol “Keluar pratinjau” di halaman MANAGEMENT: ChatGPT (sidebar/banner) atau Hermes (halaman management)? Koordinasi sebelum implementasi.
 
 ## 8. Status paket ini
 
-- Kode aplikasi: **tidak ada perubahan**.
-- Test: **tidak dijalankan**.
-- Screenshot: **tidak diambil**.
-- Dokumen ini satu-satunya file baru.
-- PR: draft ke `integration/izuna-calendar`; **tidak di-merge**.
+- Dokumen audit: commit `c7ba6a8`, draft PR #27.
+- Slice 1 implementasi (branch `feat/hermes-management-ux`, worktree `D:\Luxury Elite\LX-hermes-management-ux`): hanya `CommandOverview.svelte` + pembaruan dokumen ini. `KpiCard.svelte` tidak perlu diubah setelah verifikasi CSS (props/`tone` tetap).
+- Slice 1 mengubah: prioritas aksi harian jadi 4 (calendar, roster/tim, pengurus, akun member) dengan nomor urut; tujuan lain tetap lewat sidebar + tautan audit; label cakupan KPI 3 jalur; `immediateRender: false` pada tween GSAP; `motion-safe:active:scale` pada aksi; padding/space lebih rapat untuk mobile.
+- Tidak berubah: props, route, backend, RBAC, sidebar, shared CSS, dependencies, aset.
+- Test/build/format: lihat laporan akhir sesi; bila tooling lokal memblokir, ditulis apa adanya tanpa klaim PASS.
+- PR: draft ke `integration/izuna-calendar`; **tidak di-merge**, tidak deploy.
