@@ -10,12 +10,12 @@ OUT = Path(os.environ["RUNNER_TEMP"]) / "lx-calendar-browser"
 OUT.mkdir(exist_ok=True)
 
 
-def login(page, username):
-    page.goto(BASE + "/login")
+def login(page, username, destination="/dashboard"):
+    page.goto(BASE + "/login", wait_until="networkidle")
     page.locator("#login").fill(username)
     page.locator("#password").fill(PASSWORD)
     page.locator('[data-test="login-button"]').click()
-    page.wait_for_url("**/dashboard")
+    page.wait_for_url("**" + destination, timeout=12000)
 
 
 with sync_playwright() as p:
@@ -26,7 +26,7 @@ with sync_playwright() as p:
     page.on("pageerror", lambda exc: errors.append(str(exc)))
     page.set_default_timeout(12000)
     assert page.request.get(BASE + "/calendar", max_redirects=0).status == 302
-    login(page, "qa-calendar-manager")
+    login(page, "qa-calendar-manager", "/calendar")
     page.goto(BASE + "/management/calendar?date=2026-12-20")
     expect(page.get_by_role("heading", name="LX Calendar", exact=True)).to_be_visible()
     page.get_by_role("button", name="+ Buat jadwal", exact=True).click()
