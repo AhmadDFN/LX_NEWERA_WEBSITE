@@ -72,7 +72,11 @@
             return;
         }
 
-        if (!window.confirm('Kirim jadwal yang sudah tersimpan ke channel Discord LX? Catatan dan PIC tidak ikut dikirim.')) {
+        if (
+            !window.confirm(
+                'Kirim jadwal yang sudah tersimpan ke channel Discord LX? Catatan dan PIC tidak ikut dikirim.',
+            )
+        ) {
             return;
         }
 
@@ -300,16 +304,34 @@
                 <div class="space-y-2 rounded-lg border p-3">
                     <p class="text-sm font-semibold">Discord</p>
                     <p class="text-xs text-muted-foreground">
-                        {event.discord_status === 'unpublished' ? 'Belum dipublikasikan' : event.discord_status === 'synced' ? 'Tersinkron' : event.discord_status === 'review' ? 'Perlu pemeriksaan Superadmin' : 'Menunggu sinkronisasi'}
+                        {event.discord_status === 'unpublished'
+                            ? 'Belum dipublikasikan'
+                            : event.discord_status === 'synced'
+                              ? 'Tersinkron'
+                              : event.discord_status === 'review'
+                                ? 'Perlu pemeriksaan Superadmin'
+                                : 'Menunggu sinkronisasi'}
                     </p>
                     {#if discordAvailable && event.discord_status !== 'review'}
-                        <Button type="button" variant="outline" disabled={busy} onclick={publishDiscord}>
-                            {event.discord_status === 'unpublished' ? 'Kirim ke Discord' : 'Sinkronkan Discord'}
+                        <Button
+                            type="button"
+                            variant="outline"
+                            disabled={busy}
+                            onclick={publishDiscord}
+                        >
+                            {event.discord_status === 'unpublished'
+                                ? 'Kirim ke Discord'
+                                : 'Sinkronkan Discord'}
                         </Button>
                     {:else if !discordAvailable}
-                        <p class="text-xs text-muted-foreground">Integrasi belum diaktifkan.</p>
+                        <p class="text-xs text-muted-foreground">
+                            Integrasi belum diaktifkan.
+                        </p>
                     {/if}
-                    <p class="text-xs text-muted-foreground">Simpan perubahan jadwal sebelum mengirim. Catatan dan PIC tidak ikut dikirim.</p>
+                    <p class="text-xs text-muted-foreground">
+                        Simpan perubahan jadwal sebelum mengirim. Catatan dan
+                        PIC tidak ikut dikirim.
+                    </p>
                 </div>
             {/if}
             {#each Object.entries(errors) as [field, message] (field)}
