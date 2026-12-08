@@ -13,25 +13,11 @@ class CalendarDiscordSync
 {
     private const TABLE = 'calendar_discord_messages';
 
-    private function target(): ?array
-    {
-        if (! config('services.discord.calendar_enabled')) {
-            return null;
-        }
-        $url = config('services.discord.calendar_webhook');
-        $channel = config('services.discord.calendar_channel_id');
-        if (! is_string($url) || ! is_string($channel)
-            || ! preg_match('~^https://discord\.com/api/(?:v10/)?webhooks/([0-9]{17,20})/([A-Za-z0-9_-]{20,200})$~D', $url, $matches)
-            || ! preg_match('/^[0-9]{17,20}$/D', $channel)) {
-            return null;
-        }
-
-        return ['url' => $url, 'webhook_id' => $matches[1], 'channel_id' => $channel];
-    }
+    public function __construct(private readonly DiscordDestinations $destinations) {}
 
     public function available(): bool
     {
-        return $this->target() !== null && Schema::hasTable(self::TABLE) && Schema::hasTable('calendar_events');
+        return $this->destinations->any() && Schema::hasTable(self::TABLE) && Schema::hasTable('calendar_events');
     }
 
     public function statuses(array $ids): array
@@ -54,15 +40,20 @@ class CalendarDiscordSync
      */
     public function sync(int $id, ?int $expectedVersion = null): string
     {
-        $target = $this->target();
-        if (! $target || ! $this->available()) {
+        if (! config('services.discord.calendar_enabled') || ! $this->available()) {
             return 'disabled';
         }
         $attempt = (string) Str::uuid();
-        $claim = DB::transaction(function () use ($id, $expectedVersion, $target, $attempt): array|string {
-            $event = CalendarEvent::with(['division:id,name', 'team:id,name'])->lockForUpdate()->findOrFail($id);
+        $claim = DB::transaction(function () use ($id, $expectedVersion, $attempt): array|string {
+            $event = CalendarEvent::with(['division:id,name,slug', 'team:id,name'])->lockForUpdate()->findOrFail($id);
             if ($expectedVersion !== null && $event->version !== $expectedVersion) {
                 return 'stale';
+            }
+            // Destination is resolved server-side from the event's own division/category.
+            // Scrims never fall back to the general channel; an unsupported division fails closed.
+            $target = $this->destinations->forEvent($event);
+            if (! $target) {
+                return $event->category === 'scrim' ? 'unroutable' : 'disabled';
             }
             $row = DB::table(self::TABLE)->where('calendar_event_id', $id)->lockForUpdate()->first();
             if (! $row && $expectedVersion === null) {
@@ -104,13 +95,14 @@ class CalendarDiscordSync
                 ]);
             }
 
-            return ['event' => $event, 'message_id' => $row?->message_id];
+            return ['event' => $event, 'message_id' => $row?->message_id, 'target' => $target];
         });
         if (is_string($claim)) {
             return $claim;
         }
         $event = $claim['event'];
         $message = $claim['message_id'];
+        $target = $claim['target'];
         $state = 'retry';
         $error = 'destination_unavailable';
         $retryAt = now()->addMinutes(2);

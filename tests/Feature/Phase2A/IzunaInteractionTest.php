@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\CalendarEvent;
+use App\Models\Division;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -11,9 +12,10 @@ beforeEach(function () {
         'izuna.application_id' => '111111111111111111',
         'izuna.guild_id' => '222222222222222222',
         'izuna.channel_id' => '333333333333333333',
-        'izuna.member_role_id' => '444444444444444444',
+        'izuna.allowed_role_ids' => ['444444444444444444', '555555555555555555'],
         'services.discord.calendar_enabled' => true,
         'services.discord.calendar_channel_id' => '333333333333333333',
+        'services.discord.calendar_webhook' => 'https://discord.com/api/webhooks/666666666666666666/'.str_repeat('f', 24),
     ]);
 });
 
@@ -52,27 +54,43 @@ it('fails closed when disabled and verifies signed raw bytes and timestamp befor
     izunaInteraction($this, ['type' => 1])->assertOk()->assertExactJson(['type' => 1]);
 });
 
-it('limits commands to the configured guild channel and role and replies privately', function () {
+it('rejects oversized request bodies before parsing them', function () {
+    config(['izuna.public_key' => str_repeat('a', 64)]);
+    $this->call('POST', '/api/discord/interactions', [], [], [], [
+        'CONTENT_TYPE' => 'application/json',
+        'HTTP_ACCEPT' => 'application/json',
+    ], str_repeat('a', 65537))->assertUnauthorized();
+});
+
+it('limits commands to the configured guild, approved channels and allowlisted human roles', function () {
+    $denied = 'Akses iZuna hanya tersedia untuk anggota LX di channel yang disetujui.';
     foreach ([
         ['guild_id' => null],
-        ['guild_id' => '555555555555555555'],
-        ['channel_id' => '555555555555555555'],
+        ['guild_id' => '909090909090909090'],
         ['member' => ['roles' => []]],
+        // A bot or otherwise unlisted role alone never authorizes a command.
+        ['member' => ['roles' => ['989898989898989898']]],
+        ['member' => null],
     ] as $override) {
         izunaInteraction($this, $override)->assertOk()
             ->assertJsonPath('data.flags', 64)
-            ->assertJsonPath('data.content', 'Akses iZuna hanya tersedia untuk anggota LX di channel yang disetujui.');
+            ->assertJsonPath('data.content', $denied);
     }
+    izunaInteraction($this, ['channel_id' => '909090909090909090'])->assertOk()
+        ->assertJsonPath('data.content', 'Perintah iZuna hanya tersedia di channel yang disetujui.');
+    izunaInteraction($this, ['channel_id' => null])->assertOk()->assertJsonPath('data.content', $denied);
+    izunaInteraction($this, ['member' => ['roles' => ['989898989898989898', '555555555555555555']]])
+        ->assertOk()->assertJsonPath('data.flags', 64);
     izunaInteraction($this)->assertOk()->assertJsonPath('data.flags', 64)
         ->assertJsonPath('data.allowed_mentions.parse', []);
     izunaInteraction($this, ['data' => ['type' => 1, 'name' => 'calendar']])->assertOk()
         ->assertJsonPath('data.content', 'Buka kalender LX: https://luxuryelite.web.id/calendar');
 });
 
-it('reads only explicitly published current revisions in the approved channel without private fields', function () {
+it('reads only explicitly published current non-scrim revisions in the general channel without private fields', function () {
     $now = CarbonImmutable::now('UTC');
     $fixture = [
-        'category' => 'scrim',
+        'category' => 'meeting',
         'status' => 'confirmed',
         'starts_at' => $now->addHour(),
         'ends_at' => $now->addHours(2),
@@ -80,13 +98,14 @@ it('reads only explicitly published current revisions in the approved channel wi
         'version' => 1,
     ];
     foreach ([
-        ['Published QA scrim', 'synced', 1, '333333333333333333', 'confirmed'],
-        ['Unpublished QA scrim', null, 1, '333333333333333333', 'confirmed'],
-        ['Stale QA scrim', 'synced', 0, '333333333333333333', 'confirmed'],
-        ['Other channel QA scrim', 'synced', 1, '555555555555555555', 'confirmed'],
-        ['Cancelled QA scrim', 'synced', 1, '333333333333333333', 'cancelled'],
-    ] as [$title, $state, $version, $channel, $status]) {
-        $event = CalendarEvent::create(array_replace($fixture, ['title' => $title, 'status' => $status]));
+        ['Published QA meeting', 'synced', 1, '333333333333333333', 'confirmed', 'meeting'],
+        ['Unpublished QA meeting', null, 1, '333333333333333333', 'confirmed', 'meeting'],
+        ['Stale QA meeting', 'synced', 0, '333333333333333333', 'confirmed', 'meeting'],
+        ['Other channel QA meeting', 'synced', 1, '999999999999999999', 'confirmed', 'meeting'],
+        ['Cancelled QA meeting', 'synced', 1, '333333333333333333', 'cancelled', 'meeting'],
+        ['Aggregated QA scrim', 'synced', 1, '333333333333333333', 'confirmed', 'scrim'],
+    ] as [$title, $state, $version, $channel, $status, $category]) {
+        $event = CalendarEvent::create(array_replace($fixture, ['title' => $title, 'status' => $status, 'category' => $category]));
         if ($state !== null) {
             DB::table('calendar_discord_messages')->insert([
                 'calendar_event_id' => $event->id,
@@ -100,30 +119,116 @@ it('reads only explicitly published current revisions in the approved channel wi
     }
     $response = izunaInteraction($this, ['data' => ['type' => 1, 'name' => 'schedule']])->assertOk();
     $message = $response->json('data.content');
-    expect($message)->toContain('Published QA scrim')
-        ->not->toContain('Unpublished QA scrim', 'Stale QA scrim', 'Other channel QA scrim', 'Cancelled QA scrim', 'PRIVATE QA NOTES');
+    expect($message)->toContain('Published QA meeting')
+        ->not->toContain('Unpublished', 'Stale QA', 'Other channel', 'Cancelled QA', 'Aggregated QA scrim', 'PRIVATE QA NOTES');
+    // The general channel never exposes scrim aggregates; users are pointed to division channels.
+    izunaInteraction($this, ['data' => ['type' => 1, 'name' => 'scrim']])->assertOk()
+        ->assertJsonPath('data.content', 'Jadwal scrim tidak ditampilkan di channel umum. Gunakan /scrim atau /nextscrim di channel divisi (Detonation, Warfare, Operation).');
     config(['services.discord.calendar_enabled' => false]);
     izunaInteraction($this, ['data' => ['type' => 1, 'name' => 'schedule']])->assertOk()
         ->assertJsonPath('data.content', 'Jadwal Discord belum diaktifkan.');
 });
 
-it('uses WIB day boundaries and selects upcoming scrims in chronological order', function () {
+it('answers division channels with only that division scrims in chronological WIB order', function () {
     $now = CarbonImmutable::parse('2026-12-20 16:30:00', 'UTC');
     $this->travelTo($now);
+    $warfare = Division::firstOrCreate(['slug' => 'warfare'], ['name' => 'Havoc Warfare']);
+    $detonation = Division::firstOrCreate(['slug' => 'detonation'], ['name' => 'Detonation 5v5']);
+    config([
+        'services.discord.scrims.warfare.channel_id' => '666666666666666666',
+        'services.discord.scrims.warfare.webhook' => 'https://discord.com/api/webhooks/121212121212121212/'.str_repeat('t', 24),
+        'services.discord.scrims.detonation.channel_id' => '777777777777777777',
+        'services.discord.scrims.detonation.webhook' => 'https://discord.com/api/webhooks/131313131313131313/'.str_repeat('u', 24),
+    ]);
     foreach ([
-        ['Expired QA scrim', 'scrim', -120, -60],
-        ['Ongoing QA scrim', 'scrim', -15, 20],
-        ['Tonight QA meeting', 'meeting', 10, 20],
-        ['Tomorrow QA scrim', 'scrim', 45, 90],
-        ['Later QA scrim', 'scrim', 120, 180],
-        ['Outside window QA scrim', 'scrim', 45000, 45100],
-    ] as [$title, $category, $start, $end]) {
+        ['Warfare ongoing scrim', 'scrim', $warfare->id, -15, 20, '666666666666666666'],
+        ['Warfare tomorrow scrim', 'scrim', $warfare->id, 45, 90, '666666666666666666'],
+        ['Warfare expired scrim', 'scrim', $warfare->id, -120, -60, '666666666666666666'],
+        ['Warfare non-scrim meeting', 'meeting', $warfare->id, 10, 20, '666666666666666666'],
+        ['Detonation ongoing scrim', 'scrim', $detonation->id, -15, 20, '777777777777777777'],
+        ['Warfare other-channel scrim', 'scrim', $warfare->id, -15, 20, '999999999999999999'],
+    ] as [$title, $category, $divisionId, $start, $end, $channel]) {
         $event = CalendarEvent::create([
             'title' => $title,
             'category' => $category,
+            'division_id' => $divisionId,
             'status' => 'confirmed',
             'starts_at' => $now->addMinutes($start),
             'ends_at' => $now->addMinutes($end),
+            'version' => 1,
+        ]);
+        DB::table('calendar_discord_messages')->insert([
+            'calendar_event_id' => $event->id,
+            'webhook_id' => '666666666666666666',
+            'channel_id' => $channel,
+            'message_id' => '777777777777777777',
+            'state' => 'synced',
+            'synced_version' => 1,
+        ]);
+    }
+
+    $scrim = izunaInteraction($this, ['channel_id' => '666666666666666666', 'data' => ['type' => 1, 'name' => 'scrim']])
+        ->assertOk()->json('data.content');
+    expect($scrim)->toContain('Jadwal scrim Warfare', 'Warfare ongoing scrim', 'Warfare tomorrow scrim')
+        ->not->toContain('Warfare expired scrim', 'Warfare non-scrim meeting', 'Detonation ongoing scrim', 'Warfare other-channel scrim');
+
+    $detonationScrim = izunaInteraction($this, ['channel_id' => '777777777777777777', 'data' => ['type' => 1, 'name' => 'scrim']])
+        ->assertOk()->json('data.content');
+    expect($detonationScrim)->toContain('Detonation ongoing scrim')->not->toContain('Warfare');
+
+    $today = izunaInteraction($this, ['channel_id' => '666666666666666666', 'data' => ['type' => 1, 'name' => 'today']])
+        ->assertOk()->json('data.content');
+    expect($today)->toContain('Warfare ongoing scrim')->not->toContain('Warfare tomorrow scrim', 'Warfare non-scrim meeting');
+
+    $next = izunaInteraction($this, ['channel_id' => '666666666666666666', 'data' => ['type' => 1, 'name' => 'nextscrim']])
+        ->assertOk()->json('data.content');
+    expect($next)->toContain('Warfare tomorrow scrim', '21 Dec 00:15')->not->toContain('Warfare ongoing scrim');
+    $this->travelBack();
+});
+
+it('skips malformed stored dates instead of breaking the reply', function () {
+    $now = CarbonImmutable::now('UTC');
+    $good = CalendarEvent::create([
+        'title' => 'Valid QA meeting',
+        'category' => 'meeting',
+        'status' => 'confirmed',
+        'starts_at' => $now->addHour(),
+        'ends_at' => $now->addHours(2),
+        'version' => 1,
+    ]);
+    $bad = (int) DB::table('calendar_events')->insertGetId([
+        'title' => 'Malformed QA meeting',
+        'category' => 'meeting',
+        'status' => 'confirmed',
+        'starts_at' => '0AAA-0A-0A 0A:0A:0A',
+        'ends_at' => '9999-99-99 99:99:99',
+        'version' => 1,
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+    foreach ([$good->id, $bad] as $eventId) {
+        DB::table('calendar_discord_messages')->insert([
+            'calendar_event_id' => $eventId,
+            'webhook_id' => '666666666666666666',
+            'channel_id' => '333333333333333333',
+            'message_id' => '777777777777777777',
+            'state' => 'synced',
+            'synced_version' => 1,
+        ]);
+    }
+    $response = izunaInteraction($this, ['data' => ['type' => 1, 'name' => 'schedule']])->assertOk();
+    expect($response->json('data.content'))->toContain('Valid QA meeting')->not->toContain('Malformed QA meeting');
+});
+
+it('bounds the Discord reply length', function () {
+    $now = CarbonImmutable::now('UTC');
+    for ($i = 0; $i < 5; $i++) {
+        $event = CalendarEvent::create([
+            'title' => str_repeat('L', 400),
+            'category' => 'meeting',
+            'status' => 'confirmed',
+            'starts_at' => $now->addHours($i + 1),
+            'ends_at' => $now->addHours($i + 2),
             'version' => 1,
         ]);
         DB::table('calendar_discord_messages')->insert([
@@ -135,17 +240,8 @@ it('uses WIB day boundaries and selects upcoming scrims in chronological order',
             'synced_version' => 1,
         ]);
     }
-
-    $today = izunaInteraction($this, ['data' => ['type' => 1, 'name' => 'today']])->assertOk()->json('data.content');
-    expect($today)->toContain('Ongoing QA scrim', 'Tonight QA meeting')
-        ->not->toContain('Expired QA scrim', 'Tomorrow QA scrim');
-    $scrim = izunaInteraction($this, ['data' => ['type' => 1, 'name' => 'scrim']])->assertOk()->json('data.content');
-    expect($scrim)->toContain('Ongoing QA scrim', 'Tomorrow QA scrim', 'Later QA scrim')
-        ->not->toContain('Expired QA scrim', 'Tonight QA meeting', 'Outside window QA scrim');
-    $next = izunaInteraction($this, ['data' => ['type' => 1, 'name' => 'nextscrim']])->assertOk()->json('data.content');
-    expect($next)->toContain('Tomorrow QA scrim', '21 Dec 00:15')
-        ->not->toContain('Ongoing QA scrim', 'Later QA scrim');
-    $this->travelBack();
+    $content = izunaInteraction($this, ['data' => ['type' => 1, 'name' => 'schedule']])->assertOk()->json('data.content');
+    expect(mb_strlen($content))->toBeLessThanOrEqual(1800);
 });
 
 it('rejects unsupported interactions and denies commands when required configuration is missing', function () {
@@ -154,7 +250,10 @@ it('rejects unsupported interactions and denies commands when required configura
         ->assertJsonPath('data.content', 'Perintah tidak didukung.');
     izunaInteraction($this, ['data' => ['type' => 1, 'name' => 'unknown']])->assertOk()
         ->assertJsonPath('data.content', 'Perintah tidak dikenal. Gunakan /help.');
-    config(['izuna.member_role_id' => null]);
-    izunaInteraction($this)->assertOk()
-        ->assertJsonPath('data.content', 'Akses iZuna hanya tersedia untuk anggota LX di channel yang disetujui.');
+    $denied = 'Akses iZuna hanya tersedia untuk anggota LX di channel yang disetujui.';
+    // Empty or malformed allowlists are invalid configuration and must deny every command.
+    config(['izuna.allowed_role_ids' => []]);
+    izunaInteraction($this)->assertOk()->assertJsonPath('data.content', $denied);
+    config(['izuna.allowed_role_ids' => ['123']]);
+    izunaInteraction($this)->assertOk()->assertJsonPath('data.content', $denied);
 });

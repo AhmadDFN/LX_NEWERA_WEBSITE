@@ -94,6 +94,14 @@ class CalendarController
             if ($event->version !== (int) $data['version']) {
                 throw ValidationException::withMessages(['version' => 'Jadwal telah diubah. Muat ulang kalender sebelum menyimpan.']);
             }
+            // A published event's Discord destination is derived from category + division;
+            // changing it would silently repoint the existing message. Recovery is manual.
+            if (Schema::hasTable('calendar_discord_messages')
+                && DB::table('calendar_discord_messages')->where('calendar_event_id', $id)->exists()
+                && ((int) ($data['division_id'] ?? 0) !== (int) ($event->division_id ?? 0)
+                    || $data['category'] !== $event->category)) {
+                throw ValidationException::withMessages(['division_id' => 'Jadwal ini sudah dipublikasikan ke Discord; kategori/divisi (destinasi publikasi) tidak dapat diubah. Batalkan jadwal ini dan buat jadwal baru di divisi yang benar.']);
+            }
             $this->validateRelations($data, $event);
             $before = $this->audit($event);
             $event->fill(array_replace($data, ['version' => $event->version + 1]))->save();
@@ -113,6 +121,7 @@ class CalendarController
         if ($state !== 'synced') {
             throw ValidationException::withMessages(['discord' => match ($state) {
                 'disabled' => 'Sinkronisasi Discord belum dikonfigurasi.',
+                'unroutable' => 'Divisi event scrim belum memiliki destinasi Discord yang valid. Scrim tidak dipublikasikan ke channel umum.',
                 'stale' => 'Jadwal telah berubah. Muat ulang sebelum mengirim.',
                 'busy' => 'Sinkronisasi sedang diproses.',
                 'review' => 'Perlu pemeriksaan Superadmin agar tidak terjadi pesan ganda.',
