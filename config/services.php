@@ -28,6 +28,12 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    'discord' => [
+        'calendar_enabled' => env('DISCORD_CALENDAR_ENABLED', false),
+        'calendar_webhook' => env('DISCORD_CALENDAR_WEBHOOK_URL'),
+        'calendar_channel_id' => env('DISCORD_CALENDAR_CHANNEL_ID'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),
