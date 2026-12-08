@@ -81,12 +81,14 @@
     <section class="lx-work-panel space-y-4 p-5" data-workspace-enter>
         <h2 class="text-xl font-semibold">Kesiapan konfigurasi</h2>
         <p class="text-sm text-muted-foreground">
-            Pemeriksaan lokal. Nilai konfigurasi dan credential tidak dikirim
-            ke browser.
+            Pemeriksaan lokal. Nilai konfigurasi dan credential tidak dikirim ke
+            browser.
         </p>
         <dl class="grid gap-3 sm:grid-cols-2">
             {#each checks as check (check.label)}
-                <div class="flex items-center justify-between gap-3 border-b border-border py-2 text-sm">
+                <div
+                    class="flex items-center justify-between gap-3 border-b border-border py-2 text-sm"
+                >
                     <dt>{check.label}</dt>
                     <dd class="text-right font-medium">
                         {check.ready ? 'Siap' : 'Perlu diperiksa'}
@@ -99,15 +101,19 @@
     <section class="lx-work-panel space-y-4 p-5" data-workspace-enter>
         <h2 class="text-xl font-semibold">Sinkronisasi pesan</h2>
         <p class="text-sm text-muted-foreground">
-            Jumlah catatan berdasarkan status tersimpan, bukan pemeriksaan
-            pesan langsung di Discord.
+            Jumlah catatan berdasarkan status tersimpan, bukan pemeriksaan pesan
+            langsung di Discord.
         </p>
         {#if sync}
             <dl class="grid grid-cols-2 gap-3 lg:grid-cols-4">
                 {#each [{ label: 'Tersinkron', count: sync.synced }, { label: 'Menunggu retry', count: sync.retry }, { label: 'Perlu review', count: sync.review }, { label: 'Sedang diproses', count: sync.sending }] as item (item.label)}
                     <div class="rounded-lg border border-border p-3">
-                        <dt class="text-sm text-muted-foreground">{item.label}</dt>
-                        <dd class="mt-1 text-2xl font-semibold tabular-nums">{item.count}</dd>
+                        <dt class="text-sm text-muted-foreground">
+                            {item.label}
+                        </dt>
+                        <dd class="mt-1 text-2xl font-semibold tabular-nums">
+                            {item.count}
+                        </dd>
                     </div>
                 {/each}
             </dl>
@@ -124,8 +130,8 @@
     <section class="lx-work-panel space-y-4 p-5" data-workspace-enter>
         <h2 class="text-xl font-semibold">Slash commands</h2>
         <p class="text-sm text-muted-foreground">
-            Handler tersedia dalam kode. Registrasi dan pengujian langsung
-            di Discord belum diverifikasi di sini.
+            Handler tersedia dalam kode. Registrasi dan pengujian langsung di
+            Discord belum diverifikasi di sini.
         </p>
         <dl class="grid gap-3 sm:grid-cols-2">
             {#each commands as command (command.name)}
