@@ -1,0 +1,1 @@
+import{G as e,O as t,T as n,_ as r,dt as i,et as a,tt as o}from"./app-DJ442zeY.js";function s(s,c){let l=n(c,[`children`,`$$slots`,`$$events`,`$$legacy`]),u=[[`path`,{d:`M20 6 9 17l-5-5`}]];r(s,t({name:`check`},()=>l,{get iconNode(){return u},children:(t,n)=>{var r=o(),s=i(r);e(s,c,`default`,{},null),a(t,r)},$$slots:{default:!0}}))}export{s as t};
