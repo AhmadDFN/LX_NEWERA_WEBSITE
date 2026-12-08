@@ -59,7 +59,7 @@ it('previews and safely imports official data without creating accounts or overr
         expect($leader->staff_is_leader)->toBeTrue()->and($leader->pathway)->toBe('competitive');
         $this->get('/'.$leader->avatar_path)->assertNotFound();
         $this->get('/')->assertInertia(fn (Assert $page) => $page->where('management.leader', null)
-            ->has('achievements', 1)->has('legacy', 2)->has('sponsors', 0));
+            ->has('achievements', 4)->has('legacy', 3)->has('sponsors', 1));
 
         $leader->update(['title' => 'Owner edit', 'staff_display_order' => 55, 'publish_consent' => true]);
         DB::table('achievements')->where('official_key', 'achievement-1')->update(['title' => 'Reviewed title']);
@@ -84,7 +84,7 @@ it('rolls back metadata and removes private writes when an original portrait is 
     });
 });
 
-it('allows the owner to edit official profiles and content without exposing them to management', function () {
+it('allows the owner to edit official profiles and content while protecting superadmin routes', function () {
     $owner = User::factory()->create(['username' => 'iRzell', 'role' => 'superadmin']);
     $manager = User::factory()->create(['role' => 'management']);
     $profile = PlayerProfile::create(['official_staff_key' => 'ravenix', 'ign' => 'Ravenix`LX', 'pathway' => 'casual']);
@@ -152,7 +152,7 @@ it('delegates staff content but never account control or the owner profile', fun
         ->component('admin/StaffProfiles')->has('profiles', 2)->missing('profiles.0.city')->missing('profiles.0.user_id'));
     $this->patch('/management/staff/'.$ownerProfile->id, $data)->assertForbidden();
     $this->patch('/management/staff/'.$ordinary->id, $data)->assertForbidden();
-    foreach (['status' => 'inactive', 'role' => 'superadmin', 'user_id' => $manager->id, 'password' => 'not-a-real-password', 'official_staff_key' => 'irzell', 'staff_is_leader' => true] as $field => $value) {
+    foreach (['status' => 'inactive', 'role' => 'superadmin', 'user_id' => $manager->id, 'password' => 'not-a-real-password', 'official_staff_key' => 'irzell', 'staff_is_leader' => true, 'staff_display_order' => 99] as $field => $value) {
         $this->patch($url, $data + [$field => $value])->assertForbidden();
     }
     $this->patch($url, $data)->assertSessionHasNoErrors();

@@ -71,7 +71,7 @@
         <Separator class="my-6 lg:hidden" />
 
         <div class="lx-work-panel min-w-0 flex-1 p-5 sm:p-7">
-            <section class="max-w-xl space-y-12">
+            <section class="space-y-12">
                 {@render children?.()}
             </section>
         </div>

@@ -61,8 +61,8 @@
             secondary_roles, is_vehicle_user, vehicle_specialties, tim & slot.
             Pisah pilihan jamak dengan <code>|</code>. UID sebagai teks agar nol
             di depan tidak hilang. Foto avatar TIDAK lewat Excel — unggah lewat
-            halaman roster setelah impor. Maks 5 MB / 500 baris. Petunjuk lengkap
-            ada di sheet <strong>Petunjuk</strong> pada template.
+            halaman roster setelah impor. Maks 5 MB / 500 baris. Petunjuk
+            lengkap ada di sheet <strong>Petunjuk</strong> pada template.
         </p>
         <a href="/management/roster/import/template" class="underline" download
             >Unduh template XLSX (dengan petunjuk)</a

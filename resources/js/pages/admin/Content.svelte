@@ -7,7 +7,15 @@
     type Section = 'legacy' | 'achievements' | 'sponsors';
     type RecordFields = Record<string, string | number | boolean | null>;
     type Entry = RecordFields & { id: number };
-    let { collections }: { collections: Record<Section, Entry[]> } = $props();
+    let {
+        area,
+        collections,
+        sponsorDescriptionAvailable,
+    }: {
+        area: 'management' | 'superadmin';
+        collections: Record<Section, Entry[]>;
+        sponsorDescriptionAvailable: boolean;
+    } = $props();
 
     const sections: { key: Section; label: string; published: string }[] = [
         { key: 'legacy', label: 'Riwayat LX', published: 'is_verified' },
@@ -18,7 +26,7 @@
 
 {#snippet editor(section: (typeof sections)[number], entry: RecordFields = {})}
     <Form
-        action={`/superadmin/content/${section.key}${entry.id ? '/' + entry.id : ''}`}
+        action={`/${area}/content/${section.key}${entry.id ? '/' + entry.id : ''}`}
         method="post"
         errorBag={`content-${section.key}-${entry.id ?? 'new'}`}
         resetOnSuccess={!entry.id}
@@ -62,8 +70,8 @@
                         max={65535}
                     /></label
                 >
-            {:else}
-                {#if section.key === 'sponsors'}
+            {:else if section.key === 'sponsors'}
+                {#if sponsorDescriptionAvailable}
                     <label class="grid gap-1">
                         Deskripsi (opsional)
                         <textarea
@@ -74,34 +82,39 @@
                             placeholder="Deskripsi singkat sponsor/partner"
                         ></textarea>
                     </label>
-                    <label class="grid gap-1">
-                        Upload logo (opsional, maks 2 MB — PNG/JPG/WebP/GIF)
-                        <input
-                            type="file"
-                            name="logo_upload"
-                            accept="image/png,image/jpeg,image/webp,image/gif"
-                            class="rounded-md border bg-background p-2 text-sm"
-                        />
-                    </label>
-                    <label class="grid gap-1">
-                        URL/path logo manual (opsional, dilewati jika upload di atas)
-                        <Input
-                            name="logo_path"
-                            value={String(entry.logo_path ?? '')}
-                            placeholder="images/sponsors/nama.png atau https://"
-                        />
-                    </label>
                 {:else}
-                    <label class="grid gap-1">
-                        URL sumber (wajib saat publikasi)
-                        <Input
-                            name="source_url"
-                            type="url"
-                            value={String(entry.source_url ?? '')}
-                            placeholder="https://"
-                        />
-                    </label>
+                    <p class="text-sm text-muted-foreground">
+                        Deskripsi tersedia setelah migrasi database sponsor.
+                    </p>
                 {/if}
+                <label class="grid gap-1">
+                    Upload logo (opsional, maks 2 MB — PNG/JPG/WebP/GIF)
+                    <input
+                        type="file"
+                        name="logo_upload"
+                        accept="image/png,image/jpeg,image/webp,image/gif"
+                        class="rounded-md border bg-background p-2 text-sm"
+                    />
+                </label>
+                <label class="grid gap-1">
+                    URL/path logo manual (opsional, dilewati jika upload di
+                    atas)
+                    <Input
+                        name="logo_path"
+                        value={String(entry.logo_path ?? '')}
+                        placeholder="images/sponsors/nama.png atau https://"
+                    />
+                </label>
+            {:else}
+                <label class="grid gap-1">
+                    URL sumber (wajib saat publikasi)
+                    <Input
+                        name="source_url"
+                        type="url"
+                        value={String(entry.source_url ?? '')}
+                        placeholder="https://"
+                    />
+                </label>
             {/if}
             <label class="grid gap-1">
                 Publikasi
@@ -132,7 +145,7 @@
     title="Konten publik LX"
     description="Kelola riwayat, prestasi terverifikasi dan sponsor resmi. Perubahan publikasi tetap mengikuti aturan yang berlaku."
     eyebrow="LX / CONTENT GOVERNANCE"
-    backHref="/superadmin"
+    backHref={`/${area}`}
     backLabel="Kembali ke ringkasan"
 >
     <div class="grid gap-3 sm:grid-cols-3">

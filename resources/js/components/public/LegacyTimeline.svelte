@@ -21,8 +21,14 @@
     const isImageSource = (src: string) =>
         /\.(png|jpe?g|webp|gif|avif)(\?.*)?$/i.test(src);
 
-    function openModal(item: { title: string; source?: string }, trigger: EventTarget | null) {
-        if (!item.source) return;
+    function openModal(
+        item: { title: string; source?: string },
+        trigger: EventTarget | null,
+    ) {
+        if (!item.source) {
+            return;
+        }
+
         lastTrigger = trigger instanceof HTMLElement ? trigger : null;
         imgWidth = 0;
         imgHeight = 0;
@@ -30,7 +36,10 @@
     }
 
     async function closeModal() {
-        if (!openItem) return;
+        if (!openItem) {
+            return;
+        }
+
         openItem = null;
         await tick();
         lastTrigger?.focus();
@@ -38,22 +47,39 @@
     }
 
     function onWindowKeydown(e: KeyboardEvent) {
-        if (!openItem) return;
+        if (!openItem) {
+            return;
+        }
+
         if (e.key === 'Escape') {
             e.preventDefault();
             closeModal();
+
             return;
         }
-        if (e.key !== 'Tab' || !dialogEl) return;
-        const focusables = dialogEl.querySelectorAll<HTMLElement>('button, a[href]');
-        if (!focusables.length) return;
+
+        if (e.key !== 'Tab' || !dialogEl) {
+            return;
+        }
+
+        const focusables =
+            dialogEl.querySelectorAll<HTMLElement>('button, a[href]');
+
+        if (!focusables.length) {
+            return;
+        }
+
         const first = focusables[0];
         const last = focusables[focusables.length - 1];
         const active = document.activeElement;
+
         if (e.shiftKey && (active === first || !dialogEl.contains(active))) {
             e.preventDefault();
             last.focus();
-        } else if (!e.shiftKey && (active === last || !dialogEl.contains(active))) {
+        } else if (
+            !e.shiftKey &&
+            (active === last || !dialogEl.contains(active))
+        ) {
             e.preventDefault();
             first.focus();
         }
@@ -221,12 +247,13 @@
 </section>
 
 {#if openItem}
-    <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_noninteractive_element_interactions -->
     <div
         class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#020612]/85 p-4 backdrop-blur-md"
         role="presentation"
         onclick={(e) => {
-            if (e.target === e.currentTarget) closeModal();
+            if (e.target === e.currentTarget) {
+                closeModal();
+            }
         }}
     >
         <div

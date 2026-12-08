@@ -8,15 +8,15 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('sponsors', function (Blueprint $table) {
-            $table->text('description')->nullable()->after('logo_path');
-        });
+        if (! Schema::hasColumn('sponsors', 'description')) {
+            Schema::table('sponsors', function (Blueprint $table) {
+                $table->text('description')->nullable()->after('logo_path');
+            });
+        }
     }
 
     public function down(): void
     {
-        Schema::table('sponsors', function (Blueprint $table) {
-            $table->dropColumn('description');
-        });
+        throw new LogicException('Sponsor description migration is forward-only. Use a forward fix or restore a verified backup.');
     }
 };

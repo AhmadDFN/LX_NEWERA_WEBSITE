@@ -391,9 +391,7 @@
                 />
             </div>
         </figure>
-        <div
-            class="hero-copy min-w-0 space-y-6 text-center lg:text-left"
-        >
+        <div class="hero-copy min-w-0 space-y-6 text-center lg:text-left">
             <p
                 class="hero-eyebrow inline-flex items-center justify-center gap-2 font-mono text-xs font-bold tracking-[0.22em] text-cyan-400 sm:tracking-[0.4em] md:justify-start"
             >

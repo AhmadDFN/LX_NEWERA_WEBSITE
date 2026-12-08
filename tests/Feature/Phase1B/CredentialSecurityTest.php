@@ -19,7 +19,7 @@ it('requires the current password for email changes but not name edits', functio
     $this->patch('/settings/profile', ['name' => 'Renamed', 'email' => null, 'current_password' => 'password'])->assertSessionHasNoErrors();
     expect($user->fresh()->email)->toBeNull()
         ->and(Password::broker()->tokenExists($user, $token))->toBeFalse();
-    $log = ActivityLog::sole();
+    $log = ActivityLog::where('action', 'email.change')->sole();
     expect($log->action)->toBe('email.change')
         ->and($log->changes['after'])->toBe(['email_changed' => true]);
 });

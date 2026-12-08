@@ -58,6 +58,7 @@
         { label: 'Akun member', href: '/management/accounts' },
         { label: 'Impor Excel', href: '/management/roster/import' },
         { label: 'Rekrutmen', href: '/management/settings' },
+        { label: 'Konten publik', href: '/management/content' },
         { label: 'Audit log', href: '/management/logs' },
     ];
 
