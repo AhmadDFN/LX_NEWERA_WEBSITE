@@ -72,6 +72,19 @@ class DiscordDestinations
         if (! config('services.discord.calendar_enabled')) {
             return [null, []];
         }
+
+        // Channel uniqueness is checked on DECLARED values, before invalid webhooks are
+        // filtered out: a half-configured duplicate must still be rejected as ambiguous.
+        $declared = [];
+        foreach (self::SLUGS as $slug) {
+            $declared[] = config("services.discord.scrims.$slug.channel_id");
+        }
+        $declared[] = config('services.discord.calendar_channel_id');
+        $declared = array_values(array_filter($declared, fn ($c) => is_string($c) && $c !== ''));
+        if (count($declared) !== count(array_unique($declared))) {
+            return [null, []];
+        }
+
         $calendar = $this->parse(config('services.discord.calendar_webhook'), config('services.discord.calendar_channel_id'));
         $scrims = [];
         foreach (self::SLUGS as $slug) {

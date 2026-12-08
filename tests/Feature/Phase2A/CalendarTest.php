@@ -11,7 +11,7 @@ function calendarPayload(array $overrides = []): array
 {
     return array_replace([
         'title' => 'QA scrim fixture',
-        'category' => 'scrim',
+        'category' => 'internal',
         'division_id' => null,
         'team_id' => null,
         'pic_user_id' => null,
@@ -82,4 +82,22 @@ it('retains cancelled events and rejects stale edits without overwriting changes
     $audit = ActivityLog::where('action', 'calendar.update')->sole();
     expect($audit->changes['after']['status'])->toBe('cancelled');
     expect($audit->changes['after'])->not->toHaveKey('notes');
+});
+
+it('requires a supported division for scrim events on create and update', function () {
+    $manager = User::factory()->create(['role' => 'management']);
+    $warfare = Division::firstOrCreate(['slug' => 'warfare'], ['name' => 'Havoc Warfare']);
+    $this->actingAs($manager);
+    // A scrim without a division has no Discord destination: refused at creation, not just publication.
+    $this->post('/management/calendar', calendarPayload(['category' => 'scrim']))->assertSessionHasErrors('division_id');
+    expect(CalendarEvent::count())->toBe(0);
+    $this->post('/management/calendar', calendarPayload(['category' => 'scrim', 'division_id' => $warfare->id]))->assertSessionHasNoErrors();
+    $event = CalendarEvent::sole();
+    // Removing the division on an existing scrim is refused too.
+    $this->patch('/management/calendar/'.$event->id, calendarPayload(['category' => 'scrim', 'division_id' => null, 'version' => 1]))
+        ->assertSessionHasErrors('division_id');
+    // Non-scrim events stay division-optional.
+    $this->patch('/management/calendar/'.$event->id, calendarPayload(['category' => 'internal', 'division_id' => null, 'version' => 1]))
+        ->assertSessionHasNoErrors();
+    expect($event->fresh()->category)->toBe('internal');
 });

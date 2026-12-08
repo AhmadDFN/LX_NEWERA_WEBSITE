@@ -141,13 +141,14 @@ it('answers division channels with only that division scrims in chronological WI
         'services.discord.scrims.detonation.webhook' => 'https://discord.com/api/webhooks/131313131313131313/'.str_repeat('u', 24),
     ]);
     foreach ([
-        ['Warfare ongoing scrim', 'scrim', $warfare->id, -15, 20, '666666666666666666'],
-        ['Warfare tomorrow scrim', 'scrim', $warfare->id, 45, 90, '666666666666666666'],
-        ['Warfare expired scrim', 'scrim', $warfare->id, -120, -60, '666666666666666666'],
-        ['Warfare non-scrim meeting', 'meeting', $warfare->id, 10, 20, '666666666666666666'],
-        ['Detonation ongoing scrim', 'scrim', $detonation->id, -15, 20, '777777777777777777'],
-        ['Warfare other-channel scrim', 'scrim', $warfare->id, -15, 20, '999999999999999999'],
-    ] as [$title, $category, $divisionId, $start, $end, $channel]) {
+        ['Warfare ongoing scrim', 'scrim', $warfare->id, -15, 20, '666666666666666666', '121212121212121212'],
+        ['Warfare tomorrow scrim', 'scrim', $warfare->id, 45, 90, '666666666666666666', '121212121212121212'],
+        ['Warfare expired scrim', 'scrim', $warfare->id, -120, -60, '666666666666666666', '121212121212121212'],
+        ['Warfare stale webhook scrim', 'scrim', $warfare->id, -15, 20, '666666666666666666', '888888888888888888'],
+        ['Warfare non-scrim meeting', 'meeting', $warfare->id, 10, 20, '666666666666666666', '121212121212121212'],
+        ['Detonation ongoing scrim', 'scrim', $detonation->id, -15, 20, '777777777777777777', '131313131313131313'],
+        ['Warfare other-channel scrim', 'scrim', $warfare->id, -15, 20, '999999999999999999', '121212121212121212'],
+    ] as [$title, $category, $divisionId, $start, $end, $channel, $webhookId]) {
         $event = CalendarEvent::create([
             'title' => $title,
             'category' => $category,
@@ -159,7 +160,7 @@ it('answers division channels with only that division scrims in chronological WI
         ]);
         DB::table('calendar_discord_messages')->insert([
             'calendar_event_id' => $event->id,
-            'webhook_id' => '666666666666666666',
+            'webhook_id' => $webhookId,
             'channel_id' => $channel,
             'message_id' => '777777777777777777',
             'state' => 'synced',
@@ -170,7 +171,8 @@ it('answers division channels with only that division scrims in chronological WI
     $scrim = izunaInteraction($this, ['channel_id' => '666666666666666666', 'data' => ['type' => 1, 'name' => 'scrim']])
         ->assertOk()->json('data.content');
     expect($scrim)->toContain('Jadwal scrim Warfare', 'Warfare ongoing scrim', 'Warfare tomorrow scrim')
-        ->not->toContain('Warfare expired scrim', 'Warfare non-scrim meeting', 'Detonation ongoing scrim', 'Warfare other-channel scrim');
+        ->not->toContain('Warfare expired scrim', 'Warfare stale webhook scrim', 'Warfare non-scrim meeting',
+            'Detonation ongoing scrim', 'Warfare other-channel scrim');
 
     $detonationScrim = izunaInteraction($this, ['channel_id' => '777777777777777777', 'data' => ['type' => 1, 'name' => 'scrim']])
         ->assertOk()->json('data.content');
@@ -242,6 +244,54 @@ it('bounds the Discord reply length', function () {
     }
     $content = izunaInteraction($this, ['data' => ['type' => 1, 'name' => 'schedule']])->assertOk()->json('data.content');
     expect(mb_strlen($content))->toBeLessThanOrEqual(1800);
+});
+
+it('keeps general schedule commands disabled while the calendar channel mismatches the command channel', function () {
+    $now = CarbonImmutable::now('UTC');
+    $event = CalendarEvent::create([
+        'title' => 'Mismatch QA meeting',
+        'category' => 'meeting',
+        'status' => 'confirmed',
+        'starts_at' => $now->addHour(),
+        'ends_at' => $now->addHours(2),
+        'version' => 1,
+    ]);
+    DB::table('calendar_discord_messages')->insert([
+        'calendar_event_id' => $event->id,
+        'webhook_id' => '666666666666666666',
+        'channel_id' => '333333333333333333',
+        'message_id' => '777777777777777777',
+        'state' => 'synced',
+        'synced_version' => 1,
+    ]);
+    // Calendar publication points elsewhere: no general schedule data until explicitly authorized.
+    config(['services.discord.calendar_channel_id' => '999999999999999999']);
+    izunaInteraction($this, ['data' => ['type' => 1, 'name' => 'schedule']])->assertOk()
+        ->assertJsonPath('data.content', 'Jadwal Discord belum diaktifkan.');
+    izunaInteraction($this, ['data' => ['type' => 1, 'name' => 'today']])->assertOk()
+        ->assertJsonPath('data.content', 'Jadwal Discord belum diaktifkan.');
+});
+
+it('parses the allowlist environment fail-closed with mixed, malformed and duplicate values', function () {
+    $denied = 'Akses iZuna hanya tersedia untuk anggota LX di channel yang disetujui.';
+    // Simulate the real environment value, then re-evaluate the actual config file parser.
+    $raw = '444444444444444444, not-a-snowflake ,444444444444444444';
+    putenv("IZUNA_ALLOWED_ROLE_IDS=$raw");
+    $_ENV['IZUNA_ALLOWED_ROLE_IDS'] = $raw;
+    $_SERVER['IZUNA_ALLOWED_ROLE_IDS'] = $raw;
+    $parsed = require config_path('izuna.php');
+    // Malformed and duplicate tokens are preserved for validation, never silently filtered.
+    expect($parsed['allowed_role_ids'])->toBe(['444444444444444444', 'not-a-snowflake', '444444444444444444']);
+    config(['izuna.allowed_role_ids' => $parsed['allowed_role_ids']]);
+    izunaInteraction($this)->assertOk()->assertJsonPath('data.content', $denied);
+    // Duplicate entries make the whole list invalid.
+    config(['izuna.allowed_role_ids' => ['444444444444444444', '444444444444444444']]);
+    izunaInteraction($this)->assertOk()->assertJsonPath('data.content', $denied);
+    // The legacy single member role must never restore access.
+    config(['izuna.allowed_role_ids' => [], 'izuna.member_role_id' => '444444444444444444']);
+    izunaInteraction($this)->assertOk()->assertJsonPath('data.content', $denied);
+    putenv('IZUNA_ALLOWED_ROLE_IDS');
+    unset($_ENV['IZUNA_ALLOWED_ROLE_IDS'], $_SERVER['IZUNA_ALLOWED_ROLE_IDS']);
 });
 
 it('rejects unsupported interactions and denies commands when required configuration is missing', function () {

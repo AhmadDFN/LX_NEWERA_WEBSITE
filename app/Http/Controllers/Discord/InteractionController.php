@@ -102,8 +102,10 @@ class InteractionController
      */
     private function validAllowlist(mixed $allowedRoles): bool
     {
+        // Fail closed: the whole list must consist of unique, well-formed human role IDs.
         return is_array($allowedRoles) && $allowedRoles !== []
-            && ! in_array(false, array_map(fn ($id) => is_string($id) && $this->snowflake($id), $allowedRoles), true);
+            && ! in_array(false, array_map(fn ($id) => is_string($id) && $this->snowflake($id), $allowedRoles), true)
+            && count($allowedRoles) === count(array_unique($allowedRoles));
     }
 
     private function reply(string $content): JsonResponse
@@ -124,12 +126,16 @@ class InteractionController
      */
     private function schedule(string $name, ?string $divisionSlug): string
     {
-        $channel = $divisionSlug === null
-            ? ($this->destinations->calendar()['channel_id'] ?? null)
-            : ($this->destinations->scrim($divisionSlug)['channel_id'] ?? null);
-        if ($channel === null) {
+        $target = $divisionSlug === null
+            ? $this->destinations->calendar()
+            : $this->destinations->scrim($divisionSlug);
+        // General commands only read a publication aligned to the command channel itself.
+        // A mismatched calendar channel stays disabled until explicitly authorized.
+        if ($target === null || ($divisionSlug === null && $target['channel_id'] !== (string) config('izuna.channel_id'))) {
             return 'Jadwal Discord belum diaktifkan.';
         }
+        $channel = $target['channel_id'];
+        $webhookId = $target['webhook_id'];
 
         try {
             if (! Schema::hasTable('calendar_events') || ! Schema::hasTable('calendar_discord_messages')) {
@@ -140,6 +146,7 @@ class InteractionController
             $query = DB::table('calendar_events as e')
                 ->join('calendar_discord_messages as d', 'd.calendar_event_id', '=', 'e.id')
                 ->where('d.channel_id', $channel)
+                ->where('d.webhook_id', $webhookId)
                 ->where('d.state', 'synced')
                 ->whereNotNull('d.message_id')
                 ->whereColumn('d.synced_version', 'e.version')

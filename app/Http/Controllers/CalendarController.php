@@ -8,6 +8,7 @@ use App\Models\Team;
 use App\Models\User;
 use App\Services\ActivityLogger;
 use App\Services\CalendarDiscordSync;
+use App\Services\DiscordDestinations;
 use App\Support\RolePreview;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
@@ -164,6 +165,16 @@ class CalendarController
 
     private function validateRelations(array $data, ?CalendarEvent $event = null): void
     {
+        // A scrim's Discord destination is derived from its division: a supported division
+        // is mandatory at create/update, not just at publication time.
+        if ($data['category'] === 'scrim') {
+            $division = empty($data['division_id'])
+                ? null
+                : Division::query()->lockForUpdate()->find($data['division_id']);
+            if (! $division || ! in_array($division->slug, DiscordDestinations::SLUGS, true)) {
+                throw ValidationException::withMessages(['division_id' => 'Scrim wajib memilih divisi yang didukung (Detonation, Warfare, Operation).']);
+            }
+        }
         if (! empty($data['team_id'])) {
             $team = Team::query()->lockForUpdate()->find($data['team_id']);
             if (! $team || (int) ($data['division_id'] ?? 0) !== (int) $team->division_id) {

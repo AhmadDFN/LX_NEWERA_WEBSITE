@@ -52,17 +52,34 @@ class CalendarDiscordSync
             // Destination is resolved server-side from the event's own division/category.
             // Scrims never fall back to the general channel; an unsupported division fails closed.
             $target = $this->destinations->forEvent($event);
-            if (! $target) {
-                return $event->category === 'scrim' ? 'unroutable' : 'disabled';
-            }
             $row = DB::table(self::TABLE)->where('calendar_event_id', $id)->lockForUpdate()->first();
-            if (! $row && $expectedVersion === null) {
-                return 'unpublished';
-            }
-            if ($row) {
-                if ($row->webhook_id !== $target['webhook_id'] || $row->channel_id !== $target['channel_id'] || $row->state === 'review') {
+            if (! $row) {
+                if ($target === null) {
+                    // New publication without a routable destination: nothing to park.
+                    return $event->category === 'scrim' ? 'unroutable' : 'disabled';
+                }
+                if ($expectedVersion === null) {
+                    return 'unpublished';
+                }
+            } else {
+                if ($row->state === 'review') {
                     return 'review';
                 }
+                // A changed or removed destination parks the existing binding for manual
+                // recovery: never resend, never drop the stored message ID, no HTTP calls.
+                if ($target === null || $row->webhook_id !== $target['webhook_id'] || $row->channel_id !== $target['channel_id']) {
+                    DB::table(self::TABLE)->where('calendar_event_id', $id)->update([
+                        'state' => 'review',
+                        'error_code' => $target === null ? 'destination_unconfigured' : 'destination_mismatch',
+                        'retry_at' => null,
+                        'attempt_id' => null,
+                        'updated_at' => now(),
+                    ]);
+
+                    return 'review';
+                }
+            }
+            if ($row) {
                 if ($row->state === 'sending') {
                     if ($row->attempted_at > now()->subMinutes(2)->toDateTimeString()) {
                         return 'busy';

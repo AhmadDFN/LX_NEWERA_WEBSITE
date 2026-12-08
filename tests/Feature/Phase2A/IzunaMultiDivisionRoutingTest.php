@@ -325,3 +325,61 @@ it('never exposes webhook URLs, tokens or cross-division scrim data', function (
             fn ($row) => str_contains((string) json_encode($row), 'fixture-token')
         ))->toBeFalse();
 });
+
+it('parks published bindings for review when their destination is removed or changed, without HTTP calls', function () {
+    [$detonation, $warfare] = divisionFixture();
+    $map = routingDestinations();
+    $urls = [
+        $map['warfare']['url'] => [
+            'webhook_id' => '811000000000000001',
+            'channel_id' => $map['warfare']['channel_id'],
+            'message_id' => '901001234567890123',
+        ],
+    ];
+    fakeWebhooks($urls);
+    $sync = app(CalendarDiscordSync::class);
+    $changed = routingScrimEvent($warfare, 'Changed target QA scrim');
+    $removed = routingScrimEvent($warfare, 'Removed target QA scrim');
+    expect($sync->sync($changed->id, 1))->toBe('synced')
+        ->and($sync->sync($removed->id, 1))->toBe('synced');
+    expect(Http::recorded()->count())->toBe(4); // two destination checks + two creates
+    $changedMessageId = DB::table('calendar_discord_messages')->where('calendar_event_id', $changed->id)->value('message_id');
+    $removedMessageId = DB::table('calendar_discord_messages')->where('calendar_event_id', $removed->id)->value('message_id');
+
+    // Webhook replaced by a different one: the binding is parked, the message ID survives.
+    routingDestinations();
+    config(['services.discord.scrims.warfare.webhook' => 'https://discord.com/api/webhooks/819999999999999999/fixture-token-warfare-'.str_repeat('y', 12)]);
+    expect($sync->sync($changed->id))->toBe('review');
+    $row = DB::table('calendar_discord_messages')->where('calendar_event_id', $changed->id)->sole();
+    expect($row->state)->toBe('review')
+        ->and($row->error_code)->toBe('destination_mismatch')
+        ->and($row->message_id)->toBe($changedMessageId);
+
+    // Mapping removed entirely: parked as unconfigured, message binding intact.
+    config(['services.discord.scrims.warfare.webhook' => null, 'services.discord.scrims.warfare.channel_id' => null]);
+    expect($sync->sync($removed->id))->toBe('review');
+    $row = DB::table('calendar_discord_messages')->where('calendar_event_id', $removed->id)->sole();
+    expect($row->state)->toBe('review')
+        ->and($row->error_code)->toBe('destination_unconfigured')
+        ->and($row->message_id)->toBe($removedMessageId);
+
+    // No HTTP traffic happened while parked, and the scheduler does not resume parked rows.
+    app(CalendarDiscordSync::class)->reconcile();
+    Http::assertSentCount(4);
+});
+
+it('rejects partially configured duplicate channels before invalid targets are filtered out', function () {
+    divisionFixture();
+    routingDestinations();
+    // Detonation declares warfare's channel but its webhook is malformed: the declared
+    // duplicate alone must fail the whole configuration closed.
+    config([
+        'services.discord.scrims.detonation.channel_id' => config('services.discord.scrims.warfare.channel_id'),
+        'services.discord.scrims.detonation.webhook' => 'https://example.test/not-a-discord-webhook',
+    ]);
+    $resolver = app(DiscordDestinations::class);
+    expect($resolver->scrim('warfare'))->toBeNull()
+        ->and($resolver->scrim('detonation'))->toBeNull()
+        ->and($resolver->calendar())->toBeNull()
+        ->and($resolver->any())->toBeFalse();
+});
