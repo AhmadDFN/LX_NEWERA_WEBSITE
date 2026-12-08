@@ -37,9 +37,7 @@
                 Cek agenda LX, lihat roster yang telah dipublikasikan, dan
                 kelola akun dari satu ruang kerja.
             </p>
-            <Link href="/calendar" class="lx-pill-primary"
-                >Buka jadwal LX</Link
-            >
+            <Link href="/calendar" class="lx-pill-primary">Buka jadwal LX</Link>
         </article>
         <article class="lx-work-panel space-y-3 p-6" data-workspace-enter>
             <p class="lx-work-eyebrow font-mono text-xs tracking-widest">
