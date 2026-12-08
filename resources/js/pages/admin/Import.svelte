@@ -17,12 +17,13 @@
     let errors = $state<Record<string, string>>({});
     let previewReady = $state(false);
     function submit(commit: boolean) {
-        if (!files?.[0]) {
+        if (busy || !files?.[0] || (commit && !previewReady)) {
             return;
         }
 
         const data = new FormData();
-        data.set('workbook', files[0]);
+        const workbook = files[0];
+        data.set('workbook', workbook);
         data.set('commit', commit ? '1' : '0');
         errors = {};
         previewReady = false;
@@ -39,7 +40,7 @@
                 errors = e;
             },
             onSuccess: () => {
-                previewReady = !commit;
+                previewReady = !commit && files?.[0] === workbook;
             },
         });
     }
@@ -81,6 +82,7 @@
                 >Workbook XLSX<Input
                     type="file"
                     accept=".xlsx"
+                    disabled={busy}
                     onchange={(event) => {
                         files = event.currentTarget.files ?? undefined;
                         previewReady = false;
