@@ -315,16 +315,15 @@ html {
 }
 
 /* Authenticated LX shell only. Public portal tokens remain unchanged. */
+/* Light mode: keep the navy sidebar signature but soften the canvas. */
 .lx-dashboard-shell {
-    --sidebar-background: #0b1220;
-    --sidebar-foreground: #e2e8f0;
-    --sidebar-accent: #173244;
-    --sidebar-accent-foreground: #a5f3fc;
-    --sidebar-border: #233146;
-    --sidebar-ring: #22d3ee;
-    --sidebar-primary: #d4af37;
-    --sidebar-primary-foreground: #020612;
-    background: #080e1b;
+    background:
+        radial-gradient(
+            ellipse at 8% 0%,
+            rgb(34 211 238 / 7%),
+            transparent 42%
+        ),
+        var(--background);
 }
 
 .lx-dashboard-shell [data-sidebar='sidebar'] {
@@ -339,6 +338,27 @@ html {
 
 .lx-dashboard-shell [data-mobile='true'] {
     border-radius: 0;
+}
+
+.dark .lx-dashboard-shell {
+    --sidebar-background: #0b1220;
+    --sidebar-foreground: #e2e8f0;
+    --sidebar-accent: #173244;
+    --sidebar-accent-foreground: #a5f3fc;
+    --sidebar-border: #233146;
+    --sidebar-ring: #22d3ee;
+    --sidebar-primary: #d4af37;
+    --sidebar-primary-foreground: #020612;
+    background: #080e1b;
+}
+
+/* Light mode sidebar tokens: readable text on the navy sidebar. */
+html:not(.dark) .lx-dashboard-shell {
+    --sidebar-accent: rgb(255 255 255 / 12%);
+    --sidebar-accent-foreground: #f8fafc;
+    --sidebar-ring: #22d3ee;
+    --sidebar-primary: #d4af37;
+    --sidebar-primary-foreground: #020612;
 }
 
 .lx-command-canvas {
