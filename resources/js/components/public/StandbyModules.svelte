@@ -109,7 +109,7 @@
                         height="300"
                         loading="lazy"
                         decoding="async"
-                        class="size-full object-top {member.avatarUrl
+                        class="size-full object-center {member.avatarUrl
                             ? 'object-cover'
                             : 'object-contain object-center'}"
                     />

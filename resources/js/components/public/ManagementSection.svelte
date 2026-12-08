@@ -68,7 +68,7 @@
                     height="500"
                     loading="lazy"
                     decoding="async"
-                    class="size-full object-cover object-top transition-transform duration-300 ease-out motion-safe:group-hover:scale-[1.02]"
+                    class="size-full object-cover object-center"
                 />
             {:else}
                 <div

@@ -101,7 +101,7 @@
                         alt={member.avatarUrl
                             ? `Foto ${member.ign}`
                             : 'Emblem Luxury Elite'}
-                        class="aspect-[4/5] w-full object-cover transition duration-300 group-hover:scale-[1.02]"
+                        class="aspect-[4/5] w-full object-cover object-center"
                     />
                     <div class="p-4">
                         <h2 class="font-bold">{member.ign}</h2>

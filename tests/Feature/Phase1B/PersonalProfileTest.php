@@ -102,3 +102,27 @@ it('allows the real account form method override and audits only changed field n
     $this->patch('/settings/profile', ['name' => 'New account name', 'email' => null, 'username' => 'changed'])->assertForbidden();
     expect($user->fresh()->username)->toBe($user->username);
 });
+
+it('preserves the edited 4 by 5 crop and requires publication confirmation on replacement', function () {
+    Storage::fake('local');
+    FeatureFlag::updateOrCreate(['key' => 'avatar_upload'], ['enabled' => true]);
+    $user = User::factory()->create(['role' => 'management']);
+    $old = 'roster-avatars/'.Str::uuid().'.webp';
+    Storage::disk('local')->put($old, 'previous photo');
+    $profile = $user->playerProfile()->create(['ign' => 'Own IGN', 'pathway' => 'casual', 'avatar_path' => $old, 'publish_consent' => true]);
+
+    $payload = personalRosterPayload(['ign' => 'Own IGN', 'publish_consent' => true, 'avatar' => UploadedFile::fake()->image('crop.png', 800, 1000)]);
+    $this->actingAs($user)->post('/settings/roster-profile', $payload)->assertSessionHasErrors('consent_confirmed');
+    expect($profile->fresh()->avatar_path)->toBe($old);
+    Storage::disk('local')->assertExists($old);
+    $this->post('/settings/roster-profile', $payload + ['consent_confirmed' => true])->assertSessionHasNoErrors();
+    $path = $profile->fresh()->avatar_path;
+    expect($path)->not->toBe($old);
+    expect(getimagesizefromstring(Storage::disk('local')->get($path)))->toMatchArray([0 => 800, 1 => 1000, 2 => IMAGETYPE_WEBP]);
+    Storage::disk('local')->assertMissing($old);
+    $this->get('/settings/profile/avatar')->assertOk();
+    $this->get('/'.$path)->assertOk();
+    $this->post('/settings/roster-profile', personalRosterPayload(['ign' => 'Own IGN']))->assertSessionHasNoErrors();
+    $this->get('/'.$path)->assertNotFound();
+    $this->get('/settings/profile/avatar')->assertOk();
+});
