@@ -1,0 +1,5 @@
+# Delegasi Public Content ke Management — 2026-12-08
+
+Owner menyetujui delegasi riwayat, prestasi, dan sponsor untuk melengkapi landing page sponsor-facing. Editor yang sama tersedia melalui /management/content dan /superadmin/content; kedua area tetap memakai middleware auth, effective-role dan privileged authentication. Management tidak memperoleh akses ke endpoint Superadmin. Tidak ada perubahan skema, data live, atau publikasi otomatis. Konten dapat disimpan privat dan ditarik kembali; tidak ada penghapusan permanen. Validasi dan audit transaksi existing dipertahankan. Audit mencatat aktor asli saat View As.
+
+Validasi kandidat: jalankan Pest Phase1B/PublicContentDelegationTest.php, seluruh suite CI, quality dan Hostinger asset build revision-matched. Gunakan merge commit (bukan squash) agar ancestry marker tetap valid. Review smoke test authenticated pada domain resmi setelah persetujuan deploy, termasuk data tampil/hilang pada landing publik. Fase 2/3 tetap terkunci; event editor tidak termasuk scope. Production gate Phase 1B.3 tetap berlaku.

@@ -96,6 +96,14 @@
                     icon: RadioTower,
                 },
                 {
+                    title: 'Konten publik',
+                    href:
+                        role === 'superadmin'
+                            ? '/superadmin/content'
+                            : '/management/content',
+                    icon: Globe,
+                },
+                {
                     title: 'Audit operasional',
                     href: '/management/logs',
                     icon: History,
@@ -114,11 +122,6 @@
                     title: 'Akun dan hak akses',
                     href: '/superadmin/accounts',
                     icon: Users,
-                },
-                {
-                    title: 'Konten publik',
-                    href: '/superadmin/content',
-                    icon: Globe,
                 },
                 {
                     title: 'Diagnostik sistem',
