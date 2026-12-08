@@ -1,0 +1,158 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\CalendarEvent;
+use App\Models\Division;
+use App\Models\Team;
+use App\Models\User;
+use App\Services\ActivityLogger;
+use Carbon\CarbonImmutable;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+
+class CalendarController
+{
+    public function index(Request $request)
+    {
+        $data = $request->validate([
+            'date' => ['sometimes', 'date_format:Y-m-d', 'after_or_equal:2000-01-01', 'before_or_equal:2099-12-31'],
+        ]);
+        $today = CarbonImmutable::today(CalendarEvent::TIMEZONE);
+        $selected = isset($data['date']) ? CarbonImmutable::parse($data['date'], CalendarEvent::TIMEZONE) : $today;
+        $start = $selected->startOfMonth()->startOfWeek(CarbonImmutable::MONDAY);
+        $end = $start->addDays(42);
+        $available = Schema::hasTable('calendar_events');
+        $manage = $request->routeIs('management.calendar.index');
+        $events = $available
+            ? CalendarEvent::with(['division:id,name', 'team:id,name', 'pic:id,name', 'pic.playerProfile:id,user_id,ign'])
+                ->where('starts_at', '<', $end->utc())
+                ->where('ends_at', '>', $start->utc())
+                ->orderBy('starts_at')->orderBy('id')->get()->map(fn (CalendarEvent $event) => $this->projection($event, $manage))
+            : [];
+
+        return Inertia::render('Calendar/Index', [
+            'available' => $available,
+            'canEdit' => $manage && $available,
+            'selectedDate' => $selected->toDateString(),
+            'today' => $today->toDateString(),
+            'events' => $events,
+            'divisions' => Division::with('teams:id,division_id,name')->orderBy('name')->get(['id', 'name']),
+            'people' => $manage && $available ? $this->people()->with('playerProfile:id,user_id,ign')->orderBy('name')->get(['id', 'name'])->map(fn (User $user) => ['id' => $user->id, 'label' => $user->playerProfile?->ign ?? $user->name]) : [],
+        ]);
+    }
+
+    public function store(Request $request)
+    {
+        abort_unless(Schema::hasTable('calendar_events'), 503, 'Migrasi kalender belum dijalankan.');
+        $data = $this->validated($request);
+        $repeat = (int) ($data['repeat_weeks'] ?? 1);
+        unset($data['repeat_weeks']);
+        $series = $repeat > 1 ? (string) Str::uuid() : null;
+        DB::transaction(function () use ($request, $data, $repeat, $series): void {
+            $this->validateRelations($data);
+            for ($i = 0; $i < $repeat; $i++) {
+                $event = CalendarEvent::create(array_replace($data, [
+                    'starts_at' => $data['starts_at']->addWeeks($i),
+                    'ends_at' => $data['ends_at']->addWeeks($i),
+                    'series_key' => $series,
+                    'created_by' => $request->user()->id,
+                    'version' => 1,
+                ]));
+                ActivityLogger::record($request, 'calendar', 'calendar.create', 'Jadwal dibuat', 'calendar_event', $event->id, [], $this->audit($event));
+            }
+        });
+
+        return back();
+    }
+
+    public function update(Request $request, int $id)
+    {
+        abort_unless(Schema::hasTable('calendar_events'), 503, 'Migrasi kalender belum dijalankan.');
+        $data = $this->validated($request, true);
+        DB::transaction(function () use ($request, $id, $data): void {
+            $event = CalendarEvent::query()->lockForUpdate()->findOrFail($id);
+            if ($event->version !== (int) $data['version']) {
+                throw ValidationException::withMessages(['version' => 'Jadwal telah diubah. Muat ulang kalender sebelum menyimpan.']);
+            }
+            $this->validateRelations($data, $event);
+            $before = $this->audit($event);
+            $event->fill(array_replace($data, ['version' => $event->version + 1]))->save();
+            ActivityLogger::record($request, 'calendar', 'calendar.update', 'Jadwal diperbarui', 'calendar_event', $event->id, $before, $this->audit($event));
+        });
+
+        return back();
+    }
+
+    private function validated(Request $request, bool $update = false): array
+    {
+        $rules = [
+            'title' => ['required', 'string', 'max:120'],
+            'category' => ['required', Rule::in(CalendarEvent::CATEGORIES)],
+            'division_id' => ['present', 'nullable', 'integer', 'exists:divisions,id'],
+            'team_id' => ['present', 'nullable', 'integer', 'exists:teams,id'],
+            'pic_user_id' => ['present', 'nullable', 'integer', 'exists:users,id'],
+            'opponent' => ['nullable', 'string', 'max:120'],
+            'format' => ['nullable', 'string', 'max:60'],
+            'starts_at' => ['required', 'date_format:Y-m-d\TH:i', 'after_or_equal:2000-01-01', 'before:2100-01-01'],
+            'ends_at' => ['required', 'date_format:Y-m-d\TH:i', 'after:starts_at', 'before:2100-01-01'],
+            'status' => ['required', Rule::in(CalendarEvent::STATUSES)],
+            'notes' => ['nullable', 'string', 'max:2000'],
+        ] + ($update ? ['version' => ['required', 'integer', 'min:1']] : ['repeat_weeks' => ['sometimes', 'integer', 'min:1', 'max:12']]);
+        abort_if(array_diff(array_keys($request->all()), array_keys($rules)) !== [], 403);
+        $data = $request->validate($rules);
+        foreach (['starts_at', 'ends_at'] as $key) {
+            $data[$key] = CarbonImmutable::createFromFormat('!Y-m-d\TH:i', $data[$key], CalendarEvent::TIMEZONE)->utc();
+        }
+        if ($data['ends_at']->greaterThan($data['starts_at']->addDays(7))) {
+            throw ValidationException::withMessages(['ends_at' => 'Durasi kegiatan maksimal 7 hari.']);
+        }
+        if ($data['ends_at']->addWeeks((int) ($data['repeat_weeks'] ?? 1) - 1)->setTimezone(CalendarEvent::TIMEZONE)->year > 2099) {
+            throw ValidationException::withMessages(['repeat_weeks' => 'Jadwal melewati batas tahun kalender.']);
+        }
+
+        return $data;
+    }
+
+    private function validateRelations(array $data, ?CalendarEvent $event = null): void
+    {
+        if (! empty($data['team_id'])) {
+            $team = Team::query()->lockForUpdate()->find($data['team_id']);
+            if (! $team || (int) ($data['division_id'] ?? 0) !== (int) $team->division_id) {
+                throw ValidationException::withMessages(['team_id' => 'Tim harus berada dalam divisi yang dipilih.']);
+            }
+        }
+        if (! empty($data['pic_user_id']) && (int) $data['pic_user_id'] !== $event?->pic_user_id && ! $this->people()->whereKey($data['pic_user_id'])->lockForUpdate()->first()) {
+            throw ValidationException::withMessages(['pic_user_id' => 'PIC harus pengurus aktif.']);
+        }
+    }
+
+    private function people()
+    {
+        return User::query()->whereIn('role', ['management', 'superadmin'])->where('is_active', true);
+    }
+
+    private function projection(CalendarEvent $event, bool $manage): array
+    {
+        return $event->only('id', 'title', 'category', 'division_id', 'team_id', 'opponent', 'format', 'status', 'notes') + [
+            'starts_at' => $event->starts_at->setTimezone(CalendarEvent::TIMEZONE)->format('Y-m-d\TH:i'),
+            'ends_at' => $event->ends_at->setTimezone(CalendarEvent::TIMEZONE)->format('Y-m-d\TH:i'),
+            'division' => $event->division?->name,
+            'team' => $event->team?->name,
+            'pic' => $event->pic?->playerProfile?->ign ?? ($manage ? $event->pic?->name : null),
+            'pic_user_id' => $manage ? $event->pic_user_id : null,
+            'series_key' => $manage ? $event->series_key : null,
+            'version' => $manage ? $event->version : 0,
+        ];
+    }
+
+    private function audit(CalendarEvent $event): array
+    {
+        return $event->only('category', 'division_id', 'team_id', 'pic_user_id', 'starts_at', 'ends_at', 'status', 'series_key', 'version');
+    }
+}
