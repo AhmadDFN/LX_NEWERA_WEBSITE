@@ -3,6 +3,7 @@
 use App\Models\CalendarEvent;
 use App\Models\Division;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 
@@ -215,7 +216,7 @@ it('skips malformed stored dates instead of breaking the reply', function () {
     } else {
         // Strict MySQL rejects this data before the reader can encounter it.
         expect(fn () => DB::table('calendar_events')->insertGetId($malformed))
-            ->toThrow(\Illuminate\Database\QueryException::class);
+            ->toThrow(QueryException::class);
     }
     foreach ($eventIds as $eventId) {
         DB::table('calendar_discord_messages')->insert([
