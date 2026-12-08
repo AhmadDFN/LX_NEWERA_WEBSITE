@@ -109,3 +109,93 @@ it('refuses unconfigured and mismatched destinations without posting schedule da
     Http::assertSentCount(1);
     expect(DB::table('calendar_discord_messages')->sole()->state)->toBe('review');
 });
+
+it('enters review instead of retrying when a permanent Discord create rejection occurs', function () {
+    [$url, $channel, $message, $manager, $event] = calendarDiscordFixture();
+    Http::preventStrayRequests();
+    Http::fake(function (Request $request) use ($url, $channel) {
+        if ($request->method() === 'GET' && $request->url() === $url) {
+            return Http::response(['id' => '123456789012345678', 'channel_id' => $channel, 'type' => 1]);
+        }
+        if ($request->method() === 'POST' && $request->url() === $url.'?wait=true') {
+            return Http::response(['message' => 'Unknown Webhook'], 404);
+        }
+
+        return Http::response([], 404);
+    });
+    $this->actingAs($manager)->post('/management/calendar/'.$event->id.'/discord', ['version' => 1])->assertSessionHasErrors('discord');
+    $row = DB::table('calendar_discord_messages')->sole();
+    expect($row->state)->toBe('review')
+        ->and($row->error_code)->toBe('request_rejected')
+        ->and($row->message_id)->toBeNull()
+        ->and($row->retry_at)->toBeNull();
+    $sent = Http::recorded()->count();
+    $this->post('/management/calendar/'.$event->id.'/discord', ['version' => 1])->assertSessionHasErrors('discord');
+    app(CalendarDiscordSync::class)->reconcile();
+    Http::assertSentCount($sent);
+});
+
+it('enters review and stops cron reconciliation when the destination check rejects permanently', function () {
+    [$url, $channel, $message, $manager, $event] = calendarDiscordFixture();
+    Http::preventStrayRequests();
+    Http::fakeSequence()
+        ->push(['id' => '123456789012345678', 'channel_id' => $channel, 'type' => 1])
+        ->push(['id' => $message, 'channel_id' => $channel])
+        ->push(['message' => 'Unknown Webhook'], 404);
+    $sync = app(CalendarDiscordSync::class);
+    expect($sync->sync($event->id, 1))->toBe('synced');
+    $event->update(['status' => 'cancelled', 'version' => 2]);
+    expect($sync->sync($event->id))->toBe('review');
+    $row = DB::table('calendar_discord_messages')->sole();
+    expect($row->state)->toBe('review')
+        ->and($row->error_code)->toBe('destination_unavailable')
+        ->and($row->message_id)->toBe($message);
+    $sent = Http::recorded()->count();
+    $this->artisan('lx:calendar-sync-discord')->assertSuccessful();
+    $this->artisan('lx:calendar-sync-discord')->assertSuccessful();
+    Http::assertSentCount($sent);
+});
+
+it('keeps retrying recoverable 429 rate limits and remote failures', function () {
+    [$url, $channel, $message, $manager, $event] = calendarDiscordFixture();
+    Http::preventStrayRequests();
+    Http::fakeSequence()
+        ->push(['id' => '123456789012345678', 'channel_id' => $channel, 'type' => 1])
+        ->push(['message' => 'You are being rate limited.', 'retry_after' => 1], 429, ['Retry-After' => '1'])
+        ->push(['id' => '123456789012345678', 'channel_id' => $channel, 'type' => 1])
+        ->push(['id' => $message, 'channel_id' => $channel]);
+    $sync = app(CalendarDiscordSync::class);
+    expect($sync->sync($event->id, 1))->toBe('retry');
+    $row = DB::table('calendar_discord_messages')->sole();
+    expect($row->state)->toBe('retry')
+        ->and($row->error_code)->toBe('rate_limited')
+        ->and($row->retry_at)->not->toBeNull();
+    DB::table('calendar_discord_messages')->where('calendar_event_id', $event->id)->update(['retry_at' => null]);
+    // A first message may only be created by an explicit privileged publication, never by cron.
+    expect($sync->sync($event->id, 1))->toBe('synced');
+    expect((int) DB::table('calendar_discord_messages')->sole()->synced_version)->toBe(1);
+});
+
+it('retries a remote outage on published events without losing the message binding', function () {
+    [$url, $channel, $message, $manager, $event] = calendarDiscordFixture();
+    Http::preventStrayRequests();
+    // One ordered sequence: fakes are merged, so a second fakeSequence() would never replace the first.
+    Http::fakeSequence()
+        ->push(['id' => '123456789012345678', 'channel_id' => $channel, 'type' => 1])
+        ->push(['id' => $message, 'channel_id' => $channel])
+        ->push(['id' => '123456789012345678', 'channel_id' => $channel, 'type' => 1])
+        ->push(['message' => 'Bad Gateway'], 502)
+        ->push(['id' => '123456789012345678', 'channel_id' => $channel, 'type' => 1])
+        ->push(['id' => $message, 'channel_id' => $channel]);
+    $sync = app(CalendarDiscordSync::class);
+    expect($sync->sync($event->id, 1))->toBe('synced');
+    $event->update(['status' => 'cancelled', 'version' => 2]);
+    expect($sync->sync($event->id))->toBe('retry');
+    $row = DB::table('calendar_discord_messages')->sole();
+    expect($row->state)->toBe('retry')
+        ->and($row->error_code)->toBe('remote_unavailable')
+        ->and($row->message_id)->toBe($message);
+    DB::table('calendar_discord_messages')->update(['retry_at' => null]);
+    expect($sync->sync($event->id))->toBe('synced');
+    expect(DB::table('calendar_discord_messages')->sole()->message_id)->toBe($message);
+});
