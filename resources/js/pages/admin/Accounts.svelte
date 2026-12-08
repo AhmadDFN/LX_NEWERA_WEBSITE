@@ -95,94 +95,101 @@
     {/if}
     <details bind:open={createOpen} class="lx-work-panel p-5">
         <summary class="cursor-pointer font-semibold">Buat akun baru</summary>
-        <p class="mt-2 text-sm text-muted-foreground">Isi data login hanya saat perlu menambahkan akun.</p>
-    <Form
-        action={base}
-        method="post"
-        resetOnSuccess
-        onError={() => (createOpen = true)}
-        class="mt-4 grid gap-4 sm:grid-cols-2"
-    >
-        {#snippet children({ errors, processing, recentlySuccessful })}
-            <label class="grid gap-1"
-                >Username<input
-                    class="rounded border bg-transparent p-2"
-                    name="username"
-                    required
-                /></label
-            >
-            <label class="grid gap-1"
-                >Nama<input
-                    class="rounded border bg-transparent p-2"
-                    name="name"
-                    required
-                /></label
-            >
-            <label class="grid gap-1"
-                >Email (opsional)<input
-                    class="rounded border bg-transparent p-2"
-                    name="email"
-                    type="email"
-                /></label
-            >
-            <label class="grid gap-1"
-                >Role<select
-                    class="rounded border bg-background p-2"
-                    name="role"
-                    >{#each roles as role (role)}<option value={role}
-                            >{role}</option
-                        >{/each}</select
-                ></label
-            >
-            {#if ownerProfileAction && unlinkedStaff.length}
-                <label class="grid gap-1">
-                    Profil pengurus resmi (opsional)
-                    <select
-                        name="official_profile_id"
-                        class="rounded border bg-background p-2"
-                    >
-                        <option value="">Tanpa tautan profil</option>
-                        {#each unlinkedStaff as profile (profile.id)}
-                            <option value={profile.id}>{profile.ign}</option>
-                        {/each}
-                    </select>
-                    <span class="text-xs text-muted-foreground">
-                        Pilih role management untuk menautkan profil.
-                    </span>
-                </label>
-            {/if}
-            <label class="grid gap-1"
-                >Password<input
-                    class="rounded border bg-transparent p-2"
-                    type="password"
-                    name="password"
-                    autocomplete="new-password"
-                    required
-                /></label
-            >
-            <label class="grid gap-1"
-                >Konfirmasi password<input
-                    class="rounded border bg-transparent p-2"
-                    type="password"
-                    name="password_confirmation"
-                    autocomplete="new-password"
-                    required
-                /></label
-            >
-            {#each Object.entries(errors) as [field, message] (field)}<p
-                    role="alert"
-                    class="text-sm text-destructive"
+        <p class="mt-2 text-sm text-muted-foreground">
+            Isi data login hanya saat perlu menambahkan akun.
+        </p>
+        <Form
+            action={base}
+            method="post"
+            resetOnSuccess
+            onError={() => (createOpen = true)}
+            class="mt-4 grid gap-4 sm:grid-cols-2"
+        >
+            {#snippet children({ errors, processing, recentlySuccessful })}
+                <label class="grid gap-1"
+                    >Username<input
+                        class="rounded border bg-transparent p-2"
+                        name="username"
+                        required
+                    /></label
                 >
-                    {message}
-                </p>{/each}
-            {#if recentlySuccessful}
-                <p role="status" class="text-sm">Akun berhasil dibuat.</p>
-            {/if}
-            <Button type="submit" disabled={processing} class="justify-self-start">
-                {processing ? "Menyimpan…" : "Buat akun"}
-            </Button>
-        {/snippet}
-    </Form>
+                <label class="grid gap-1"
+                    >Nama<input
+                        class="rounded border bg-transparent p-2"
+                        name="name"
+                        required
+                    /></label
+                >
+                <label class="grid gap-1"
+                    >Email (opsional)<input
+                        class="rounded border bg-transparent p-2"
+                        name="email"
+                        type="email"
+                    /></label
+                >
+                <label class="grid gap-1"
+                    >Role<select
+                        class="rounded border bg-background p-2"
+                        name="role"
+                        >{#each roles as role (role)}<option value={role}
+                                >{role}</option
+                            >{/each}</select
+                    ></label
+                >
+                {#if ownerProfileAction && unlinkedStaff.length}
+                    <label class="grid gap-1">
+                        Profil pengurus resmi (opsional)
+                        <select
+                            name="official_profile_id"
+                            class="rounded border bg-background p-2"
+                        >
+                            <option value="">Tanpa tautan profil</option>
+                            {#each unlinkedStaff as profile (profile.id)}
+                                <option value={profile.id}>{profile.ign}</option
+                                >
+                            {/each}
+                        </select>
+                        <span class="text-xs text-muted-foreground">
+                            Pilih role management untuk menautkan profil.
+                        </span>
+                    </label>
+                {/if}
+                <label class="grid gap-1"
+                    >Password<input
+                        class="rounded border bg-transparent p-2"
+                        type="password"
+                        name="password"
+                        autocomplete="new-password"
+                        required
+                    /></label
+                >
+                <label class="grid gap-1"
+                    >Konfirmasi password<input
+                        class="rounded border bg-transparent p-2"
+                        type="password"
+                        name="password_confirmation"
+                        autocomplete="new-password"
+                        required
+                    /></label
+                >
+                {#each Object.entries(errors) as [field, message] (field)}<p
+                        role="alert"
+                        class="text-sm text-destructive"
+                    >
+                        {message}
+                    </p>{/each}
+                {#if recentlySuccessful}
+                    <p role="status" class="text-sm">Akun berhasil dibuat.</p>
+                {/if}
+                <Button
+                    type="submit"
+                    disabled={processing}
+                    class="justify-self-start"
+                >
+                    {processing ? 'Menyimpan…' : 'Buat akun'}
+                </Button>
+            {/snippet}
+        </Form>
     </details>
     {#each accounts.data as account (account.id)}
         <details
@@ -194,7 +201,9 @@
                     ? 'Aktif'
                     : 'Nonaktif'}</summary
             >
-            <h3 class="mt-4 text-sm font-semibold">Identitas dan akses login</h3>
+            <h3 class="mt-4 text-sm font-semibold">
+                Identitas dan akses login
+            </h3>
             <Form
                 action={`${base}/${account.id}`}
                 method="patch"
@@ -275,49 +284,57 @@
                 {/snippet}
             </Form>
             <details class="mt-4 rounded-lg border border-border p-3">
-                <summary class="cursor-pointer font-semibold">Reset password</summary>
-                <p class="mt-2 text-sm text-muted-foreground">Gunakan hanya jika pengguna perlu kredensial baru.</p>
-            <Form
-                action={`${base}/${account.id}`}
-                method="patch"
-                errorBag={`password-${account.id}`}
-                resetOnSuccess
-                class="mt-4 grid gap-3 sm:grid-cols-2"
-            >
-                {#snippet children({ errors, processing, recentlySuccessful })}
-                    <label class="grid gap-1 text-sm"
-                        >Password baru<Input
-                            type="password"
-                            name="password"
-                            autocomplete="new-password"
-                            required
-                        /></label
-                    >
-                    <label class="grid gap-1 text-sm"
-                        >Konfirmasi password<Input
-                            type="password"
-                            name="password_confirmation"
-                            autocomplete="new-password"
-                            required
-                        /></label
-                    >
-                    {#each Object.entries(errors) as [field, message] (field)}<p
-                            role="alert"
-                            class="text-sm text-destructive"
+                <summary class="cursor-pointer font-semibold"
+                    >Reset password</summary
+                >
+                <p class="mt-2 text-sm text-muted-foreground">
+                    Gunakan hanya jika pengguna perlu kredensial baru.
+                </p>
+                <Form
+                    action={`${base}/${account.id}`}
+                    method="patch"
+                    errorBag={`password-${account.id}`}
+                    resetOnSuccess
+                    class="mt-4 grid gap-3 sm:grid-cols-2"
+                >
+                    {#snippet children({
+                        errors,
+                        processing,
+                        recentlySuccessful,
+                    })}
+                        <label class="grid gap-1 text-sm"
+                            >Password baru<Input
+                                type="password"
+                                name="password"
+                                autocomplete="new-password"
+                                required
+                            /></label
                         >
-                            {message}
-                        </p>{/each}
-                    {#if recentlySuccessful}<p role="status">
-                            Password diperbarui.
-                        </p>{/if}
-                    <Button
-                        type="submit"
-                        variant="outline"
-                        class="justify-self-start"
-                        disabled={processing}>Reset password</Button
-                    >
-                {/snippet}
-            </Form>
+                        <label class="grid gap-1 text-sm"
+                            >Konfirmasi password<Input
+                                type="password"
+                                name="password_confirmation"
+                                autocomplete="new-password"
+                                required
+                            /></label
+                        >
+                        {#each Object.entries(errors) as [field, message] (field)}<p
+                                role="alert"
+                                class="text-sm text-destructive"
+                            >
+                                {message}
+                            </p>{/each}
+                        {#if recentlySuccessful}<p role="status">
+                                Password diperbarui.
+                            </p>{/if}
+                        <Button
+                            type="submit"
+                            variant="outline"
+                            class="justify-self-start"
+                            disabled={processing}>Reset password</Button
+                        >
+                    {/snippet}
+                </Form>
             </details>
             {#if account.role === 'management' && rosterOptions}
                 <div class="mt-4 space-y-3 border-t pt-4">
@@ -331,21 +348,30 @@
                 </div>
             {/if}
             <details class="mt-4 rounded-lg border border-destructive/40 p-3">
-                <summary class="cursor-pointer font-semibold text-destructive">Hapus akses login</summary>
-                <p class="mt-2 text-sm text-muted-foreground">Akun akan dihapus. Jika memiliki profil roster terkait, profil tersebut dinonaktifkan. Gunakan status nonaktif jika hanya ingin menghentikan akses sementara.</p>
-            <Form
-                action={`${base}/${account.id}`}
-                method="delete"
-                class="mt-3"
-                onBefore={() => confirm(`Hapus akun ${account.username}? Akses login dihapus dan profil roster terkait (jika ada) dinonaktifkan.`)}
-            >
-                {#snippet children({ processing })}<Button
-                        type="submit"
-                        variant="destructive"
-                        size="sm"
-                        disabled={processing}>Hapus akun</Button
-                    >{/snippet}
-            </Form>
+                <summary class="cursor-pointer font-semibold text-destructive"
+                    >Hapus akses login</summary
+                >
+                <p class="mt-2 text-sm text-muted-foreground">
+                    Akun akan dihapus. Jika memiliki profil roster terkait,
+                    profil tersebut dinonaktifkan. Gunakan status nonaktif jika
+                    hanya ingin menghentikan akses sementara.
+                </p>
+                <Form
+                    action={`${base}/${account.id}`}
+                    method="delete"
+                    class="mt-3"
+                    onBefore={() =>
+                        confirm(
+                            `Hapus akun ${account.username}? Akses login dihapus dan profil roster terkait (jika ada) dinonaktifkan.`,
+                        )}
+                >
+                    {#snippet children({ processing })}<Button
+                            type="submit"
+                            variant="destructive"
+                            size="sm"
+                            disabled={processing}>Hapus akun</Button
+                        >{/snippet}
+                </Form>
             </details>
         </details>
     {:else}<p>Belum ada akun pada lingkup ini.</p>{/each}
