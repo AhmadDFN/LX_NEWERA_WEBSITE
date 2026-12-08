@@ -1,0 +1,53 @@
+name: iZuna isolated QA
+
+on:
+  pull_request:
+    branches: [feat/lx-calendar-cloud]
+    paths:
+      - 'app/Http/Controllers/Discord/**'
+      - 'config/izuna.php'
+      - 'routes/api.php'
+      - 'bootstrap/app.php'
+      - 'tests/Feature/Phase2A/IzunaInteractionTest.php'
+      - '.github/workflows/izuna-qa.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  izuna:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'feat/izuna-core'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      APP_ENV: testing
+      DB_CONNECTION: sqlite
+      DB_DATABASE: ':memory:'
+      DB_URL: ''
+      CACHE_STORE: array
+      SESSION_DRIVER: array
+      QUEUE_CONNECTION: sync
+      MAIL_MAILER: array
+      IZUNA_ENABLED: 'false'
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: shivammathur/setup-php@7c071dfe9dc99bdf297fa79cb49ea005b9fcadbc
+        with:
+          php-version: '8.3'
+          extensions: sodium, pdo_sqlite, gd, zip, dom
+      - name: Prepare disposable app
+        run: |
+          composer install --no-interaction --prefer-dist --no-progress
+          cp .env.example .env
+          php artisan key:generate --no-interaction
+      - name: PHP syntax and style
+        run: |
+          php -l app/Http/Controllers/Discord/InteractionController.php
+          php -l routes/api.php
+          php -l config/izuna.php
+          vendor/bin/pint --test app/Http/Controllers/Discord/InteractionController.php routes/api.php config/izuna.php bootstrap/app.php tests/Feature/Phase2A/IzunaInteractionTest.php
+      - name: Signed interactions and privacy regression
+        run: php vendor/bin/pest tests/Feature/Phase2A/IzunaInteractionTest.php
