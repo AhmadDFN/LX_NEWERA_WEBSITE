@@ -115,6 +115,7 @@ class CalendarDiscordSync
         $error = 'destination_unavailable';
         $retryAt = now()->addMinutes(2);
         $sent = false;
+        $permanentStatusCodes = [400, 401, 403, 404, 405, 413, 422];
         try {
             $http = Http::acceptJson()->asJson()->connectTimeout(3)->timeout(8)->withOptions(['allow_redirects' => false]);
             $destination = $http->get($target['url']);
@@ -137,7 +138,10 @@ class CalendarDiscordSync
                 } elseif ($response->status() === 429) {
                     $retryAt = now()->addSeconds(max(120, (int) ceil((float) $response->json('retry_after'))));
                     $error = 'rate_limited';
-                } elseif (! $message && in_array($response->status(), [400, 401, 403, 404, 405, 413, 422], true)) {
+                } elseif (in_array($response->status(), $permanentStatusCodes, true)) {
+                    // Permanent rejections (revoked webhook, deleted message, invalid payload) must not be
+                    // retried forever by the scheduler: park the row for human review instead.
+                    $state = 'review';
                     $error = 'request_rejected';
                 } elseif ($message && $response->status() >= 500) {
                     $error = 'remote_unavailable';
@@ -145,6 +149,9 @@ class CalendarDiscordSync
                     $state = 'review';
                     $error = $message ? 'message_not_confirmed' : 'uncertain_create';
                 }
+            } elseif (in_array($destination->status(), $permanentStatusCodes, true)) {
+                $state = 'review';
+                $error = 'destination_unavailable';
             } elseif ($destination->successful()) {
                 $state = 'review';
                 $error = 'destination_mismatch';
