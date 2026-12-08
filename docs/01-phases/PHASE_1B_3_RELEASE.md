@@ -84,3 +84,8 @@ On 2026-12-06, [draft PR #2](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/pull/
 **Owner release approval and date (UTC):** _____
 
 Production remains gated on target-host validation, authenticated staging QA, and owner approval.
+
+
+## Revalidasi 7 Desember 2026
+
+Lihat [master readiness](PRODUCTION_READINESS_MASTER.md) untuk CI terbaru, pemeriksaan publik Hostinger, hasil quality dan temuan 13 Composer advisories pada dua runtime dependency. HTTP 200 untuk public routes, penolakan 403/410 sample private/retired routes, HTTPS dan cookie flags, serta 51/51 checksum asset main telah diverifikasi dari laptop. SSH internal masih ditolak. Staging tetap PENDING dan production NO-GO sampai dependency remediation/keputusan risiko, target-host, backup/restore, physical isolation, authenticated acceptance dan independent sign-off selesai. [Runbook persiapan](PRODUCTION_RELEASE_RUNBOOK.md) tidak merupakan bukti eksekusi.

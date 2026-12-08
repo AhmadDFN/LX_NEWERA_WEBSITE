@@ -1,6 +1,6 @@
 # LX Dashboard Redesign — usulan Phase 1B.5
 
-Status: tahap 1 disetujui owner melalui 'next'; kandidat pilot shell dan Command Overview dalam review, belum deployed. Tahap 2–5 belum disetujui untuk editing source. Referensi yang diberikan owner: video Dashboard V63 (SETTIGATION_video_no_watermark.mp4, durasi 5,7 detik). Tidak menyalin aset, source code, logo, atau data bisnis referensi. Video hanya memperlihatkan sebagian UI desktop; mobile dan interaksi lain adalah usulan adaptasi LX.
+Status: owner menyetujui implementasi seluruh dashboard dalam satu branch kandidat, tanpa merge main sebelum QA Hermes dan CI. Pilot tahap 1 menjadi baseline; tahap 2–3 source candidate, tahap 4–5 pending. Referensi owner: video Dashboard V63 (SETTIGATION_video_no_watermark.mp4, durasi 5,7 detik). Tidak menyalin aset, source code, logo atau data bisnis referensi. Video tidak tersedia untuk inspeksi ulang di sesi implementasi ini; gunakan catatan observasi sebelumnya.
 
 ## Observasi referensi
 
@@ -74,3 +74,34 @@ Browser preview (desktop 1280px, mobile 375px):
 - Aksesibilitas: `aria-labelledby` pada section, `aria-label` pada nav quick actions dan container View As, `aria-hidden` pada SVG/dekorasi, `alt=""` pada logo dekoratif, status rekrutmen menggunakan teks+warna.
 
 Tidak ditemukan defect responsif, overflow, atau aksesibilitas yang memerlukan perubahan kode di luar formatting Prettier dan fix ESLint. Backend, RBAC, View As, auth, persistent storage, dan audit log tidak mengalami regresi.
+
+## Kandidat dashboard lengkap (branch feat/dashboard-lx-v63)
+
+Persetujuan owner: lanjutkan seluruh implementasi UI/UX dan integrasi dengan backend existing dalam satu branch, lalu serahkan satu QA/build handoff ke Hermes. Main baseline 6f432eacedfbea8d1e24b2f35ec1120ca01839c3. Jangan merge sebelum QA, bundle release baru dan CI lulus.
+
+- Shared Workspace dan WorkspaceAction: header, panel glass, ambient gradient, kartu aksi, fokus keyboard, responsive grid, tema terang/gelap, GSAP entry terisolasi dengan revert dan reduced motion. Public portal dan autentikasi tidak diubah.
+- Member Center dan System Governance: bento hero, akses efektif, modul dan View As sesuai role. Tidak membuat statistik sistem fiktif; diagnostik tetap pada endpoint yang telah ada. Command Overview mempertahankan pilot KPI/bar/donut dan feed aktual.
+- Sidebar: kelompok Member Center, Command Center dan System Governance berdasarkan effectiveRole. Route existing dipertahankan.
+- Accounts, StaffProfiles, Roster/Teams: workspace panels, hitungan dari props, pencarian sisi client (accounts/roster hanya halaman pagination saat ini), consent label untuk profil terdelegasi. Filter menyembunyikan elemen tanpa menghapus form dari DOM.
+- Import: aturan workbook, preview, hasil validasi dan apply existing. Logs: scope, tab/filter, detail before/after dan pagination existing. Content: jumlah record dan publikasi dari props; editor existing. Recruitment dan System: status dari props dan kontrol existing. Settings Layout: navigasi profil, keamanan, appearance dengan shared workspace.
+- Tidak ada perubahan backend, database, permission, auth, consent, private storage, dependency, migration, public page atau .htaccess. Build tracked public/lx-build sengaja belum diperbarui; Hermes harus menghasilkan pasangan source/build terverifikasi sebelum merge.
+
+### Gate QA/Hermes
+
+1. Checkout branch, pastikan working tree bersih; review diff dari baseline. Jangan gunakan database/file nyata untuk tes mutasi. Jalankan Pint, Prettier, ESLint, Svelte check, Pest, MySQL dan build sesuai workflow. Format source dengan tool repository, bukan menonaktifkan aturan.
+2. Uji setiap role asli dan View As. Desktop 1440/1280, mobile 390/375, keyboard, drawer, navigasi aktif, light/dark/system dan reduced motion. Cek scrollWidth, focus, error states, empty states, filter dan pagination. Uji profile/account creation/link, roster dan tim, preview/commit XLSX, audit scopes, consent, konten, feature flags serta pengaturan; gunakan fixture sintetis di database disposable. Uji direct URL 403 dan validasi. Jangan ubah data host.
+3. Perbaiki defect hanya di branch kandidat. Catat hasil dengan screenshot desktop/mobile sanitized untuk setiap dashboard dan modul. Pastikan data aktual tidak diganti mock angka. Jangan mengubah policy backend tanpa scope.
+4. Bangun ulang public/lx-build memakai script/pipeline Hostinger existing; verifikasi source fingerprint, checksum dan manifest. Commit source fixes sebelum build dan commit bundel setelahnya. Laporkan SHA final, job CI, artifact dan blocker. Jangan merge sendiri; ChatGPT melakukan review final dan merge setelah gate hijau.
+5. Production release, MFA enforcement dan Phase 2/3 tetap terkunci. Tidak ada perubahan domain/DNS, credential atau hosting sampai review final.
+
+Status kandidat: source telah ditulis dan didorong ke branch; belum menjalankan browser/local testing atau build release pada sesi ini. Desktop Commander offline, video V63 asli tidak tersedia; detail visual mengikuti catatan pilot. CI dan bukti QA terbaru masih pending.
+
+## QA lokal dan revisi View As — 7 Desember 2026
+
+Source candidate 86f7fc9ea4ca2caac7cba2225a5e9bedcb58da09. Owner meminta kontrol View As mengambang tetap di kanan atas. Kontrol dipusatkan di authenticated layout; duplikasi pada System Governance dan Command Overview dihapus. Superadmin dapat memilih Management/User, Management hanya User, dan mode preview memiliki aksi Keluar. Endpoint, audit, role asli dan batas akses backend tidak berubah. Banner exit portal publik tetap seperti sebelumnya.
+
+- Preview Windows/PHP 8.3.31 menggunakan worktree terpisah, database SQLite sintetis dan server loopback; database lokal existing dan Hostinger tidak digunakan. Build lokal Node 24 hanya untuk preview. Rilis deploy memakai artefak CI resmi dari source 86f7fc9.
+- Prettier dan ESLint lima file perubahan lulus; Svelte check 0 error/0 warning. Pest Phase1B: 44 passed, 523 assertions, SQLite in-memory.
+- Browser Playwright/Chrome headless: 15 kombinasi role/viewport (superadmin, management, user × 1440, 1280, 768, 390, 375). 65 kunjungan halaman HTTP 200; 0 horizontal overflow, 0 page errors, 65 screenshot. Semua modul utama diperiksa pada 1440 dan 375, overview role pada tiga ukuran lain. Mode gelap, reduced motion. Uji login biasa dengan akun sintetis, pembatasan direct URL 403, View As turun dan exit ke role asli lulus. Posisi panel tetap saat scroll dan berada dalam viewport. Screenshot dan results.json tersimpan lokal, tidak di-commit. Owner telah membuka preview; approval visual akhir belum dicatat.
+- CI source: PHP 8.3/8.4/8.5, MySQL dan quality lulus; hostinger-assets menolak bundel lama sebagaimana dirancang. Artefak lx-hostinger-frontend dari run 47738283280, ID 16023838836, diverifikasi source-commit, SHA256SUMS, release fingerprint, manifest dan checksum file. Bundel resmi diimpor dalam commit berikut.
+- Masih perlu: uji interaksi browser semua form, drawer/keyboard, light/system, password confirmation, dan smoke pada bundel final; pemeriksaan CI kandidat final. Jangan mengklaim release production. PR #15 tetap draft sampai review; Phase 2/3 dan release gate 1B.3 tidak berubah.

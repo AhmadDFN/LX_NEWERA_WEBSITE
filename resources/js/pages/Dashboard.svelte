@@ -7,45 +7,101 @@
 </script>
 
 <script lang="ts">
-    import { Link } from '@inertiajs/svelte';
-    import AppHead from '@/components/AppHead.svelte';
-    import { edit } from '@/routes/profile';
-    import { index } from '@/routes/roster';
+    import { Link, page } from '@inertiajs/svelte';
+    import Workspace from '@/components/dashboard/Workspace.svelte';
+    import WorkspaceAction from '@/components/dashboard/WorkspaceAction.svelte';
+
+    const role = $derived(page.props.auth.effectiveRole);
+    const name = $derived(
+        page.props.auth.viewAs ? null : page.props.auth.user?.name,
+    );
 </script>
 
-<AppHead title="Dashboard" />
-
-<div class="flex flex-1 flex-col gap-6 bg-lx-canvas p-4 text-slate-100 md:p-8">
-    <section
-        class="rounded-xl border border-lx-gold/30 bg-lx-elevated p-6 md:p-8"
-    >
-        <p class="font-mono text-xs tracking-widest text-lx-gold">
-            LUXURY ELITE / MEMBER CENTER
-        </p>
-        <h1 class="mt-3 text-3xl font-semibold">Dashboard</h1>
-        <p class="mt-2 text-sm text-slate-300">
-            Selamat datang di pusat anggota LX. Lihat roster dan kelola akun.
-        </p>
-    </section>
-    <nav aria-label="Menu anggota" class="grid gap-4 sm:grid-cols-2">
-        <Link
-            href={index()}
-            class="rounded-xl border border-lx-cyan/30 bg-lx-surface p-5 focus-visible:outline-2 focus-visible:outline-lx-cyan"
+<Workspace
+    title="Member Center"
+    description="Ruang personal Luxury Elite untuk menjelajahi komunitas dan mengelola akun."
+    eyebrow="LX / MEMBER WORKSPACE"
+>
+    <div class="grid gap-4 lg:grid-cols-3">
+        <article
+            class="lx-work-panel space-y-4 p-6 sm:p-8 lg:col-span-2"
+            data-workspace-enter
         >
-            <span class="block font-semibold text-lx-cyan">Lihat roster</span>
-            <span class="mt-2 block text-sm text-slate-300">
-                Jelajahi anggota dan divisi yang dipublikasikan.
-            </span>
-        </Link>
-        <Link
-            href={edit()}
-            class="rounded-xl border border-lx-gold/30 bg-lx-surface p-5 focus-visible:outline-2 focus-visible:outline-lx-cyan"
-        >
-            <span class="block font-semibold text-lx-gold">Pengaturan akun</span
+            <p class="lx-work-eyebrow font-mono text-xs tracking-widest">
+                WITH LUXURY ELITE, WE RISE
+            </p>
+            <h2 class="text-3xl font-semibold">
+                {name ? `Selamat datang, ${name}.` : 'Selamat datang di LX.'}
+            </h2>
+            <p class="max-w-xl text-sm text-muted-foreground">
+                Lihat identitas komunitas, roster yang telah dipublikasikan dan
+                pengaturan pribadi melalui pusat anggota.
+            </p>
+            <Link href="/roster" class="lx-pill-primary"
+                >Jelajahi roster LX</Link
             >
-            <span class="mt-2 block text-sm text-slate-300">
-                Kelola informasi dan pengaturan keamanan akun kamu.
-            </span>
-        </Link>
+        </article>
+        <article class="lx-work-panel space-y-3 p-6" data-workspace-enter>
+            <p class="lx-work-eyebrow font-mono text-xs tracking-widest">
+                AKSES EFEKTIF
+            </p>
+            <h2 class="text-2xl font-semibold">
+                {role === 'superadmin'
+                    ? 'Superadmin'
+                    : role === 'management'
+                      ? 'Management'
+                      : 'Member'}
+            </h2>
+            <p class="text-sm text-muted-foreground">
+                Menu mengikuti hak akses sesi yang sedang digunakan.
+            </p>
+            <Link href="/settings/profile" class="text-sm underline"
+                >Pengaturan akun</Link
+            >
+        </article>
+    </div>
+    <nav
+        aria-label="Menu anggota"
+        class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
+    >
+        <WorkspaceAction
+            title="Roster LX"
+            description="Jelajahi anggota dan divisi yang dipublikasikan."
+            href="/roster"
+        />
+        <WorkspaceAction
+            title="Portal komunitas"
+            description="Lihat identitas, sejarah dan konten resmi Luxury Elite."
+            href="/"
+        />
+        <WorkspaceAction
+            title="Profil akun"
+            description="Kelola informasi dasar akun login."
+            href="/settings/profile"
+        />
+        <WorkspaceAction
+            title="Keamanan akun"
+            description="Kelola password dan opsi keamanan yang tersedia."
+            href="/settings/security"
+        />
+        <WorkspaceAction
+            title="Tampilan"
+            description="Sesuaikan preferensi tampilan akun."
+            href="/settings/appearance"
+        />
+        {#if role === 'management' || role === 'superadmin'}
+            <WorkspaceAction
+                title="Command Center"
+                description="Buka workspace operasional sesuai hak akses."
+                href="/management"
+            />
+        {/if}
+        {#if role === 'superadmin'}
+            <WorkspaceAction
+                title="System Governance"
+                description="Buka pengelolaan sistem khusus owner."
+                href="/superadmin"
+            />
+        {/if}
     </nav>
-</div>
+</Workspace>

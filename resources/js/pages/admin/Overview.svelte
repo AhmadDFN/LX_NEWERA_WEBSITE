@@ -1,7 +1,8 @@
 <script lang="ts">
     import { Link, page } from '@inertiajs/svelte';
-    import AppHead from '@/components/AppHead.svelte';
     import CommandOverview from '@/components/dashboard/CommandOverview.svelte';
+    import Workspace from '@/components/dashboard/Workspace.svelte';
+    import WorkspaceAction from '@/components/dashboard/WorkspaceAction.svelte';
 
     let {
         area,
@@ -22,58 +23,76 @@
 {#if area === 'management'}
     <CommandOverview {pathways} {divisions} {recruitmentOpen} {recent} />
 {:else}
-    <AppHead title="System Governance" />
-    <main
-        class="dark w-full flex-1 space-y-6 bg-lx-canvas p-5 text-slate-100 sm:p-8"
+    <Workspace
+        title="System Governance"
+        description="Kendalikan hak akses, keamanan, audit dan konten resmi LX dari satu ruang kerja."
+        eyebrow="LX / OWNER WORKSPACE"
     >
-        <header class="lx-glass-silk space-y-3 p-5 sm:p-8">
-            <p class="font-mono text-xs tracking-widest text-lx-gold">
-                LUXURY ELITE / OWNER
-            </p>
-            <h1 class="text-3xl font-bold">System Governance</h1>
-            <p class="text-sm text-slate-300">
-                Kelola hak akses, audit dan kesiapan sistem LX.
-            </p>
-        </header>
-        <nav
-            aria-label="Operasi admin"
-            class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
-        >
-            <Link href="/superadmin/accounts" class="lx-pill-secondary"
-                >Staff & Privilege Governance</Link
+        <div class="grid gap-4 lg:grid-cols-3">
+            <article
+                class="lx-work-panel space-y-4 p-6 lg:col-span-2"
+                data-workspace-enter
             >
-            <Link href="/superadmin/logs" class="lx-pill-secondary"
-                >Audit log</Link
-            >
-            <Link href="/superadmin/system" class="lx-pill-secondary"
-                >Diagnostik dan feature flags</Link
-            >
-            <Link href="/superadmin/content" class="underline"
-                >Konten publik</Link
-            >
-            {#if role === 'superadmin'}
-                <Link href="/management" class="lx-pill-secondary"
-                    >Command Overview</Link
+                <p class="lx-work-eyebrow font-mono text-xs tracking-widest">
+                    SYSTEM GOVERNANCE
+                </p>
+                <h2 class="text-2xl font-semibold">Kendali organisasi LX</h2>
+                <p class="text-sm text-muted-foreground">
+                    Kelola akun dan profil resmi. Perubahan privilege tetap
+                    dibatasi oleh aturan akses server.
+                </p>
+                <Link href="/superadmin/accounts" class="lx-pill-primary"
+                    >Kelola akun dan pengurus</Link
                 >
+            </article>
+            <article class="lx-work-panel space-y-4 p-6" data-workspace-enter>
+                <p class="lx-work-eyebrow font-mono text-xs tracking-widest">
+                    AKSES EFEKTIF
+                </p>
+                <h2 class="text-2xl font-semibold">
+                    {role === 'superadmin' ? 'Superadmin' : 'Pratinjau'}
+                </h2>
+                <p class="text-sm text-muted-foreground">
+                    Lihat kondisi layanan dan status feature flags dari
+                    pemeriksaan sistem aktual.
+                </p>
+                <Link
+                    href="/superadmin/system"
+                    class="lx-work-back text-sm underline">Buka diagnostik</Link
+                >
+            </article>
+        </div>
+        <nav
+            aria-label="Operasi governance"
+            class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
+        >
+            <WorkspaceAction
+                title="Akun dan hak akses"
+                description="Buat akun, tautkan profil resmi dan kelola akses login."
+                href="/superadmin/accounts"
+            />
+            <WorkspaceAction
+                title="Audit governance"
+                description="Telusuri log perubahan dan detail sebelum serta sesudah."
+                href="/superadmin/logs"
+            />
+            <WorkspaceAction
+                title="Diagnostik sistem"
+                description="Periksa database, WebP, private storage dan kontrol fitur."
+                href="/superadmin/system"
+            />
+            <WorkspaceAction
+                title="Konten publik"
+                description="Kelola riwayat, prestasi dan sponsor dari database."
+                href="/superadmin/content"
+            />
+            {#if role === 'superadmin'}
+                <WorkspaceAction
+                    title="Command Center"
+                    description="Buka ringkasan operasional dan roster LX."
+                    href="/management"
+                />
             {/if}
         </nav>
-        <div aria-label="View As" class="flex flex-wrap gap-3">
-            {#if role === 'superadmin'}
-                <Link
-                    as="button"
-                    method="post"
-                    href="/view-as"
-                    data={{ role: 'management' }}
-                    class="lx-pill-secondary">View As: Management</Link
-                >
-                <Link
-                    as="button"
-                    method="post"
-                    href="/view-as"
-                    data={{ role: 'user' }}
-                    class="rounded-lg border px-4 py-2">View As: User</Link
-                >
-            {/if}
-        </div>
-    </main>
+    </Workspace>
 {/if}

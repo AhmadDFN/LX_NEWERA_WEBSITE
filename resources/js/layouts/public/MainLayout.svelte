@@ -438,6 +438,21 @@
                     href={sectionHref('community')}>COMMUNITY</a
                 >
             </nav>
+            <!-- ponytail: social links hardcoded for landing; move to site_settings when admin UI exists -->
+            <div
+                class="flex items-center gap-4 font-mono text-[10px] tracking-[0.14em] text-slate-400"
+            >
+                <a
+                    class="hover:text-cyan-300 focus-visible:outline-2 focus-visible:outline-cyan-300"
+                    href="https://www.tiktok.com/@lxe_team"
+                    target="_blank"
+                    rel="noreferrer">TIKTOK</a
+                >
+                <a
+                    class="hover:text-cyan-300 focus-visible:outline-2 focus-visible:outline-cyan-300"
+                    href="mailto:irzell@luxuryelite.web.id">EMAIL</a
+                >
+            </div>
             <p
                 class="text-center font-mono text-[10px] tracking-[0.12em] text-slate-500"
             >

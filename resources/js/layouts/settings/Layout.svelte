@@ -1,7 +1,7 @@
 <script lang="ts">
     import { Link } from '@inertiajs/svelte';
     import type { Snippet } from 'svelte';
-    import Heading from '@/components/Heading.svelte';
+    import Workspace from '@/components/dashboard/Workspace.svelte';
     import { Button } from '@/components/ui/button';
     import { Separator } from '@/components/ui/separator';
     import { currentUrlState } from '@/lib/currentUrl.svelte';
@@ -19,15 +19,15 @@
 
     const sidebarNavItems: NavItem[] = [
         {
-            title: 'My Profile',
+            title: 'Profil',
             href: editProfile(),
         },
         {
-            title: 'Security',
+            title: 'Keamanan',
             href: editSecurity(),
         },
         {
-            title: 'Appearance',
+            title: 'Tampilan',
             href: editAppearance(),
         },
     ];
@@ -35,17 +35,17 @@
     const url = currentUrlState();
 </script>
 
-<div class="px-4 py-6">
-    <Heading
-        title="Account Center"
-        description="Kelola identitas, keamanan, dan tampilan akun LX."
-    />
-
-    <div class="flex flex-col lg:flex-row lg:space-x-12">
-        <aside class="w-full max-w-xl lg:w-48">
+<Workspace
+    title="Pengaturan akun"
+    description="Kelola profil, keamanan dan preferensi tampilan akun LX."
+    eyebrow="LX / ACCOUNT SETTINGS"
+    manageTitle={false}
+>
+    <div class="flex flex-col gap-5 lg:flex-row">
+        <aside class="lx-work-panel h-fit w-full p-3 lg:w-52 lg:shrink-0">
             <nav
                 class="flex flex-col space-y-1 space-x-0"
-                aria-label="Settings"
+                aria-label="Pengaturan akun"
             >
                 {#each sidebarNavItems as item (toUrl(item.href))}
                     <Button
@@ -70,10 +70,10 @@
 
         <Separator class="my-6 lg:hidden" />
 
-        <div class="min-w-0 flex-1 md:max-w-4xl">
+        <div class="lx-work-panel min-w-0 flex-1 p-5 sm:p-7">
             <section class="space-y-12">
                 {@render children?.()}
             </section>
         </div>
     </div>
-</div>
+</Workspace>

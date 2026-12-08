@@ -16,11 +16,22 @@ use App\Http\Middleware\EnsurePrivilegedAuthentication;
 use App\Http\Middleware\EnsureRole;
 use App\Models\PlayerProfile;
 use App\Services\RosterAvatar;
+use App\Services\SponsorLogo;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 
 Route::get('/', HomeController::class)->name('home');
 Route::get('/roster', RosterController::class)->name('roster.index');
+
+Route::get('/sponsor-logos/{file}', function (string $file) {
+    $path = 'sponsor-logos/'.$file;
+    abort_unless(Schema::hasTable('sponsors') && DB::table('sponsors')->where('logo_path', $path)->where('is_active', true)->exists(), 404);
+    abort_unless(Storage::disk('local')->exists($path), 404);
+
+    return Storage::disk('local')->response($path, null, ['Content-Type' => 'image/webp', 'Cache-Control' => 'no-store', 'X-Content-Type-Options' => 'nosniff']);
+})->where('file', SponsorLogo::FILENAME)->name('sponsor.logo');
 
 Route::get('/roster-avatars/{file}', function (string $file) {
     $path = 'roster-avatars/'.$file;

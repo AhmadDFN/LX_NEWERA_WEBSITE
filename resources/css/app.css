@@ -91,7 +91,7 @@
 
 @utility outline-stroke {
     color: transparent;
-    -webkit-text-stroke: 1px rgba(255, 255, 255, 0.45);
+    -webkit-text-stroke: 1.5px rgba(255, 255, 255, 0.75);
 }
 
 @utility lx-glass {
@@ -315,16 +315,15 @@ html {
 }
 
 /* Authenticated LX shell only. Public portal tokens remain unchanged. */
+/* Light mode: keep the navy sidebar signature but soften the canvas. */
 .lx-dashboard-shell {
-    --sidebar-background: #0b1220;
-    --sidebar-foreground: #e2e8f0;
-    --sidebar-accent: #173244;
-    --sidebar-accent-foreground: #a5f3fc;
-    --sidebar-border: #233146;
-    --sidebar-ring: #22d3ee;
-    --sidebar-primary: #d4af37;
-    --sidebar-primary-foreground: #020612;
-    background: #080e1b;
+    background:
+        radial-gradient(
+            ellipse at 8% 0%,
+            rgb(34 211 238 / 7%),
+            transparent 42%
+        ),
+        var(--background);
 }
 
 .lx-dashboard-shell [data-sidebar='sidebar'] {
@@ -339,6 +338,27 @@ html {
 
 .lx-dashboard-shell [data-mobile='true'] {
     border-radius: 0;
+}
+
+.dark .lx-dashboard-shell {
+    --sidebar-background: #0b1220;
+    --sidebar-foreground: #e2e8f0;
+    --sidebar-accent: #173244;
+    --sidebar-accent-foreground: #a5f3fc;
+    --sidebar-border: #233146;
+    --sidebar-ring: #22d3ee;
+    --sidebar-primary: #d4af37;
+    --sidebar-primary-foreground: #020612;
+    background: #080e1b;
+}
+
+/* Light mode sidebar tokens: readable text on the navy sidebar. */
+html:not(.dark) .lx-dashboard-shell {
+    --sidebar-accent: rgb(255 255 255 / 12%);
+    --sidebar-accent-foreground: #f8fafc;
+    --sidebar-ring: #22d3ee;
+    --sidebar-primary: #d4af37;
+    --sidebar-primary-foreground: #020612;
 }
 
 .lx-command-canvas {
@@ -391,4 +411,122 @@ html {
         transition-duration: 0s !important;
         animation-duration: 0s !important;
     }
+}
+
+/* Shared authenticated workspace surfaces; public pages remain untouched. */
+.lx-workspace {
+    background:
+        radial-gradient(
+            ellipse at 8% 0%,
+            rgb(34 211 238 / 9%),
+            transparent 42%
+        ),
+        radial-gradient(
+            ellipse at 94% 5%,
+            rgb(212 175 55 / 10%),
+            transparent 36%
+        ),
+        var(--background);
+    color: var(--foreground);
+}
+
+.lx-work-panel {
+    min-width: 0;
+    border: 1px solid var(--border);
+    border-radius: 1.25rem;
+    background: color-mix(in srgb, var(--card) 92%, transparent);
+    box-shadow:
+        inset 0 1px rgb(255 255 255 / 6%),
+        0 12px 32px rgb(2 6 18 / 6%);
+}
+
+.dark .lx-workspace {
+    background:
+        radial-gradient(ellipse at 10% 0%, #123a4b 0%, transparent 42%),
+        radial-gradient(ellipse at 95% 8%, #332a1b 0%, transparent 36%), #080e1b;
+}
+
+.dark .lx-work-panel {
+    border-color: rgb(148 163 184 / 21%);
+    background: linear-gradient(
+        145deg,
+        rgb(30 43 62 / 88%),
+        rgb(12 20 34 / 92%)
+    );
+    box-shadow:
+        inset 0 1px rgb(255 255 255 / 6%),
+        0 12px 36px rgb(0 0 0 / 14%);
+}
+
+.lx-work-eyebrow {
+    color: #805f12;
+}
+
+.dark .lx-work-eyebrow {
+    color: #d4af37;
+}
+
+.lx-work-action {
+    text-decoration: none;
+    color: inherit;
+    transition:
+        border-color 220ms var(--ease-in-out),
+        transform 220ms var(--ease-in-out);
+}
+
+.lx-work-action:hover {
+    border-color: #0891b2;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .lx-work-action:active {
+        transform: scale(0.98);
+    }
+}
+
+.lx-work-action:focus-visible,
+.lx-work-back:focus-visible,
+.lx-workspace summary:focus-visible {
+    outline: 2px solid #0891b2;
+    outline-offset: 3px;
+}
+
+.lx-workspace summary {
+    overflow-wrap: anywhere;
+    min-height: 2.75rem;
+    align-content: center;
+}
+
+.lx-workspace input,
+.lx-workspace select,
+.lx-workspace textarea {
+    max-width: 100%;
+    min-width: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .lx-work-action:hover {
+        transform: translateY(-2px);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .lx-workspace * {
+        transition-duration: 0s !important;
+        animation-duration: 0s !important;
+    }
+}
+
+.lx-dashboard-shell [data-sidebar='group'] {
+    margin-top: 0.35rem;
+}
+
+.lx-workspace [hidden] {
+    display: none !important;
+}
+
+.lx-workspace pre {
+    max-width: 100%;
+    overflow-x: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
 }

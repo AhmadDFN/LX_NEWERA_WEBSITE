@@ -1,1 +1,0 @@
-import{$ as e,Dt as t,E as n,Ot as r,Tt as i,U as a,Z as o,ct as s,et as c,jt as l,mt as u,ut as d,vt as f}from"./app-4rI_ej3o.js";function p(p,m){r(m,!0);let h=n(m,`title`,3,``),g=`Luxury Elite`,_=i(()=>h()?`${h()} - ${g}`:g);a(`6lre40`,t=>{var n=c(),r=d(n);o(r,()=>m.children??l),f(()=>{s.title=u(_)??``}),e(t,n)}),t()}export{p as t};

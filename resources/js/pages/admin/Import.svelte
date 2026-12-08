@@ -1,5 +1,6 @@
 <script lang="ts">
-    import { Link, router } from '@inertiajs/svelte';
+    import { router } from '@inertiajs/svelte';
+    import Workspace from '@/components/dashboard/Workspace.svelte';
     import { Button } from '@/components/ui/button';
     import { Input } from '@/components/ui/input';
     let {
@@ -44,20 +45,32 @@
     }
 </script>
 
-<section class="mx-auto w-full max-w-3xl space-y-5 p-5 sm:p-8">
-    <Link href="/management/players" class="underline">Kembali ke roster</Link>
-    <h1 class="text-2xl font-bold">Impor roster Excel</h1>
-    <p>
-        Gunakan template satu sheet. Maksimum 5 MB dan 500 baris. Format UID
-        sebagai teks agar nol di depan tidak hilang. Pisahkan pilihan jamak
-        dengan <code>|</code>.
-    </p>
-    <a href="/management/roster/import/template" class="underline" download
-        >Unduh template XLSX</a
-    >
+<Workspace
+    title="Impor roster Excel"
+    description="Validasi workbook terlebih dahulu, periksa pratinjau, lalu simpan seluruh baris secara atomik."
+    eyebrow="LX / DATA IMPORT"
+    backHref="/management/players"
+    backLabel="Kembali ke roster"
+>
+    <div class="lx-work-panel space-y-4 p-5" data-workspace-enter>
+        <h2 class="text-lg font-semibold">Template dan aturan workbook</h2>
+        <p class="text-sm text-muted-foreground">
+            Isi di sheet <strong>Roster</strong> mulai baris 2. WAJIB: ign,
+            pathway (competitive/trial/casual), status (active/inactive).
+            OPSIONAL: publish_consent, username, account_uid, primary_role,
+            secondary_roles, is_vehicle_user, vehicle_specialties, tim & slot.
+            Pisah pilihan jamak dengan <code>|</code>. UID sebagai teks agar nol
+            di depan tidak hilang. Foto avatar TIDAK lewat Excel — unggah lewat
+            halaman roster setelah impor. Maks 5 MB / 500 baris. Petunjuk
+            lengkap ada di sheet <strong>Petunjuk</strong> pada template.
+        </p>
+        <a href="/management/roster/import/template" class="underline" download
+            >Unduh template XLSX (dengan petunjuk)</a
+        >
+    </div>
     {#if enabled}
         <form
-            class="space-y-3 border rounded-lg p-4"
+            class="lx-work-panel space-y-4 p-5"
             onsubmit={(event) => {
                 event.preventDefault();
                 submit(false);
@@ -81,7 +94,7 @@
         </form>
         {#if previewReady && preview}
             <h2 class="font-semibold">Pratinjau {preview.length} baris</h2>
-            <div class="max-h-72 overflow-auto">
+            <div class="lx-work-panel max-h-72 overflow-auto p-4">
                 <table class="w-full text-left text-sm">
                     <thead
                         ><tr
@@ -117,4 +130,4 @@
             </ul>
         {/if}
     {:else}<p>Impor sedang dinonaktifkan oleh superadmin.</p>{/if}
-</section>
+</Workspace>

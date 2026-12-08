@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Public;
 use App\Http\Controllers\Controller;
 use App\Services\PublicStaff;
 use App\Services\RosterAvatar;
+use App\Services\SponsorLogo;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -55,7 +56,7 @@ class HomeController extends Controller
             'legacy' => $this->publicRows('legacy_entries', ['id', 'phase', 'title', 'body'], 'is_verified', order: 'display_order'),
             'achievements' => $achievements,
             'upcomingEvents' => $this->publicRows('events', ['title', 'starts_at'], 'is_active', ['starts_at' => 'date']),
-            'sponsors' => $this->publicRows('sponsors', ['name', 'logo_path'], 'is_active', ['logo_path' => 'logoUrl']),
+            'sponsors' => $this->publicRows('sponsors', (Schema::hasColumn('sponsors', 'description') ? ['name', 'logo_path', 'description'] : ['name', 'logo_path']), 'is_active', ['logo_path' => 'logoUrl']),
         ]);
     }
 
@@ -101,8 +102,8 @@ class HomeController extends Controller
             ->map(function (object $row) use ($aliases): array {
                 $values = (array) $row;
                 foreach ($aliases as $source => $target) {
-                    $values[$target] = $target === 'logoUrl' && $values[$source]
-                        ? asset($values[$source])
+                    $values[$target] = $target === 'logoUrl'
+                        ? SponsorLogo::url($values[$source])
                         : $values[$source];
                     unset($values[$source]);
                 }

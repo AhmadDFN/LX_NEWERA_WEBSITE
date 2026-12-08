@@ -59,7 +59,7 @@ it('previews and safely imports official data without creating accounts or overr
         expect($leader->staff_is_leader)->toBeTrue()->and($leader->pathway)->toBe('competitive');
         $this->get('/'.$leader->avatar_path)->assertNotFound();
         $this->get('/')->assertInertia(fn (Assert $page) => $page->where('management.leader', null)
-            ->has('achievements', 1)->has('legacy', 2)->has('sponsors', 0));
+            ->has('achievements', 4)->has('legacy', 3)->has('sponsors', 1));
 
         $leader->update(['title' => 'Owner edit', 'staff_display_order' => 55, 'publish_consent' => true]);
         DB::table('achievements')->where('official_key', 'achievement-1')->update(['title' => 'Reviewed title']);

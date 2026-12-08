@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { page } from '@inertiajs/svelte';
     import Breadcrumbs from '@/components/Breadcrumbs.svelte';
     import { SidebarTrigger } from '@/components/ui/sidebar';
     import type { BreadcrumbItem } from '@/types';
@@ -8,15 +9,29 @@
     }: {
         breadcrumbs?: BreadcrumbItem[];
     } = $props();
+
+    const showViewAs = $derived(
+        Boolean(page.props.auth.viewAs) ||
+            page.props.auth.effectiveRole === 'superadmin' ||
+            page.props.auth.effectiveRole === 'management',
+    );
 </script>
 
 <header
-    class="flex h-16 shrink-0 items-center gap-2 border-b border-sidebar-border/70 px-6 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12 md:px-4"
+    class="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 border-b border-sidebar-border/70 bg-background/95 px-4 backdrop-blur-md {showViewAs
+        ? 'pr-64 sm:pr-72'
+        : ''}"
 >
-    <div class="flex items-center gap-2">
+    <div class="flex min-w-0 items-center gap-2">
         <SidebarTrigger class="-ml-1" />
         {#if breadcrumbs && breadcrumbs.length > 0}
-            <Breadcrumbs {breadcrumbs} />
+            <div
+                class={showViewAs
+                    ? 'hidden min-w-0 overflow-hidden sm:block'
+                    : 'min-w-0 overflow-hidden'}
+            >
+                <Breadcrumbs {breadcrumbs} />
+            </div>
         {/if}
     </div>
 </header>

@@ -25,10 +25,20 @@ class RosterWorkbook
         try {
             $workbook = self::part($zip, 'xl/workbook.xml');
             $sheets = $workbook->query('/*[local-name()="workbook"]/*[local-name()="sheets"]/*[local-name()="sheet"]');
-            if ($sheets->length !== 1) {
+            if ($sheets->length < 1) {
                 self::invalid('Gunakan satu sheet dari template roster.');
             }
-            $rid = $sheets[0]->getAttributeNS(self::REL, 'id');
+            // Sheet "Roster" adalah sumber data; sheet lain (mis. "Petunjuk") diabaikan.
+            $rosterSheet = null;
+            foreach ($sheets as $candidate) {
+                if (strcasecmp($candidate->getAttribute('name'), 'Roster') === 0) {
+                    $rosterSheet = $candidate;
+
+                    break;
+                }
+            }
+            $rosterSheet ??= $sheets[0];
+            $rid = $rosterSheet->getAttributeNS(self::REL, 'id');
             $rels = self::part($zip, 'xl/_rels/workbook.xml.rels');
             $sheetPath = null;
             foreach ($rels->query('/*/*[local-name()="Relationship"]') as $rel) {
@@ -154,11 +164,20 @@ class RosterWorkbook
             $package = 'http://schemas.openxmlformats.org/package/2006/relationships';
             $rel = self::REL;
             $ns = self::NS;
-            $zip->addFromString('[Content_Types].xml', '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>');
+            $zip->addFromString('[Content_Types].xml', '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>');
             $zip->addFromString('_rels/.rels', "<Relationships xmlns=\"$package\"><Relationship Id=\"rId1\" Type=\"$rel/officeDocument\" Target=\"xl/workbook.xml\"/></Relationships>");
-            $zip->addFromString('xl/workbook.xml', "<workbook xmlns=\"$ns\" xmlns:r=\"$rel\"><sheets><sheet name=\"Roster\" sheetId=\"1\" r:id=\"rId1\"/></sheets></workbook>");
-            $zip->addFromString('xl/_rels/workbook.xml.rels', "<Relationships xmlns=\"$package\"><Relationship Id=\"rId1\" Type=\"$rel/worksheet\" Target=\"worksheets/sheet1.xml\"/></Relationships>");
-            $xml = "<worksheet xmlns=\"$ns\"><sheetData>";
+            $zip->addFromString('xl/workbook.xml', "<workbook xmlns=\"$ns\" xmlns:r=\"$rel\"><sheets><sheet name=\"Roster\" sheetId=\"1\" r:id=\"rId1\"/><sheet name=\"Petunjuk\" sheetId=\"2\" r:id=\"rId2\"/></sheets></workbook>");
+            $zip->addFromString('xl/_rels/workbook.xml.rels', "<Relationships xmlns=\"$package\"><Relationship Id=\"rId1\" Type=\"$rel/worksheet\" Target=\"worksheets/sheet1.xml\"/><Relationship Id=\"rId2\" Type=\"$rel/worksheet\" Target=\"worksheets/sheet2.xml\"/></Relationships>");
+
+            // Sheet "Roster": header + lebar kolom agar mudah dibaca.
+            $widths = [28, 14, 12, 16, 18, 18, 14, 24, 16, 28, 18, 14, 18, 20, 18, 18, 18];
+            $cols = '<cols>';
+            foreach ($widths as $i => $w) {
+                $c = $i + 1;
+                $cols .= "<col min=\"$c\" max=\"$c\" width=\"$w\" customWidth=\"1\"/>";
+            }
+            $cols .= '</cols>';
+            $xml = "<worksheet xmlns=\"$ns\">$cols<sheetData>";
             foreach ($rows as $i => $row) {
                 $n = $i + 1;
                 $xml .= "<row r=\"$n\">";
@@ -169,6 +188,54 @@ class RosterWorkbook
                 $xml .= '</row>';
             }
             $zip->addFromString('xl/worksheets/sheet1.xml', $xml.'</sheetData></worksheet>');
+
+            // Sheet "Petunjuk": arahan pengisian; diabaikan saat impor.
+            $guide = [
+                ['TEMPLATE IMPOR ROSTER LUXURY ELITE'],
+                [''],
+                ['Isi data HANYA di sheet "Roster" mulai baris 2. Jangan mengubah baris 1 (header) dan jangan mengganti nama sheet "Roster".'],
+                ['Sheet "Petunjuk" ini boleh dihapus atau dibiarkan — tidak dibaca sistem.'],
+                [''],
+                ['ATURAN UMUM'],
+                ['Maksimum 500 baris data dan 5 MB per file. Tidak boleh ada formula di sel mana pun.'],
+                ['Pilihan jamak dipisah dengan tanda | (contoh: Medic|Recon). Tanpa spasi di sekitar tanda |.'],
+                ['UID dan angka diisi sebagai TEKS agar angka 0 di depan tidak hilang (format sel: Text).'],
+                [''],
+                ['KOLOM WAJIB (tidak boleh kosong)'],
+                ['ign — nama dalam game persis, unik, maksimum 100 karakter. Contoh: IronFist`LX'],
+                ['pathway — salah satu (huruf kecil): competitive / trial / casual'],
+                ['status — salah satu: active / inactive'],
+                [''],
+                ['KOLOM OPSIONAL (boleh dikosongkan)'],
+                ['publish_consent — kosong = tidak setuju. Isi 1 bila anggota setuju datanya dipublikasikan di web.'],
+                ['username — username akun LX (huruf kecil) yang BELUM memiliki profil, agar profil langsung terhubung ke akun itu. Kosongkan bila belum punya akun.'],
+                ['account_uid — UID Delta Force (teks, unik, jaga angka 0 di depan).'],
+                ['primary_role — salah satu: Assault / Engineer / Medic / Recon'],
+                ['secondary_roles — maksimum 4 role, dipisah |. Pilihan sama dengan primary_role.'],
+                ['is_vehicle_user — kosong = bukan. Isi 1 bila pengguna kendaraan.'],
+                ['vehicle_specialties — hanya boleh diisi bila is_vehicle_user = 1. Maksimum 9, dipisah |. Pilihan: Lav G / Lav AA / FSV / MBT / LT / Amfiby / Assault Boat / Jet / Helicopter'],
+                [''],
+                ['PENEMPATAN TIM (opsional, tim harus sudah dibuat di dashboard)'],
+                ['warfare_team / detonation_team / operation_team — nama tim persis seperti yang terdaftar.'],
+                ['warfare_slot / detonation_slot / operation_slot — wajib diisi bila tim diisi: starter atau substitute'],
+                ['warfare_squad — kode skuad, hanya untuk Warfare, maksimum 32 karakter.'],
+                ['Kapasitas slot: Warfare starter 20 / substitute 5; Detonation starter 5 / substitute 2; Operation starter 3 / substitute 1.'],
+                [''],
+                ['GAMBAR / FOTO'],
+                ['Foto avatar TIDAK diisi lewat Excel. Unggah foto melalui halaman roster di dashboard setelah impor selesai.'],
+                [''],
+                ['JIKA ADA KESALAHAN'],
+                ['Validasi akan menampilkan nomor baris dan kolom yang bermasalah. Perbaiki, lalu validasi ulang sebelum menyimpan.'],
+                ['Data hanya tersimpan setelah kamu menekan "Simpan semua baris" pada tahap pratinjau.'],
+            ];
+            $xml = "<worksheet xmlns=\"$ns\"><cols><col min=\"1\" max=\"1\" width=\"110\" customWidth=\"1\"/></cols><sheetData>";
+            foreach ($guide as $i => $line) {
+                $n = $i + 1;
+                $text = htmlspecialchars((string) ($line[0] ?? ''), ENT_XML1 | ENT_QUOTES, 'UTF-8');
+                $style = $i === 0 ? ' s="1"' : '';
+                $xml .= "<row r=\"$n\"$style><c r=\"A$n\" t=\"inlineStr\"><is><t>$text</t></is></c></row>";
+            }
+            $zip->addFromString('xl/worksheets/sheet2.xml', $xml.'</sheetData></worksheet>');
             $zip->close();
 
             return file_get_contents($path);

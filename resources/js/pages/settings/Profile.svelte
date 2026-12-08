@@ -17,6 +17,7 @@
     import AppHead from '@/components/AppHead.svelte';
     import DeleteUser from '@/components/DeleteUser.svelte';
     import InputError from '@/components/InputError.svelte';
+    import PasswordInput from '@/components/PasswordInput.svelte';
     import PersonalRosterForm from '@/components/PersonalRosterForm.svelte';
     import type {
         PersonalOptions,
@@ -136,6 +137,8 @@
             {...ProfileController.update.form()}
             class="mt-5 space-y-5"
             options={{ preserveScroll: true }}
+            resetOnSuccess={['current_password']}
+            resetOnError={['current_password']}
         >
             {#snippet children({ errors, processing })}
                 <div class="grid gap-4 sm:grid-cols-2">
@@ -170,6 +173,20 @@
                         />
                         <InputError message={errors.email} />
                     </div>
+                </div>
+                <div class="grid gap-2">
+                    <Label for="current_password">Password saat ini</Label>
+                    <PasswordInput
+                        id="current_password"
+                        name="current_password"
+                        autocomplete="current-password"
+                        placeholder="Wajib saat mengubah email"
+                    />
+                    <p class="text-sm text-muted-foreground">
+                        Perubahan email memerlukan password. Sesi lain akan
+                        dikeluarkan setelah perubahan.
+                    </p>
+                    <InputError message={errors.current_password} />
                 </div>
                 {#if Boolean(page.props.mustVerifyEmail) && !profile.email_verified_at}
                     <p class="text-sm text-muted-foreground">

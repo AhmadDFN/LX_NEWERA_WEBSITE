@@ -17,4 +17,4 @@
     {@render children?.()}
 </AppLayout>
 
-<ViewAsBanner />
+<ViewAsBanner dashboard />

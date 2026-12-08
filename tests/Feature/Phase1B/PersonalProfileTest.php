@@ -94,7 +94,7 @@ it('reserves staff order changes to the superadmin editor', function () {
 
 it('allows the real account form method override and audits only changed field names', function () {
     $user = User::factory()->create();
-    $this->actingAs($user)->post('/settings/profile?_method=PATCH', ['name' => 'New account name', 'email' => 'private@example.com'])
+    $this->actingAs($user)->post('/settings/profile?_method=PATCH', ['name' => 'New account name', 'email' => 'private@example.com', 'current_password' => 'password'])
         ->assertSessionHasNoErrors()->assertRedirect(route('profile.edit'));
     $log = ActivityLog::where('action', 'account.self_update')->sole();
     expect($log->actor_user_id)->toBe($user->id)->and($log->changes['after']['changed_fields'])->toContain('email');

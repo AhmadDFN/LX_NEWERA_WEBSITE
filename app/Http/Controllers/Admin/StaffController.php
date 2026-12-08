@@ -7,6 +7,7 @@ use App\Models\FeatureFlag;
 use App\Models\PlayerProfile;
 use App\Models\User;
 use App\Services\ActivityLogger;
+use App\Services\CredentialSecurity;
 use App\Services\RosterAvatar;
 use App\Services\RosterData;
 use Illuminate\Http\Request;
@@ -132,7 +133,7 @@ class StaffController
             if ($account->isDirty('email')) {
                 $account->email_verified_at = null;
             }
-            $account->save();
+            CredentialSecurity::save($account);
             $fields = collect($data)->only($publicFields)->all();
             if (! $profile) {
                 $fields['pathway'] = $this->initialPathway($fields['ign']);

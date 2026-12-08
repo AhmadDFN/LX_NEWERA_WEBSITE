@@ -5,8 +5,14 @@ namespace App\Http\Controllers\Settings;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\PasswordUpdateRequest;
 use App\Http\Requests\Settings\TwoFactorAuthenticationRequest;
+use App\Models\User;
+use App\Services\ActivityLogger;
+use App\Services\CredentialSecurity;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Laravel\Fortify\Features;
@@ -55,9 +61,18 @@ class SecurityController extends Controller
      */
     public function update(PasswordUpdateRequest $request): RedirectResponse
     {
-        $request->user()->update([
-            'password' => $request->password,
-        ]);
+        $user = DB::transaction(function () use ($request): User {
+            $user = User::query()->lockForUpdate()->findOrFail($request->user()->id);
+            if (Hash::check($request->validated('current_password'), $user->password) === false) {
+                throw ValidationException::withMessages(['current_password' => 'The current password is incorrect.']);
+            }
+            $user->forceFill(['password' => $request->validated('password')]);
+            CredentialSecurity::save($user);
+            ActivityLogger::record($request, 'security', 'password.change', 'Account password changed', 'user', $user->id, [], ['password_changed' => true]);
+
+            return $user;
+        });
+        CredentialSecurity::refreshCurrent($request, $user);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Password updated.')]);
 
