@@ -44,6 +44,7 @@
 
 <script lang="ts">
     import { router } from '@inertiajs/svelte';
+    import PhotoEditor from '@/components/PhotoEditor.svelte';
     import { Button } from '@/components/ui/button';
     import { Input } from '@/components/ui/input';
     let {
@@ -66,6 +67,7 @@
     let vehicle = $derived(profile?.is_vehicle_user ?? false);
     let mode = $state('none');
     let busy = $state(false);
+    let avatarFile = $state<File | null>(null);
     let errors = $state<Record<string, string>>({});
     let saved = $state(false);
     const select = 'rounded-md border bg-background px-2 py-2 text-sm';
@@ -106,10 +108,7 @@
                 : !staff && mode === 'attach'
                   ? { user_id: Number(data.user_id) }
                   : {};
-        const avatar =
-            data.avatar instanceof File && data.avatar.size > 0
-                ? data.avatar
-                : null;
+        const avatar = avatarFile;
         const payload = {
             ...account,
             ign: String(data.ign),
@@ -189,6 +188,7 @@
                 errors = messages;
             },
             onSuccess: () => {
+                avatarFile = null;
                 saved = true;
             },
         };
@@ -279,13 +279,10 @@
             ></label
         >
     {/if}
-    <label class="grid gap-1 text-sm"
-        >Avatar JPEG, PNG, atau WebP<Input
-            type="file"
-            name="avatar"
-            accept="image/jpeg,image/png,image/webp"
-        /></label
-    >
+    <div class="grid gap-1 text-sm sm:col-span-2">
+        <p>Foto profil</p>
+        <PhotoEditor disabled={busy} bind:file={avatarFile} />
+    </div>
     {#if !delegated}
         <fieldset class="flex flex-wrap gap-3 border p-3 text-sm sm:col-span-2">
             <legend>Class sekunder</legend

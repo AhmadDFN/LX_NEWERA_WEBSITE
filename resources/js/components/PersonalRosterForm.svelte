@@ -26,6 +26,7 @@
 
 <script lang="ts">
     import { router } from '@inertiajs/svelte';
+    import PhotoEditor from '@/components/PhotoEditor.svelte';
     import { Button } from '@/components/ui/button';
     import { Input } from '@/components/ui/input';
 
@@ -40,6 +41,7 @@
     } = $props();
     let vehicle = $derived(Boolean(profile.is_vehicle_user));
     let busy = $state(false);
+    let avatarFile = $state<File | null>(null);
     let saved = $state(false);
     let errors = $state<Record<string, string>>({});
     const select = 'w-full rounded-md border bg-background px-3 py-2 text-sm';
@@ -65,10 +67,9 @@
             'consent_confirmed',
             fields.has('consent_confirmed') ? '1' : '0',
         );
-        const avatar = fields.get('avatar');
 
-        if (!(avatar instanceof File) || avatar.size === 0) {
-            fields.delete('avatar');
+        if (avatarFile) {
+            fields.set('avatar', avatarFile);
         }
 
         saved = false;
@@ -88,15 +89,10 @@
                 const confirm = form.querySelector<HTMLInputElement>(
                     '[name="consent_confirmed"]',
                 );
-                const upload =
-                    form.querySelector<HTMLInputElement>('[name="avatar"]');
+                avatarFile = null;
 
                 if (confirm) {
                     confirm.checked = false;
-                }
-
-                if (upload) {
-                    upload.value = '';
                 }
 
                 saved = true;
@@ -151,19 +147,14 @@
                         >{/each}</select
                 ></label
             >
-            <label class="grid gap-2 text-sm"
-                >Foto profil<Input
-                    type="file"
-                    name="avatar"
-                    accept="image/jpeg,image/png,image/webp"
-                    disabled={!avatarUpload}
+            <div class="grid gap-2 text-sm sm:col-span-2">
+                <p>Foto profil</p>
+                <PhotoEditor
+                    currentUrl={profile.avatar_url}
+                    disabled={!avatarUpload || busy}
+                    bind:file={avatarFile}
                 />
-                <span class="text-xs text-muted-foreground"
-                    >{avatarUpload
-                        ? 'JPEG, PNG, WebP hingga 4 MB.'
-                        : 'Unggah avatar sedang dinonaktifkan.'}</span
-                ></label
-            >
+            </div>
         </div>
         <fieldset
             class="mt-5 flex flex-wrap gap-4 rounded-lg border p-3 text-sm"
