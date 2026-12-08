@@ -58,8 +58,8 @@ it('materializes bounded weekly repetitions in UTC and reads dates in WIB', func
 it('rejects invalid dates, mismatched teams, excessive repeats and unauthorized fields', function () {
     $manager = User::factory()->create(['role' => 'management']);
     $member = User::factory()->create(['role' => 'user']);
-    $division = Division::create(['slug' => 'qa-calendar-a', 'name' => 'QA division A']);
-    $other = Division::create(['slug' => 'qa-calendar-b', 'name' => 'QA division B']);
+    $division = Division::firstOrCreate(['slug' => 'warfare'], ['name' => 'Havoc Warfare']);
+    $other = Division::firstOrCreate(['slug' => 'operation'], ['name' => 'Hazard Operations 3v3']);
     $team = Team::create(['division_id' => $other->id, 'name' => 'QA team']);
     $this->actingAs($manager);
     $this->post('/management/calendar', calendarPayload(['ends_at' => '2026-12-20T19:00']))->assertSessionHasErrors('ends_at');
