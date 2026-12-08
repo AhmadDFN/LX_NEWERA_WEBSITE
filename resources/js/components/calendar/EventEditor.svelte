@@ -2,15 +2,8 @@
     import { router } from '@inertiajs/svelte';
     import { onMount } from 'svelte';
     import { Button } from '@/components/ui/button';
-    import {
-        addDays,
-        categories,
-        dayLabel,
-        statuses,
-        type CalendarEvent,
-        type Division,
-        type Person,
-    } from './calendar';
+    import { addDays, categories, dayLabel, statuses } from './calendar';
+    import type { CalendarEvent, Division, Person } from './calendar';
 
     let {
         event = null,
