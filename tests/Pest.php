@@ -18,7 +18,7 @@ pest()->extend(TestCase::class)
  // ->use(RefreshDatabase::class)
     ->in('Feature');
 
-pest()->use(RefreshDatabase::class)->in('Feature/Auth', 'Feature/Settings', 'Feature/DashboardTest.php', 'Feature/Phase1B');
+pest()->use(RefreshDatabase::class)->in('Feature/Auth', 'Feature/Settings', 'Feature/DashboardTest.php', 'Feature/Phase1B', 'Feature/Phase2A');
 
 /*
 |--------------------------------------------------------------------------
