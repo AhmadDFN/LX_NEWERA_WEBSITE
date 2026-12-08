@@ -146,7 +146,7 @@ it('rejects LX migration rollbacks before any DDL and preserves the schema and r
 
     $assertRejected = function (array $paths, string $message) use ($snapshot): void {
         $before = $snapshot();
-        $options = ['--step' => 4];
+        $options = ['--step' => $paths === [] ? 4 : 0];
         if ($paths !== []) {
             $options['--path'] = $paths;
         }
