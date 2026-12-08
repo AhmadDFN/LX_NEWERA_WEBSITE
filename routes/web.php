@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\SiteContentController;
 use App\Http\Controllers\Admin\StaffController;
 use App\Http\Controllers\Admin\StaffProfileController;
 use App\Http\Controllers\Admin\SystemController;
+use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\Public\HomeController;
 use App\Http\Controllers\Public\RosterController;
 use App\Http\Controllers\ViewAsController;
@@ -43,6 +44,7 @@ Route::get('/roster-avatars/{file}', function (string $file) {
 
 Route::middleware('auth')->group(function () {
     Route::inertia('dashboard', 'Dashboard')->name('dashboard');
+    Route::get('/calendar', [CalendarController::class, 'index'])->name('calendar.index');
 });
 
 Route::middleware('auth')->group(function () {
@@ -53,6 +55,9 @@ Route::middleware('auth')->group(function () {
         Route::prefix($area)->name($area.'.')->middleware([EnsureRole::class.':'.$roles, EnsurePrivilegedAuthentication::class])->group(function () use ($area) {
             if ($area === 'management') {
                 Route::get('/', CommandOverviewController::class)->name('overview');
+                Route::get('/calendar', [CalendarController::class, 'index'])->name('calendar.index');
+                Route::post('/calendar', [CalendarController::class, 'store'])->middleware('throttle:30,1')->name('calendar.store');
+                Route::patch('/calendar/{id}', [CalendarController::class, 'update'])->whereNumber('id')->middleware('throttle:30,1')->name('calendar.update');
                 Route::get('/roster/import', [RosterImportController::class, 'index']);
                 Route::post('/roster/import', [RosterImportController::class, 'store']);
                 Route::get('/roster/import/template', [RosterImportController::class, 'template']);
