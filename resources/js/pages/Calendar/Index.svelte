@@ -1,8 +1,6 @@
 <script lang="ts">
     import { router } from '@inertiajs/svelte';
     import AppHead from '@/components/AppHead.svelte';
-    import EventCard from '@/components/calendar/EventCard.svelte';
-    import EventEditor from '@/components/calendar/EventEditor.svelte';
     import {
         addDays,
         categories,
@@ -11,10 +9,14 @@
         monthShift,
         onDate,
         weekStart,
-        type CalendarEvent,
-        type Division,
-        type Person,
     } from '@/components/calendar/calendar';
+    import type {
+        CalendarEvent,
+        Division,
+        Person,
+    } from '@/components/calendar/calendar';
+    import EventCard from '@/components/calendar/EventCard.svelte';
+    import EventEditor from '@/components/calendar/EventEditor.svelte';
     import { Button } from '@/components/ui/button';
 
     let {
