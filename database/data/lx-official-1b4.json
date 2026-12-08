@@ -144,9 +144,9 @@
             "key": "legacy-3",
             "phase": "Saat Ini",
             "title": "REFORM • New Era",
-            "body": "Luxury Elite memasuki era baru dengan struktur 9 divisi aktif dan kemitraan bersama Elite E-Sport di Delta Force Mobile. With Luxury Elite, We Rise.",
+            "body": "Luxury Elite memasuki era baru dengan 100++ member, 7 divisi staf dan 3 mode kompetitif Delta Force, serta kemitraan aktif bersama Elite E-Sport. With Luxury Elite, We Rise.",
             "display_order": 30,
-            "is_verified": false
+            "is_verified": true
         }
     ],
     "achievements": [
@@ -159,20 +159,20 @@
         {
             "key": "achievement-2",
             "title": "Juara 1 — Tournament Squad Merdeka with 5 KAGE (Squad SSS • Era TBX, 17 Agu 2025)",
-            "source_url": "https://tbxfams.my.id/",
-            "is_verified": false
+            "source_url": "/certificates/sss_kage_web.png",
+            "is_verified": true
         },
         {
             "key": "achievement-3",
-            "title": "Championship Victory — Turnamen Nasional Delta Force (TBX Fams • Era TBX, 27 Agu 2025)",
-            "source_url": "https://tbxfams.my.id/",
-            "is_verified": false
+            "title": "Juara 1 — Turnamen Nasional Delta Force (Tim TBX • Era TBX, 27 Agu 2025)",
+            "source_url": "/certificates/Sertifikat_sss_web.png",
+            "is_verified": true
         },
         {
             "key": "achievement-4",
             "title": "Runner-Up — Tournament Zoids (Squad SSS • Era TBX, 2 Jul 2025)",
-            "source_url": "https://tbxfams.my.id/",
-            "is_verified": false
+            "source_url": "/certificates/sss_zoids_web.png",
+            "is_verified": true
         }
     ],
     "sponsors": [
@@ -180,7 +180,12 @@
             "key": "elite-e-sport",
             "name": "ELITE E-SPORT",
             "logo_path": null,
-            "is_active": false
+            "is_active": true
         }
-    ]
+    ],
+    "social": {
+        "tiktok": "https://www.tiktok.com/@lxe_team",
+        "tiktok_display": "LUXURY ELITE (@lxe_team)",
+        "email": "irzell@luxuryelite.web.id"
+    }
 }
