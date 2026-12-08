@@ -1,10 +1,6 @@
 <script lang="ts">
-    import {
-        categories,
-        colors,
-        statuses,
-        type CalendarEvent,
-    } from './calendar';
+    import { categories, colors, statuses } from './calendar';
+    import type { CalendarEvent } from './calendar';
 
     let {
         event,
