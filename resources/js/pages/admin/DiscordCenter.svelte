@@ -2,9 +2,24 @@
     import { Link } from '@inertiajs/svelte';
     import Workspace from '@/components/dashboard/Workspace.svelte';
 
+    type SyncCounts = {
+        synced: number;
+        retry: number;
+        review: number;
+        sending: number;
+    };
+    type Destination = {
+        channel_configured: boolean;
+        webhook_configured: boolean;
+        route_ready: boolean | null;
+        sync: SyncCounts | null;
+    };
+
     let {
         diagnostics,
         sync,
+        destinations,
+        unclassified,
     }: {
         diagnostics: {
             enabled: boolean;
@@ -15,17 +30,13 @@
             channel_configured: boolean;
             role_configured: boolean;
             calendar_enabled: boolean;
-            webhook_configured: boolean;
-            destination_aligned: boolean;
+            general_aligned: boolean;
             schema_ready: boolean;
             debug: boolean;
         };
-        sync: {
-            synced: number;
-            retry: number;
-            review: number;
-            sending: number;
-        } | null;
+        sync: SyncCounts | null;
+        destinations: Record<string, Destination>;
+        unclassified: SyncCounts | null;
     } = $props();
 
     const checks = $derived([
@@ -33,19 +44,38 @@
         { label: 'Public Key', ready: diagnostics.public_key_configured },
         { label: 'PHP Sodium', ready: diagnostics.sodium_available },
         { label: 'Guild LX', ready: diagnostics.guild_configured },
-        { label: 'Channel jadwal', ready: diagnostics.channel_configured },
-        { label: 'Role member', ready: diagnostics.role_configured },
-        { label: 'Webhook Calendar', ready: diagnostics.webhook_configured },
-        { label: 'Channel selaras', ready: diagnostics.destination_aligned },
+        {
+            label: 'Channel command umum',
+            ready: diagnostics.channel_configured,
+        },
+        { label: 'Allowlist role manusia', ready: diagnostics.role_configured },
         { label: 'Skema Calendar', ready: diagnostics.schema_ready },
         { label: 'Debug nonaktif', ready: !diagnostics.debug },
     ]);
 
+    const destinationLabels = [
+        { slug: 'general', title: 'General', detail: 'Agenda umum (opsional)' },
+        {
+            slug: 'detonation',
+            title: 'Detonation',
+            detail: 'Scrim khusus divisi',
+        },
+        { slug: 'warfare', title: 'Warfare', detail: 'Scrim khusus divisi' },
+        {
+            slug: 'operation',
+            title: 'Operation',
+            detail: 'Scrim khusus divisi',
+        },
+    ];
+
     const commands = [
         { name: '/schedule', description: 'Agenda yang telah dipublikasikan' },
         { name: '/today', description: 'Jadwal hari ini (WIB)' },
-        { name: '/scrim', description: 'Daftar scrim mendatang' },
-        { name: '/nextscrim', description: 'Scrim berikutnya' },
+        { name: '/scrim', description: 'Daftar scrim di channel divisi' },
+        {
+            name: '/nextscrim',
+            description: 'Scrim berikutnya di channel divisi',
+        },
         { name: '/calendar', description: 'Tautan kalender LX' },
         { name: '/help', description: 'Panduan command' },
     ];
@@ -98,8 +128,106 @@
         </dl>
     </section>
 
+    <section class="space-y-3" aria-label="Destinasi Discord">
+        <h2 class="text-xl font-semibold">Destinasi publikasi</h2>
+        <p class="text-sm text-muted-foreground">
+            Validasi konfigurasi lokal. Webhook umum opsional; scrim tidak
+            pernah dialihkan ke channel umum.
+        </p>
+        <div class="grid gap-4 sm:grid-cols-2">
+            {#each destinationLabels as item (item.slug)}
+                {@const target = destinations[item.slug]}
+                <article
+                    class="lx-work-panel min-w-0 space-y-3 p-5"
+                    data-workspace-enter
+                >
+                    <div>
+                        <h3 class="text-lg font-semibold">{item.title}</h3>
+                        <p class="text-sm text-muted-foreground">
+                            {item.detail}
+                        </p>
+                    </div>
+                    <dl class="space-y-2 text-sm">
+                        <div class="flex justify-between gap-3">
+                            <dt>Channel publikasi</dt>
+                            <dd>
+                                {target.channel_configured
+                                    ? 'Format valid'
+                                    : 'Belum valid'}
+                            </dd>
+                        </div>
+                        <div class="flex justify-between gap-3">
+                            <dt>Webhook</dt>
+                            <dd>
+                                {target.webhook_configured
+                                    ? 'Format valid'
+                                    : 'Belum valid'}
+                            </dd>
+                        </div>
+                        <div class="flex justify-between gap-3">
+                            <dt>Routing lokal</dt>
+                            <dd class="text-right font-medium">
+                                {target.route_ready === null
+                                    ? 'Sync nonaktif'
+                                    : target.route_ready
+                                      ? 'Valid'
+                                      : 'Tidak tersedia'}
+                            </dd>
+                        </div>
+                        {#if item.slug === 'general'}
+                            <div class="flex justify-between gap-3">
+                                <dt>Selaras channel command</dt>
+                                <dd>
+                                    {diagnostics.general_aligned
+                                        ? 'Ya'
+                                        : 'Tidak'}
+                                </dd>
+                            </div>
+                        {/if}
+                    </dl>
+                    {#if target.sync}
+                        <dl
+                            class="grid grid-cols-2 gap-2 border-t border-border pt-3 text-sm"
+                        >
+                            {#each [{ label: 'Tersinkron', count: target.sync.synced }, { label: 'Retry', count: target.sync.retry }, { label: 'Review', count: target.sync.review }, { label: 'Diproses', count: target.sync.sending }] as stat (stat.label)}
+                                <div>
+                                    <dt class="text-muted-foreground">
+                                        {stat.label}
+                                    </dt>
+                                    <dd class="font-semibold tabular-nums">
+                                        {stat.count}
+                                    </dd>
+                                </div>
+                            {/each}
+                        </dl>
+                    {:else}
+                        <p class="text-sm text-muted-foreground">
+                            Catatan belum tersedia.
+                        </p>
+                    {/if}
+                </article>
+            {/each}
+        </div>
+        <p class="text-xs text-muted-foreground">
+            Catatan dikelompokkan menurut kategori dan divisi event, bukan bukti
+            pesan masih ada atau terikat ke webhook saat ini.
+        </p>
+        {#if unclassified && Object.values(unclassified).some((count) => count > 0)}
+            <p
+                role="status"
+                class="rounded-lg border border-border p-3 text-sm"
+            >
+                {Object.values(unclassified).reduce(
+                    (total, count) => total + count,
+                    0,
+                )}
+                catatan scrim tanpa divisi yang didukung. Periksa secara manual.
+            </p>
+        {/if}
+    </section>
+
     <section class="lx-work-panel space-y-4 p-5" data-workspace-enter>
-        <h2 class="text-xl font-semibold">Sinkronisasi pesan</h2>
+        <h2 class="text-xl font-semibold">Ringkasan sinkronisasi</h2>
         <p class="text-sm text-muted-foreground">
             Jumlah catatan berdasarkan status tersimpan, bukan pemeriksaan pesan
             langsung di Discord.
@@ -149,10 +277,16 @@
         <h2 class="text-xl font-semibold">Checklist aktivasi</h2>
         <ol class="list-decimal space-y-2 pl-5 text-sm text-muted-foreground">
             <li>Verifikasi aplikasi privat dan instalasi pada server LX.</li>
-            <li>Pastikan channel, role, dan webhook tujuan disetujui.</li>
+            <li>
+                Pastikan tiga channel scrim, allowlist FAMS/Administrator/Compe,
+                dan webhook tujuan disetujui.
+            </li>
             <li>Verifikasi backup, host, dan persetujuan rilis.</li>
             <li>Konfigurasi server, lalu validasi signed PING di Discord.</li>
-            <li>Registrasikan command guild dan uji jadwal sintetis.</li>
+            <li>
+                Registrasikan command guild dan lakukan pengujian terisolasi
+                yang disetujui.
+            </li>
             <li>Verifikasi scheduler sebelum sinkronisasi operasional.</li>
         </ol>
         <p class="text-sm text-muted-foreground">

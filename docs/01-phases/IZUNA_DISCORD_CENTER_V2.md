@@ -1,0 +1,8 @@
+# Discord Center V2 — integration slice
+
+Owner approved proceeding with the proposed integration roadmap on 9 December 2026. Base PR33 at b5625a335f0e3c0e1e705d290bdedda780b0bf68. This slice is owner-only diagnostics and its regression tests. No production changes, credentials, dependencies, bot writes or existing PR changes.
+
+- Four destination panels (General, Detonation, Warfare, Operation), each shows local configuration syntax, runtime resolver readiness (not evaluated when master switch off), and recorded publication states by event category/division. Unclassified legacy scrims shown separately. Counts are local records, not live Discord health or assurance that bindings still match. General publication optional; general command channel separate from the optional general webhook.
+- Validate the human role allowlist as a whole, including duplicates; legacy role not used. Keep effective-owner authorization, no-store, schema failure fallback, safe props with no raw IDs/keys/URLs. Use the existing DiscordDestinations resolver for actual routability; don't override feature flags for diagnostics. No live API requests.
+- Update Svelte 5 Workspace and tests. Subsequent Calendar editor routing, full stacked integration with PR30/31, command registration helper and release artifact/CI/browser QA remain separate.
+- Host release blocked until exact host state, backup/restore, visual acceptance, permission closeout, secure credential transfer and explicit production GO. Hermes reports three webhooks exist; no optional general webhook; owner reports temporary Administrator removed, independent final permission verification pending. No credentials or actual IDs embedded in code.
