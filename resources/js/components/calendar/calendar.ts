@@ -13,6 +13,7 @@ export type CalendarEvent = {
     notes: string | null;
     series_key: string | null;
     version: number;
+    discord_status: string;
     division: string | null;
     team: string | null;
     pic: string | null;
