@@ -44,7 +44,10 @@
         { label: 'Public Key', ready: diagnostics.public_key_configured },
         { label: 'PHP Sodium', ready: diagnostics.sodium_available },
         { label: 'Guild LX', ready: diagnostics.guild_configured },
-        { label: 'Channel command umum', ready: diagnostics.channel_configured },
+        {
+            label: 'Channel command umum',
+            ready: diagnostics.channel_configured,
+        },
         { label: 'Allowlist role manusia', ready: diagnostics.role_configured },
         { label: 'Skema Calendar', ready: diagnostics.schema_ready },
         { label: 'Debug nonaktif', ready: !diagnostics.debug },
@@ -52,16 +55,27 @@
 
     const destinationLabels = [
         { slug: 'general', title: 'General', detail: 'Agenda umum (opsional)' },
-        { slug: 'detonation', title: 'Detonation', detail: 'Scrim khusus divisi' },
+        {
+            slug: 'detonation',
+            title: 'Detonation',
+            detail: 'Scrim khusus divisi',
+        },
         { slug: 'warfare', title: 'Warfare', detail: 'Scrim khusus divisi' },
-        { slug: 'operation', title: 'Operation', detail: 'Scrim khusus divisi' },
+        {
+            slug: 'operation',
+            title: 'Operation',
+            detail: 'Scrim khusus divisi',
+        },
     ];
 
     const commands = [
         { name: '/schedule', description: 'Agenda yang telah dipublikasikan' },
         { name: '/today', description: 'Jadwal hari ini (WIB)' },
         { name: '/scrim', description: 'Daftar scrim di channel divisi' },
-        { name: '/nextscrim', description: 'Scrim berikutnya di channel divisi' },
+        {
+            name: '/nextscrim',
+            description: 'Scrim berikutnya di channel divisi',
+        },
         { name: '/calendar', description: 'Tautan kalender LX' },
         { name: '/help', description: 'Panduan command' },
     ];
@@ -123,55 +137,90 @@
         <div class="grid gap-4 sm:grid-cols-2">
             {#each destinationLabels as item (item.slug)}
                 {@const target = destinations[item.slug]}
-                <article class="lx-work-panel min-w-0 space-y-3 p-5" data-workspace-enter>
+                <article
+                    class="lx-work-panel min-w-0 space-y-3 p-5"
+                    data-workspace-enter
+                >
                     <div>
                         <h3 class="text-lg font-semibold">{item.title}</h3>
-                        <p class="text-sm text-muted-foreground">{item.detail}</p>
+                        <p class="text-sm text-muted-foreground">
+                            {item.detail}
+                        </p>
                     </div>
                     <dl class="space-y-2 text-sm">
                         <div class="flex justify-between gap-3">
                             <dt>Channel publikasi</dt>
-                            <dd>{target.channel_configured ? 'Format valid' : 'Belum valid'}</dd>
+                            <dd>
+                                {target.channel_configured
+                                    ? 'Format valid'
+                                    : 'Belum valid'}
+                            </dd>
                         </div>
                         <div class="flex justify-between gap-3">
                             <dt>Webhook</dt>
-                            <dd>{target.webhook_configured ? 'Format valid' : 'Belum valid'}</dd>
+                            <dd>
+                                {target.webhook_configured
+                                    ? 'Format valid'
+                                    : 'Belum valid'}
+                            </dd>
                         </div>
                         <div class="flex justify-between gap-3">
                             <dt>Routing lokal</dt>
                             <dd class="text-right font-medium">
-                                {target.route_ready === null ? 'Sync nonaktif' : target.route_ready ? 'Valid' : 'Tidak tersedia'}
+                                {target.route_ready === null
+                                    ? 'Sync nonaktif'
+                                    : target.route_ready
+                                      ? 'Valid'
+                                      : 'Tidak tersedia'}
                             </dd>
                         </div>
                         {#if item.slug === 'general'}
                             <div class="flex justify-between gap-3">
                                 <dt>Selaras channel command</dt>
-                                <dd>{diagnostics.general_aligned ? 'Ya' : 'Tidak'}</dd>
+                                <dd>
+                                    {diagnostics.general_aligned
+                                        ? 'Ya'
+                                        : 'Tidak'}
+                                </dd>
                             </div>
                         {/if}
                     </dl>
                     {#if target.sync}
-                        <dl class="grid grid-cols-2 gap-2 border-t border-border pt-3 text-sm">
+                        <dl
+                            class="grid grid-cols-2 gap-2 border-t border-border pt-3 text-sm"
+                        >
                             {#each [{ label: 'Tersinkron', count: target.sync.synced }, { label: 'Retry', count: target.sync.retry }, { label: 'Review', count: target.sync.review }, { label: 'Diproses', count: target.sync.sending }] as stat (stat.label)}
                                 <div>
-                                    <dt class="text-muted-foreground">{stat.label}</dt>
-                                    <dd class="font-semibold tabular-nums">{stat.count}</dd>
+                                    <dt class="text-muted-foreground">
+                                        {stat.label}
+                                    </dt>
+                                    <dd class="font-semibold tabular-nums">
+                                        {stat.count}
+                                    </dd>
                                 </div>
                             {/each}
                         </dl>
                     {:else}
-                        <p class="text-sm text-muted-foreground">Catatan belum tersedia.</p>
+                        <p class="text-sm text-muted-foreground">
+                            Catatan belum tersedia.
+                        </p>
                     {/if}
                 </article>
             {/each}
         </div>
         <p class="text-xs text-muted-foreground">
-            Catatan dikelompokkan menurut kategori dan divisi event, bukan
-            bukti pesan masih ada atau terikat ke webhook saat ini.
+            Catatan dikelompokkan menurut kategori dan divisi event, bukan bukti
+            pesan masih ada atau terikat ke webhook saat ini.
         </p>
         {#if unclassified && Object.values(unclassified).some((count) => count > 0)}
-            <p role="status" class="rounded-lg border border-border p-3 text-sm">
-                {Object.values(unclassified).reduce((total, count) => total + count, 0)}
+            <p
+                role="status"
+                class="rounded-lg border border-border p-3 text-sm"
+            >
+                {Object.values(unclassified).reduce(
+                    (total, count) => total + count,
+                    0,
+                )}
                 catatan scrim tanpa divisi yang didukung. Periksa secara manual.
             </p>
         {/if}
@@ -228,10 +277,16 @@
         <h2 class="text-xl font-semibold">Checklist aktivasi</h2>
         <ol class="list-decimal space-y-2 pl-5 text-sm text-muted-foreground">
             <li>Verifikasi aplikasi privat dan instalasi pada server LX.</li>
-            <li>Pastikan tiga channel scrim, allowlist FAMS/Administrator/Compe, dan webhook tujuan disetujui.</li>
+            <li>
+                Pastikan tiga channel scrim, allowlist FAMS/Administrator/Compe,
+                dan webhook tujuan disetujui.
+            </li>
             <li>Verifikasi backup, host, dan persetujuan rilis.</li>
             <li>Konfigurasi server, lalu validasi signed PING di Discord.</li>
-            <li>Registrasikan command guild dan lakukan pengujian terisolasi yang disetujui.</li>
+            <li>
+                Registrasikan command guild dan lakukan pengujian terisolasi
+                yang disetujui.
+            </li>
             <li>Verifikasi scheduler sebelum sinkronisasi operasional.</li>
         </ol>
         <p class="text-sm text-muted-foreground">
