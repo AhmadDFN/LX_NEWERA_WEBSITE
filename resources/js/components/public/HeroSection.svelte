@@ -300,7 +300,7 @@
 
 <section
     id="hero"
-    class="relative isolate flex min-h-svh flex-col justify-between overflow-hidden pt-24 pb-16 lg:grid lg:items-center lg:pt-32"
+    class="relative isolate flex min-h-svh flex-col justify-between overflow-hidden pt-24 pb-16 lg:grid lg:grid-cols-1 lg:items-center lg:pt-32"
 >
     <canvas
         class="hero-particles pointer-events-none absolute inset-0 -z-10 size-full"
@@ -315,7 +315,7 @@
         ></div>
     </div>
     <div
-        class="mx-auto grid w-full max-w-7xl items-center gap-5 px-5 sm:px-8 lg:grid-cols-[4fr_6fr] lg:gap-10 lg:px-12"
+        class="mx-auto grid w-full max-w-7xl items-center gap-5 px-5 sm:px-8 lg:grid-cols-[4fr_6fr] lg:gap-10 lg:px-12 xl:max-w-[1440px] xl:grid-cols-1 xl:justify-items-center xl:gap-8 2xl:max-w-[1536px]"
     >
         <figure
             class="hero-mark relative mx-auto my-6 grid size-44 place-items-center sm:my-13 sm:size-64 md:my-[68px] md:size-76 lg:my-0"
@@ -381,10 +381,10 @@
             </div>
         </figure>
         <div
-            class="hero-copy min-w-0 space-y-3 text-center lg:space-y-6 lg:text-left"
+            class="hero-copy min-w-0 space-y-3 text-center lg:space-y-6 lg:text-left xl:text-center"
         >
             <p
-                class="hero-eyebrow inline-flex items-center justify-center gap-2 font-mono text-xs font-bold tracking-[0.22em] text-cyan-400 sm:tracking-[0.4em] md:justify-start"
+                class="hero-eyebrow inline-flex items-center justify-center gap-2 font-mono text-xs font-bold tracking-[0.22em] text-cyan-400 sm:tracking-[0.4em] md:justify-start xl:justify-center"
             >
                 <span
                     class="inline-block size-1.5 rounded-full bg-cyan-400 shadow-[0_0_10px_#22d3ee] motion-safe:animate-pulse"
@@ -407,11 +407,11 @@
                 >
             </p>
             <blockquote
-                class="hero-manifesto relative max-w-xl text-sm leading-7 text-slate-300 sm:text-base md:pl-5"
+                class="hero-manifesto relative max-w-xl text-sm leading-7 text-slate-300 sm:text-base md:pl-5 xl:mx-auto xl:pl-0"
             >
                 <span
                     aria-hidden="true"
-                    class="hero-manifesto-rail lx-manifesto-rail absolute top-1 bottom-1 left-0 hidden w-[2px] overflow-hidden rounded-full bg-cyan-500/25 md:block"
+                    class="hero-manifesto-rail lx-manifesto-rail absolute top-1 bottom-1 left-0 hidden w-[2px] overflow-hidden rounded-full bg-cyan-500/25 md:block xl:hidden"
                 ></span>
                 <span class="hero-manifesto-text block"
                     >Di medan pertempuran, kemenangan bukan hanya tentang siapa
@@ -420,7 +420,7 @@
                 >
             </blockquote>
             <div
-                class="hero-actions grid grid-cols-2 gap-2.5 pt-2 sm:flex sm:flex-wrap sm:justify-center lg:justify-start"
+                class="hero-actions grid grid-cols-2 gap-2.5 pt-2 sm:flex sm:flex-wrap sm:justify-center lg:justify-start xl:justify-center"
             >
                 <a
                     href="#pengurus"
@@ -451,12 +451,12 @@
     </div>
     <ul
         aria-label="Telemetri lobi"
-        class="mx-auto mt-8 flex w-full max-w-7xl flex-wrap items-center justify-center gap-x-2 gap-y-1 self-end border-t border-cyan-300/20 px-3 pt-3 text-[9px] font-semibold tracking-[-0.04em] whitespace-nowrap text-cyan-100/80 sm:justify-between sm:px-8 sm:font-mono sm:text-[11px] sm:font-normal sm:tracking-normal lg:px-12 lg:tracking-wider"
+        class="mx-auto mt-8 flex w-full max-w-7xl flex-wrap items-center justify-center gap-x-2 gap-y-1 self-end border-t border-cyan-300/20 px-3 pt-3 text-[9px] font-semibold tracking-[-0.04em] whitespace-nowrap text-cyan-100/80 sm:justify-between sm:px-8 sm:font-mono sm:text-[11px] sm:font-normal sm:tracking-normal lg:px-12 lg:tracking-wider xl:max-w-[1440px] 2xl:max-w-[1536px]"
     >
         <li>
             <span class="sr-only text-yellow-400 sm:not-sr-only"
                 >ERA REFORM //</span
-            > 9 DIVISIONS
+            > 7 DIVISIONS
         </li>
         <li>COMPETITIVE • TRIAL • CASUAL</li>
         <li>PRECISION IS OUR LUXURY</li>
