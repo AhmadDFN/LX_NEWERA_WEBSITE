@@ -2,7 +2,7 @@ name: Dashboard draft QA
 
 on:
   pull_request:
-    branches: [integration/izuna-calendar]
+    branches: [integration/izuna-calendar, integration/dashboard-operations]
     paths:
       - 'app/Http/Controllers/Admin/DiscordCenterController.php'
       - 'routes/web.php'
@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   dashboard:
-    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'draft/dashboard-operations'
+    if: github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'draft/dashboard-operations' || github.event.pull_request.head.ref == 'feat/dashboard-account-ux')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
