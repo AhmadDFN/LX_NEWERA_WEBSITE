@@ -28,3 +28,11 @@ Reference: https://docs.discord.com/developers/interactions/receiving-and-respon
 - Integrate Hermes hardening only after review; rebase/merge under integration lead, rebuild verified tracked frontend release from final source snapshot (asset verifier binds PHP/config/routes too).
 - Review no shared-file edits by parallel agents; independent security reviewer and explicit owner approval.
 - No merge/main auto-deploy, credentials, real Discord calls or production writes from draft.
+
+## Discord portal handoff — 8 December 2026
+
+Owner supplied the Copilot handoff (izuna-handoff.md). Browser automation was blocked by APPROVAL_DENIED; no portal settings or installation were applied. An application ID was observed, but its identity/name was not verified. Reuse only after owner verifies the application in General Information. Public key, bot user ID, guild ID, authorized schedule channel ID and member role ID remain pending. Do not create a duplicate application, reset token, or bypass the denied browser approval. Guild install with bot and applications.commands scopes, least-privilege permissions and no privileged intents is the intended setup; a guild-preselected install link is not a substitute for authorization and server-side guild/channel/role checks.
+
+The handoff's no-calendar-table/no-API-route observations refer to an older source snapshot, not this stacked candidate. Existing Phase 2A calendar_events and calendar_discord_messages are the authoritative sources. No separate scrims table or interaction bot token configuration is needed for read-only replies. Command registration is a separate authorized operator task; use per-command guild upserts or review existing commands before any bulk replacement. Real credentials stay outside Git and chat.
+
+Verified isolated QA at 28e86466613f10d8ee8afe4c1d9bf707cb050794: run 48064651609, job 147471368327, PHP syntax and Pint PASS (5 files), Pest 5 passed / 49 assertions. Synthetic fixtures only. Full integrated CI, release artifact, live signed PING/latency, Discord installation and production release gates remain open.
