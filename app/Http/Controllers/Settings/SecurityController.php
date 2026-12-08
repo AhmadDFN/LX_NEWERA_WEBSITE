@@ -11,8 +11,8 @@ use App\Services\CredentialSecurity;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\ValidationException;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Laravel\Fortify\Features;
@@ -63,7 +63,7 @@ class SecurityController extends Controller
     {
         $user = DB::transaction(function () use ($request): User {
             $user = User::query()->lockForUpdate()->findOrFail($request->user()->id);
-            if (! Hash::check($request->validated('current_password'), $user->password)) {
+            if (Hash::check($request->validated('current_password'), $user->password) === false) {
                 throw ValidationException::withMessages(['current_password' => 'The current password is incorrect.']);
             }
             $user->forceFill(['password' => $request->validated('password')]);
