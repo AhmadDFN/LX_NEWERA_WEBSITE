@@ -5,6 +5,7 @@ import http.client
 import json
 import re
 import sys
+import warnings
 
 COMMANDS = (
     ("help", "Panduan penggunaan iZuna LX"),
@@ -124,7 +125,9 @@ def main():
     if input("Type ACTIVATE to allow read-only identity preflight: ") != "ACTIVATE":
         return 1
     try:
-        token = getpass.getpass("iZuna bot token (hidden): ")
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", getpass.GetPassWarning)
+            token = getpass.getpass("iZuna bot token (hidden): ")
         if not token or any(c.isspace() for c in token):
             raise RuntimeError("Invalid token input")
         register(lambda method, path, payload=None: request(token, method, path, payload),
