@@ -53,6 +53,7 @@
         });
     });
     const actions = [
+        { label: 'LX Calendar', href: '/management/calendar' },
         { label: 'Pengurus LX', href: '/management/staff' },
         { label: 'Roster dan tim', href: '/management/players' },
         { label: 'Akun member', href: '/management/accounts' },
