@@ -152,7 +152,7 @@ it('delegates staff content but never account control or the owner profile', fun
         ->component('admin/StaffProfiles')->has('profiles', 2)->missing('profiles.0.city')->missing('profiles.0.user_id'));
     $this->patch('/management/staff/'.$ownerProfile->id, $data)->assertForbidden();
     $this->patch('/management/staff/'.$ordinary->id, $data)->assertForbidden();
-    foreach (['status' => 'inactive', 'role' => 'superadmin', 'user_id' => $manager->id, 'password' => 'not-a-real-password', 'official_staff_key' => 'irzell', 'staff_is_leader' => true] as $field => $value) {
+    foreach (['status' => 'inactive', 'role' => 'superadmin', 'user_id' => $manager->id, 'password' => 'not-a-real-password', 'official_staff_key' => 'irzell', 'staff_is_leader' => true, 'staff_display_order' => 99] as $field => $value) {
         $this->patch($url, $data + [$field => $value])->assertForbidden();
     }
     $this->patch($url, $data)->assertSessionHasNoErrors();

@@ -19,7 +19,7 @@
 
     const sidebarNavItems: NavItem[] = [
         {
-            title: 'Profile',
+            title: 'My Profile',
             href: editProfile(),
         },
         {
@@ -37,8 +37,8 @@
 
 <div class="px-4 py-6">
     <Heading
-        title="Settings"
-        description="Manage your profile and account settings"
+        title="Account Center"
+        description="Kelola identitas, keamanan, dan tampilan akun LX."
     />
 
     <div class="flex flex-col lg:flex-row lg:space-x-12">
@@ -70,8 +70,8 @@
 
         <Separator class="my-6 lg:hidden" />
 
-        <div class="flex-1 md:max-w-2xl">
-            <section class="max-w-xl space-y-12">
+        <div class="min-w-0 flex-1 md:max-w-4xl">
+            <section class="space-y-12">
                 {@render children?.()}
             </section>
         </div>

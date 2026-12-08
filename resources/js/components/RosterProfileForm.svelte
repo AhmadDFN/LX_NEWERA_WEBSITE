@@ -141,9 +141,13 @@
                 ? {
                       title: String(data.title ?? ''),
                       staff_division: String(data.staff_division ?? ''),
-                      staff_display_order: String(
-                          data.staff_display_order ?? '',
-                      ),
+                      ...(!delegated
+                          ? {
+                                staff_display_order: String(
+                                    data.staff_display_order ?? '',
+                                ),
+                            }
+                          : {}),
                   }
                 : {}),
             ...(avatar ? { avatar } : {}),
@@ -215,9 +219,10 @@
             /></label
         >
         <label class="grid gap-1 text-sm"
-            >Urutan tampil<Input
+            >Urutan tampil{delegated ? ' (Superadmin)' : ''}<Input
                 type="number"
                 name="staff_display_order"
+                readonly={delegated}
                 value={profile?.staff_display_order ?? ''}
                 min={0}
                 max={65535}
