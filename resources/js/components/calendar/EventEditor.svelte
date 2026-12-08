@@ -10,6 +10,7 @@
         duplicate = false,
         date,
         canEdit,
+        discordAvailable,
         divisions,
         people,
         close,
@@ -19,6 +20,7 @@
         duplicate?: boolean;
         date: string;
         canEdit: boolean;
+        discordAvailable: boolean;
         divisions: Division[];
         people: Person[];
         close: () => void;
@@ -64,6 +66,37 @@
     onMount(() => {
         dialog.showModal();
     });
+
+    function publishDiscord() {
+        if (!event || busy || !discordAvailable || !editing) {
+            return;
+        }
+
+        if (!window.confirm('Kirim jadwal yang sudah tersimpan ke channel Discord LX? Catatan dan PIC tidak ikut dikirim.')) {
+            return;
+        }
+
+        router.post(
+            '/management/calendar/' + event.id + '/discord',
+            { version: event.version },
+            {
+                preserveScroll: true,
+                onStart: () => {
+                    busy = true;
+                    errors = {};
+                },
+                onFinish: () => {
+                    busy = false;
+                },
+                onError: (messages: Record<string, string>) => {
+                    errors = messages;
+                },
+                onSuccess: () => {
+                    dialog.close();
+                },
+            },
+        );
+    }
 
     function submit(e: SubmitEvent) {
         e.preventDefault();
@@ -262,6 +295,22 @@
                 <p class="text-xs text-muted-foreground">
                     Perubahan hanya untuk tanggal ini, bukan seluruh rangkaian.
                 </p>
+            {/if}
+            {#if editing && event}
+                <div class="space-y-2 rounded-lg border p-3">
+                    <p class="text-sm font-semibold">Discord</p>
+                    <p class="text-xs text-muted-foreground">
+                        {event.discord_status === 'unpublished' ? 'Belum dipublikasikan' : event.discord_status === 'synced' ? 'Tersinkron' : event.discord_status === 'review' ? 'Perlu pemeriksaan Superadmin' : 'Menunggu sinkronisasi'}
+                    </p>
+                    {#if discordAvailable && event.discord_status !== 'review'}
+                        <Button type="button" variant="outline" disabled={busy} onclick={publishDiscord}>
+                            {event.discord_status === 'unpublished' ? 'Kirim ke Discord' : 'Sinkronkan Discord'}
+                        </Button>
+                    {:else if !discordAvailable}
+                        <p class="text-xs text-muted-foreground">Integrasi belum diaktifkan.</p>
+                    {/if}
+                    <p class="text-xs text-muted-foreground">Simpan perubahan jadwal sebelum mengirim. Catatan dan PIC tidak ikut dikirim.</p>
+                </div>
             {/if}
             {#each Object.entries(errors) as [field, message] (field)}
                 <p role="alert" class="text-sm text-destructive">
