@@ -10,6 +10,16 @@ After each test deployment, check the deployed commit and HTTP status only (disc
 
 The initial manually created root .htaccess may be untracked on the host; if a deployment reports a file conflict, inspect the deploy log and back up the existing file outside public_html before resolving it. Do not force-reset, remove the live protection or run destructive migrations. Verify the actual deployed file after each update.
 
+## Missing database-backed session table
+
+If Laravel reports that the configured `sessions` table does not exist, do not edit the existing base migration or change `SESSION_DRIVER` as a workaround. The base migration already creates this table; its absence indicates database schema drift. On the Hostinger development/testing site only, after deploying the forward repair migration and taking a database backup, run this targeted migration from the Laravel application root:
+
+```bash
+/opt/alt/php83/usr/bin/php artisan migrate --path=database/migrations/2026_12_08_000001_repair_missing_sessions_table.php --force
+```
+
+The repair migration creates the standard Laravel session schema only when the table is absent and leaves an existing table untouched. Its rollback is intentionally blocked. Do not run `migrate:fresh`, a rollback, or a full database restore to address this error. This procedure does not approve a production release; follow the Phase 1B.3 checklist and obtain the required owner approval before any production change.
+
 ## Persistent private files — avatar-loss incident, 2026-12-06
 
 Host terminal evidence: 11 profiles, 11 published, 11 registered avatar paths, zero corresponding files found on the local disk, correct APP_URL. In-place deployment or release switching is suspected; exact deletion mechanism has not been verified. The verified originals were previously copied outside the checkout. Do not reimport profiles: the official import intentionally keeps existing official keys.
