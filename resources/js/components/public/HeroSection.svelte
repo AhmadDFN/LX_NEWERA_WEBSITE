@@ -97,6 +97,7 @@
                             scale: 1,
                             duration: 1,
                             ease: 'power3.out',
+                            immediateRender: false,
                             onComplete: () => {
                                 settled = true;
                             },
@@ -110,6 +111,7 @@
                                 y: 0,
                                 duration: 0.45,
                                 ease: 'power3.out',
+                                immediateRender: false,
                             },
                             '-=0.65',
                         )
@@ -121,6 +123,7 @@
                                 y: 0,
                                 duration: 0.65,
                                 ease: 'power3.out',
+                                immediateRender: false,
                             },
                             '<+=0.20',
                         )
@@ -132,13 +135,19 @@
                                 y: 0,
                                 duration: 0.55,
                                 ease: 'power3.out',
+                                immediateRender: false,
                             },
                             '-=0.35',
                         )
                         .fromTo(
                             '.hero-manifesto-rail',
                             { scaleY: 0, transformOrigin: 'top center' },
-                            { scaleY: 1, duration: 0.5, ease: 'power2.out' },
+                            {
+                                scaleY: 1,
+                                duration: 0.5,
+                                ease: 'power2.out',
+                                immediateRender: false,
+                            },
                             '-=0.3',
                         )
                         .fromTo(
@@ -149,6 +158,7 @@
                                 y: 0,
                                 duration: 0.55,
                                 ease: 'power2.out',
+                                immediateRender: false,
                             },
                             '-=0.35',
                         )
@@ -161,6 +171,7 @@
                                 duration: 0.45,
                                 stagger: 0.1,
                                 ease: 'power3.out',
+                                immediateRender: false,
                             },
                             '-=0.3',
                         )
@@ -300,7 +311,7 @@
 
 <section
     id="hero"
-    class="relative isolate flex min-h-svh flex-col justify-between overflow-hidden pt-24 pb-16 lg:grid lg:grid-cols-1 lg:items-center lg:pt-32"
+    class="relative isolate flex min-h-svh flex-col justify-between overflow-hidden pt-24 pb-16 lg:grid lg:grid-cols-1 lg:items-center lg:content-center lg:pt-32"
 >
     <canvas
         class="hero-particles pointer-events-none absolute inset-0 -z-10 size-full"
@@ -315,10 +326,10 @@
         ></div>
     </div>
     <div
-        class="mx-auto grid w-full max-w-7xl items-center gap-5 px-5 sm:px-8 lg:grid-cols-[5fr_7fr] lg:gap-12 lg:px-12 xl:max-w-[1440px] xl:gap-16 2xl:max-w-[1536px]"
+        class="mx-auto grid w-full max-w-7xl max-lg:flex-1 max-lg:content-center items-center gap-5 px-5 sm:px-8 lg:grid-cols-[5fr_7fr] lg:gap-12 lg:px-12 xl:max-w-[1440px] xl:gap-16 2xl:max-w-[1536px]"
     >
         <figure
-            class="hero-mark relative mx-auto my-6 grid size-44 place-items-center sm:my-13 sm:size-64 md:my-[68px] md:size-76 lg:my-0 lg:size-[22rem] xl:size-[26rem] 2xl:size-[28rem]"
+            class="hero-mark relative mx-auto my-3 grid size-44 place-items-center sm:size-64 md:size-76 lg:my-0 lg:size-[22rem] xl:size-[26rem] 2xl:size-[28rem]"
         >
             <div
                 class="hero-mark-breath lx-logo-breathing relative isolate grid size-full place-items-center"
@@ -381,7 +392,7 @@
             </div>
         </figure>
         <div
-            class="hero-copy min-w-0 space-y-3 text-center lg:space-y-6 lg:text-left"
+            class="hero-copy min-w-0 space-y-6 text-center lg:text-left"
         >
             <p
                 class="hero-eyebrow inline-flex items-center justify-center gap-2 font-mono text-xs font-bold tracking-[0.22em] text-cyan-400 sm:tracking-[0.4em] md:justify-start"
