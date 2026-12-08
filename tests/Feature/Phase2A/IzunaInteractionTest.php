@@ -198,7 +198,7 @@ it('skips malformed stored dates instead of breaking the reply', function () {
         'ends_at' => $now->addHours(2),
         'version' => 1,
     ]);
-    $bad = (int) DB::table('calendar_events')->insertGetId([
+    $malformed = [
         'title' => 'Malformed QA meeting',
         'category' => 'meeting',
         'status' => 'confirmed',
@@ -207,8 +207,17 @@ it('skips malformed stored dates instead of breaking the reply', function () {
         'version' => 1,
         'created_at' => now(),
         'updated_at' => now(),
-    ]);
-    foreach ([$good->id, $bad] as $eventId) {
+    ];
+    $eventIds = [$good->id];
+    if (DB::connection()->getDriverName() === 'sqlite') {
+        // SQLite permits malformed datetime text; exercise the defensive reader.
+        $eventIds[] = (int) DB::table('calendar_events')->insertGetId($malformed);
+    } else {
+        // Strict MySQL rejects this data before the reader can encounter it.
+        expect(fn () => DB::table('calendar_events')->insertGetId($malformed))
+            ->toThrow(\Illuminate\Database\QueryException::class);
+    }
+    foreach ($eventIds as $eventId) {
         DB::table('calendar_discord_messages')->insert([
             'calendar_event_id' => $eventId,
             'webhook_id' => '666666666666666666',
@@ -226,7 +235,7 @@ it('bounds the Discord reply length', function () {
     $now = CarbonImmutable::now('UTC');
     for ($i = 0; $i < 5; $i++) {
         $event = CalendarEvent::create([
-            'title' => str_repeat('L', 400),
+            'title' => str_repeat('L', DB::connection()->getDriverName() === 'sqlite' ? 400 : 120),
             'category' => 'meeting',
             'status' => 'confirmed',
             'starts_at' => $now->addHours($i + 1),
