@@ -128,6 +128,11 @@
             icon: Users,
         },
         {
+            title: 'Discord Center',
+            href: '/superadmin/discord',
+            icon: RadioTower,
+        },
+        {
             title: 'Diagnostik sistem',
             href: '/superadmin/system',
             icon: SlidersHorizontal,
