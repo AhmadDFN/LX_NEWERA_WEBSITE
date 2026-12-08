@@ -72,19 +72,24 @@
                 href="/superadmin/accounts"
             />
             <WorkspaceAction
-                title="Audit governance"
-                description="Telusuri log perubahan dan detail sebelum serta sesudah."
-                href="/superadmin/logs"
-            />
-            <WorkspaceAction
                 title="Diagnostik sistem"
                 description="Periksa database, WebP, private storage dan kontrol fitur."
                 href="/superadmin/system"
             />
             <WorkspaceAction
+                title="Kelola jadwal"
+                description="Buka kalender operasional untuk mengelola agenda LX."
+                href="/management/calendar"
+            />
+            <WorkspaceAction
                 title="Konten publik"
                 description="Kelola riwayat, prestasi dan sponsor dari database."
                 href="/superadmin/content"
+            />
+            <WorkspaceAction
+                title="Audit governance"
+                description="Telusuri log perubahan dan detail sebelum serta sesudah."
+                href="/superadmin/logs"
             />
             {#if role === 'superadmin'}
                 <WorkspaceAction
