@@ -138,7 +138,7 @@ it('rejects LX migration rollbacks before any DDL and preserves the schema and r
     $forwardOnly = 'LX Phase 1B migrations are forward-only. Use a forward fix or restore a verified backup.';
     $attempts = [
         [['database/migrations/2026_12_06_000001_add_lx_official_content.php'], 'LX content migrations are forward-only. Use a forward fix or restore a verified backup.'],
-        [[], 'LX content migrations are forward-only. Use a forward fix or restore a verified backup.'],
+        [[], 'Session table repair is forward-only. Use a forward fix or restore a verified backup.'],
         [['database/migrations/2026_12_05_000003_create_feature_flags.php'], $forwardOnly],
         [['database/migrations/2026_12_05_000002_create_lx_foundation.php'], $forwardOnly],
         [['database/migrations/2026_12_05_000001_add_lx_access_to_users.php'], 'Cannot restore required email while accounts without emails exist.'],
