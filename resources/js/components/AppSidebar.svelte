@@ -1,5 +1,6 @@
 <script lang="ts">
     import { Link, page } from '@inertiajs/svelte';
+    import CalendarDays from 'lucide-svelte/icons/calendar-days';
     import ClipboardList from 'lucide-svelte/icons/clipboard-list';
     import FileSpreadsheet from 'lucide-svelte/icons/file-spreadsheet';
     import Globe from 'lucide-svelte/icons/globe';
@@ -43,6 +44,11 @@
             icon: LayoutGrid,
         },
         {
+            title: 'LX Calendar',
+            href: '/calendar',
+            icon: CalendarDays,
+        },
+        {
             title: 'Roster LX',
             href: index(),
             icon: Users,
@@ -66,6 +72,11 @@
             title: 'Command Overview',
             href: '/management',
             icon: Swords,
+        },
+        {
+            title: 'Kelola jadwal',
+            href: '/management/calendar',
+            icon: CalendarDays,
         },
         {
             title: 'Pengurus LX',
