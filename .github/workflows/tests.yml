@@ -159,7 +159,7 @@ jobs:
           npm ci
           npm run build
       - name: Verify migrated database behavior
-        run: php vendor/bin/pest tests/Feature/Phase1B
+        run: php vendor/bin/pest tests/Feature/Phase1B tests/Feature/Phase2A
       - name: Verify upgrade, concurrent writes, and rollback safeguards
         env:
           LX_TEST_DISPOSABLE_MYSQL: '1'
