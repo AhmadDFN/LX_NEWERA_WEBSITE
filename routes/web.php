@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\AccountController;
 use App\Http\Controllers\Admin\ActivityLogController;
 use App\Http\Controllers\Admin\CommandOverviewController;
+use App\Http\Controllers\Admin\DiscordCenterController;
 use App\Http\Controllers\Admin\RosterImportController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\SiteContentController;
@@ -78,6 +79,7 @@ Route::middleware('auth')->group(function () {
                 Route::patch('/accounts/{account}/profile', [StaffController::class, 'profile']);
                 Route::post('/accounts/{account}/profile', [StaffController::class, 'profile']);
                 Route::match(['patch', 'post'], '/official-staff/{profile}', [StaffController::class, 'officialProfile']);
+                Route::get('/discord', DiscordCenterController::class)->name('discord.index');
                 Route::get('/system', [SystemController::class, 'index']);
                 Route::patch('/system/{flag}', [SystemController::class, 'update']);
             }

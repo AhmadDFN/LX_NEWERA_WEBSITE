@@ -34,12 +34,10 @@
                 {name ? `Selamat datang, ${name}.` : 'Selamat datang di LX.'}
             </h2>
             <p class="max-w-xl text-sm text-muted-foreground">
-                Lihat identitas komunitas, roster yang telah dipublikasikan dan
-                pengaturan pribadi melalui pusat anggota.
+                Cek agenda LX, lihat roster yang telah dipublikasikan, dan
+                kelola akun dari satu ruang kerja.
             </p>
-            <Link href="/roster" class="lx-pill-primary"
-                >Jelajahi roster LX</Link
-            >
+            <Link href="/calendar" class="lx-pill-primary">Buka jadwal LX</Link>
         </article>
         <article class="lx-work-panel space-y-3 p-6" data-workspace-enter>
             <p class="lx-work-eyebrow font-mono text-xs tracking-widest">
@@ -64,6 +62,11 @@
         aria-label="Menu anggota"
         class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
     >
+        <WorkspaceAction
+            title="Jadwal LX"
+            description="Lihat agenda latihan, scrim, dan kegiatan LX dalam kalender."
+            href="/calendar"
+        />
         <WorkspaceAction
             title="Roster LX"
             description="Jelajahi anggota dan divisi yang dipublikasikan."

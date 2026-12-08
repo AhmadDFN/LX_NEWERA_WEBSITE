@@ -44,7 +44,7 @@
             icon: LayoutGrid,
         },
         {
-            title: 'LX Calendar',
+            title: 'Jadwal LX',
             href: '/calendar',
             icon: CalendarDays,
         },
@@ -54,27 +54,28 @@
             icon: Users,
         },
         {
-            title: 'Pengaturan akun',
-            href: edit(),
-            icon: Settings,
-        },
-        {
             title: 'Portal LX',
             href: home(),
             icon: Globe,
         },
     ];
 
+    const accountNavItems: NavItem[] = [
+        { title: 'Profil', href: edit(), icon: Users },
+        { title: 'Keamanan', href: '/settings/security', icon: ShieldCheck },
+        { title: 'Tampilan', href: '/settings/appearance', icon: Settings },
+    ];
+
     const role = $derived(page.props.auth.effectiveRole);
 
     const managementNavItems: NavItem[] = [
         {
-            title: 'Command Overview',
+            title: 'Ringkasan operasional',
             href: '/management',
             icon: Swords,
         },
         {
-            title: 'Kelola jadwal',
+            title: 'Jadwal & scrim',
             href: '/management/calendar',
             icon: CalendarDays,
         },
@@ -84,7 +85,7 @@
             icon: Users,
         },
         {
-            title: 'Roster dan tim',
+            title: 'Roster & tim',
             href: '/management/players',
             icon: ClipboardList,
         },
@@ -94,7 +95,7 @@
             icon: Users,
         },
         {
-            title: 'Impor Excel',
+            title: 'Impor roster',
             href: '/management/roster/import',
             icon: FileSpreadsheet,
         },
@@ -117,19 +118,29 @@
 
     const governanceNavItems: NavItem[] = [
         {
-            title: 'System Governance',
+            title: 'Ringkasan sistem',
             href: '/superadmin',
             icon: ShieldCheck,
         },
         {
-            title: 'Akun dan hak akses',
+            title: 'Akun & hak akses',
             href: '/superadmin/accounts',
             icon: Users,
+        },
+        {
+            title: 'Discord Center',
+            href: '/superadmin/discord',
+            icon: RadioTower,
         },
         {
             title: 'Diagnostik sistem',
             href: '/superadmin/system',
             icon: SlidersHorizontal,
+        },
+        {
+            title: 'Konten publik',
+            href: '/superadmin/content',
+            icon: Globe,
         },
         {
             title: 'Audit governance',
@@ -166,6 +177,7 @@
         {#if role === 'superadmin'}
             <NavMain label="System Governance" items={governanceNavItems} />
         {/if}
+        <NavMain label="My Account" items={accountNavItems} />
     </SidebarContent>
 
     <SidebarFooter>
