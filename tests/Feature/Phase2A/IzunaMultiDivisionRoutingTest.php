@@ -304,12 +304,12 @@ it('never exposes webhook URLs, tokens or cross-division scrim data', function (
         ],
     ];
     fakeWebhooks($urls);
-    routingScrimEvent($warfare, 'Warfare secret QA scrim');
+    $event = routingScrimEvent($warfare, 'Warfare secret QA scrim');
     $manager = User::factory()->create(['role' => 'management']);
-    $this->actingAs($manager)->get('/management/calendar')->assertOk()
+    $this->actingAs($manager)->get('/management/calendar?date='.$event->starts_at->setTimezone('Asia/Jakarta')->toDateString())->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->where('discordAvailable', true)->where('events.0.discord_status', 'unpublished'));
-    $this->post('/management/calendar/1/discord', ['version' => 1])->assertSessionHasNoErrors();
+    $this->post('/management/calendar/'.$event->id.'/discord', ['version' => 1])->assertSessionHasNoErrors();
 
     $warfareReply = multiDivisionInteraction($this, $map['warfare']['channel_id'], 'scrim')->assertOk()->json('data.content');
     $detonationReply = multiDivisionInteraction($this, $map['detonation']['channel_id'], 'scrim')->assertOk()->json('data.content');
