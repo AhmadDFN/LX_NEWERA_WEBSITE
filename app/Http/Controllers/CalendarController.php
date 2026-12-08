@@ -7,6 +7,8 @@ use App\Models\Division;
 use App\Models\Team;
 use App\Models\User;
 use App\Services\ActivityLogger;
+use App\Services\CalendarDiscordSync;
+use App\Support\RolePreview;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -18,7 +20,7 @@ use Inertia\Inertia;
 
 class CalendarController
 {
-    public function index(Request $request)
+    public function index(Request $request, CalendarDiscordSync $sync)
     {
         $data = $request->validate([
             'date' => ['sometimes', 'date_format:Y-m-d', 'after_or_equal:2000-01-01', 'before_or_equal:2099-12-31'],
@@ -36,9 +38,21 @@ class CalendarController
                 ->orderBy('starts_at')->orderBy('id')->get()->map(fn (CalendarEvent $event) => $this->projection($event, $manage))
             : [];
 
+        $discordAvailable = $manage && $available && RolePreview::current($request) === null && $sync->available();
+        $discordStatuses = $manage && $available ? $sync->statuses(collect($events)->pluck('id')->all()) : [];
+        $events = collect($events)->map(function (array $event) use ($discordStatuses, $manage): array {
+            $state = $discordStatuses[$event['id']] ?? null;
+            $event['discord_status'] = $manage && $state
+                ? ($state['state'] === 'synced' && (int) $state['version'] !== $event['version'] ? 'pending' : $state['state'])
+                : 'unpublished';
+
+            return $event;
+        });
+
         return Inertia::render('Calendar/Index', [
             'available' => $available,
             'canEdit' => $manage && $available,
+            'discordAvailable' => $discordAvailable,
             'selectedDate' => $selected->toDateString(),
             'today' => $today->toDateString(),
             'events' => $events,
@@ -85,6 +99,26 @@ class CalendarController
             $event->fill(array_replace($data, ['version' => $event->version + 1]))->save();
             ActivityLogger::record($request, 'calendar', 'calendar.update', 'Jadwal diperbarui', 'calendar_event', $event->id, $before, $this->audit($event));
         });
+
+        return back();
+    }
+
+    public function publishDiscord(Request $request, int $id, CalendarDiscordSync $sync)
+    {
+        abort_if(RolePreview::current($request) !== null, 403);
+        abort_if(array_diff(array_keys($request->all()), ['version']) !== [], 403);
+        $data = $request->validate(['version' => ['required', 'integer', 'min:1']]);
+        $state = $sync->sync($id, (int) $data['version']);
+        ActivityLogger::record($request, 'calendar', 'calendar.discord_sync', 'Sinkronisasi jadwal Discord', 'calendar_event', $id, [], ['state' => $state]);
+        if ($state !== 'synced') {
+            throw ValidationException::withMessages(['discord' => match ($state) {
+                'disabled' => 'Sinkronisasi Discord belum dikonfigurasi.',
+                'stale' => 'Jadwal telah berubah. Muat ulang sebelum mengirim.',
+                'busy' => 'Sinkronisasi sedang diproses.',
+                'review' => 'Perlu pemeriksaan Superadmin agar tidak terjadi pesan ganda.',
+                default => 'Sinkronisasi belum berhasil. Coba kembali setelah beberapa menit.',
+            }]);
+        }
 
         return back();
     }
