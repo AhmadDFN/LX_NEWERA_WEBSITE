@@ -58,6 +58,7 @@ Route::middleware('auth')->group(function () {
                 Route::get('/calendar', [CalendarController::class, 'index'])->name('calendar.index');
                 Route::post('/calendar', [CalendarController::class, 'store'])->middleware('throttle:30,1')->name('calendar.store');
                 Route::patch('/calendar/{id}', [CalendarController::class, 'update'])->whereNumber('id')->middleware('throttle:30,1')->name('calendar.update');
+                Route::post('/calendar/{id}/discord', [CalendarController::class, 'publishDiscord'])->whereNumber('id')->middleware('throttle:10,1')->name('calendar.discord');
                 Route::get('/roster/import', [RosterImportController::class, 'index']);
                 Route::post('/roster/import', [RosterImportController::class, 'store']);
                 Route::get('/roster/import/template', [RosterImportController::class, 'template']);
