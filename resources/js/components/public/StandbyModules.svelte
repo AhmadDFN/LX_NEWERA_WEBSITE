@@ -204,7 +204,9 @@
             </p>
         {/if}
         <a
-            href="mailto:irzell@luxuryelite.web.id?subject=Sponsorship%20%2F%20Partnership%20Luxury%20Elite"
+            href="https://www.tiktok.com/@lxe_team"
+            target="_blank"
+            rel="noreferrer"
             class="lx-glass group mt-4 flex flex-wrap items-center justify-between gap-4 p-5 hover:border-yellow-400/40"
         >
             <div>
@@ -224,7 +226,7 @@
             <span
                 class="inline-flex min-h-10 items-center rounded-lg border border-[#d4af37]/45 bg-[#d4af37]/10 px-4 font-mono text-[11px] font-bold tracking-[0.16em] text-yellow-400 transition-colors group-hover:bg-yellow-400 group-hover:text-black"
             >
-                HUBUNGI KAMI →
+                HUBUNGI KAMI VIA TIKTOK →
             </span>
         </a>
     </section>
