@@ -32,6 +32,21 @@ return [
         'calendar_enabled' => env('DISCORD_CALENDAR_ENABLED', false),
         'calendar_webhook' => env('DISCORD_CALENDAR_WEBHOOK_URL'),
         'calendar_channel_id' => env('DISCORD_CALENDAR_CHANNEL_ID'),
+        // Per-division scrim publication destinations; resolved server-side only.
+        'scrims' => [
+            'detonation' => [
+                'channel_id' => env('DISCORD_SCRIM_DETONATION_CHANNEL_ID'),
+                'webhook' => env('DISCORD_SCRIM_DETONATION_WEBHOOK_URL'),
+            ],
+            'warfare' => [
+                'channel_id' => env('DISCORD_SCRIM_WARFARE_CHANNEL_ID'),
+                'webhook' => env('DISCORD_SCRIM_WARFARE_WEBHOOK_URL'),
+            ],
+            'operation' => [
+                'channel_id' => env('DISCORD_SCRIM_OPERATION_CHANNEL_ID'),
+                'webhook' => env('DISCORD_SCRIM_OPERATION_WEBHOOK_URL'),
+            ],
+        ],
     ],
 
     'slack' => [

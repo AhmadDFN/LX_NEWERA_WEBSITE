@@ -8,6 +8,7 @@ use App\Models\Team;
 use App\Models\User;
 use App\Services\ActivityLogger;
 use App\Services\CalendarDiscordSync;
+use App\Services\DiscordDestinations;
 use App\Support\RolePreview;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
@@ -94,6 +95,14 @@ class CalendarController
             if ($event->version !== (int) $data['version']) {
                 throw ValidationException::withMessages(['version' => 'Jadwal telah diubah. Muat ulang kalender sebelum menyimpan.']);
             }
+            // A published event's Discord destination is derived from category + division;
+            // changing it would silently repoint the existing message. Recovery is manual.
+            if (Schema::hasTable('calendar_discord_messages')
+                && DB::table('calendar_discord_messages')->where('calendar_event_id', $id)->exists()
+                && ((int) ($data['division_id'] ?? 0) !== (int) ($event->division_id ?? 0)
+                    || $data['category'] !== $event->category)) {
+                throw ValidationException::withMessages(['division_id' => 'Jadwal ini sudah dipublikasikan ke Discord; kategori/divisi (destinasi publikasi) tidak dapat diubah. Batalkan jadwal ini dan buat jadwal baru di divisi yang benar.']);
+            }
             $this->validateRelations($data, $event);
             $before = $this->audit($event);
             $event->fill(array_replace($data, ['version' => $event->version + 1]))->save();
@@ -113,6 +122,7 @@ class CalendarController
         if ($state !== 'synced') {
             throw ValidationException::withMessages(['discord' => match ($state) {
                 'disabled' => 'Sinkronisasi Discord belum dikonfigurasi.',
+                'unroutable' => 'Divisi event scrim belum memiliki destinasi Discord yang valid. Scrim tidak dipublikasikan ke channel umum.',
                 'stale' => 'Jadwal telah berubah. Muat ulang sebelum mengirim.',
                 'busy' => 'Sinkronisasi sedang diproses.',
                 'review' => 'Perlu pemeriksaan Superadmin agar tidak terjadi pesan ganda.',
@@ -155,6 +165,16 @@ class CalendarController
 
     private function validateRelations(array $data, ?CalendarEvent $event = null): void
     {
+        // A scrim's Discord destination is derived from its division: a supported division
+        // is mandatory at create/update, not just at publication time.
+        if ($data['category'] === 'scrim') {
+            $division = empty($data['division_id'])
+                ? null
+                : Division::query()->lockForUpdate()->find($data['division_id']);
+            if (! $division || ! in_array($division->slug, DiscordDestinations::SLUGS, true)) {
+                throw ValidationException::withMessages(['division_id' => 'Scrim wajib memilih divisi yang didukung (Detonation, Warfare, Operation).']);
+            }
+        }
         if (! empty($data['team_id'])) {
             $team = Team::query()->lockForUpdate()->find($data['team_id']);
             if (! $team || (int) ($data['division_id'] ?? 0) !== (int) $team->division_id) {

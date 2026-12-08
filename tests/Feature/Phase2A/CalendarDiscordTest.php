@@ -21,8 +21,8 @@ function calendarDiscordFixture(): array
     ]);
     $manager = User::factory()->create(['role' => 'management']);
     $event = CalendarEvent::create([
-        'title' => 'Fixture scrim @everyone',
-        'category' => 'scrim',
+        'title' => 'Fixture internal @everyone',
+        'category' => 'internal',
         'starts_at' => '2026-12-20 13:00:00',
         'ends_at' => '2026-12-20 15:00:00',
         'status' => 'confirmed',
