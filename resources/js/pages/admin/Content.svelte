@@ -63,21 +63,45 @@
                     /></label
                 >
             {:else}
-                <label class="grid gap-1">
-                    {section.key === 'sponsors'
-                        ? 'URL logo (opsional)'
-                        : 'URL sumber (wajib saat publikasi)'}
-                    <Input
-                        name={section.key === 'sponsors'
-                            ? 'logo_path'
-                            : 'source_url'}
-                        type="url"
-                        value={String(
-                            entry.logo_path ?? entry.source_url ?? '',
-                        )}
-                        placeholder="https://"
-                    />
-                </label>
+                {#if section.key === 'sponsors'}
+                    <label class="grid gap-1">
+                        Deskripsi (opsional)
+                        <textarea
+                            name="description"
+                            class="min-h-16 rounded-md border bg-background p-3"
+                            value={String(entry.description ?? '')}
+                            maxlength={1000}
+                            placeholder="Deskripsi singkat sponsor/partner"
+                        ></textarea>
+                    </label>
+                    <label class="grid gap-1">
+                        Upload logo (opsional, maks 2 MB — PNG/JPG/WebP/GIF)
+                        <input
+                            type="file"
+                            name="logo_upload"
+                            accept="image/png,image/jpeg,image/webp,image/gif"
+                            class="rounded-md border bg-background p-2 text-sm"
+                        />
+                    </label>
+                    <label class="grid gap-1">
+                        URL/path logo manual (opsional, dilewati jika upload di atas)
+                        <Input
+                            name="logo_path"
+                            value={String(entry.logo_path ?? '')}
+                            placeholder="images/sponsors/nama.png atau https://"
+                        />
+                    </label>
+                {:else}
+                    <label class="grid gap-1">
+                        URL sumber (wajib saat publikasi)
+                        <Input
+                            name="source_url"
+                            type="url"
+                            value={String(entry.source_url ?? '')}
+                            placeholder="https://"
+                        />
+                    </label>
+                {/if}
             {/if}
             <label class="grid gap-1">
                 Publikasi

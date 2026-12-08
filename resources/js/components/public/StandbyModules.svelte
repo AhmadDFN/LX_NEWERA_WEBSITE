@@ -10,7 +10,7 @@
     }: {
         rosterPreview: { ign: string; avatarUrl: string | null }[];
         upcomingEvents: { title: string; date: string }[];
-        sponsors: { name: string; logoUrl?: string }[];
+        sponsors: { name: string; logoUrl?: string; description?: string | null }[];
     } = $props();
 
     const taglines: Record<string, string> = {
@@ -177,7 +177,7 @@
         {#if sponsors.length}
             <ul class="grid gap-4 sm:grid-cols-2">
                 {#each sponsors as sponsor (sponsor)}
-                    <li class="lx-glass-silk flex items-center gap-4 p-5">
+                    <li class="lx-glass-silk flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:gap-4">
                         {#if sponsor.logoUrl}<img
                                 src={sponsor.logoUrl}
                                 alt={sponsor.name}
@@ -192,7 +192,7 @@
                         <div class="min-w-0">
                             <p class="truncate font-bold">{sponsor.name}</p>
                             <p class="mt-0.5 text-xs leading-5 text-slate-400">
-                                {taglines[sponsor.name] ?? 'Official Partner'}
+                                {sponsor.description?.trim() || taglines[sponsor.name] || 'Official Partner'}
                             </p>
                         </div>
                     </li>

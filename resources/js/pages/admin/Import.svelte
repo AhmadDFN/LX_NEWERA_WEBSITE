@@ -55,12 +55,17 @@
     <div class="lx-work-panel space-y-4 p-5" data-workspace-enter>
         <h2 class="text-lg font-semibold">Template dan aturan workbook</h2>
         <p class="text-sm text-muted-foreground">
-            Gunakan template satu sheet. Maksimum 5 MB dan 500 baris. Format UID
-            sebagai teks agar nol di depan tidak hilang. Pisahkan pilihan jamak
-            dengan <code>|</code>.
+            Isi di sheet <strong>Roster</strong> mulai baris 2. WAJIB: ign,
+            pathway (competitive/trial/casual), status (active/inactive).
+            OPSIONAL: publish_consent, username, account_uid, primary_role,
+            secondary_roles, is_vehicle_user, vehicle_specialties, tim & slot.
+            Pisah pilihan jamak dengan <code>|</code>. UID sebagai teks agar nol
+            di depan tidak hilang. Foto avatar TIDAK lewat Excel — unggah lewat
+            halaman roster setelah impor. Maks 5 MB / 500 baris. Petunjuk lengkap
+            ada di sheet <strong>Petunjuk</strong> pada template.
         </p>
         <a href="/management/roster/import/template" class="underline" download
-            >Unduh template XLSX</a
+            >Unduh template XLSX (dengan petunjuk)</a
         >
     </div>
     {#if enabled}

@@ -55,7 +55,7 @@ class HomeController extends Controller
             'legacy' => $this->publicRows('legacy_entries', ['id', 'phase', 'title', 'body'], 'is_verified', order: 'display_order'),
             'achievements' => $achievements,
             'upcomingEvents' => $this->publicRows('events', ['title', 'starts_at'], 'is_active', ['starts_at' => 'date']),
-            'sponsors' => $this->publicRows('sponsors', ['name', 'logo_path'], 'is_active', ['logo_path' => 'logoUrl']),
+            'sponsors' => $this->publicRows('sponsors', ['name', 'logo_path', 'description'], 'is_active', ['logo_path' => 'logoUrl']),
         ]);
     }
 
