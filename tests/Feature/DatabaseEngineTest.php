@@ -139,6 +139,7 @@ it('rejects LX migration rollbacks before any DDL and preserves the schema and r
     $attempts = [
         [['database/migrations/2026_12_06_000001_add_lx_official_content.php'], 'LX content migrations are forward-only. Use a forward fix or restore a verified backup.'],
         [['database/migrations/2026_12_08_000001_repair_missing_sessions_table.php'], 'Session table repair is forward-only. Use a forward fix or restore a verified backup.'],
+        [['database/migrations/2026_12_08_000003_create_calendar_discord_messages.php'], 'LX Discord calendar migration is forward-only. Use a forward fix or restore a verified backup.'],
         [['database/migrations/2026_12_08_000002_create_calendar_events.php'], 'LX calendar migration is forward-only. Use a forward fix or restore a verified backup.'],
         [['database/migrations/2026_12_08_000001_add_description_to_sponsors.php'], 'Sponsor description migration is forward-only. Use a forward fix or restore a verified backup.'],
         [['database/migrations/2026_12_05_000003_create_feature_flags.php'], $forwardOnly],
