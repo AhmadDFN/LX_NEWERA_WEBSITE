@@ -1,2 +1,17 @@
+# LX Shield V1 - crawler preferences, not authentication.
+# AI/content policy: https://luxuryelite.web.id/ai-policy.txt
+# Preserve ordinary search and user-requested retrieval.
 User-agent: *
 Disallow:
+
+User-agent: GPTBot
+Disallow: /
+
+User-agent: ClaudeBot
+Disallow: /
+
+User-agent: Google-Extended
+Disallow: /
+
+User-agent: CCBot
+Disallow: /
