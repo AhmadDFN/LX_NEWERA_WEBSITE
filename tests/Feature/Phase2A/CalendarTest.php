@@ -101,3 +101,82 @@ it('requires a supported division for scrim events on create and update', functi
         ->assertSessionHasNoErrors();
     expect($event->fresh()->category)->toBe('internal');
 });
+
+it('projects safe readiness for each event destination without exposing Discord credentials', function () {
+    $manager = User::factory()->create(['role' => 'management']);
+    $detonation = Division::firstOrCreate(['slug' => 'detonation'], ['name' => 'Detonation 5v5']);
+    $operation = Division::firstOrCreate(['slug' => 'operation'], ['name' => 'Hazard Operations 3v3']);
+    config([
+        'services.discord.calendar_enabled' => true,
+        'services.discord.calendar_channel_id' => '770000000000000000',
+        'services.discord.calendar_webhook' => 'https://discord.com/api/webhooks/880000000000000000/fixture-calendar-token-xxxxxxxxxxxx',
+        'services.discord.scrims.detonation.channel_id' => '771000000000000000',
+        'services.discord.scrims.detonation.webhook' => 'https://discord.com/api/webhooks/881000000000000000/fixture-detonation-token-xxxxxxxxxxxx',
+        'izuna.channel_id' => '779000000000000000',
+    ]);
+    $base = [
+        'starts_at' => '2026-12-20 13:00:00',
+        'ends_at' => '2026-12-20 15:00:00',
+        'status' => 'confirmed',
+        'created_by' => $manager->id,
+        'version' => 1,
+    ];
+    CalendarEvent::create($base + [
+        'title' => 'Routed QA scrim',
+        'category' => 'scrim',
+        'division_id' => $detonation->id,
+    ]);
+    CalendarEvent::create($base + [
+        'title' => 'Unrouted QA scrim',
+        'category' => 'scrim',
+        'division_id' => $operation->id,
+    ]);
+    CalendarEvent::create($base + [
+        'title' => 'General QA meeting',
+        'category' => 'meeting',
+    ]);
+
+    $this->actingAs($manager)->get('/management/calendar?date=2026-12-20')
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('events.0.discord_destination.label', 'Scrim · Detonation 5v5')
+            ->where('events.0.discord_destination.ready', true)
+            ->where('events.0.discord_publishable', true)
+            ->where('events.1.discord_destination.ready', false)
+            ->where('events.1.discord_destination.reason', 'Destinasi scrim divisi ini belum dikonfigurasi atau tidak valid. Scrim tidak dialihkan ke kalender umum.')
+            ->where('events.1.discord_publishable', false)
+            ->where('events.2.discord_destination.label', 'Kalender umum')
+            ->where('events.2.discord_destination.ready', true)
+            ->where('events.2.discord_publishable', true))
+        ->assertDontSee('fixture-calendar-token')
+        ->assertDontSee('fixture-detonation-token')
+        ->assertDontSee('770000000000000000')
+        ->assertDontSee('771000000000000000');
+});
+
+it('disables event publication during role preview even when its destination is ready', function () {
+    $owner = User::factory()->create(['username' => 'iRzell', 'role' => 'superadmin']);
+    config([
+        'services.discord.calendar_enabled' => true,
+        'services.discord.calendar_channel_id' => '770000000000000000',
+        'services.discord.calendar_webhook' => 'https://discord.com/api/webhooks/880000000000000000/fixture-calendar-token-xxxxxxxxxxxx',
+        'izuna.channel_id' => '779000000000000000',
+    ]);
+    $event = CalendarEvent::create([
+        'title' => 'Preview QA meeting',
+        'category' => 'meeting',
+        'starts_at' => '2026-12-20 13:00:00',
+        'ends_at' => '2026-12-20 15:00:00',
+        'status' => 'confirmed',
+        'created_by' => $owner->id,
+        'version' => 1,
+    ]);
+
+    $this->actingAs($owner)->withSession(['view_as' => 'management'])
+        ->get('/management/calendar?date=2026-12-20')
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('events.0.discord_destination.ready', true)
+            ->where('events.0.discord_publishable', false)
+            ->where('events.0.discord_publish_reason', 'Publikasi dinonaktifkan selama pratinjau role.'));
+
+    $this->post('/management/calendar/'.$event->id.'/discord', ['version' => 1])->assertForbidden();
+});

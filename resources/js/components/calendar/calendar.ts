@@ -14,6 +14,13 @@ export type CalendarEvent = {
     series_key: string | null;
     version: number;
     discord_status: string;
+    discord_destination: {
+        label: string;
+        ready: boolean;
+        reason: string | null;
+    } | null;
+    discord_publishable: boolean;
+    discord_publish_reason: string | null;
     division: string | null;
     team: string | null;
     pic: string | null;
@@ -22,6 +29,7 @@ export type CalendarEvent = {
 export type Division = {
     id: number;
     name: string;
+    supports_scrim: boolean;
     teams: { id: number; name: string }[];
 };
 
@@ -39,6 +47,16 @@ export const statuses: Record<string, string> = {
     confirmed: 'Terkonfirmasi',
     completed: 'Selesai',
     cancelled: 'Dibatalkan',
+};
+
+export const statusColors: Record<string, string> = {
+    tentative:
+        'border-amber-500/50 bg-amber-500/10 text-amber-700 dark:text-amber-300',
+    confirmed:
+        'border-yellow-500/60 bg-yellow-500/10 text-yellow-700 dark:text-yellow-300',
+    completed:
+        'border-emerald-500/50 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
+    cancelled: 'border-destructive/50 bg-destructive/10 text-destructive',
 };
 
 export const colors: Record<string, string> = {

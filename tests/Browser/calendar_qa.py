@@ -24,19 +24,31 @@ with sync_playwright() as p:
     context = browser.new_context(viewport={"width": 1440, "height": 900}, reduced_motion="reduce")
     page = context.new_page()
     errors = []
+    console_errors = []
     page.on("pageerror", lambda exc: errors.append(str(exc)))
+    page.on(
+        "console",
+        lambda message: console_errors.append(message.text)
+        if message.type == "error"
+        else None,
+    )
     page.set_default_timeout(12000)
     assert page.request.get(BASE + "/calendar", max_redirects=0).status == 302
     login(page, "qa-calendar-manager", "/calendar")
     page.goto(BASE + "/management/calendar?date=2026-12-20")
     expect(page.get_by_role("heading", name="LX Calendar", exact=True)).to_be_visible()
+    expect(page.get_by_role("button", name="Hari ini", exact=True)).to_be_visible()
+    expect(page.get_by_role("button", name="Periode sebelumnya", exact=True)).to_be_visible()
     page.get_by_role("button", name="+ Buat jadwal", exact=True).click()
     editor = page.locator("dialog[open]")
     expect(editor).to_be_visible()
+    editor.locator("label").filter(has_text=re.compile(r"^\s*Kategori")).locator("select").select_option("scrim")
+    division = editor.locator("label").filter(has_text=re.compile(r"^\s*Divisi")).locator("select")
+    expect(division).to_have_attribute("required", "")
+    division.select_option(label="Havoc Warfare")
+    editor.locator("label").filter(has_text=re.compile(r"^\s*Tim")).locator("select").select_option(label="QA Team")
     page.screenshot(path=str(OUT / "create-desktop.png"), full_page=True)
     editor.get_by_label("Nama kegiatan").fill("QA Scrim Sunday")
-    editor.locator("label").filter(has_text=re.compile(r"^\s*Divisi")).locator("select").select_option(label="Havoc Warfare")
-    editor.locator("label").filter(has_text=re.compile(r"^\s*Tim")).locator("select").select_option(label="QA Team")
     editor.locator("label").filter(has_text=re.compile(r"^\s*PIC")).locator("select").select_option(label="QA Manager")
     editor.get_by_label("Lawan", exact=True).fill("QA Opponent")
     editor.get_by_label("Format", exact=True).fill("20v20")
@@ -47,9 +59,28 @@ with sync_playwright() as p:
     page.get_by_role("button", name="Agenda", exact=True).click()
     card = page.get_by_role("button", name="QA Scrim Sunday", exact=False)
     expect(card).to_have_count(1)
+    expect(card).to_contain_text("Terkonfirmasi")
     page.screenshot(path=str(OUT / "agenda-desktop.png"), full_page=True)
+
+    page.locator("label").filter(has_text=re.compile(r"^\s*Kategori")).locator("select").select_option("scrim")
+    page.locator("label").filter(has_text=re.compile(r"^\s*Status")).locator("select").select_option("confirmed")
+    page.locator("label").filter(has_text=re.compile(r"^\s*Divisi")).locator("select").select_option(label="Havoc Warfare")
+    page.locator("label").filter(has_text=re.compile(r"^\s*Tim")).locator("select").select_option(label="QA Team")
+    expect(card).to_have_count(1)
+    page.locator("label").filter(has_text=re.compile(r"^\s*Status")).locator("select").select_option("tentative")
+    expect(page.get_by_text("Tidak ada jadwal yang cocok dengan filter kalender ini.", exact=True)).to_be_visible()
+    page.get_by_role("button", name="Reset filter", exact=True).click()
+    expect(card).to_have_count(1)
+
     card.click()
     expect(editor.locator("label").filter(has_text=re.compile(r"^\s*Tim")).locator("select").locator("option:checked")).to_have_text("QA Team")
+    publish_button = editor.get_by_role("button", name="Kirim ke Discord", exact=True)
+    expect(publish_button).to_be_disabled()
+    expect(editor.get_by_text("Integrasi Discord kalender belum diaktifkan.", exact=True)).to_be_visible()
+    editor.get_by_label("Nama kegiatan").fill("Unsaved QA edit")
+    expect(publish_button).to_be_disabled()
+    expect(editor.get_by_text("Simpan atau batalkan perubahan sebelum mempublikasikan.", exact=True)).to_be_visible()
+    editor.get_by_label("Nama kegiatan").fill("QA Scrim Sunday")
     editor.locator("label").filter(has_text=re.compile(r"^\s*Status")).locator("select").select_option("cancelled")
     editor.get_by_role("button", name="Simpan jadwal").click()
     expect(editor).to_have_count(0)
@@ -69,6 +100,10 @@ with sync_playwright() as p:
     page.set_viewport_size({"width": 375, "height": 812})
     page.get_by_role("button", name="Bulan", exact=True).click()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), "Mobile page overflow"
+    create_bounds = page.get_by_role("button", name="+ Buat jadwal", exact=True).bounding_box()
+    assert create_bounds and create_bounds["height"] >= 44, "Mobile create target is smaller than 44px"
+    day_bounds = page.locator('button[aria-label$="jadwal"]').first.bounding_box()
+    assert day_bounds and day_bounds["width"] >= 44 and day_bounds["height"] >= 44, "Mobile calendar day target is smaller than 44px"
     page.get_by_role("button", name="+ Buat jadwal", exact=True).click()
     expect(editor).to_be_visible()
     assert editor.evaluate("(e) => e.scrollWidth <= e.clientWidth + 1"), "Mobile modal overflow"
@@ -77,12 +112,20 @@ with sync_playwright() as p:
     expect(editor).to_have_count(0)
     page.screenshot(path=str(OUT / "month-mobile.png"), full_page=True)
     assert not errors, errors
+    assert not console_errors, console_errors
     context.close()
 
     context = browser.new_context(viewport={"width": 1280, "height": 800}, reduced_motion="reduce")
     page = context.new_page()
     errors = []
+    console_errors = []
     page.on("pageerror", lambda exc: errors.append(str(exc)))
+    page.on(
+        "console",
+        lambda message: console_errors.append(message.text)
+        if message.type == "error"
+        else None,
+    )
     login(page, "qa-calendar-member")
     page.goto(BASE + "/calendar?date=2026-12-20")
     expect(page.get_by_role("button", name="+ Buat jadwal", exact=True)).to_have_count(0)
@@ -94,6 +137,7 @@ with sync_playwright() as p:
     expect(editor.get_by_role("button", name="Simpan jadwal")).to_have_count(0)
     assert page.request.get(BASE + "/management/calendar").status == 403
     assert not errors, errors
+    assert not console_errors, console_errors
     context.close()
     browser.close()
-    print("PASS: manager CRUD, cancellation, duplication, repeats, month/week/agenda, 375px modal, Escape, member read-only and direct route denial; zero browser page errors.")
+    print("PASS: manager CRUD, cancellation, duplication, repeats, month/week/agenda, 375px modal, Escape, member read-only and direct route denial; zero browser page or console errors.")

@@ -4,10 +4,12 @@
     import {
         addDays,
         categories,
+        civilDate,
         dayLabel,
         monthLabel,
         monthShift,
         onDate,
+        statuses,
         weekStart,
     } from '@/components/calendar/calendar';
     import type {
@@ -22,7 +24,6 @@
     let {
         available,
         canEdit,
-        discordAvailable,
         selectedDate,
         today,
         events,
@@ -31,7 +32,6 @@
     }: {
         available: boolean;
         canEdit: boolean;
-        discordAvailable: boolean;
         selectedDate: string;
         today: string;
         events: CalendarEvent[];
@@ -41,6 +41,7 @@
 
     let view = $state<'month' | 'week' | 'agenda'>('month');
     let category = $state('');
+    let status = $state('');
     let division = $state<number | null>(null);
     let team = $state<number | null>(null);
     let selected = $state<CalendarEvent | null>(null);
@@ -55,10 +56,28 @@
             addDays(start, i),
         ),
     );
+    const periodDate = new Intl.DateTimeFormat('id-ID', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        timeZone: 'UTC',
+    });
+    const periodLabel = $derived(
+        view === 'week'
+            ? `${periodDate.format(civilDate(start))} – ${periodDate.format(civilDate(addDays(start, 6)))} WIB`
+            : monthLabel(selectedDate),
+    );
+    const teamOptions = $derived(
+        divisions.find((item) => item.id === division)?.teams ?? [],
+    );
+    const hasFilters = $derived(
+        Boolean(category || status || division !== null || team !== null),
+    );
     const filtered = $derived(
         events.filter(
             (event) =>
                 (!category || event.category === category) &&
+                (!status || event.status === status) &&
                 (!division || event.division_id === division) &&
                 (!team || event.team_id === team),
         ),
@@ -72,6 +91,9 @@
     );
     const dayEvents = $derived(
         filtered.filter((event) => onDate(event, selectedDate)),
+    );
+    const periodEvents = $derived(
+        filtered.filter((event) => days.some((date) => onDate(event, date))),
     );
 
     function navigate(date: string) {
@@ -100,6 +122,13 @@
         editorKey++;
         editorOpen = true;
     }
+
+    function resetFilters() {
+        category = '';
+        status = '';
+        division = null;
+        team = null;
+    }
 </script>
 
 <AppHead title="LX Calendar" />
@@ -118,7 +147,7 @@
             </p>
         </div>
         {#if canEdit}
-            <Button type="button" onclick={() => openEditor()}
+            <Button type="button" class="min-h-11" onclick={() => openEditor()}
                 >+ Buat jadwal</Button
             >
         {/if}
@@ -132,102 +161,175 @@
             database.
         </p>
     {:else}
-        <div class="flex flex-wrap items-center gap-2">
-            <Button
-                type="button"
-                variant="outline"
-                onclick={() => shift(-1)}
-                aria-label="Periode sebelumnya">‹</Button
-            >
-            <h2 class="min-w-0 text-base font-semibold capitalize">
-                {monthLabel(selectedDate)}
-            </h2>
-            <Button
-                type="button"
-                variant="outline"
-                onclick={() => shift(1)}
-                aria-label="Periode berikutnya">›</Button
-            >
-            <Button
-                type="button"
-                variant="outline"
-                onclick={() => navigate(today)}>Hari ini</Button
-            >
-            {#each ['month', 'week', 'agenda'] as mode (mode)}
+        <div
+            class="grid min-w-0 gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
+        >
+            <div class="flex min-w-0 items-center gap-2">
                 <Button
                     type="button"
-                    variant={view === mode ? 'default' : 'outline'}
-                    onclick={() => {
-                        view = mode as typeof view;
-                    }}
+                    variant="outline"
+                    class="min-h-11 w-11 shrink-0 px-0"
+                    onclick={() => shift(-1)}
+                    aria-label="Periode sebelumnya">‹</Button
                 >
-                    {mode === 'month'
-                        ? 'Bulan'
-                        : mode === 'week'
-                          ? 'Minggu'
-                          : 'Agenda'}
-                </Button>
-            {/each}
+                <h2
+                    class="min-w-0 flex-1 text-center text-sm font-semibold capitalize sm:text-base"
+                    aria-live="polite"
+                >
+                    {periodLabel}
+                </h2>
+                <Button
+                    type="button"
+                    variant="outline"
+                    class="min-h-11 w-11 shrink-0 px-0"
+                    onclick={() => shift(1)}
+                    aria-label="Periode berikutnya">›</Button
+                >
+                <Button
+                    type="button"
+                    variant="outline"
+                    class="min-h-11 shrink-0 px-3"
+                    onclick={() => navigate(today)}>Hari ini</Button
+                >
+            </div>
+            <div
+                class="grid grid-cols-3 gap-1 rounded-lg border bg-muted/40 p-1"
+                role="group"
+                aria-label="Tampilan kalender"
+            >
+                {#each ['month', 'week', 'agenda'] as mode (mode)}
+                    <Button
+                        type="button"
+                        variant={view === mode ? 'default' : 'ghost'}
+                        class="min-h-11 px-2"
+                        aria-pressed={view === mode}
+                        onclick={() => {
+                            view = mode as typeof view;
+                        }}
+                    >
+                        {mode === 'month'
+                            ? 'Bulan'
+                            : mode === 'week'
+                              ? 'Minggu'
+                              : 'Agenda'}
+                    </Button>
+                {/each}
+            </div>
         </div>
-        <div class="grid gap-3 rounded-xl border bg-card p-3 sm:grid-cols-3">
-            <label class="grid gap-1 text-sm"
+        <div
+            class="grid min-w-0 gap-3 rounded-xl border bg-card p-3 sm:grid-cols-2 lg:grid-cols-4"
+        >
+            <label class="grid min-w-0 gap-1 text-sm"
                 >Kategori
                 <select
-                    class="min-w-0 rounded-md border bg-background p-2"
+                    class="min-h-11 min-w-0 rounded-md border bg-background px-3"
                     bind:value={category}
                 >
                     <option value="">Semua kategori</option>
-                    {#each Object.entries(categories) as [key, label] (key)}<option
-                            value={key}>{label}</option
-                        >{/each}
+                    {#each Object.entries(categories) as [key, label] (key)}
+                        <option value={key}>{label}</option>
+                    {/each}
                 </select>
             </label>
-            <label class="grid gap-1 text-sm"
+            <label class="grid min-w-0 gap-1 text-sm"
+                >Status
+                <select
+                    class="min-h-11 min-w-0 rounded-md border bg-background px-3"
+                    bind:value={status}
+                >
+                    <option value="">Semua status</option>
+                    {#each Object.entries(statuses) as [key, label] (key)}
+                        <option value={key}>{label}</option>
+                    {/each}
+                </select>
+            </label>
+            <label class="grid min-w-0 gap-1 text-sm"
                 >Divisi
                 <select
-                    class="min-w-0 rounded-md border bg-background p-2"
+                    class="min-h-11 min-w-0 rounded-md border bg-background px-3"
                     bind:value={division}
                     onchange={() => {
                         team = null;
                     }}
                 >
                     <option value={null}>Semua divisi</option>
-                    {#each divisions as item (item.id)}<option value={item.id}
-                            >{item.name}</option
-                        >{/each}
+                    {#each divisions as item (item.id)}
+                        <option value={item.id}>{item.name}</option>
+                    {/each}
                 </select>
             </label>
-            <label class="grid gap-1 text-sm"
+            <label class="grid min-w-0 gap-1 text-sm"
                 >Tim
                 <select
-                    class="min-w-0 rounded-md border bg-background p-2"
+                    class="min-h-11 min-w-0 rounded-md border bg-background px-3 disabled:cursor-not-allowed disabled:opacity-60"
                     bind:value={team}
+                    disabled={division === null}
                 >
-                    <option value={null}>Semua tim</option>
-                    {#each divisions.find((item) => item.id === division)?.teams ?? [] as item (item.id)}<option
-                            value={item.id}>{item.name}</option
-                        >{/each}
+                    <option value={null}
+                        >{division === null
+                            ? 'Pilih divisi terlebih dahulu'
+                            : 'Semua tim'}</option
+                    >
+                    {#each teamOptions as item (item.id)}
+                        <option value={item.id}>{item.name}</option>
+                    {/each}
                 </select>
             </label>
+            {#if hasFilters}
+                <div
+                    class="flex min-w-0 flex-wrap items-center justify-between gap-2 sm:col-span-2 lg:col-span-4"
+                >
+                    <p role="status" class="text-xs text-muted-foreground">
+                        {filtered.length} jadwal sesuai filter
+                    </p>
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        class="min-h-11"
+                        onclick={resetFilters}>Reset filter</Button
+                    >
+                </div>
+            {/if}
         </div>
         {#if view === 'agenda'}
-            <div class="grid gap-3">
-                {#each agenda as event (event.id)}
-                    <div class="space-y-1">
-                        <p class="text-xs text-muted-foreground">
-                            {dayLabel(event.starts_at)}
-                        </p>
-                        <EventCard {event} select={() => openEditor(event)} />
-                    </div>
-                {:else}
-                    <p
-                        class="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground"
-                    >
-                        Belum ada jadwal pada bulan ini.
+            {#if agenda.length}
+                <div class="grid min-w-0 gap-3">
+                    {#each agenda as event (event.id)}
+                        <div class="min-w-0 space-y-1">
+                            <p class="text-xs text-muted-foreground">
+                                {dayLabel(event.starts_at)}
+                            </p>
+                            <EventCard
+                                {event}
+                                select={() => openEditor(event)}
+                            />
+                        </div>
+                    {/each}
+                </div>
+            {:else}
+                <div
+                    role="status"
+                    class="rounded-xl border border-dashed p-6 text-center sm:p-8"
+                >
+                    <p class="font-medium">
+                        Tidak ada jadwal yang cocok dengan filter kalender ini.
                     </p>
-                {/each}
-            </div>
+                    <p class="mt-1 text-sm text-muted-foreground">
+                        {hasFilters
+                            ? 'Atur ulang filter di atas untuk melihat jadwal lain.'
+                            : 'Belum ada jadwal pada bulan ini.'}
+                    </p>
+                </div>
+            {/if}
         {:else}
+            {#if periodEvents.length === 0 && hasFilters}
+                <p
+                    role="status"
+                    class="rounded-lg border border-dashed p-4 text-sm text-muted-foreground"
+                >
+                    Tidak ada jadwal yang cocok dengan filter kalender ini.
+                </p>
+            {/if}
             <div class="min-w-0 overflow-hidden rounded-xl border bg-card">
                 <div
                     class="grid grid-cols-7 border-b text-center text-xs font-medium text-muted-foreground"
@@ -255,7 +357,7 @@
                                     ' jadwal'}
                                 aria-pressed={date === selectedDate}
                                 onclick={() => navigate(date)}
-                                class="w-full rounded-md px-1 text-left text-xs font-semibold hover:bg-muted sm:p-1 sm:text-sm {date ===
+                                class="min-h-11 min-w-11 w-full rounded-md px-1 text-left text-xs font-semibold hover:bg-muted sm:p-1 sm:text-sm {date ===
                                 today
                                     ? 'text-cyan-500'
                                     : date.slice(0, 7) !==
@@ -300,6 +402,7 @@
                     {#if canEdit}<Button
                             type="button"
                             variant="outline"
+                            class="min-h-11"
                             onclick={() => openEditor()}
                             >Tambah pada tanggal ini</Button
                         >{/if}
@@ -310,15 +413,17 @@
                     <p
                         class="rounded-lg border border-dashed p-5 text-sm text-muted-foreground"
                     >
-                        Tidak ada jadwal pada tanggal ini.
+                        {hasFilters
+                            ? 'Tidak ada jadwal yang cocok dengan filter kalender ini.'
+                            : 'Tidak ada jadwal pada tanggal ini.'}
                     </p>
                 {/each}
             </section>
         {/if}
         <p class="text-xs text-muted-foreground">
-            Jadwal internal LX. {discordAvailable
-                ? 'Discord tersedia untuk publikasi jadwal tersimpan.'
-                : 'Sinkronisasi Discord belum diaktifkan.'}
+            Jadwal internal LX. Publikasi Discord hanya untuk event tersimpan
+            dengan destinasi per-event yang valid; scrim tidak dialihkan ke
+            kalender umum.
         </p>
     {/if}
 </section>
@@ -330,7 +435,6 @@
             {duplicate}
             date={selectedDate}
             {canEdit}
-            {discordAvailable}
             {divisions}
             {people}
             close={() => {
