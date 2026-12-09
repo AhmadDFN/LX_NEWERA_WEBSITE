@@ -1,0 +1,89 @@
+name: Calendar browser QA
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'app/**'
+      - 'database/**'
+      - 'resources/**'
+      - 'routes/**'
+      - 'public/lx-build/**'
+      - 'tests/Browser/**'
+      - '.github/workflows/calendar-browser.yml'
+      - 'composer.lock'
+      - 'package-lock.json'
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      APP_ENV: local
+      APP_URL: http://127.0.0.1:8091
+      DB_CONNECTION: sqlite
+      SESSION_DRIVER: file
+      CACHE_STORE: array
+      QUEUE_CONNECTION: sync
+      MAIL_MAILER: array
+      LX_ENFORCE_PRIVILEGED_AUTHENTICATION: 'false'
+      IZUNA_ENABLED: 'false'
+      DISCORD_CALENDAR_ENABLED: 'false'
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: shivammathur/setup-php@7c071dfe9dc99bdf297fa79cb49ea005b9fcadbc
+        with:
+          php-version: '8.3'
+          extensions: pdo_sqlite, gd, zip, dom
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
+        with:
+          node-version: '22'
+      - name: Prepare isolated app and verify checked-in assets
+        run: |
+          set -euo pipefail
+          node scripts/hostinger-assets.mjs verify
+          composer install --no-interaction --prefer-dist --no-progress
+          cp .env.example .env
+          php artisan key:generate --no-interaction
+          export DB_DATABASE="$RUNNER_TEMP/lx-calendar-qa.sqlite"
+          echo "DB_DATABASE=$DB_DATABASE" >> "$GITHUB_ENV"
+          touch "$DB_DATABASE"
+          php artisan migrate --seed --force --no-interaction
+      - name: Install browser test tooling outside app dependencies
+        run: |
+          python3 -m venv "$RUNNER_TEMP/calendar-venv"
+          "$RUNNER_TEMP/calendar-venv/bin/pip" install playwright==1.51.0
+          "$RUNNER_TEMP/calendar-venv/bin/python" -m playwright install --with-deps chromium
+      - name: Exercise real browser against disposable database
+        run: |
+          set -euo pipefail
+          export LX_QA_PASSWORD="Qa!$(openssl rand -hex 18)"
+          echo "::add-mask::$LX_QA_PASSWORD"
+          php artisan tinker --execute='App\Models\User::factory()->create(["username"=>"iRzell","name"=>"QA Owner","role"=>"superadmin","password"=>getenv("LX_QA_PASSWORD")]); App\Models\User::factory()->create(["username"=>"qa-calendar-manager","name"=>"QA Manager","role"=>"management","password"=>getenv("LX_QA_PASSWORD")]); App\Models\User::factory()->create(["username"=>"qa-calendar-member","name"=>"QA Member","role"=>"user","password"=>getenv("LX_QA_PASSWORD")]); App\Models\Team::create(["division_id"=>App\Models\Division::where("slug","warfare")->sole()->id,"name"=>"QA Team"]);'
+          (cd public && php -S 127.0.0.1:8091 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php) > "$RUNNER_TEMP/calendar-server.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8091/login -o /dev/null; then break; fi
+            sleep 1
+          done
+          "$RUNNER_TEMP/calendar-venv/bin/python" tests/Browser/calendar_qa.py
+          "$RUNNER_TEMP/calendar-venv/bin/python" tests/Browser/dashboard_qa.py
+      - name: Upload synthetic calendar screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: lx-calendar-browser
+          path: |
+            ${{ runner.temp }}/lx-calendar-browser/
+            ${{ runner.temp }}/lx-dashboard-browser/
+          if-no-files-found: ignore
+          retention-days: 7

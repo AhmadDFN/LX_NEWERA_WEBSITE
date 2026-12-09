@@ -3,12 +3,14 @@
 use App\Http\Controllers\Admin\AccountController;
 use App\Http\Controllers\Admin\ActivityLogController;
 use App\Http\Controllers\Admin\CommandOverviewController;
+use App\Http\Controllers\Admin\DiscordCenterController;
 use App\Http\Controllers\Admin\RosterImportController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\SiteContentController;
 use App\Http\Controllers\Admin\StaffController;
 use App\Http\Controllers\Admin\StaffProfileController;
 use App\Http\Controllers\Admin\SystemController;
+use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\Public\HomeController;
 use App\Http\Controllers\Public\RosterController;
 use App\Http\Controllers\ViewAsController;
@@ -43,6 +45,7 @@ Route::get('/roster-avatars/{file}', function (string $file) {
 
 Route::middleware('auth')->group(function () {
     Route::inertia('dashboard', 'Dashboard')->name('dashboard');
+    Route::get('/calendar', [CalendarController::class, 'index'])->name('calendar.index');
 });
 
 Route::middleware('auth')->group(function () {
@@ -53,6 +56,10 @@ Route::middleware('auth')->group(function () {
         Route::prefix($area)->name($area.'.')->middleware([EnsureRole::class.':'.$roles, EnsurePrivilegedAuthentication::class])->group(function () use ($area) {
             if ($area === 'management') {
                 Route::get('/', CommandOverviewController::class)->name('overview');
+                Route::get('/calendar', [CalendarController::class, 'index'])->name('calendar.index');
+                Route::post('/calendar', [CalendarController::class, 'store'])->middleware('throttle:30,1')->name('calendar.store');
+                Route::patch('/calendar/{id}', [CalendarController::class, 'update'])->whereNumber('id')->middleware('throttle:30,1')->name('calendar.update');
+                Route::post('/calendar/{id}/discord', [CalendarController::class, 'publishDiscord'])->whereNumber('id')->middleware('throttle:10,1')->name('calendar.discord');
                 Route::get('/roster/import', [RosterImportController::class, 'index']);
                 Route::post('/roster/import', [RosterImportController::class, 'store']);
                 Route::get('/roster/import/template', [RosterImportController::class, 'template']);
@@ -72,6 +79,7 @@ Route::middleware('auth')->group(function () {
                 Route::patch('/accounts/{account}/profile', [StaffController::class, 'profile']);
                 Route::post('/accounts/{account}/profile', [StaffController::class, 'profile']);
                 Route::match(['patch', 'post'], '/official-staff/{profile}', [StaffController::class, 'officialProfile']);
+                Route::get('/discord', DiscordCenterController::class)->name('discord.index');
                 Route::get('/system', [SystemController::class, 'index']);
                 Route::patch('/system/{flag}', [SystemController::class, 'update']);
             }

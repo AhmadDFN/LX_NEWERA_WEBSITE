@@ -28,7 +28,7 @@ hosting: Business Web Hosting (PHP + MySQL + Static Vite Build)
 - [x] **Phase 1B.2 (Implementasi lokal):** CRUD akun/staf/profil dan tim, rekrutmen, impor XLSX atomik, dan portal publik berbasis persetujuan. Review browser terautentikasi dan smoke test database deploy masih terpisah.
 - [ ] **Phase 1B.3 (Stabilisasi):** [Checklist rilis, verifikasi, dan rollback](docs/01-phases/PHASE_1B_3_RELEASE.md). Persetujuan rilis dan verifikasi host terpisah.
 - [ ] **Phase 1B.4 (Implementasi merged; smoke test host sebagian lulus):** [Integrasi data resmi](docs/01-phases/PHASE_1B_4_OFFICIAL_DATA.md), akun pengurus dan build deployment.
-- [ ] **Phase 2 (Locked):** Schedule Availability Publik, Scrim Operations & Live RSVP
+- [ ] **Phase 2A (Owner-approved candidate):** [LX Calendar — TimeTree replacement](docs/01-phases/PHASE_2A_LX_CALENDAR.md). Discord sync and import pending; Phase 2B availability/RSVP and later operations locked.
 - [ ] **Phase 3 (Locked):** Rekrutmen Baru & Jalur Casual → Trial → Competitive
 
 ## Verifikasi

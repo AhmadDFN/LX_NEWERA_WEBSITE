@@ -41,13 +41,9 @@
     title="Roster dan tim"
     description="Kelola profil anggota, akun terkait, tim dan penempatan divisi dengan validasi yang sudah berlaku."
     eyebrow="LX / ROSTER OPERATIONS"
+    backHref="/management"
+    backLabel="Kembali ke ringkasan"
 >
-    <div class="flex flex-wrap gap-4 text-sm">
-        <Link href="/management" class="underline">Ringkasan</Link><Link
-            href="/management/roster/import"
-            class="underline">Impor Excel</Link
-        ><Link href="/management/accounts" class="underline">Akun member</Link>
-    </div>
     <div class="grid gap-3 sm:grid-cols-2">
         <article class="lx-work-panel p-5" data-workspace-enter>
             <p class="text-sm text-muted-foreground">Profil pada halaman ini</p>
@@ -89,6 +85,7 @@
             Tidak ada profil yang cocok dengan pencarian.
         </p>
     {/if}
+    <h2 class="text-xl font-semibold">Profil member</h2>
     {#each profiles.data as profile (profile.id)}
         <details
             class="lx-work-panel space-y-3 p-5"
@@ -111,14 +108,16 @@
                 method="delete"
                 onBefore={() =>
                     confirm(
-                        'Hapus profil, penempatan, dan akun login yang terhubung?',
+                        `Hapus ${profile.ign} secara permanen? Profil, penempatan, avatar, dan akun login yang terhubung akan ikut terhapus. Tindakan ini tidak dapat dibatalkan.`,
                     )}
             >
                 {#snippet children({ processing })}<Button
                         variant="destructive"
                         size="sm"
                         type="submit"
-                        disabled={processing}>Hapus member</Button
+                        class="motion-safe:active:scale-[0.97]"
+                        disabled={processing}
+                        >{processing ? 'Menghapus…' : 'Hapus member'}</Button
                     >{/snippet}
             </Form>
         </details>
@@ -158,7 +157,10 @@
                                 required
                                 maxlength={100}
                             /></label
-                        ><Button type="submit" disabled={processing}
+                        ><Button
+                            type="submit"
+                            disabled={processing}
+                            class="motion-safe:active:scale-[0.97]"
                             >Tambah tim</Button
                         >
                     </div>
@@ -189,7 +191,11 @@
                                 ><Button
                                     type="submit"
                                     variant="outline"
-                                    disabled={processing}>Ubah nama</Button
+                                    class="motion-safe:active:scale-[0.97]"
+                                    disabled={processing}
+                                    >{processing
+                                        ? 'Menyimpan…'
+                                        : 'Ubah nama'}</Button
                                 >
                             </div>
                             {#each Object.entries(errors) as [field, error] (field)}<p
@@ -204,12 +210,19 @@
                         action={`/management/teams/${team.id}`}
                         method="delete"
                         errorBag={`delete-${team.id}`}
-                        onBefore={() => confirm(`Hapus tim ${team.name}?`)}
+                        onBefore={() =>
+                            confirm(
+                                `Hapus tim "${team.name}"? Penempatan pemain pada tim harus dikosongkan lebih dulu, jika tidak penghapusan akan ditolak.`,
+                            )}
                     >
                         {#snippet children({ processing, errors })}<Button
                                 variant="destructive"
                                 type="submit"
-                                disabled={processing}>Hapus tim</Button
+                                class="motion-safe:active:scale-[0.97]"
+                                disabled={processing}
+                                >{processing
+                                    ? 'Menghapus…'
+                                    : 'Hapus tim'}</Button
                             >{#each Object.entries(errors) as [field, error] (field)}<p
                                     role="alert"
                                     class="text-sm text-destructive"

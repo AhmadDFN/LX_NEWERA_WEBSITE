@@ -1,0 +1,61 @@
+name: Dashboard draft QA
+
+on:
+  pull_request:
+    branches: [integration/izuna-calendar, integration/dashboard-operations]
+    paths:
+      - 'app/Http/Controllers/Admin/DiscordCenterController.php'
+      - 'routes/web.php'
+      - 'tests/Feature/Phase2A/DiscordCenterTest.php'
+      - 'resources/js/**'
+      - 'resources/css/**'
+      - '.github/workflows/dashboard-draft-qa.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  dashboard:
+    if: github.event.pull_request.head.repo.full_name == github.repository && (github.event.pull_request.head.ref == 'draft/dashboard-operations' || github.event.pull_request.head.ref == 'feat/dashboard-account-ux')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      APP_ENV: testing
+      DB_CONNECTION: sqlite
+      DB_DATABASE: ':memory:'
+      DB_URL: ''
+      CACHE_STORE: array
+      SESSION_DRIVER: array
+      QUEUE_CONNECTION: sync
+      MAIL_MAILER: array
+      IZUNA_ENABLED: 'false'
+      DISCORD_CALENDAR_ENABLED: 'false'
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: shivammathur/setup-php@7c071dfe9dc99bdf297fa79cb49ea005b9fcadbc
+        with:
+          php-version: '8.3'
+          extensions: sodium, pdo_sqlite, gd, zip, dom
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
+        with:
+          node-version: '22'
+      - name: Prepare disposable app
+        run: |
+          composer install --no-interaction --prefer-dist --no-progress
+          cp .env.example .env
+          php artisan key:generate --no-interaction
+          npm ci
+          php artisan wayfinder:generate --with-form --skip-database
+      - name: PHP style
+        run: vendor/bin/pint --test app/Http/Controllers/Admin/DiscordCenterController.php routes/web.php tests/Feature/Phase2A/DiscordCenterTest.php
+      - name: Frontend checks
+        run: |
+          npm run format:check
+          npm run lint:check
+          npm run types:check
+          npm run build
+      - name: Role and calendar regression
+        run: php vendor/bin/pest tests/Feature/DashboardTest.php tests/Feature/Phase1B tests/Feature/Phase2A

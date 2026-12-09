@@ -459,6 +459,44 @@
                 DELTA FORCE COMMUNITY
             </p>
         </div>
+        <div
+            class="mx-auto mt-6 max-w-7xl border-t border-white/5 pt-3 text-center"
+        >
+            <details class="text-xs text-slate-400">
+                <summary
+                    class="inline-flex cursor-pointer items-center gap-1 rounded-sm px-2 py-2 text-[11px] tracking-wide hover:text-slate-200 focus-visible:outline-2 focus-visible:outline-cyan-300"
+                >
+                    &copy; {new Date().getFullYear()} Luxury Elite &middot; Website
+                    by iRzell
+                </summary>
+                <div
+                    class="mt-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-2"
+                >
+                    <span>iRzell &middot; Website Developer</span>
+                    <a
+                        href="https://www.tiktok.com/@irzella"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="inline-flex min-h-11 items-center rounded-sm hover:text-cyan-300 focus-visible:outline-2 focus-visible:outline-cyan-300"
+                        >TikTok</a
+                    >
+                    <a
+                        href="https://www.instagram.com/ahmadDFN/"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="inline-flex min-h-11 items-center rounded-sm hover:text-cyan-300 focus-visible:outline-2 focus-visible:outline-cyan-300"
+                        >Instagram</a
+                    >
+                    <a
+                        href="https://github.com/ahmadDFN"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="inline-flex min-h-11 items-center rounded-sm hover:text-cyan-300 focus-visible:outline-2 focus-visible:outline-cyan-300"
+                        >GitHub</a
+                    >
+                </div>
+            </details>
+        </div>
     </footer>
 </div>
 

@@ -17,12 +17,13 @@
     let errors = $state<Record<string, string>>({});
     let previewReady = $state(false);
     function submit(commit: boolean) {
-        if (!files?.[0]) {
+        if (busy || !files?.[0] || (commit && !previewReady)) {
             return;
         }
 
         const data = new FormData();
-        data.set('workbook', files[0]);
+        const workbook = files[0];
+        data.set('workbook', workbook);
         data.set('commit', commit ? '1' : '0');
         errors = {};
         previewReady = false;
@@ -39,7 +40,7 @@
                 errors = e;
             },
             onSuccess: () => {
-                previewReady = !commit;
+                previewReady = !commit && files?.[0] === workbook;
             },
         });
     }
@@ -71,6 +72,7 @@
     {#if enabled}
         <form
             class="lx-work-panel space-y-4 p-5"
+            aria-busy={busy}
             onsubmit={(event) => {
                 event.preventDefault();
                 submit(false);
@@ -80,6 +82,7 @@
                 >Workbook XLSX<Input
                     type="file"
                     accept=".xlsx"
+                    disabled={busy}
                     onchange={(event) => {
                         files = event.currentTarget.files ?? undefined;
                         previewReady = false;
@@ -88,36 +91,61 @@
                     required
                 /></label
             >
-            <Button type="submit" disabled={busy || !files?.length}
+            <p class="text-sm text-muted-foreground">
+                Mengganti file akan menghapus pratinjau sebelumnya; validasi
+                ulang file terbaru sebelum menyimpan.
+            </p>
+            <Button
+                type="submit"
+                class="motion-safe:active:scale-[0.97]"
+                disabled={busy || !files?.length}
                 >{busy ? 'Memproses…' : 'Validasi dan lihat pratinjau'}</Button
             >
         </form>
         {#if previewReady && preview}
-            <h2 class="font-semibold">Pratinjau {preview.length} baris</h2>
-            <div class="lx-work-panel max-h-72 overflow-auto p-4">
-                <table class="w-full text-left text-sm">
-                    <thead
-                        ><tr
-                            ><th>Baris</th><th>IGN</th><th>Jalur</th><th
-                                >Status</th
-                            ></tr
-                        ></thead
-                    ><tbody
-                        >{#each preview as row (row.line)}<tr class="border-t"
-                                ><td>{row.line}</td><td>{row.ign}</td><td
-                                    >{row.pathway}</td
-                                ><td>{row.status}</td></tr
-                            >{/each}</tbody
+            <section class="space-y-3">
+                <h2 class="font-semibold">
+                    Pratinjau {preview.length} baris dari file yang divalidasi
+                </h2>
+                <div class="lx-work-panel max-h-72 overflow-auto p-4">
+                    <table class="w-full text-left text-sm">
+                        <thead
+                            ><tr
+                                ><th>Baris</th><th>IGN</th><th>Jalur</th><th
+                                    >Status</th
+                                ></tr
+                            ></thead
+                        ><tbody
+                            >{#each preview as row (row.line)}<tr
+                                    class="border-t"
+                                    ><td>{row.line}</td><td>{row.ign}</td><td
+                                        >{row.pathway}</td
+                                    ><td>{row.status}</td></tr
+                                >{/each}</tbody
+                        >
+                    </table>
+                </div>
+                <p class="text-sm text-muted-foreground">
+                    Menyimpan akan menambahkan seluruh baris pratinjau ini
+                    sekaligus dalam satu transaksi; tidak ada penyimpanan
+                    sebagian jika ada baris yang bentrok.
+                </p>
+                {#if !busy}
+                    <Button
+                        onclick={() => submit(true)}
+                        class="motion-safe:active:scale-[0.97]"
+                        disabled={busy}
+                        >Konfirmasi dan simpan semua baris</Button
                     >
-                </table>
-            </div>
-            <Button onclick={() => submit(true)} disabled={busy}
-                >Simpan semua baris</Button
-            >
+                {:else}
+                    <Button disabled>Menyimpan…</Button>
+                {/if}
+            </section>
         {/if}
         {#if Object.keys(errors).length}
             <ul
                 class="space-y-1 text-sm text-destructive"
+                role="alert"
                 aria-label="Kesalahan workbook"
             >
                 {#each Object.entries(errors) as [key, error] (key)}{@const parts =
