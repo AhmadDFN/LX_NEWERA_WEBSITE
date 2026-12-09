@@ -1,5 +1,6 @@
 LUXURY ELITE (LX) — AI USE AND INTELLECTUAL PROPERTY NOTICE
 Official website: https://luxuryelite.web.id/
+Website development credit: iRzell (GitHub: https://github.com/ahmadDFN).
 Policy version: 1.0
 
 The original protected materials on this website remain subject to the rights of their respective rights holders. Public availability does not by itself grant permission to reproduce proprietary code, branding, designs or other protected material.
