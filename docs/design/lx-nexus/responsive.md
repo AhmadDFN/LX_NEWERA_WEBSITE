@@ -3,3 +3,6 @@ Design only. Shared shell follows DESIGN.md. Produce separate flat screenshots a
 
 Generation prompt: Using DESIGN.md, create separate app-like mobile web frames for Lobby, Scrim overview, month calendar with 3 divisions same day, negotiation list, builder with keyboard-safe actions, match detail, roster and admin list. Keep LX palette and one coherent shell. Use role-specific nav, 44 px targets, full labels, no tiny text; mark all sample data DEMO. Generate only requested frame IDs; not code.
 Acceptance: back/close reachable, no overlap, long names wrap, top/bottom safe area, error states readable, More menu accessible. All frames still pending.
+
+## v2 reference geometry
+1920×1080 is the primary approved-style desktop reference; at 1440×900 adapt to 72px strip and 44:56 Lobby grid; 1920 uses 74px/-12° and 45:55. Treat art as cropped separate asset; functional type floors and touch targets override tiny labels in concept art. See [visual-breakdown-standard.md](visual-breakdown-standard.md).

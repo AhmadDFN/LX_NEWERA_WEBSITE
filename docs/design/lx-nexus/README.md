@@ -1,6 +1,7 @@
 # LX NEXUS — Design Blueprint
 9 Dec 2026 · docs-only design planning. Base integration d7776c6, production main fe7f645 unchanged. Start here for future generation; no source/runtime, dependency, migration, build, deployment or image generation in this change.
 ## Read first
+**[Visual Breakdown Standard v2](visual-breakdown-standard.md)** — owner-supplied detailed REF-01 method, applied to every page. [Original updated analysis](sources/REF-01-visual-analysis-v2.md) retained as evidence; functional safeguards remain authoritative.
 **[MASTER-PROMPT.md](MASTER-PROMPT.md) — mandatory activation entry point for future dashboard remake or REF generation. HOLD until explicit owner request.**
 
 [DESIGN.md](DESIGN.md) · [design-contract.md](design-contract.md) · [implementation-handoff.md](implementation-handoff.md) · [Open Design skill registry](open-design-skills.md) · [Generation workflow](generation-workflow.md) · [Route coverage](route-coverage.md) · [Data & states](data-and-states.md) · [Reference manifest](references/README.md).

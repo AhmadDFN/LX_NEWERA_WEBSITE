@@ -15,3 +15,6 @@ One stance: cinematic gold/navy command base with restrained tactical cyan and t
 Risks: text legibility on image; excessive GPU effects; privacy; incomplete route coverage; stale division dropdown production bug; mismatched backend contract; missing official logo/map permissions; fake result stats. Resolve these with static fallback, explicit roles/data, route coverage and no invented claims. Do not fix production bug in this planning PR.
 
 P0 review: [x] nine-section DESIGN.md; [x] evidence keep/change/do not copy; [x] inferred choices labelled; [x] one stance; [x] handoff; [x] concrete anti-patterns; [ ] owner approval of future frames; [ ] visual contrast and interaction verification after generation.
+
+## Revision v2 — detailed reference method
+The owner supplied [REF-01 visual analysis v2](sources/REF-01-visual-analysis-v2.md). Adopt its environmental art direction, ASCII composition, component micro-specifications and extracted visual tokens. Do not interpret the descriptive estimates as measured exact pixels or treat illustrative data as approved. [Visual Breakdown Standard](visual-breakdown-standard.md) resolves geometry; all other pages use the method as design proposals, not observations of nonexistent images. Existing role, privacy, responsive and functional rules take precedence.
