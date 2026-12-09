@@ -354,6 +354,9 @@ html {
 
 /* Light mode sidebar tokens: readable text on the navy sidebar. */
 html:not(.dark) .lx-dashboard-shell {
+    --sidebar-background: #0b1220;
+    --sidebar-foreground: #e2e8f0;
+    --sidebar-border: #263246;
     --sidebar-accent: rgb(255 255 255 / 12%);
     --sidebar-accent-foreground: #f8fafc;
     --sidebar-ring: #22d3ee;

@@ -91,6 +91,7 @@ with sync_playwright() as p:
     browser = p.chromium.launch()
     page_errors = []
     console_errors = []
+    hydration_warnings = []
     checked = []
     small_targets = []
 
@@ -110,6 +111,12 @@ with sync_playwright() as p:
                 "console",
                 lambda message: console_errors.append(message.text)
                 if message.type == "error"
+                else None,
+            )
+            page.on(
+                "console",
+                lambda message: hydration_warnings.append(message.text)
+                if "hydration_mismatch" in message.text
                 else None,
             )
             login(page, config["username"], config["landing"])
@@ -205,19 +212,20 @@ with sync_playwright() as p:
                     )
 
                 if role == "member" and path == "/settings/profile":
-                    page.get_by_role(
-                        "button", name="Delete account", exact=True
-                    ).first.click()
+                    trigger = page.locator('[data-test="delete-user-button"]')
+                    assert trigger.count() == 1
+                    assert trigger.evaluate("el => !el.parentElement.closest('button')")
+                    assert trigger.get_attribute("aria-expanded") == "false"
+                    trigger.click()
+                    assert trigger.get_attribute("aria-expanded") == "true"
                     confirmation = page.get_by_role("dialog")
                     assert confirmation.is_visible(), (
                         "Member account deletion did not open a confirmation dialog"
                     )
-                    assert confirmation.get_by_role(
-                        "button", name="Delete account", exact=True
-                    ).is_visible()
-                    confirmation.get_by_role(
-                        "button", name="Cancel", exact=True
-                    ).last.click()
+                    assert confirmation.locator('[data-test="confirm-delete-user-button"]').is_visible()
+                    cancel = confirmation.locator('[data-test="cancel-delete-user-button"]')
+                    assert cancel.evaluate("el => !el.parentElement.closest('button')")
+                    cancel.click()
                     assert confirmation.count() == 0, (
                         "Cancel did not close the account deletion dialog"
                     )
@@ -228,6 +236,7 @@ with sync_playwright() as p:
 
     assert not page_errors, f"Browser page errors: {page_errors}"
     assert not console_errors, f"Browser console errors: {console_errors}"
+    assert not hydration_warnings, f"Hydration warnings: {hydration_warnings}"
     browser.close()
 
 print(

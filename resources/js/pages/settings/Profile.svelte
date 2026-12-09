@@ -4,7 +4,7 @@
     export const layout = {
         breadcrumbs: [
             {
-                title: 'Personal Profile',
+                title: 'Profil Pribadi',
                 href: edit(),
             },
         ],
@@ -58,7 +58,7 @@
     });
 </script>
 
-<AppHead title="Personal Profile" />
+<AppHead title="Profil Pribadi" />
 
 <div class="min-w-0 space-y-5">
     <header
@@ -68,7 +68,7 @@
             class="pointer-events-none absolute inset-0 -z-10 bg-linear-to-br from-cyan-500/10 via-transparent to-yellow-500/10"
         ></div>
         <p class="text-xs font-semibold tracking-widest text-muted-foreground">
-            LX // PERSONAL PROFILE
+            LX // PROFIL PRIBADI
         </p>
         <div
             class="mt-5 flex flex-col items-start gap-5 sm:flex-row sm:items-center"
@@ -129,7 +129,7 @@
         </div>
     </header>
     <section id="my-profile" class="rounded-xl border bg-card p-5 sm:p-6">
-        <h2 class="text-lg font-semibold">My Profile</h2>
+        <h2 class="text-lg font-semibold">Profil Saya</h2>
         <p class="mt-1 text-sm text-muted-foreground">
             Kelola informasi akun login. Username tetap administratif.
         </p>
@@ -212,7 +212,7 @@
     </section>
     {#if rosterProfile}
         <section id="my-division" class="rounded-xl border bg-card p-5 sm:p-6">
-            <h2 class="text-lg font-semibold">My Division</h2>
+            <h2 class="text-lg font-semibold">Divisi Saya</h2>
             <p class="mt-1 text-sm text-muted-foreground">
                 Penempatan roster ditentukan pengurus.
             </p>

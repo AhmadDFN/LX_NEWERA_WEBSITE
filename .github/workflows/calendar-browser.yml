@@ -31,6 +31,7 @@ jobs:
       QUEUE_CONNECTION: sync
       MAIL_MAILER: array
       LX_ENFORCE_PRIVILEGED_AUTHENTICATION: 'false'
+      IZUNA_ENABLED: 'false'
       DISCORD_CALENDAR_ENABLED: 'false'
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
@@ -66,7 +67,7 @@ jobs:
           set -euo pipefail
           export LX_QA_PASSWORD="Qa!$(openssl rand -hex 18)"
           echo "::add-mask::$LX_QA_PASSWORD"
-          php artisan tinker --execute='App\Models\User::factory()->create(["username"=>"qa-calendar-manager","name"=>"QA Manager","role"=>"management","password"=>getenv("LX_QA_PASSWORD")]); App\Models\User::factory()->create(["username"=>"qa-calendar-member","name"=>"QA Member","role"=>"user","password"=>getenv("LX_QA_PASSWORD")]); App\Models\Team::create(["division_id"=>App\Models\Division::where("slug","warfare")->sole()->id,"name"=>"QA Team"]);'
+          php artisan tinker --execute='App\Models\User::factory()->create(["username"=>"iRzell","name"=>"QA Owner","role"=>"superadmin","password"=>getenv("LX_QA_PASSWORD")]); App\Models\User::factory()->create(["username"=>"qa-calendar-manager","name"=>"QA Manager","role"=>"management","password"=>getenv("LX_QA_PASSWORD")]); App\Models\User::factory()->create(["username"=>"qa-calendar-member","name"=>"QA Member","role"=>"user","password"=>getenv("LX_QA_PASSWORD")]); App\Models\Team::create(["division_id"=>App\Models\Division::where("slug","warfare")->sole()->id,"name"=>"QA Team"]);'
           (cd public && php -S 127.0.0.1:8091 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php) > "$RUNNER_TEMP/calendar-server.log" 2>&1 &
           server=$!
           trap 'kill "$server" 2>/dev/null || true' EXIT
@@ -75,11 +76,14 @@ jobs:
             sleep 1
           done
           "$RUNNER_TEMP/calendar-venv/bin/python" tests/Browser/calendar_qa.py
+          "$RUNNER_TEMP/calendar-venv/bin/python" tests/Browser/dashboard_qa.py
       - name: Upload synthetic calendar screenshots
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: lx-calendar-browser
-          path: ${{ runner.temp }}/lx-calendar-browser/
+          path: |
+            ${{ runner.temp }}/lx-calendar-browser/
+            ${{ runner.temp }}/lx-dashboard-browser/
           if-no-files-found: ignore
           retention-days: 7
