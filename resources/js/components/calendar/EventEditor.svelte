@@ -10,7 +10,6 @@
         duplicate = false,
         date,
         canEdit,
-        discordAvailable,
         divisions,
         people,
         close,
@@ -20,7 +19,6 @@
         duplicate?: boolean;
         date: string;
         canEdit: boolean;
-        discordAvailable: boolean;
         divisions: Division[];
         people: Person[];
         close: () => void;
@@ -51,24 +49,43 @@
         };
     }
 
-    let fields = $state(initial());
+    const savedFields = initial();
+    let fields = $state(savedFields);
     let repeat = $state(1);
     let errors = $state<Record<string, string>>({});
     let busy = $state(false);
     let dialog: HTMLDialogElement;
     const editing = $derived(Boolean(event && !duplicate));
+    const fieldsDirty = $derived(
+        JSON.stringify(fields) !== JSON.stringify(savedFields),
+    );
+    const isScrim = $derived(fields.category === 'scrim');
     const teams = $derived(
         divisions.find((item) => item.id === fields.division_id)?.teams ?? [],
     );
+    const divisionOptions = $derived(
+        isScrim
+            ? divisions.filter(
+                  (item) =>
+                      item.supports_scrim || item.id === fields.division_id,
+              )
+            : divisions,
+    );
     const inputClass =
-        'w-full min-w-0 rounded-md border bg-background p-2 text-sm';
+        'min-h-11 w-full min-w-0 rounded-md border bg-background px-3 text-sm';
 
     onMount(() => {
         dialog.showModal();
     });
 
     function publishDiscord() {
-        if (!event || busy || !discordAvailable || !editing) {
+        if (
+            !event ||
+            busy ||
+            !event.discord_publishable ||
+            fieldsDirty ||
+            !editing
+        ) {
             return;
         }
 
@@ -100,6 +117,17 @@
                 },
             },
         );
+    }
+
+    function categoryChanged() {
+        const selectedDivision = divisions.find(
+            (item) => item.id === fields.division_id,
+        );
+
+        if (fields.category === 'scrim' && !selectedDivision?.supports_scrim) {
+            fields.division_id = null;
+            fields.team_id = null;
+        }
     }
 
     function submit(e: SubmitEvent) {
@@ -169,6 +197,7 @@
         <Button
             type="button"
             variant="ghost"
+            class="min-h-11"
             disabled={busy}
             onclick={() => dialog.close()}>Tutup</Button
         >
@@ -188,6 +217,7 @@
                     Kategori<select
                         class={inputClass}
                         bind:value={fields.category}
+                        onchange={categoryChanged}
                     >
                         {#each Object.entries(categories) as [key, label] (key)}
                             <option value={key}>{label}</option>
@@ -202,22 +232,56 @@
                     </select>
                 </label>
                 <label class="grid gap-1 text-sm">
-                    Divisi<select
+                    Divisi{#if isScrim}<span
+                            class="text-xs text-muted-foreground"
+                            >Wajib untuk scrim</span
+                        >{/if}<select
                         class={inputClass}
                         bind:value={fields.division_id}
+                        required={isScrim}
+                        aria-describedby={isScrim
+                            ? 'scrim-division-help'
+                            : undefined}
                         onchange={() => {
                             fields.team_id = null;
                         }}
                     >
-                        <option value={null}>Seluruh LX</option>
-                        {#each divisions as division (division.id)}
-                            <option value={division.id}>{division.name}</option>
+                        <option value={null}
+                            >{isScrim
+                                ? 'Pilih divisi scrim'
+                                : 'Seluruh LX'}</option
+                        >
+                        {#each divisionOptions as division (division.id)}
+                            <option value={division.id}>
+                                {division.name}{isScrim &&
+                                !division.supports_scrim
+                                    ? ' (tidak didukung)'
+                                    : ''}
+                            </option>
                         {/each}
                     </select>
+                    {#if isScrim}
+                        <span
+                            id="scrim-division-help"
+                            class="text-xs text-muted-foreground"
+                        >
+                            Pilih Detonation, Warfare, atau Operation. Scrim
+                            tanpa destinasi tidak akan dialihkan ke kalender
+                            umum.
+                        </span>
+                    {/if}
                 </label>
                 <label class="grid gap-1 text-sm">
-                    Tim<select class={inputClass} bind:value={fields.team_id}>
-                        <option value={null}>Tidak dipilih</option>
+                    Tim<select
+                        class={inputClass}
+                        bind:value={fields.team_id}
+                        disabled={!fields.division_id}
+                    >
+                        <option value={null}
+                            >{fields.division_id
+                                ? 'Tidak dipilih'
+                                : 'Pilih divisi terlebih dahulu'}</option
+                        >
                         {#each teams as team (team.id)}
                             <option value={team.id}>{team.name}</option>
                         {/each}
@@ -303,7 +367,16 @@
             {#if editing && event}
                 <div class="space-y-2 rounded-lg border p-3">
                     <p class="text-sm font-semibold">Discord</p>
-                    <p class="text-xs text-muted-foreground">
+                    <p class="text-sm">
+                        Tujuan: {event.discord_destination?.label ??
+                            'Tidak tersedia'}
+                    </p>
+                    <p
+                        role="status"
+                        class="text-xs {event.discord_destination?.ready
+                            ? 'text-emerald-600 dark:text-emerald-400'
+                            : 'text-amber-700 dark:text-amber-300'}"
+                    >
                         {event.discord_status === 'unpublished'
                             ? 'Belum dipublikasikan'
                             : event.discord_status === 'synced'
@@ -312,24 +385,46 @@
                                 ? 'Perlu pemeriksaan Superadmin'
                                 : 'Menunggu sinkronisasi'}
                     </p>
-                    {#if discordAvailable && event.discord_status !== 'review'}
-                        <Button
-                            type="button"
-                            variant="outline"
-                            disabled={busy}
-                            onclick={publishDiscord}
-                        >
-                            {event.discord_status === 'unpublished'
-                                ? 'Kirim ke Discord'
-                                : 'Sinkronkan Discord'}
-                        </Button>
-                    {:else if !discordAvailable}
+                    {#if event.discord_status !== 'unpublished'}
                         <p class="text-xs text-muted-foreground">
-                            Integrasi belum diaktifkan.
+                            Destinasi terikat pada kategori dan divisi saat
+                            publikasi pertama. Rute tidak dapat diubah di
+                            tempat; jangan duplikasi atau kirim ulang untuk
+                            memindahkan pengumuman. Minta pemeriksaan Superadmin
+                            bila rute perlu ditinjau.
+                        </p>
+                    {/if}
+                    <Button
+                        type="button"
+                        variant="outline"
+                        class="min-h-11"
+                        disabled={busy ||
+                            !event.discord_publishable ||
+                            fieldsDirty ||
+                            event.discord_status === 'review'}
+                        onclick={publishDiscord}
+                    >
+                        {event.discord_status === 'review'
+                            ? 'Tertahan untuk pemeriksaan'
+                            : event.discord_status === 'unpublished'
+                              ? 'Kirim ke Discord'
+                              : 'Sinkronkan Discord'}
+                    </Button>
+                    {#if fieldsDirty}
+                        <p
+                            role="status"
+                            class="text-xs text-amber-700 dark:text-amber-300"
+                        >
+                            Simpan atau batalkan perubahan sebelum
+                            mempublikasikan.
+                        </p>
+                    {:else if event.discord_publish_reason}
+                        <p role="status" class="text-xs text-muted-foreground">
+                            {event.discord_publish_reason}
                         </p>
                     {/if}
                     <p class="text-xs text-muted-foreground">
-                        Simpan perubahan jadwal sebelum mengirim. Catatan dan
+                        Publikasi hanya menggunakan versi tersimpan. Catatan dan
                         PIC tidak ikut dikirim.
                     </p>
                 </div>
@@ -344,6 +439,7 @@
                     <Button
                         type="button"
                         variant="outline"
+                        class="min-h-11"
                         disabled={busy}
                         onclick={copy}>Duplikasi</Button
                     >
@@ -351,10 +447,11 @@
                 <Button
                     type="button"
                     variant="outline"
+                    class="min-h-11"
                     disabled={busy}
                     onclick={() => dialog.close()}>Batal</Button
                 >
-                <Button type="submit" disabled={busy}
+                <Button type="submit" class="min-h-11" disabled={busy}
                     >{busy ? 'Menyimpan...' : 'Simpan jadwal'}</Button
                 >
             </div>

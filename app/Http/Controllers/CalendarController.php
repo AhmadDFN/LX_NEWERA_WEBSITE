@@ -21,7 +21,7 @@ use Inertia\Inertia;
 
 class CalendarController
 {
-    public function index(Request $request, CalendarDiscordSync $sync)
+    public function index(Request $request, CalendarDiscordSync $sync, DiscordDestinations $destinations)
     {
         $data = $request->validate([
             'date' => ['sometimes', 'date_format:Y-m-d', 'after_or_equal:2000-01-01', 'before_or_equal:2099-12-31'],
@@ -33,10 +33,16 @@ class CalendarController
         $available = Schema::hasTable('calendar_events');
         $manage = $request->routeIs('management.calendar.index');
         $events = $available
-            ? CalendarEvent::with(['division:id,name', 'team:id,name', 'pic:id,name', 'pic.playerProfile:id,user_id,ign'])
+            ? CalendarEvent::with(['division:id,name,slug', 'team:id,name', 'pic:id,name', 'pic.playerProfile:id,user_id,ign'])
                 ->where('starts_at', '<', $end->utc())
                 ->where('ends_at', '>', $start->utc())
-                ->orderBy('starts_at')->orderBy('id')->get()->map(fn (CalendarEvent $event) => $this->projection($event, $manage))
+                ->orderBy('starts_at')->orderBy('id')->get()
+                ->map(fn (CalendarEvent $event) => $this->projection(
+                    $event,
+                    $manage,
+                    $destinations,
+                    RolePreview::current($request) !== null,
+                ))
             : [];
 
         $discordAvailable = $manage && $available && RolePreview::current($request) === null && $sync->available();
@@ -46,6 +52,12 @@ class CalendarController
             $event['discord_status'] = $manage && $state
                 ? ($state['state'] === 'synced' && (int) $state['version'] !== $event['version'] ? 'pending' : $state['state'])
                 : 'unpublished';
+            if ($manage) {
+                $event['discord_publishable'] = $event['discord_publishable'] && $event['discord_status'] !== 'review';
+                $event['discord_publish_reason'] = $event['discord_status'] === 'review'
+                    ? 'Publikasi ditahan untuk pemeriksaan Superadmin; jangan mengirim ulang.'
+                    : $event['discord_publish_reason'];
+            }
 
             return $event;
         });
@@ -57,7 +69,13 @@ class CalendarController
             'selectedDate' => $selected->toDateString(),
             'today' => $today->toDateString(),
             'events' => $events,
-            'divisions' => Division::with('teams:id,division_id,name')->orderBy('name')->get(['id', 'name']),
+            'divisions' => Division::with('teams:id,division_id,name')->orderBy('name')->get(['id', 'name', 'slug'])
+                ->map(fn (Division $division) => [
+                    'id' => $division->id,
+                    'name' => $division->name,
+                    'supports_scrim' => in_array($division->slug, DiscordDestinations::SLUGS, true),
+                    'teams' => $division->teams->map(fn (Team $team) => ['id' => $team->id, 'name' => $team->name])->values(),
+                ]),
             'people' => $manage && $available ? $this->people()->with('playerProfile:id,user_id,ign')->orderBy('name')->get(['id', 'name'])->map(fn (User $user) => ['id' => $user->id, 'label' => $user->playerProfile?->ign ?? $user->name]) : [],
         ]);
     }
@@ -191,8 +209,12 @@ class CalendarController
         return User::query()->whereIn('role', ['management', 'superadmin'])->where('is_active', true);
     }
 
-    private function projection(CalendarEvent $event, bool $manage): array
+    private function projection(CalendarEvent $event, bool $manage, DiscordDestinations $destinations, bool $previewing): array
     {
+        $target = $manage ? $destinations->forEvent($event) : null;
+        $syncAvailable = $manage && $target !== null && Schema::hasTable('calendar_discord_messages');
+        $destinationReason = $manage ? $this->destinationReason($event, $target, $syncAvailable) : null;
+
         return $event->only('id', 'title', 'category', 'division_id', 'team_id', 'opponent', 'format', 'status', 'notes') + [
             'starts_at' => $event->starts_at->setTimezone(CalendarEvent::TIMEZONE)->format('Y-m-d\TH:i'),
             'ends_at' => $event->ends_at->setTimezone(CalendarEvent::TIMEZONE)->format('Y-m-d\TH:i'),
@@ -202,7 +224,40 @@ class CalendarController
             'pic_user_id' => $manage ? $event->pic_user_id : null,
             'series_key' => $manage ? $event->series_key : null,
             'version' => $manage ? $event->version : 0,
+            'discord_destination' => $manage ? [
+                'label' => $event->category === 'scrim'
+                    ? 'Scrim · '.($event->division?->name ?? 'Divisi belum dipilih')
+                    : 'Kalender umum',
+                'ready' => $syncAvailable,
+                'reason' => $destinationReason,
+            ] : null,
+            'discord_publishable' => $syncAvailable && ! $previewing,
+            'discord_publish_reason' => $syncAvailable
+                ? ($previewing ? 'Publikasi dinonaktifkan selama pratinjau role.' : null)
+                : $destinationReason,
         ];
+    }
+
+    private function destinationReason(CalendarEvent $event, ?array $target, bool $syncAvailable): ?string
+    {
+        if ($syncAvailable) {
+            return null;
+        }
+        if (! config('services.discord.calendar_enabled')) {
+            return 'Integrasi Discord kalender belum diaktifkan.';
+        }
+        if ($target !== null) {
+            return 'Integrasi kalender belum tersedia sepenuhnya.';
+        }
+        if ($event->category === 'scrim') {
+            if (! in_array($event->division?->slug, DiscordDestinations::SLUGS, true)) {
+                return 'Scrim harus memiliki divisi Detonation, Warfare, atau Operation.';
+            }
+
+            return 'Destinasi scrim divisi ini belum dikonfigurasi atau tidak valid. Scrim tidak dialihkan ke kalender umum.';
+        }
+
+        return 'Destinasi kalender umum belum dikonfigurasi atau tidak valid.';
     }
 
     private function audit(CalendarEvent $event): array
