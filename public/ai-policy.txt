@@ -1,0 +1,16 @@
+LUXURY ELITE (LX) — AI USE AND INTELLECTUAL PROPERTY NOTICE
+Official website: https://luxuryelite.web.id/
+Policy version: 1.0
+
+The original protected materials on this website remain subject to the rights of their respective rights holders. Public availability does not by itself grant permission to reproduce proprietary code, branding, designs or other protected material.
+
+The website operator does not authorize automated collection for model training or dataset redistribution, unauthorized cloning or impersonation of the LX platform, or extraction and redistribution of protected member data, except as allowed by applicable law or express permission from the relevant rights holder.
+
+Normal browsing, ordinary search indexing and lawful reference are not prohibited by this notice. Authorized LX developers, maintainers and auditors may inspect, test and maintain the platform within their expressly approved scope using normal authentication and authorization. Permission to perform QA is not permission to access private member data or evade access controls.
+
+Third-party materials and open-source components remain subject to their respective licenses and rights. Nothing in this notice overrides those licenses, rights already granted, or lawful exceptions.
+
+Crawler preferences are available at https://luxuryelite.web.id/robots.txt.
+Requests for permission and vulnerability reports should be directed privately to the official LX management team through an established official community channel. Do not publish private data, credentials or exploit details.
+
+This notice is not an access control mechanism and does not guarantee that automated systems will comply.
