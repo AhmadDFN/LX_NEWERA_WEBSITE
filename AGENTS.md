@@ -36,3 +36,8 @@ hosting: Business Web Hosting (PHP + MySQL + Static Vite Build)
 - Jalankan `php artisan test` untuk rute, otorisasi, dan privasi data.
 - Setelah mengubah PHP, jalankan `vendor/bin/pint --dirty --format agent`.
 - Dokumentasikan jika verifikasi terhalang prasyarat lingkungan.
+
+## LX NEXUS — instruksi remake dashboard bersyarat
+- Jika owner secara eksplisit meminta remake dashboard LX, realisasi LX NEXUS, atau mockup REF tertentu, **wajib baca [MASTER-PROMPT.md](docs/design/lx-nexus/MASTER-PROMPT.md)** sebelum merencanakan, generate, atau coding. Ikuti dokumen wajib dan mode PLAN/MOCKUP/IMPLEMENT di dalamnya.
+- Status saat ini HOLD. Instruksi ini tidak mengaktifkan pekerjaan otomatis, tidak menggantikan guardrail di atas, dan tidak mengizinkan deployment. Bug rutin/backend/public portal tidak boleh diperluas menjadi remake. Mockup dan rencana implementasi perlu persetujuan sesuai scope.
+- Jika dokumen belum ada pada branch kerja, baca dari `integration/lx-scrim-center-v2` tanpa mengubah worktree agent lain. Jangan mengganti spesifikasi yang disetujui dengan draft baru tanpa review owner.
