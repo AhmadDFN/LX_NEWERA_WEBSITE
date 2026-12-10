@@ -1,0 +1,114 @@
+[
+  {
+    "slug": "ascension",
+    "name": "Ascension",
+    "division_slug": "warfare",
+    "active": true,
+    "provenance": "owner-confirmed",
+    "confirmed_on": "2026-12-09"
+  },
+  {
+    "slug": "cracked",
+    "name": "Cracked",
+    "division_slug": "warfare",
+    "active": true,
+    "provenance": "owner-confirmed",
+    "confirmed_on": "2026-12-09"
+  },
+  {
+    "slug": "threshold",
+    "name": "Threshold",
+    "division_slug": "warfare",
+    "active": true,
+    "provenance": "owner-confirmed",
+    "confirmed_on": "2026-12-09"
+  },
+  {
+    "slug": "trench-lines",
+    "name": "Trench Lines",
+    "division_slug": "warfare",
+    "active": true,
+    "provenance": "owner-confirmed",
+    "confirmed_on": "2026-12-09"
+  },
+  {
+    "slug": "trainwreck",
+    "name": "Trainwreck",
+    "division_slug": "warfare",
+    "active": true,
+    "provenance": "owner-confirmed",
+    "confirmed_on": "2026-12-09"
+  },
+  {
+    "slug": "cyclone",
+    "name": "Cyclone",
+    "division_slug": "warfare",
+    "active": true,
+    "provenance": "owner-confirmed",
+    "confirmed_on": "2026-12-09"
+  },
+  {
+    "slug": "fault",
+    "name": "Fault",
+    "division_slug": "warfare",
+    "active": true,
+    "provenance": "owner-confirmed",
+    "confirmed_on": "2026-12-09"
+  },
+  {
+    "slug": "aftershock",
+    "name": "Aftershock",
+    "division_slug": "warfare",
+    "active": true,
+    "provenance": "owner-confirmed",
+    "confirmed_on": "2026-12-09"
+  },
+  {
+    "slug": "zenith-port",
+    "name": "Zenith Port",
+    "division_slug": "warfare",
+    "active": true,
+    "provenance": "owner-confirmed",
+    "confirmed_on": "2026-12-09"
+  },
+  {
+    "slug": "the-mog",
+    "name": "The Mog",
+    "division_slug": "warfare",
+    "active": true,
+    "provenance": "owner-confirmed",
+    "confirmed_on": "2026-12-09"
+  },
+  {
+    "slug": "coliseum",
+    "name": "Coliseum",
+    "division_slug": "warfare",
+    "active": true,
+    "provenance": "owner-confirmed",
+    "confirmed_on": "2026-12-09"
+  },
+  {
+    "slug": "monument",
+    "name": "Monument",
+    "division_slug": "warfare",
+    "active": true,
+    "provenance": "owner-confirmed",
+    "confirmed_on": "2026-12-09"
+  },
+  {
+    "slug": "knife-edge",
+    "name": "Knife Edge",
+    "division_slug": "warfare",
+    "active": true,
+    "provenance": "owner-confirmed",
+    "confirmed_on": "2026-12-09"
+  },
+  {
+    "slug": "shafted",
+    "name": "Shafted",
+    "division_slug": "warfare",
+    "active": true,
+    "provenance": "owner-confirmed",
+    "confirmed_on": "2026-12-09"
+  }
+]
