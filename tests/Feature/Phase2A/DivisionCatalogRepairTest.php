@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 
 it('provides the three official divisions after migrations without requiring a seeder', function () {
-    expect(Division::query()->orderBy('slug')->pluck('name', 'slug')->all())->toBe([
+    expect(Division::query()->pluck('name', 'slug')->sortKeys()->all())->toBe([
         'detonation' => 'Detonation 5v5',
         'operation' => 'Hazard Operations 3v3',
         'warfare' => 'Havoc Warfare',
