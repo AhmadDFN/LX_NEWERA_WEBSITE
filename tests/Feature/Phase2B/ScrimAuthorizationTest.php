@@ -12,6 +12,7 @@ use App\Services\ScrimMatchMemberProjection;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schema;
 
 uses(RefreshDatabase::class);
 
@@ -116,13 +117,19 @@ it('projects an explicit safe allowlist and omits private event and dynamic mode
 it('does not project a Calendar event that is not the matching Scrim projection', function () {
     $match = phase2bAuthScheduledMatch();
     $event = $match->calendarEvent;
-    $event->update(['category' => 'internal']);
-
-    expect(ScrimMatchMemberProjection::from($match->fresh()))->toBeNull();
-
     $member = User::factory()->create(['role' => 'user']);
-    $this->actingAs($member);
-    expect(Gate::allows('view', $match->fresh()))->toBeFalse();
+    Route::middleware('web')->get('/_phase2b/calendar-projection/{match}', function (ScrimMatch $match) {
+        return response()->json([
+            'view' => Gate::allows('view', $match),
+            'projection' => ScrimMatchMemberProjection::from($match) !== null,
+        ]);
+    });
+
+    $path = '/_phase2b/calendar-projection/'.$match->id;
+    $this->actingAs($member)->get($path)->assertExactJson(['view' => true, 'projection' => true]);
+
+    $event->update(['category' => 'internal']);
+    $this->get($path)->assertExactJson(['view' => false, 'projection' => false]);
 });
 
 it('does not attach private Calendar relations to the caller model during member authorization', function () {
@@ -186,6 +193,16 @@ it('requires the matching authenticated actor and a current MFA proof for privil
         ->assertExactJson(['create' => true, 'update' => true, 'mismatched_actor' => false]);
 });
 
+it('fails closed when the authenticated actor has no session for role preview', function () {
+    $manager = User::factory()->create(['role' => 'management']);
+    Route::get('/_phase2b/no-session-policy', fn () => response()->json([
+        'create' => Gate::allows('create', ScrimMatch::class),
+    ]));
+
+    $this->actingAs($manager)->get('/_phase2b/no-session-policy')
+        ->assertExactJson(['create' => false]);
+});
+
 it('returns a validation error instead of a database error when a team is linked to a Scrim', function () {
     $division = Division::query()->where('slug', 'warfare')->firstOrFail();
     $team = Team::query()->create(['division_id' => $division->id, 'name' => 'Protected synthetic team']);
@@ -200,6 +217,17 @@ it('returns a validation error instead of a database error when a team is linked
 
     expect(Team::query()->whereKey($team->id)->exists())->toBeTrue()
         ->and($match->fresh()->team_id)->toBe($team->id);
+});
+
+it('keeps the existing team deletion path usable before the Scrim migration exists', function () {
+    $division = Division::query()->where('slug', 'warfare')->firstOrFail();
+    $team = Team::query()->create(['division_id' => $division->id, 'name' => 'Pre-migration synthetic team']);
+    $manager = User::factory()->create(['role' => 'management']);
+    Schema::shouldReceive('hasTable')->once()->with('scrim_matches')->andReturnFalse();
+    Schema::shouldReceive('hasTable')->with('player_profiles')->andReturnTrue();
+
+    $this->actingAs($manager)->delete('/management/teams/'.$team->id)->assertRedirect();
+    expect(Team::query()->whereKey($team->id)->exists())->toBeFalse();
 });
 
 it('keeps privileged authentication enforcement and exposes no Scrim mutation route', function () {

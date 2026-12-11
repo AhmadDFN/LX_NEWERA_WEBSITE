@@ -60,7 +60,9 @@ class ScrimMatchPolicy
         $request = request();
         $requestUser = $request->user();
 
-        if (! $requestUser?->is($user) || ! EnsurePrivilegedAuthentication::permits($user, $request)) {
+        if (! $request->hasSession()
+            || ! $requestUser?->is($user)
+            || ! EnsurePrivilegedAuthentication::permits($user, $request)) {
             return null;
         }
 

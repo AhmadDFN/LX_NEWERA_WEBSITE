@@ -178,7 +178,7 @@ class RosterController
             if ($team->placements()->exists()) {
                 throw ValidationException::withMessages(['team' => 'Kosongkan penempatan tim sebelum menghapus.']);
             }
-            if ($team->scrimMatches()->exists()) {
+            if (Schema::hasTable('scrim_matches') && $team->scrimMatches()->exists()) {
                 throw ValidationException::withMessages(['team' => 'Tim yang terhubung dengan Scrim tidak dapat dihapus.']);
             }
             $before = $team->only('name', 'division_id');
