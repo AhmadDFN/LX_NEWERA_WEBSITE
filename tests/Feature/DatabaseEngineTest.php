@@ -3,6 +3,9 @@
 use App\Models\ActivityLog;
 use App\Models\Division;
 use App\Models\PlayerProfile;
+use App\Models\ScrimGame;
+use App\Models\ScrimMap;
+use App\Models\ScrimMatch;
 use App\Models\Team;
 use App\Models\User;
 use Illuminate\Support\Facades\Artisan;
@@ -112,6 +115,11 @@ it('rejects LX migration rollbacks before any DDL and preserves the schema and r
 
     $owner = User::factory()->create(['username' => 'iRzell', 'role' => 'superadmin', 'email' => null]);
     $profile = PlayerProfile::create(['ign' => 'Rollback fixture', 'pathway' => 'casual']);
+    $division = Division::where('slug', 'warfare')->sole();
+    $team = Team::create(['division_id' => $division->id, 'name' => 'Scrim rollback fixture']);
+    $match = ScrimMatch::create(['division_id' => $division->id, 'team_id' => $team->id, 'status' => 'BID']);
+    $map = ScrimMap::create(['division_id' => $division->id, 'slug' => 'rollback-fixture', 'name' => 'Rollback Fixture', 'provenance' => 'test-only']);
+    ScrimGame::create(['scrim_match_id' => $match->id, 'division_id' => $division->id, 'scrim_map_id' => $map->id, 'game_number' => 1]);
     DB::table('feature_flags')->insert(['key' => 'rollback_fixture', 'enabled' => true]);
     ActivityLog::create([
         'actor_user_id' => $owner->id, 'actor_snapshot' => ['id' => $owner->id],
@@ -132,6 +140,9 @@ it('rejects LX migration rollbacks before any DDL and preserves the schema and r
             'roster' => DB::table('player_profiles')->orderBy('id')->get()->all(),
             'audit' => DB::table('activity_logs')->orderBy('id')->get()->all(),
             'flags' => DB::table('feature_flags')->orderBy('key')->get()->all(),
+            'scrim_matches' => DB::table('scrim_matches')->orderBy('id')->get()->all(),
+            'scrim_games' => DB::table('scrim_games')->orderBy('id')->get()->all(),
+            'scrim_maps' => DB::table('scrim_maps')->orderBy('id')->get()->all(),
         ];
     };
 
@@ -142,6 +153,7 @@ it('rejects LX migration rollbacks before any DDL and preserves the schema and r
         [['database/migrations/2026_12_08_000003_create_calendar_discord_messages.php'], 'LX Discord calendar migration is forward-only. Use a forward fix or restore a verified backup.'],
         [['database/migrations/2026_12_08_000002_create_calendar_events.php'], 'LX calendar migration is forward-only. Use a forward fix or restore a verified backup.'],
         [['database/migrations/2026_12_08_000001_add_description_to_sponsors.php'], 'Sponsor description migration is forward-only. Use a forward fix or restore a verified backup.'],
+        [['database/migrations/2026_12_11_000001_create_scrim_domain_tables.php'], 'Scrim domain migrations are forward-only. Use a forward fix or restore a verified backup.'],
         [['database/migrations/2026_12_05_000003_create_feature_flags.php'], $forwardOnly],
         [['database/migrations/2026_12_05_000002_create_lx_foundation.php'], $forwardOnly],
         [['database/migrations/2026_12_05_000001_add_lx_access_to_users.php'], 'Cannot restore required email while accounts without emails exist.'],

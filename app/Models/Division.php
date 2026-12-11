@@ -18,4 +18,19 @@ class Division extends Model
     {
         return $this->hasMany(DivisionPlacement::class);
     }
+
+    public function scrimMatches(): HasMany
+    {
+        return $this->hasMany(ScrimMatch::class);
+    }
+
+    public function scrimGames(): HasMany
+    {
+        return $this->hasMany(ScrimGame::class);
+    }
+
+    public function scrimMaps(): HasMany
+    {
+        return $this->hasMany(ScrimMap::class);
+    }
 }

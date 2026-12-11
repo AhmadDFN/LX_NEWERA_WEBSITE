@@ -13,6 +13,7 @@ on:
       - main
       - master
       - workos
+      - integration/lx-scrim-center-v2
 
 permissions:
   contents: read
@@ -159,7 +160,7 @@ jobs:
           npm ci
           npm run build
       - name: Verify migrated database behavior
-        run: php vendor/bin/pest tests/Feature/Phase1B tests/Feature/Phase2A
+        run: php vendor/bin/pest tests/Feature/Phase1B tests/Feature/Phase2A tests/Feature/Phase2B
       - name: Verify upgrade, concurrent writes, and rollback safeguards
         env:
           LX_TEST_DISPOSABLE_MYSQL: '1'
