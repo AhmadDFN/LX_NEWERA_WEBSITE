@@ -30,6 +30,7 @@ The schema and policy are groundwork, not an invitation to add routes. There are
 - One additive, forward-only migration for the three Scrim tables.
 - `app/Models/ScrimMatch.php`, `ScrimGame.php`, and `ScrimMap.php` with constrained relations/casts.
 - `app/Policies/ScrimMatchPolicy.php` and safe projection class/service, registered using the project's policy conventions.
+- `app/Http/Middleware/EnsurePrivilegedAuthentication.php` to share the existing MFA proof check with policy authorization; `app/Http/Controllers/Admin/RosterController.php` to return a validation error when a Scrim-linked team is deleted.
 - `tests/Feature/Phase2B/*` using `RefreshDatabase`, explicit synthetic fixtures, and no live services.
 - `.github/workflows/tests.yml` to include PRs targeting `integration/lx-scrim-center-v2` while retaining existing main/release checks; run Phase2B tests on SQLite and the disposable MySQL service.
 - This plan document.
@@ -51,10 +52,10 @@ No frontend source, built release artifact, public Calendar behavior, SSH/Hostin
 
 **Interfaces:** existing `UserRole`, `RolePreview`, `EnsureRole`, `EnsurePrivilegedAuthentication`, and `ActivityLogger`.
 
-1. Add policy and projection tests first. Cover guest denial, member read-only access, member mutation denial, management/superadmin policy access, effective-role View As restriction, explicit safe-field allowlisting, and absence of private fields. Confirm current behavior fails because the policy/projection does not exist.
-2. Implement policy decisions that respect both the actor's original authority and the effective role. A View As session can narrow permissions, never elevate them. Keep mutation policy available for later reviewed services but do not expose mutation routes.
-3. Implement an explicit member-safe projection; do not serialize an Eloquent model wholesale. Since contacts, notes, rooms, and media tables are deferred, prove that unknown/private attributes are not copied to the projection.
-4. Add route-level MFA enforcement coverage against the existing privileged middleware and prove there are no Scrim POST/PATCH/PUT/DELETE routes. Do not add a read endpoint solely for testing.
+1. Add policy and projection tests first. Cover guest denial, member read-only access, member mutation denial, management/superadmin policy access, session-bound effective-role View As restriction, explicit safe-field allowlisting, and absence of private fields. Confirm current behavior fails because the policy/projection does not exist.
+2. Implement policy decisions that require the authenticated session actor to match the policy actor and respect both original authority and effective View As role. A View As session can narrow permissions, never elevate them. Reuse the existing MFA proof check for privileged policy abilities; keep mutation policy available for later reviewed services but do not expose mutation routes. Deny deletion until a non-destructive history policy is approved.
+3. Implement an explicit member-safe projection; do not serialize an Eloquent model wholesale or attach private Calendar relations to the caller model during authorization. Since contacts, notes, rooms, and media tables are deferred, prove that unknown/private attributes are not copied to the projection.
+4. Add a guard to the existing management team-delete operation so Scrim foreign keys produce a validation response rather than a database exception. Add route-level MFA enforcement coverage and prove there are no Scrim POST/PATCH/PUT/DELETE routes. Do not add a read endpoint solely for testing.
 
 **Expected:** role/projection tests pass; management operations remain behind the established MFA gate when enforcement is active; no Scrim HTTP mutation route is registered; audit actor logic continues to identify the original user.
 
@@ -75,6 +76,7 @@ No frontend source, built release artifact, public Calendar behavior, SSH/Hostin
 - FK/unique constraints enforce division/team, match/game, map, and optional one-to-one Calendar link integrity.
 - Domain status/version fields exist; there is no schedule mutation or Scrim HTTP mutation endpoint.
 - Policy honors original role and effective View As role; members cannot mutate; guest access is denied.
+- Privileged policy operations require the current authenticated session actor and configured MFA proof; completed Scrim history cannot be deleted, and linked teams cannot be deleted through the roster endpoint.
 - Member-facing data is produced only through an allowlist projection.
 - Phase2B tests are isolated with `RefreshDatabase`, run on SQLite and disposable MySQL in CI, and protect Calendar V1 behavior.
 - No contacts/media tables or map/match/game/score/roster/schedule seeds are added.

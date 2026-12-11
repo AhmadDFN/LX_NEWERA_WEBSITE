@@ -19,6 +19,7 @@ class ScrimMatchMemberProjection
             return null;
         }
 
+        $match = clone $match;
         $match->loadMissing(['division', 'team', 'calendarEvent']);
         $event = $match->calendarEvent;
 

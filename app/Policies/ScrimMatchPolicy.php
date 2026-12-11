@@ -3,6 +3,7 @@
 namespace App\Policies;
 
 use App\Enums\UserRole;
+use App\Http\Middleware\EnsurePrivilegedAuthentication;
 use App\Models\ScrimMatch;
 use App\Models\User;
 use App\Services\ScrimMatchMemberProjection;
@@ -12,7 +13,9 @@ class ScrimMatchPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->is_active && in_array($user->role, UserRole::cases(), true);
+        $effectiveRole = $this->effectiveRole($user);
+
+        return $user->is_active && $effectiveRole !== null && in_array($effectiveRole, UserRole::cases(), true);
     }
 
     public function view(User $user, ScrimMatch $scrimMatch): bool
@@ -41,7 +44,8 @@ class ScrimMatchPolicy
 
     public function delete(User $user, ScrimMatch $scrimMatch): bool
     {
-        return $this->mayManage($user);
+        // History deletion has no approved use case; preserve all Scrim records.
+        return false;
     }
 
     private function mayManage(User $user): bool
@@ -56,8 +60,10 @@ class ScrimMatchPolicy
         $request = request();
         $requestUser = $request->user();
 
-        return $requestUser?->is($user)
-            ? RolePreview::effective($request)
-            : $user->role;
+        if (! $requestUser?->is($user) || ! EnsurePrivilegedAuthentication::permits($user, $request)) {
+            return null;
+        }
+
+        return RolePreview::effective($request);
     }
 }

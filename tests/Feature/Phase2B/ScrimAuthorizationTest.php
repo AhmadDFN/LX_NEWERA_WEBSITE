@@ -10,7 +10,6 @@ use App\Models\User;
 use App\Services\ActivityLogger;
 use App\Services\ScrimMatchMemberProjection;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 
@@ -51,13 +50,19 @@ it('denies guests and allows members to read only calendar projected matches', f
     expect(Gate::allows('viewAny', ScrimMatch::class))->toBeFalse();
 
     $member = User::factory()->create(['role' => 'user']);
-    $this->actingAs($member);
-    expect(Gate::allows('viewAny', ScrimMatch::class))->toBeTrue()
-        ->and(Gate::allows('view', $match))->toBeTrue()
-        ->and(Gate::allows('view', $bid))->toBeFalse()
-        ->and(Gate::allows('create', ScrimMatch::class))->toBeFalse()
-        ->and(Gate::allows('update', $match))->toBeFalse()
-        ->and(Gate::allows('delete', $match))->toBeFalse();
+    Route::middleware('web')->get('/_phase2b/member-policy/{match}', function (ScrimMatch $match) use ($bid) {
+        return response()->json([
+            'view_any' => Gate::allows('viewAny', ScrimMatch::class),
+            'view' => Gate::allows('view', $match),
+            'view_bid' => Gate::allows('view', $bid),
+            'create' => Gate::allows('create', ScrimMatch::class),
+            'update' => Gate::allows('update', $match),
+            'delete' => Gate::allows('delete', $match),
+        ]);
+    });
+
+    $this->actingAs($member)->get('/_phase2b/member-policy/'.$match->id)
+        ->assertExactJson(['view_any' => true, 'view' => true, 'view_bid' => false, 'create' => false, 'update' => false, 'delete' => false]);
 });
 
 it('allows management and superadmin while View As can only reduce the effective authority', function () {
@@ -66,12 +71,6 @@ it('allows management and superadmin while View As can only reduce the effective
     $manager = User::factory()->create(['role' => 'management']);
     $owner = User::factory()->create(['username' => 'iRzell', 'role' => 'superadmin']);
 
-    $this->actingAs($manager);
-    expect(Gate::allows('view', $match))->toBeTrue()
-        ->and(Gate::allows('create', ScrimMatch::class))->toBeTrue()
-        ->and(Gate::allows('update', $match))->toBeTrue()
-        ->and(Gate::allows('delete', $match))->toBeTrue();
-
     Route::middleware('web')->get('/_phase2b/policy/{match}', fn (ScrimMatch $match) => response()->json([
         'view' => Gate::allows('view', $match),
         'create' => Gate::allows('create', ScrimMatch::class),
@@ -79,13 +78,23 @@ it('allows management and superadmin while View As can only reduce the effective
         'delete' => Gate::allows('delete', $match),
     ]));
 
+    $this->actingAs($manager)->get('/_phase2b/policy/'.$match->id)
+        ->assertExactJson(['view' => true, 'create' => true, 'update' => true, 'delete' => false]);
+
     $this->actingAs($owner)->withSession(['view_as' => 'management'])
         ->get('/_phase2b/policy/'.$match->id)
-        ->assertExactJson(['view' => true, 'create' => true, 'update' => true, 'delete' => true]);
+        ->assertExactJson(['view' => true, 'create' => true, 'update' => true, 'delete' => false]);
 
     $this->withSession(['view_as' => 'user'])
         ->get('/_phase2b/policy/'.$match->id)
         ->assertExactJson(['view' => true, 'create' => false, 'update' => false, 'delete' => false]);
+
+    $completed = ScrimMatch::query()->create([
+        'division_id' => Division::query()->where('slug', 'warfare')->value('id'),
+        'status' => 'COMPLETED',
+    ]);
+    $this->withSession(['view_as' => 'management'])->get('/_phase2b/policy/'.$completed->id)
+        ->assertExactJson(['view' => true, 'create' => true, 'update' => true, 'delete' => false]);
 });
 
 it('projects an explicit safe allowlist and omits private event and dynamic model fields', function () {
@@ -116,19 +125,81 @@ it('does not project a Calendar event that is not the matching Scrim projection'
     expect(Gate::allows('view', $match->fresh()))->toBeFalse();
 });
 
+it('does not attach private Calendar relations to the caller model during member authorization', function () {
+    $match = phase2bAuthScheduledMatch();
+    $member = User::factory()->create(['role' => 'user']);
+    Route::middleware('web')->get('/_phase2b/privacy/{match}', function (ScrimMatch $match) {
+        $loadedBeforeAuthorization = $match->relationLoaded('calendarEvent');
+        $authorized = Gate::allows('view', $match);
+        $serialized = $match->toArray();
+
+        return response()->json([
+            'loaded_before' => $loadedBeforeAuthorization,
+            'authorized' => $authorized,
+            'loaded_after' => $match->relationLoaded('calendarEvent'),
+            'serialized_calendar_event' => array_key_exists('calendar_event', $serialized),
+        ]);
+    });
+
+    $this->actingAs($member)->get('/_phase2b/privacy/'.$match->id)
+        ->assertExactJson(['loaded_before' => false, 'authorized' => true, 'loaded_after' => false, 'serialized_calendar_event' => false]);
+});
+
 it('attributes audit records to the original actor even while View As is active', function () {
     $manager = User::factory()->create(['role' => 'management']);
-    $this->actingAs($manager);
-    session()->put('view_as', 'user');
+    Route::middleware('web')->get('/_phase2b/audit-actor', function () {
+        ActivityLogger::record(
+            request(), 'scrim', 'test.foundation', 'Synthetic authorization fixture', 'scrim_match', 1, [], [],
+        );
 
-    $request = Request::create('/');
-    $request->setUserResolver(fn () => $manager);
-    ActivityLogger::record(
-        $request, 'scrim', 'test.foundation', 'Synthetic authorization fixture', 'scrim_match', 1, [], [],
-    );
+        return response()->noContent();
+    });
+    $this->actingAs($manager)->withSession(['view_as' => 'user'])->get('/_phase2b/audit-actor')->assertNoContent();
 
     expect(ActivityLog::sole()->actor_user_id)->toBe($manager->id)
         ->and(ActivityLog::sole()->actor_role)->toBe('management');
+});
+
+it('requires the matching authenticated actor and a current MFA proof for privileged policy abilities', function () {
+    config(['app.key' => 'base64:'.base64_encode(random_bytes(32))]);
+    config(['lx.enforce_privileged_authentication' => true]);
+    $owner = User::factory()->withTwoFactor()->create(['username' => 'iRzell', 'role' => 'superadmin']);
+    $otherManager = User::factory()->create(['role' => 'management']);
+
+    Route::middleware('web')->get('/_phase2b/mfa/{match}', function (ScrimMatch $match) use ($otherManager) {
+        return response()->json([
+            'create' => Gate::allows('create', ScrimMatch::class),
+            'update' => Gate::allows('update', $match),
+            'mismatched_actor' => Gate::forUser($otherManager)->allows('create', ScrimMatch::class),
+        ]);
+    });
+
+    $match = phase2bAuthScheduledMatch();
+    $path = '/_phase2b/mfa/'.$match->id;
+
+    $this->actingAs($owner)->get($path)
+        ->assertExactJson(['create' => false, 'update' => false, 'mismatched_actor' => false]);
+    $this->withSession([EnsurePrivilegedAuthentication::SESSION_KEY => 'stale-proof'])->get($path)
+        ->assertExactJson(['create' => false, 'update' => false, 'mismatched_actor' => false]);
+    $this->withSession([EnsurePrivilegedAuthentication::SESSION_KEY => EnsurePrivilegedAuthentication::fingerprint($owner)])
+        ->get($path)
+        ->assertExactJson(['create' => true, 'update' => true, 'mismatched_actor' => false]);
+});
+
+it('returns a validation error instead of a database error when a team is linked to a Scrim', function () {
+    $division = Division::query()->where('slug', 'warfare')->firstOrFail();
+    $team = Team::query()->create(['division_id' => $division->id, 'name' => 'Protected synthetic team']);
+    $match = ScrimMatch::query()->create([
+        'division_id' => $division->id,
+        'team_id' => $team->id,
+        'status' => 'BID',
+    ]);
+    $manager = User::factory()->create(['role' => 'management']);
+
+    $this->actingAs($manager)->delete('/management/teams/'.$team->id)->assertSessionHasErrors('team');
+
+    expect(Team::query()->whereKey($team->id)->exists())->toBeTrue()
+        ->and($match->fresh()->team_id)->toBe($team->id);
 });
 
 it('keeps privileged authentication enforcement and exposes no Scrim mutation route', function () {

@@ -19,6 +19,29 @@ class EnsurePrivilegedAuthentication
         ]), config('app.key'));
     }
 
+    public static function permits(User $user, Request $request): bool
+    {
+        if (! config('lx.enforce_privileged_authentication') || $user->role === UserRole::User) {
+            return true;
+        }
+
+        return $user->hasVerifiedEmail()
+            && $user->hasEnabledTwoFactorAuthentication()
+            && $user->two_factor_confirmed_at !== null
+            && self::hasCurrentProof($user, $request);
+    }
+
+    private static function hasCurrentProof(User $user, Request $request): bool
+    {
+        if (! $request->hasSession()) {
+            return false;
+        }
+
+        $proof = $request->session()->get(self::SESSION_KEY);
+
+        return is_string($proof) && hash_equals(self::fingerprint($user), $proof);
+    }
+
     public function handle(Request $request, Closure $next): Response
     {
         $user = $request->user();
@@ -30,8 +53,7 @@ class EnsurePrivilegedAuthentication
         abort_unless($user->hasVerifiedEmail(), 403, 'Verify your email address in profile settings to continue.');
         abort_unless($user->hasEnabledTwoFactorAuthentication() && $user->two_factor_confirmed_at, 403,
             'Set up two-factor authentication in security settings to continue.');
-        $proof = $request->session()->get(self::SESSION_KEY);
-        abort_unless(is_string($proof) && hash_equals(self::fingerprint($user), $proof), 403,
+        abort_unless(self::hasCurrentProof($user, $request), 403,
             'Sign out and sign in with your password and two-factor code to continue.');
 
         return $next($request);
