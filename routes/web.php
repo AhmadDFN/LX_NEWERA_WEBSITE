@@ -18,6 +18,7 @@ use App\Http\Controllers\ViewAsController;
 use App\Http\Middleware\EnsurePrivilegedAuthentication;
 use App\Http\Middleware\EnsureRole;
 use App\Models\PlayerProfile;
+use App\Services\AllianceCampaigns;
 use App\Services\RosterAvatar;
 use App\Services\SponsorLogo;
 use Illuminate\Support\Facades\DB;
@@ -37,6 +38,9 @@ Route::get('/sponsor-logos/{file}', function (string $file) {
 })->where('file', SponsorLogo::FILENAME)->name('sponsor.logo');
 
 Route::get('/alliance-media/{campaign}', [AllianceCampaignController::class, 'publicMedia'])->whereNumber('campaign')->name('alliance.media');
+Route::get('/alliance/featured', fn (AllianceCampaigns $campaigns) => response()
+    ->json(['campaign' => $campaigns->publicSelection()])
+    ->header('Cache-Control', 'no-store'))->name('alliance.featured');
 
 Route::get('/roster-avatars/{file}', function (string $file) {
     $path = 'roster-avatars/'.$file;

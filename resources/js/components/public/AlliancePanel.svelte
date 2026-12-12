@@ -1,0 +1,173 @@
+<script lang="ts" module>
+    export type AllianceCampaign = {
+        id: string;
+        partnerName: string;
+        title: string;
+        mediaKind: 'tiktok' | 'image';
+        postId: string | null;
+        sourceUrl: string | null;
+        mediaUrl: string | null;
+        endsAt: string | null;
+    };
+</script>
+
+<script lang="ts">
+    import { Play, X } from 'lucide-svelte';
+    import { tick } from 'svelte';
+
+    let {
+        campaign,
+        closePanel,
+    }: { campaign: AllianceCampaign; closePanel: () => void } = $props();
+    const origin = 'https://www.tiktok.com';
+    const playerUrl = $derived(
+        campaign.mediaKind === 'tiktok' &&
+            campaign.postId &&
+            /^[0-9]{1,32}$/.test(campaign.postId)
+            ? origin +
+                  '/player/v1/' +
+                  campaign.postId +
+                  '?autoplay=0&loop=0&rel=0'
+            : null,
+    );
+    let frame: HTMLIFrameElement | undefined = $state();
+    let posterFailed = $state(false);
+    let player = $state<'idle' | 'loading' | 'ready' | 'unavailable'>('idle');
+
+    function playerMessage(event: MessageEvent) {
+        if (
+            event.origin !== origin ||
+            event.source !== frame?.contentWindow ||
+            event.data?.['x-tiktok-player'] !== true
+        ) {
+            return;
+        }
+
+        if (event.data.type === 'onPlayerReady') {
+            player = 'ready';
+        }
+
+        if (
+            event.data.type === 'onPlayerError' ||
+            event.data.type === 'onError'
+        ) {
+            player = 'unavailable';
+        }
+    }
+
+    async function loadPlayer() {
+        player = 'loading';
+        await tick();
+        frame?.focus();
+    }
+
+    $effect(() => {
+        if (player !== 'loading') {
+            return;
+        }
+
+        const timeout = window.setTimeout(() => {
+            player = 'unavailable';
+        }, 8000);
+
+        return () => window.clearTimeout(timeout);
+    });
+</script>
+
+<svelte:window onmessage={playerMessage} />
+
+<section
+    aria-labelledby="alliance-heading"
+    class="relative grid min-w-0 gap-4 border border-cyan-400/25 bg-[#070e1f] p-4 text-white sm:p-6 lg:grid-cols-[1fr_auto] lg:items-center"
+    data-alliance-panel
+>
+    <button
+        type="button"
+        aria-label="Close Featured Alliance"
+        onclick={closePanel}
+        data-alliance-close
+        class="absolute top-2 right-2 z-10 grid size-11 place-items-center rounded-full border border-cyan-200/30 bg-[#020612] text-cyan-100 hover:border-cyan-200 focus-visible:outline-2 focus-visible:outline-cyan-300"
+        ><X aria-hidden="true" size={22} /></button
+    >
+
+    <div class="min-w-0 space-y-3 pr-10 lg:pr-0">
+        <p class="font-mono text-xs tracking-widest text-emerald-300 uppercase">
+            Featured Alliance
+        </p>
+        <p class="text-sm font-semibold text-yellow-300">
+            Official Partnership
+        </p>
+        <h2
+            id="alliance-heading"
+            class="text-2xl font-black break-words sm:text-3xl"
+        >
+            {campaign.title}
+        </h2>
+        <div class="flex flex-wrap gap-3 pt-1">
+            {#if campaign.sourceUrl}
+                <a
+                    class="lx-pill-primary text-center"
+                    href={campaign.sourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer">Watch on TikTok</a
+                >
+            {/if}
+            <button type="button" class="lx-pill-secondary" onclick={closePanel}
+                >Continue to LX</button
+            >
+        </div>
+    </div>
+
+    <div
+        class="relative mx-auto aspect-[9/16] w-[min(100%,13rem,42dvh)] overflow-hidden rounded-xl border border-cyan-200/25 bg-[#020612] lg:mr-8 lg:w-[min(19vw,13rem,43dvh)]"
+        data-alliance-media
+    >
+        {#if playerUrl && (player === 'loading' || player === 'ready')}
+            <iframe
+                bind:this={frame}
+                src={playerUrl}
+                title={'TikTok — ' + campaign.title}
+                allow="fullscreen"
+                referrerpolicy="strict-origin-when-cross-origin"
+                class="absolute inset-0 size-full border-0"
+                onerror={() => {
+                    player = 'unavailable';
+                }}
+            ></iframe>
+        {:else}
+            {#if campaign.mediaUrl && !posterFailed}
+                <img
+                    src={campaign.mediaUrl}
+                    alt={campaign.mediaKind === 'image' ? campaign.title : ''}
+                    onerror={() => {
+                        posterFailed = true;
+                    }}
+                    class="absolute inset-0 size-full object-contain"
+                />
+            {/if}
+            {#if player === 'unavailable'}
+                <p
+                    role="status"
+                    class="absolute inset-x-2 bottom-3 rounded-lg bg-[#020612] p-2 text-center text-sm"
+                >
+                    Video tidak tersedia. Coba buka di TikTok.
+                </p>
+            {:else if playerUrl}
+                <button
+                    type="button"
+                    onclick={loadPlayer}
+                    class="absolute inset-x-2 bottom-3 flex min-h-11 items-center justify-center gap-2 rounded-lg border border-cyan-200/30 bg-[#020612] px-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-cyan-300"
+                >
+                    <Play aria-hidden="true" size={16} /> Muat video TikTok
+                </button>
+            {:else if posterFailed || !campaign.mediaUrl}
+                <p
+                    role="status"
+                    class="absolute inset-x-2 bottom-3 p-2 text-center text-sm"
+                >
+                    Media tidak tersedia.
+                </p>
+            {/if}
+        {/if}
+    </div>
+</section>

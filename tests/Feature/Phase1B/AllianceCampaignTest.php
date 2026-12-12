@@ -177,6 +177,9 @@ it('rejects a second manager selecting from an outdated shared selection', funct
     $this->get($url)->assertInertia(fn (Assert $page) => $page->where('settingsVersion', 0)->where('featuredCampaignId', null));
     $selection = ['version' => 2, 'settings_version' => 0];
     $this->actingAs($first)->post("$url/$a/feature", $selection)->assertSessionHasNoErrors();
+    $this->getJson('/alliance/featured')->assertOk()->assertHeader('Cache-Control', 'no-store, private')
+        ->assertJsonPath('campaign.id', (string) $a)
+        ->assertJsonMissingPath('campaign.media_path');
     $this->actingAs($second)->post("$url/$b/feature", $selection)->assertSessionHasErrors('selection');
     $this->assertDatabaseHas('alliance_settings', ['featured_campaign_id' => $a, 'version' => 1]);
     $this->post("$url/$b/feature", ['version' => 2, 'settings_version' => 1])->assertSessionHasNoErrors();

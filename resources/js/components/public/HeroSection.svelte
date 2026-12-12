@@ -1,6 +1,7 @@
 <script lang="ts">
     import { gsap } from 'gsap';
     import { onMount } from 'svelte';
+    import HeroAlliance from './HeroAlliance.svelte';
 
     let {
         recruitmentOpen,
@@ -391,72 +392,75 @@
                 />
             </div>
         </figure>
-        <div class="hero-copy min-w-0 space-y-6 text-center lg:text-left">
-            <p
-                class="hero-eyebrow inline-flex items-center justify-center gap-2 font-mono text-xs font-bold tracking-[0.22em] text-cyan-400 sm:tracking-[0.4em] md:justify-start"
-            >
-                <span
-                    class="inline-block size-1.5 rounded-full bg-cyan-400 shadow-[0_0_10px_#22d3ee] motion-safe:animate-pulse"
-                    aria-hidden="true"
-                ></span>
-                <span
-                    >DELTA FORCE <span aria-hidden="true">•</span> LUXURY ELITE</span
+        <HeroAlliance>
+            <div class="hero-copy min-w-0 space-y-6 text-center lg:text-left">
+                <p
+                    class="hero-eyebrow inline-flex items-center justify-center gap-2 font-mono text-xs font-bold tracking-[0.22em] text-cyan-400 sm:tracking-[0.4em] md:justify-start"
                 >
-            </p>
-            <h1
-                class="hero-headline text-3xl leading-[1.08] font-black tracking-tight italic sm:text-5xl md:text-[clamp(1.8rem,3.9vw,3.7rem)] md:whitespace-nowrap"
-            >
-                <span class="gold-shimmer">Precision is Our Luxury.</span>
-            </h1>
-            <p
-                class="hero-subline text-lg font-medium tracking-wide sm:text-xl"
-            >
-                <span class="cyan-silver-shimmer"
-                    >With Luxury Elite, We Rise.</span
+                    <span
+                        class="inline-block size-1.5 rounded-full bg-cyan-400 shadow-[0_0_10px_#22d3ee] motion-safe:animate-pulse"
+                        aria-hidden="true"
+                    ></span>
+                    <span
+                        >DELTA FORCE <span aria-hidden="true">•</span> LUXURY ELITE</span
+                    >
+                </p>
+                <h1
+                    tabindex="-1"
+                    class="hero-headline text-3xl leading-[1.08] font-black tracking-tight italic sm:text-5xl md:text-[clamp(1.8rem,3.9vw,3.7rem)] md:whitespace-nowrap"
                 >
-            </p>
-            <blockquote
-                class="hero-manifesto relative max-w-xl text-sm leading-7 text-slate-300 sm:text-base md:pl-5 lg:max-w-none"
-            >
-                <span
-                    aria-hidden="true"
-                    class="hero-manifesto-rail lx-manifesto-rail absolute top-1 bottom-1 left-0 hidden w-[2px] overflow-hidden rounded-full bg-cyan-500/25 md:block"
-                ></span>
-                <span class="hero-manifesto-text block"
-                    >Di medan pertempuran, kemenangan bukan hanya tentang siapa
-                    yang paling kuat. Tetapi tentang siapa yang mampu bergerak
-                    sebagai satu kesatuan.</span
+                    <span class="gold-shimmer">Precision is Our Luxury.</span>
+                </h1>
+                <p
+                    class="hero-subline text-lg font-medium tracking-wide sm:text-xl"
                 >
-            </blockquote>
-            <div
-                class="hero-actions grid grid-cols-2 gap-2.5 pt-2 sm:flex sm:flex-wrap sm:justify-center lg:justify-start"
-            >
-                <a
-                    href="#pengurus"
-                    class="lx-pill-primary group w-full text-center max-sm:px-2 max-sm:text-[10px] max-sm:tracking-wide sm:w-auto"
+                    <span class="cyan-silver-shimmer"
+                        >With Luxury Elite, We Rise.</span
+                    >
+                </p>
+                <blockquote
+                    class="hero-manifesto relative max-w-xl text-sm leading-7 text-slate-300 sm:text-base md:pl-5 lg:max-w-none"
                 >
                     <span
                         aria-hidden="true"
-                        class="pointer-events-none absolute inset-0 -translate-x-full bg-linear-to-r from-transparent via-white/35 to-transparent transition-transform duration-700 ease-out group-hover:translate-x-full motion-reduce:hidden"
+                        class="hero-manifesto-rail lx-manifesto-rail absolute top-1 bottom-1 left-0 hidden w-[2px] overflow-hidden rounded-full bg-cyan-500/25 md:block"
                     ></span>
-                    <span class="relative">MEET THE MANAGEMENT</span>
-                </a>
-                {#if joinUrl}
+                    <span class="hero-manifesto-text block"
+                        >Di medan pertempuran, kemenangan bukan hanya tentang
+                        siapa yang paling kuat. Tetapi tentang siapa yang mampu
+                        bergerak sebagai satu kesatuan.</span
+                    >
+                </blockquote>
+                <div
+                    class="hero-actions grid grid-cols-2 gap-2.5 pt-2 sm:flex sm:flex-wrap sm:justify-center lg:justify-start"
+                >
                     <a
-                        href={joinUrl}
-                        class="lx-pill-secondary w-full text-center max-sm:px-2 max-sm:text-[10px] max-sm:tracking-wide sm:w-auto"
-                        >JOIN SQUAD</a
+                        href="#pengurus"
+                        class="lx-pill-primary group w-full text-center max-sm:px-2 max-sm:text-[10px] max-sm:tracking-wide sm:w-auto"
                     >
-                {:else}
-                    <button
-                        type="button"
-                        disabled
-                        class="lx-pill-secondary w-full cursor-not-allowed text-center opacity-80 max-sm:px-2 max-sm:text-[10px] max-sm:tracking-wide sm:w-auto"
-                        >JOIN SQUAD: COMING SOON</button
-                    >
-                {/if}
+                        <span
+                            aria-hidden="true"
+                            class="pointer-events-none absolute inset-0 -translate-x-full bg-linear-to-r from-transparent via-white/35 to-transparent transition-transform duration-700 ease-out group-hover:translate-x-full motion-reduce:hidden"
+                        ></span>
+                        <span class="relative">MEET THE MANAGEMENT</span>
+                    </a>
+                    {#if joinUrl}
+                        <a
+                            href={joinUrl}
+                            class="lx-pill-secondary w-full text-center max-sm:px-2 max-sm:text-[10px] max-sm:tracking-wide sm:w-auto"
+                            >JOIN SQUAD</a
+                        >
+                    {:else}
+                        <button
+                            type="button"
+                            disabled
+                            class="lx-pill-secondary w-full cursor-not-allowed text-center opacity-80 max-sm:px-2 max-sm:text-[10px] max-sm:tracking-wide sm:w-auto"
+                            >JOIN SQUAD: COMING SOON</button
+                        >
+                    {/if}
+                </div>
             </div>
-        </div>
+        </HeroAlliance>
     </div>
     <ul
         aria-label="Telemetri lobi"
