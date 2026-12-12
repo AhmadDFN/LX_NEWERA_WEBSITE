@@ -66,7 +66,7 @@ with sync_playwright() as p:
         page.on("console", lambda message: errors.append(message.text) if "hydration_mismatch" in message.text else None)
         open_home(page, skip=width == 1920)
         panel = page.locator("[data-alliance-panel]")
-        close = panel.get_by_role("button", name="Close Featured Alliance")
+        close = page.get_by_role("button", name="Close Featured Alliance")
         emblem = page.get_by_alt_text("Emblem Luxury Elite")
         media = panel.locator("[data-alliance-media]")
         assert page.evaluate("document.documentElement.scrollWidth === innerWidth"), width
@@ -86,6 +86,12 @@ with sync_playwright() as p:
             expect(close).to_be_focused()
             assert close.bounding_box()["height"] >= 44
             assert page.evaluate("document.documentElement.style.overflow === 'hidden'")
+            dialog = page.get_by_role("dialog", name="QA Alliance Other")
+            assert dialog.evaluate("node => node.scrollWidth === node.clientWidth")
+            content_width = dialog.evaluate(
+                "node => node.clientWidth - parseFloat(getComputedStyle(node).paddingLeft) - parseFloat(getComputedStyle(node).paddingRight)"
+            )
+            assert bounds["width"] <= content_width, (width, bounds, content_width)
             for _ in range(5):
                 page.keyboard.press("Tab")
                 assert page.evaluate("document.activeElement.closest('dialog') !== null")
@@ -189,6 +195,53 @@ with sync_playwright() as p:
         expect(panel).to_be_visible()
         assert not errors, (width, errors)
         ctx.close()
+
+    for motion in ("no-preference", "reduce"):
+        ctx = browser.new_context(
+            viewport={"width": 390, "height": 320}, reduced_motion=motion
+        )
+        ctx.route("**/alliance/featured", lambda route: route.fulfill(json={"campaign": CAMPAIGN}))
+        ctx.route(
+            PLAYER,
+            lambda route: route.fulfill(
+                content_type="text/html",
+                body='<button id="play">Play video</button>',
+            ),
+        )
+        page = ctx.new_page()
+        open_home(page)
+        dialog = page.get_by_role("dialog", name="QA Alliance Other")
+        close = dialog.get_by_role("button", name="Close Featured Alliance")
+        assert dialog.evaluate("node => node.scrollHeight > node.clientHeight")
+        assert dialog.evaluate("node => node.scrollWidth === node.clientWidth")
+        dialog.evaluate("node => node.scrollTo(0, node.scrollHeight)")
+        assert dialog.evaluate("node => node.scrollTop > 0")
+        bounds = close.bounding_box()
+        assert 0 <= bounds["x"] and bounds["x"] + bounds["width"] <= 390, (motion, bounds)
+        assert 0 <= bounds["y"] and bounds["y"] + bounds["height"] <= 320, (motion, bounds)
+        expect(close).to_be_visible()
+        load = dialog.get_by_role("button", name="Muat video TikTok")
+        expect(load).to_be_visible()
+        load.click()
+        expect(page.frame_locator("iframe").get_by_role("button", name="Play video")).to_be_visible()
+        assert dialog.evaluate("node => node.scrollWidth === node.clientWidth")
+        bounds = close.bounding_box()
+        assert 0 <= bounds["y"] and bounds["y"] + bounds["height"] <= 320, (motion, bounds)
+        close.click()
+        expect(dialog).to_have_count(0)
+        expect(page.get_by_role("button", name="Featured Alliance QA Alliance Other")).to_be_focused()
+        assert page.evaluate("document.documentElement.style.overflow === ''")
+        ctx.close()
+
+    broken_poster = {**CAMPAIGN, "mediaUrl": "/qa-broken-poster"}
+    page = browser.new_page(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
+    page.route("**/alliance/featured", lambda route: route.fulfill(json={"campaign": broken_poster}))
+    page.route("**/qa-broken-poster", lambda route: route.fulfill(status=404, body="missing"))
+    open_home(page)
+    expect(page.get_by_role("heading", name="QA Alliance Other")).to_be_visible()
+    expect(page.get_by_role("button", name="Muat video TikTok")).to_be_visible()
+    expect(page.get_by_text("TikTok video")).to_be_visible()
+    page.close()
 
     page = browser.new_page(reduced_motion="reduce")
     page.route("**/alliance/featured", lambda route: route.fulfill(json={"campaign": CAMPAIGN}))
