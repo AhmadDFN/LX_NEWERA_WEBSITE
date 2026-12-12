@@ -124,7 +124,7 @@
     </div>
 
     <div
-        class="relative mx-auto aspect-[9/16] w-[min(100%,13rem,42dvh)] overflow-hidden rounded-xl border border-cyan-200/25 bg-[#020612] lg:mr-8 lg:w-[min(19vw,13rem,43dvh)]"
+        class="relative mx-auto aspect-[9/16] w-[min(84vw,calc(64dvh*0.5625))] overflow-hidden rounded-xl border border-cyan-200/25 bg-[#020612] lg:mr-8 lg:w-[min(19vw,13rem,43dvh)]"
         data-alliance-media
     >
         {#if playerUrl && player !== 'idle' && player !== 'unavailable'}
@@ -149,6 +149,33 @@
                     }}
                     class="absolute inset-0 size-full object-contain"
                 />
+            {:else if playerUrl && !posterFailed}
+                <div
+                    aria-hidden="true"
+                    class="absolute inset-0 grid place-items-center overflow-hidden bg-[radial-gradient(ellipse_at_50%_30%,rgba(34,211,238,0.13),transparent_48%),linear-gradient(155deg,#0b1830,#020612_70%)]"
+                >
+                    <div
+                        class="absolute inset-3 rounded-[2rem] border border-cyan-100/10"
+                    ></div>
+                    <div
+                        class="absolute inset-x-0 top-1/2 h-px bg-linear-to-r from-transparent via-[#d4af37]/45 to-transparent"
+                    ></div>
+                    <div class="relative space-y-2 px-4 text-center">
+                        <p
+                            class="font-mono text-[10px] tracking-[0.2em] text-cyan-100/60 uppercase"
+                        >
+                            Featured Alliance
+                        </p>
+                        <p class="text-lg leading-tight font-black text-white">
+                            {campaign.title}
+                        </p>
+                        <p
+                            class="font-mono text-[10px] tracking-widest text-[#e8cc79] uppercase"
+                        >
+                            TikTok video
+                        </p>
+                    </div>
+                </div>
             {/if}
             {#if player === 'unavailable'}
                 <p
@@ -161,7 +188,7 @@
                 <button
                     type="button"
                     onclick={loadPlayer}
-                    class="absolute inset-x-2 bottom-3 flex min-h-11 items-center justify-center gap-2 rounded-lg border border-cyan-200/30 bg-[#020612] px-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-cyan-300"
+                    class="absolute inset-x-2 bottom-3 flex min-h-11 items-center justify-center gap-2 rounded-lg border border-cyan-200/30 bg-[#020612]/95 px-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300"
                 >
                     <Play aria-hidden="true" size={16} /> Muat video TikTok
                 </button>
@@ -183,6 +210,12 @@
 </section>
 
 <style>
+    :global(dialog) [data-alliance-close] {
+        position: fixed;
+        top: max(0.75rem, env(safe-area-inset-top));
+        right: max(0.75rem, env(safe-area-inset-right));
+    }
+
     @media (prefers-reduced-motion: no-preference) {
         [data-alliance-panel] {
             animation: alliance-panel-enter 240ms ease-out both;

@@ -250,7 +250,7 @@
                 onclick={() => {
                     void refresh(true);
                 }}
-                class="mx-auto mt-5 flex min-h-16 w-full max-w-sm items-center gap-3 rounded-xl border border-cyan-300/35 bg-[#091326] p-2 text-left text-white transition duration-200 motion-reduce:transition-none hover:-translate-y-0.5 hover:border-cyan-200 hover:shadow-lg hover:shadow-cyan-400/10 focus-visible:border-yellow-300 focus-visible:ring-2 focus-visible:ring-cyan-300/40 focus-visible:outline-2 focus-visible:outline-cyan-300 lg:mx-0"
+                class="mx-auto mt-5 flex min-h-16 w-full max-w-sm items-center gap-3 rounded-xl border border-cyan-300/35 bg-[#091326] p-2 text-left text-white transition duration-200 motion-reduce:transition-none motion-safe:hover:-translate-y-0.5 hover:border-cyan-200 hover:shadow-lg hover:shadow-cyan-400/10 focus-visible:border-yellow-300 focus-visible:ring-2 focus-visible:ring-cyan-300/40 focus-visible:outline-2 focus-visible:outline-cyan-300 lg:mx-0"
             >
                 {#if campaign.mediaUrl && !thumbnailFailed}
                     <img

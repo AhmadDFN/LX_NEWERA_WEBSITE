@@ -1,4 +1,4 @@
-"""Stage 1 viewport and interaction QA using a deterministic TikTok player."""
+"""Alliance viewport, interaction, and readiness QA with a deterministic player."""
 
 import os
 from datetime import datetime, timedelta, timezone
@@ -15,6 +15,10 @@ STUB = """<button id="finish">End video</button><script>
 const send = (type, value) => parent.postMessage({'x-tiktok-player': true, type, value}, '*');
 send('onPlayerReady');
 document.getElementById('finish').onclick = () => send('onStateChange', 0);
+</script>"""
+WAITING_STUB = """<button id="ready">Ready</button><script>
+const send = (type, value) => parent.postMessage({'x-tiktok-player': true, type, value}, '*');
+document.getElementById('ready').onclick = () => send('onPlayerReady');
 </script>"""
 
 
@@ -39,7 +43,10 @@ with sync_playwright() as p:
 
         def player(route):
             player_requests.append(route.request.url)
-            route.fulfill(content_type="text/html", body=STUB)
+            route.fulfill(
+                content_type="text/html",
+                body=WAITING_STUB if width in (1440, 390) else STUB,
+            )
 
         ctx.route(PLAYER, player)
         page = ctx.new_page()
@@ -71,13 +78,81 @@ with sync_playwright() as p:
             for _ in range(5):
                 page.keyboard.press("Tab")
                 assert page.evaluate("document.activeElement.closest('dialog') !== null")
+            page.keyboard.press("Shift+Tab")
+            assert page.evaluate("document.activeElement.closest('dialog') !== null")
+            if width in (390, 375):
+                assert bounds["width"] >= width * 0.75, (width, bounds)
         else:
             expect(emblem).to_be_visible()
             assert emblem.bounding_box()["x"] + emblem.bounding_box()["width"] <= panel.bounding_box()["x"] + 1
         if width in (1440, 390):
+            page.screenshot(
+                path=str(OUT / f"stage3-{ 'mobile' if mobile else 'desktop' }-preview.png"),
+                animations="disabled",
+            )
+            expect(page.get_by_text("TikTok video")).to_be_visible()
+            page.get_by_role("button", name="Muat video TikTok").click()
+            hint = page.get_by_text("Jika pemutar belum tampil, buka video di TikTok.")
+            expect(hint).to_be_visible(timeout=12000)
+            iframe = media.locator("iframe").element_handle()
+            assert iframe is not None
+            assert len(player_requests) == 1
+            page.screenshot(
+                path=str(OUT / f"stage3-{ 'mobile' if mobile else 'desktop' }-after-timeout.png"),
+                animations="disabled",
+            )
+            assert iframe.evaluate(
+                "node => node === document.querySelector('[data-alliance-media] iframe')"
+            )
+            if width == 390:
+                page.set_viewport_size({"width": 844, "height": 390})
+                landscape = media.bounding_box()
+                assert abs(landscape["width"] / landscape["height"] - 9 / 16) < 0.01
+                assert close.is_visible()
+                close_bounds = close.bounding_box()
+                assert 0 <= close_bounds["x"] and close_bounds["x"] + close_bounds["width"] <= 844
+                assert close_bounds["y"] >= 0 and close_bounds["y"] + close_bounds["height"] <= 390
+                assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
+                page.set_viewport_size({"width": 390, "height": 400})
+                assert page.evaluate("document.documentElement.scrollHeight > innerHeight")
+                assert close.is_visible()
+                page.set_viewport_size({"width": 390, "height": 844})
+            page.frame_locator("iframe").locator("#ready").click()
+            expect(hint).to_have_count(0)
+            expect(media.locator("iframe")).to_have_count(1)
+            assert iframe.evaluate(
+                "node => node === document.querySelector('[data-alliance-media] iframe')"
+            )
             if mobile:
                 close.focus()
-            page.screenshot(path=str(OUT / f"alliance-{width}.png"), animations="disabled")
+                page.keyboard.press("Escape")
+            else:
+                panel.get_by_role("button", name="Continue to LX").click()
+            expect(panel).to_have_count(0)
+            expect(page.locator("iframe")).to_have_count(0)
+            expect(page.get_by_role("button", name="Featured Alliance QA Alliance Other")).to_be_visible()
+            page.reload(wait_until="domcontentloaded")
+            expect(panel).to_have_count(0)
+            mini = page.get_by_role("button", name="Featured Alliance QA Alliance Other")
+            expect(mini).to_be_visible()
+            mini.click()
+            expect(panel).to_be_visible()
+            if mobile:
+                close.click()
+            else:
+                panel.get_by_role("button", name="Continue to LX").click()
+            expect(panel).to_have_count(0)
+            page.locator("#sponsors").scroll_into_view_if_needed()
+            page.set_viewport_size({"width": 375 if mobile else width, "height": 600})
+            expect(page.get_by_role("heading", name="Precision is Our Luxury.")).to_be_visible()
+            assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
+            page.set_viewport_size({"width": 844 if mobile else width, "height": 390})
+            assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
+            ctx.close()
+            continue
+        if mobile:
+            close.focus()
+        page.screenshot(path=str(OUT / f"alliance-{width}.png"), animations="disabled")
         panel.get_by_role("button", name="Muat video TikTok").click()
         page.frame_locator("iframe").locator("#finish").click()
         expect(panel).to_be_visible()
