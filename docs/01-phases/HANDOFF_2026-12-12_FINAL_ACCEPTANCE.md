@@ -3,6 +3,7 @@
 Date: 12 Desember 2026 (WIB)
 Branch: `feat/lx-alliance-launch` · Draft PR #50
 Reviewed RC before this acceptance: `575a20bef27f416151639364ab9ef8068cba5fc6`
+Mobile acceptance fix: `6738943898e686b66ae7543eb274fd2e3fbe7e67`
 
 ## Final acceptance
 
@@ -15,9 +16,14 @@ Browser acceptance now checks, with both normal motion and reduced motion, a 390
 Local verification against an isolated SQLite preview:
 
 - Alliance browser QA passed at all six approved viewport sizes and both motion modes. Short-screen normal-motion scroll keeps Close inside the viewport; Close restores focus and scroll lock. TikTok stub controls remain reachable; the poster-error state shows the LX placeholder and load button.
+- The same browser QA passed again against the official CI artifact for source commit `6738943898e686b66ae7543eb274fd2e3fbe7e67` in the isolated local preview.
 - Full Pest: 164 passed, 2 skipped, 1,884 assertions. Alliance Pest: 14 passed, 184 assertions.
 - Pint, Prettier, ESLint, Svelte typecheck (0 errors / 0 warnings), and Vite build passed.
 - Existing build warnings remain visible: optional Fontaine, runtime-resolved LX logo, and the >500 kB JavaScript chunk advisory. No dependencies or warning suppressions were added.
+
+Official CI artifact was downloaded from run `48975168820`, source revision `6738943898e686b66ae7543eb274fd2e3fbe7e67`, archive SHA-256 `138b2145d118a1e9c8282b2dde9a0f482591ff99028a15a15d9c570192cda995`; its repository asset verifier passed before and after installation. The first CI run's asset and browser gates correctly rejected the previous stale bundle. Follow-up exact-head checks after committing this refreshed artifact are required.
+
+The existing encrypted backup metadata was inspected locally without opening or decrypting the archive: the recorded development backup is 19,409,232 bytes with SHA-256 `0f4687d59251491f884c65b38bf228ca9ba9dafe1d0459e79acdf5fcf85dd909`, matching the 7 December checkpoint. Its companion metadata file is 635 bytes. This is a development backup only; no production backup was found or verified.
 
 Actual TikTok playback was verified earlier against the official post in the local Stage 3 preview, not with the deterministic stub. The short-viewport fix does not alter iframe source or lifecycle. Physical-device playback remains unverified; the mobile actual-playback evidence used browser emulation.
 
@@ -31,7 +37,9 @@ The current repository base `origin/main` is `a2c3fcd41f62c4df9f47b19119d14aeb0c
 
 Hostinger MCP currently requires reauthentication (`UNAUTHORIZED`). The local `lx-prod` SSH alias points at `luxuryelite.web.id:65002`, uses the dedicated `id_ed25519_lx_hostinger` identity and is configured as `StrictHostKeyChecking accept-new`. No matching production host-key entry exists in either local `known_hosts` file. Since the prompt requires a previously verified host key, SSH was not attempted and no new key was trusted. No credentials or keys were read or displayed.
 
-As a result, the following target-host items remain unverified: deployed revision and document root; private Laravel root and storage permissions; CLI/web PHP and required extensions; MariaDB version/collation and runtime grants; GD/WebP; disk space; migration ledger and sponsor compatibility; effective CSP/security headers; Git auto-deployment; iZuna/Discord automation state; and current production backup metadata. The Hostinger connection must be reauthenticated and the exact production SSH host key pinned through an owner-controlled trusted channel before repeating read-only checks. Historical `PRODUCTION_READINESS_MASTER.md` observations are not treated as current production evidence.
+Read-only public HTTPS checks on 12 December returned 200 for `/` and `/lx-build/release.json`; the response marker reports source revision `2d4cd8a96390a57f23b6036daeca307c1b703758`. The home document references `/lx-build` assets. The public `/alliance/featured` endpoint returns 404. The marker is an asset marker, not proof of the server checkout or active backend revision. It is 25 commits behind acceptance-fix source `6738943` by ancestry, but that is not a verified production source gap; actual server HEAD and route configuration remain unknown. The observed HTTPS edge response had CSP `upgrade-insecure-requests` and no `X-Frame-Options`, `Referrer-Policy`, or HSTS header. This does not establish the origin's header policy. The development Hostinger domain could not be reached from this network.
+
+As a result, the following target-host items remain unverified: exact deployed source revision and document root; private Laravel root and storage permissions; CLI/web PHP and required extensions; MariaDB version/collation and runtime grants; GD/WebP; disk space; migration ledger and sponsor compatibility; origin CSP/security headers; Git auto-deployment; iZuna/Discord automation state; and current production backup metadata. The Hostinger connection must be reauthenticated and the exact production SSH host key pinned through an owner-controlled trusted channel before repeating read-only checks. Historical `PRODUCTION_READINESS_MASTER.md` observations are not treated as current production evidence.
 
 ## Backup and restore procedure
 
