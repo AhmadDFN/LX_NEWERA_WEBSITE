@@ -4,7 +4,7 @@
 
 - Branch: `feat/lx-alliance-launch`; PR #50 remains a Draft against `main`.
 - Worktree: `C:\Users\ASUS\.codex\worktrees\b93c\LX_NEWERA_WEBSITE`.
-- Alliance 1A implementation is locally complete and verified, but source changes have not yet been committed or pushed. The next step is review/stage/commit/push to the existing branch; this is authorized by the original launch request.
+- Alliance 1A source is committed as `34ebeb1676b1d47598410e754c38bf66fbc8ebc9` and pushed to the existing branch; PR #50 now points at that commit.
 - No merge, deploy, production database operation, or campaign seed was performed. Public Hero Takeover 1B remains behind its separate review gate.
 - Upstream source base remains `7c73ef29c13e517e3ed60aa4df43142291c244d7`; approved `main` base is `a2c3fcd41f62c4df9f47b19119d14aeb0c47b4da`.
 
@@ -25,7 +25,9 @@
 - `npm run format:check`, `npm run lint:check`, and `npm run types:check`: passed; Svelte reported 0 errors and 0 warnings.
 - `npm run build`: passed. Existing/general warnings: optional `fontaine` is absent, `/images/logo-lx.png` remains runtime-resolved, and the app chunk is 552 kB (>500 kB warning).
 - `git diff --check`: passed.
-- Local MySQL is unavailable; CI MySQL verification must be checked on PR #50 after push.
+- PR #50 CI for commit `34ebeb1`: PHP 8.3, 8.4, and 8.5 jobs passed; MySQL migrated behavior and upgrade/concurrency/rollback tests passed.
+- The first `hostinger-assets` job correctly failed because the checked-in deploy bundle is stale. Its artifact was produced successfully for source `34ebeb1`; archive SHA-256 matched `SHA256SUMS`. The bundle has not yet replaced `public/lx-build`.
+- Local MySQL is unavailable, so CI supplied the MySQL verification.
 
 ## QA artifact and local services
 
@@ -36,7 +38,6 @@
 
 ## Next steps
 
-1. Review the full staged source, tests, and this handoff; stage only intended project files.
-2. Commit and push the verified source to `feat/lx-alliance-launch`.
-3. Monitor PR #50 CI, including MySQL. Download the Hostinger frontend bundle from the matching CI run, confirm its source commit and checksums, then refresh only `public/lx-build` from that artifact in a separate commit and push.
-4. Confirm final CI and update the Draft PR #50 description. Stop at the Alliance 1A review gate; do not merge or deploy.
+1. Update this handoff to match the pushed commit and CI results, then commit and push the documentation correction.
+2. Download the Hostinger frontend artifact from a CI run for the final source commit; verify source SHA and checksum, replace only `public/lx-build`, verify locally, and push a separate bundle-only commit.
+3. Confirm final PR #50 checks and update its Draft description. Stop at the Alliance 1A review gate; do not merge or deploy.
