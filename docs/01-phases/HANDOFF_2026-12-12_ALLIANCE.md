@@ -4,7 +4,8 @@
 
 - Branch: `feat/lx-alliance-launch`; PR #50 remains a Draft against `main`.
 - Worktree: `C:\Users\ASUS\.codex\worktrees\b93c\LX_NEWERA_WEBSITE`.
-- Alliance 1A source is committed as `34ebeb1676b1d47598410e754c38bf66fbc8ebc9` and pushed to the existing branch; PR #50 now points at that commit.
+- Alliance 1A source is committed as `34ebeb1676b1d47598410e754c38bf66fbc8ebc9` and pushed; official frontend bundle is committed as `3b0c38c732d86ec14717807428c0f6bdc06ce5b8`.
+- PR #50 remains Draft. The latest reviewed implementation/bundle head has all required CI checks green.
 - No merge, deploy, production database operation, or campaign seed was performed. Public Hero Takeover 1B remains behind its separate review gate.
 - Upstream source base remains `7c73ef29c13e517e3ed60aa4df43142291c244d7`; approved `main` base is `a2c3fcd41f62c4df9f47b19119d14aeb0c47b4da`.
 
@@ -25,8 +26,8 @@
 - `npm run format:check`, `npm run lint:check`, and `npm run types:check`: passed; Svelte reported 0 errors and 0 warnings.
 - `npm run build`: passed. Existing/general warnings: optional `fontaine` is absent, `/images/logo-lx.png` remains runtime-resolved, and the app chunk is 552 kB (>500 kB warning).
 - `git diff --check`: passed.
-- PR #50 CI for commit `34ebeb1`: PHP 8.3, 8.4, and 8.5 jobs passed; MySQL migrated behavior and upgrade/concurrency/rollback tests passed.
-- The first `hostinger-assets` job correctly failed because the checked-in deploy bundle is stale. Its artifact was produced successfully for source `34ebeb1`; archive SHA-256 matched `SHA256SUMS`. The bundle has not yet replaced `public/lx-build`.
+- PR #50 CI for bundle commit `3b0c38c`: PHP 8.3, 8.4, and 8.5, MySQL migrated behavior and upgrade/concurrency/rollback checks, `hostinger-assets`, linter, and Calendar browser QA all passed.
+- The first `hostinger-assets` job correctly failed because the checked-in deploy bundle was stale. The official artifact for source `216c2bbc34633960fa90ab11195d0628d8cc03c4` was downloaded and checksum-verified, then installed into `public/lx-build`; `node scripts/hostinger-assets.mjs verify` passes.
 - Local MySQL is unavailable, so CI supplied the MySQL verification.
 
 ## QA artifact and local services
@@ -38,6 +39,6 @@
 
 ## Next steps
 
-1. Update this handoff to match the pushed commit and CI results, then commit and push the documentation correction.
-2. Download the Hostinger frontend artifact from a CI run for the final source commit; verify source SHA and checksum, replace only `public/lx-build`, verify locally, and push a separate bundle-only commit.
-3. Confirm final PR #50 checks and update its Draft description. Stop at the Alliance 1A review gate; do not merge or deploy.
+1. Await owner review/approval on Draft PR #50.
+2. Keep the separate Phase 1B Hero Takeover gate closed until its own review and approval.
+3. Do not merge or deploy as part of this checkpoint.
