@@ -11,6 +11,16 @@ OUT = Path(os.environ["RUNNER_TEMP"]) / "lx-alliance-browser"
 OUT.mkdir(parents=True, exist_ok=True)
 SIZES = [(1920, 1080), (1440, 900), (1366, 768), (1024, 768), (390, 844), (375, 812)]
 PLAYER = "https://www.tiktok.com/player/v1/**"
+CAMPAIGN = {
+    "id": "qa-alliance-stage3",
+    "partnerName": "QA RAPS POINT",
+    "title": "QA Alliance Other",
+    "mediaKind": "tiktok",
+    "postId": "7718034632498761012",
+    "sourceUrl": "https://www.tiktok.com/@lxe_team/video/7718034632498761012",
+    "mediaUrl": None,
+    "endsAt": None,
+}
 STUB = """<button id="finish">End video</button><script>
 const send = (type, value) => parent.postMessage({'x-tiktok-player': true, type, value}, '*');
 send('onPlayerReady');
@@ -40,6 +50,7 @@ with sync_playwright() as p:
             reduced_motion="no-preference" if width == 1920 else "reduce",
         )
         player_requests = []
+        ctx.route("**/alliance/featured", lambda route: route.fulfill(json={"campaign": CAMPAIGN}))
 
         def player(route):
             player_requests.append(route.request.url)
@@ -131,6 +142,7 @@ with sync_playwright() as p:
             expect(panel).to_have_count(0)
             expect(page.locator("iframe")).to_have_count(0)
             expect(page.get_by_role("button", name="Featured Alliance QA Alliance Other")).to_be_visible()
+            expect(page.get_by_role("button", name="Featured Alliance QA Alliance Other")).to_be_focused()
             page.reload(wait_until="domcontentloaded")
             expect(panel).to_have_count(0)
             mini = page.get_by_role("button", name="Featured Alliance QA Alliance Other")
@@ -142,6 +154,7 @@ with sync_playwright() as p:
             else:
                 panel.get_by_role("button", name="Continue to LX").click()
             expect(panel).to_have_count(0)
+            expect(mini).to_be_focused()
             page.locator("#sponsors").scroll_into_view_if_needed()
             page.set_viewport_size({"width": 375 if mobile else width, "height": 600})
             expect(page.get_by_role("heading", name="Precision is Our Luxury.")).to_be_visible()
@@ -178,6 +191,8 @@ with sync_playwright() as p:
         ctx.close()
 
     page = browser.new_page(reduced_motion="reduce")
+    current_campaign = {"campaign": CAMPAIGN}
+    page.route("**/alliance/featured", lambda route: route.fulfill(json=current_campaign.copy()))
     page.route(PLAYER, lambda route: route.fulfill(content_type="text/html", body="""<button id="play">Play video</button><script>
 const send = (type, value) => parent.postMessage({'x-tiktok-player': true, type, value}, '*');
 document.getElementById('play').onclick = () => send('onStateChange', 1);
@@ -210,8 +225,10 @@ parent.postMessage({'x-tiktok-player': true, type: 'onPlayerError', value: {erro
     expect(page.get_by_text("Video tidak tersedia. Coba buka di TikTok.")).to_be_visible(timeout=12000)
     expect(page.get_by_role("link", name="Watch on TikTok")).to_be_visible()
     page.get_by_role("button", name="Continue to LX").click()
-    page.route("**/alliance/featured", lambda route: route.fulfill(json={"campaign": None}))
-    page.get_by_role("button", name="Featured Alliance QA Alliance Other").click()
+    mini = page.get_by_role("button", name="Featured Alliance QA Alliance Other")
+    current_campaign["campaign"] = None
+    page.evaluate("window.dispatchEvent(new Event('pageshow'))")
+    expect(page.locator("[data-alliance-panel]")).to_have_count(0)
     expect(page.get_by_role("button", name="Featured Alliance QA Alliance Other")).to_have_count(0)
     expect(page.get_by_role("heading", name="Precision is Our Luxury.")).to_be_visible()
 
