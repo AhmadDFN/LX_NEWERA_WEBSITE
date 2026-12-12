@@ -32,7 +32,9 @@
     );
     let frame: HTMLIFrameElement | undefined = $state();
     let posterFailed = $state(false);
-    let player = $state<'idle' | 'loading' | 'ready' | 'unavailable'>('idle');
+    let player = $state<
+        'idle' | 'loading' | 'waiting' | 'ready' | 'unavailable'
+    >('idle');
 
     function playerMessage(event: MessageEvent) {
         if (
@@ -43,7 +45,10 @@
             return;
         }
 
-        if (event.data.type === 'onPlayerReady') {
+        if (
+            event.data.type === 'onPlayerReady' ||
+            (event.data.type === 'onStateChange' && event.data.value === 1)
+        ) {
             player = 'ready';
         }
 
@@ -67,7 +72,7 @@
         }
 
         const timeout = window.setTimeout(() => {
-            player = 'unavailable';
+            player = 'waiting';
         }, 8000);
 
         return () => window.clearTimeout(timeout);
@@ -122,7 +127,7 @@
         class="relative mx-auto aspect-[9/16] w-[min(100%,13rem,42dvh)] overflow-hidden rounded-xl border border-cyan-200/25 bg-[#020612] lg:mr-8 lg:w-[min(19vw,13rem,43dvh)]"
         data-alliance-media
     >
-        {#if playerUrl && (player === 'loading' || player === 'ready')}
+        {#if playerUrl && player !== 'idle' && player !== 'unavailable'}
             <iframe
                 bind:this={frame}
                 src={playerUrl}
@@ -170,4 +175,9 @@
             {/if}
         {/if}
     </div>
+    {#if player === 'waiting'}
+        <p role="status" class="text-sm text-slate-300 lg:col-span-2">
+            Jika pemutar belum tampil, buka video di TikTok.
+        </p>
+    {/if}
 </section>

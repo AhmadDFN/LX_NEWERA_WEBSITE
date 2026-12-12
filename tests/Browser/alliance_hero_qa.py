@@ -90,7 +90,26 @@ with sync_playwright() as p:
         ctx.close()
 
     page = browser.new_page(reduced_motion="reduce")
-    page.route(PLAYER, lambda route: route.fulfill(status=403, body="Player blocked"))
+    page.route(PLAYER, lambda route: route.fulfill(content_type="text/html", body="""<button id="play">Play video</button><script>
+const send = (type, value) => parent.postMessage({'x-tiktok-player': true, type, value}, '*');
+document.getElementById('play').onclick = () => send('onStateChange', 1);
+</script>"""))
+    open_home(page)
+    page.get_by_role("button", name="Muat video TikTok").click()
+    play = page.frame_locator("iframe").get_by_role("button", name="Play video")
+    expect(play).to_be_visible()
+    hint = page.get_by_text("Jika pemutar belum tampil, buka video di TikTok.")
+    expect(hint).to_be_visible(timeout=12000)
+    expect(play).to_be_visible()
+    play.click()
+    expect(hint).to_have_count(0)
+    expect(page.locator("[data-alliance-media] iframe")).to_have_count(1)
+    page.close()
+
+    page = browser.new_page(reduced_motion="reduce")
+    page.route(PLAYER, lambda route: route.fulfill(content_type="text/html", body="""<script>
+parent.postMessage({'x-tiktok-player': true, type: 'onPlayerError', value: {errorCode: 2001}}, '*');
+</script>"""))
     open_home(page)
     page.get_by_role("button", name="Muat video TikTok").click()
     expect(page.get_by_text("Video tidak tersedia. Coba buka di TikTok.")).to_be_visible(timeout=12000)
