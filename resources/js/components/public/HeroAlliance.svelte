@@ -10,6 +10,7 @@
     let { children }: { children: Snippet } = $props();
     let campaign: AllianceCampaign | null = $state(null);
     let opened = $state(false);
+    let heroRestoring = $state(false);
     let mobile = $state(false);
     let dialog: HTMLDialogElement | undefined = $state();
     let reopenButton: HTMLButtonElement | undefined = $state();
@@ -54,11 +55,17 @@
         }
 
         markSeen(campaign.id);
+        heroRestoring = false;
         opened = true;
     }
 
-    async function closePanel() {
+    function restoreHero() {
+        heroRestoring = !mobile;
         opened = false;
+    }
+
+    async function closePanel() {
+        restoreHero();
         await tick();
         (
             reopenButton ??
@@ -95,7 +102,7 @@
             ) {
                 void closePanel();
             } else {
-                opened = false;
+                restoreHero();
             }
         }
 
@@ -133,6 +140,7 @@
 
             if (explicit && campaign) {
                 markSeen(campaign.id);
+                heroRestoring = false;
                 opened = true;
 
                 if (!mobile) {
@@ -226,7 +234,13 @@
 </script>
 
 <div class="min-w-0">
-    <div hidden={opened && !mobile}>
+    <div
+        hidden={opened && !mobile}
+        class:alliance-hero-restore={heroRestoring}
+        onanimationend={() => {
+            heroRestoring = false;
+        }}
+    >
         {@render children()}
         {#if campaign && !opened}
             <button
@@ -236,7 +250,7 @@
                 onclick={() => {
                     void refresh(true);
                 }}
-                class="mx-auto mt-5 flex min-h-16 w-full max-w-sm items-center gap-3 rounded-xl border border-cyan-300/35 bg-[#091326] p-2 text-left text-white hover:border-cyan-200 focus-visible:outline-2 focus-visible:outline-cyan-300 lg:mx-0"
+                class="mx-auto mt-5 flex min-h-16 w-full max-w-sm items-center gap-3 rounded-xl border border-cyan-300/35 bg-[#091326] p-2 text-left text-white transition duration-200 motion-reduce:transition-none hover:-translate-y-0.5 hover:border-cyan-200 hover:shadow-lg hover:shadow-cyan-400/10 focus-visible:border-yellow-300 focus-visible:ring-2 focus-visible:ring-cyan-300/40 focus-visible:outline-2 focus-visible:outline-cyan-300 lg:mx-0"
             >
                 {#if campaign.mediaUrl && !thumbnailFailed}
                     <img
@@ -287,3 +301,37 @@
         {/key}
     {/if}
 </div>
+
+<style>
+    @media (prefers-reduced-motion: no-preference) {
+        .alliance-hero-restore {
+            animation: alliance-hero-restored 280ms ease-out both;
+        }
+
+        @keyframes alliance-hero-restored {
+            from {
+                opacity: 0;
+                transform: translate3d(0, 4px, 0);
+            }
+
+            to {
+                opacity: 1;
+                transform: translate3d(0, 0, 0);
+            }
+        }
+
+        @media (min-width: 1024px) {
+            @keyframes alliance-hero-restored {
+                from {
+                    opacity: 0;
+                    transform: translate3d(10px, 0, 0);
+                }
+
+                to {
+                    opacity: 1;
+                    transform: translate3d(0, 0, 0);
+                }
+            }
+        }
+    }
+</style>

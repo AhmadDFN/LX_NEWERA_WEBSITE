@@ -181,3 +181,37 @@
         </p>
     {/if}
 </section>
+
+<style>
+    @media (prefers-reduced-motion: no-preference) {
+        [data-alliance-panel] {
+            animation: alliance-panel-enter 240ms ease-out both;
+        }
+
+        @keyframes alliance-panel-enter {
+            from {
+                opacity: 0;
+                transform: translate3d(0, 4px, 0);
+            }
+
+            to {
+                opacity: 1;
+                transform: translate3d(0, 0, 0);
+            }
+        }
+
+        @media (min-width: 1024px) {
+            @keyframes alliance-panel-enter {
+                from {
+                    opacity: 0;
+                    transform: translate3d(12px, 0, 0);
+                }
+
+                to {
+                    opacity: 1;
+                    transform: translate3d(0, 0, 0);
+                }
+            }
+        }
+    }
+</style>

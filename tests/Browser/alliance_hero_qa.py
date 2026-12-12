@@ -21,7 +21,9 @@ document.getElementById('finish').onclick = () => send('onStateChange', 0);
 def open_home(page, skip=False):
     page.goto(BASE, wait_until="domcontentloaded")
     if skip:
-        page.get_by_role("button", name="Skip intro").click()
+        skip_button = page.get_by_role("button", name="Skip intro")
+        if skip_button.is_visible():
+            skip_button.click()
     expect(page.locator("[data-alliance-panel]")).to_be_visible(timeout=12000)
 
 
@@ -53,6 +55,14 @@ with sync_playwright() as p:
         bounds = media.bounding_box()
         assert abs(bounds["width"] / bounds["height"] - 9 / 16) < 0.01, (width, bounds)
         assert not player_requests, player_requests
+        if width == 1920:
+            assert page.locator("[data-alliance-panel]").evaluate(
+                "node => getComputedStyle(node).animationDuration"
+            ) == "0.24s"
+        if width == 1440:
+            assert page.locator("[data-alliance-panel]").evaluate(
+                "node => getComputedStyle(node).animationDuration"
+            ) == "0s"
         if mobile:
             expect(page.get_by_role("dialog", name="QA Alliance Other")).to_be_visible()
             expect(close).to_be_focused()
@@ -65,6 +75,8 @@ with sync_playwright() as p:
             expect(emblem).to_be_visible()
             assert emblem.bounding_box()["x"] + emblem.bounding_box()["width"] <= panel.bounding_box()["x"] + 1
         if width in (1440, 390):
+            if mobile:
+                close.focus()
             page.screenshot(path=str(OUT / f"alliance-{width}.png"), animations="disabled")
         panel.get_by_role("button", name="Muat video TikTok").click()
         page.frame_locator("iframe").locator("#finish").click()
@@ -84,6 +96,7 @@ with sync_playwright() as p:
         page.reload(wait_until="domcontentloaded")
         expect(mini).to_be_visible()
         expect(panel).to_have_count(0)
+        expect(page.locator("#sponsors")).to_be_attached()
         mini.click()
         expect(panel).to_be_visible()
         assert not errors, (width, errors)
@@ -99,11 +112,18 @@ document.getElementById('play').onclick = () => send('onStateChange', 1);
     play = page.frame_locator("iframe").get_by_role("button", name="Play video")
     expect(play).to_be_visible()
     hint = page.get_by_text("Jika pemutar belum tampil, buka video di TikTok.")
+    iframe = page.locator("[data-alliance-media] iframe").element_handle()
     expect(hint).to_be_visible(timeout=12000)
     expect(play).to_be_visible()
+    assert iframe.evaluate(
+        "node => node === document.querySelector('[data-alliance-media] iframe')"
+    )
     play.click()
     expect(hint).to_have_count(0)
     expect(page.locator("[data-alliance-media] iframe")).to_have_count(1)
+    assert iframe.evaluate(
+        "node => node === document.querySelector('[data-alliance-media] iframe')"
+    )
     page.close()
 
     page = browser.new_page(reduced_motion="reduce")
@@ -140,6 +160,49 @@ parent.postMessage({'x-tiktok-player': true, type: 'onPlayerError', value: {erro
     expect(expiry_page.get_by_alt_text("QA expiring image")).to_have_js_property("naturalWidth", 1)
     expect(expiry_page.locator("[data-alliance-panel]")).to_have_count(0, timeout=8000)
     expect(expiry_page.get_by_role("heading", name="Precision is Our Luxury.")).to_be_visible()
+
+    replacement_page = browser.new_page(reduced_motion="reduce")
+    selection = {
+        "id": "qa-revalidation-a",
+        "title": "QA Alliance Revalidation A",
+        "partnerName": "QA",
+        "mediaKind": "image",
+        "postId": None,
+        "sourceUrl": None,
+        "mediaUrl": "/qa-expiring-poster",
+        "endsAt": None,
+    }
+
+    def selected(route):
+        route.fulfill(json={"campaign": selection.copy()})
+
+    replacement_page.route("**/alliance/featured", selected)
+    replacement_page.route(
+        "**/qa-expiring-poster",
+        lambda route: route.fulfill(
+            content_type="image/png",
+            body=bytes.fromhex(
+                "89504e470d0a1a0a0000000d4948445200000001000000010804000000b51c0c02"
+                "0000000b4944415478da6364f80f00010501012718e3660000000049454e44ae426082"
+            ),
+        ),
+    )
+    open_home(replacement_page)
+    expect(
+        replacement_page.get_by_role("heading", name="QA Alliance Revalidation A")
+    ).to_be_visible()
+    selection.update(id="qa-revalidation-b", title="QA Alliance Revalidation B")
+    replacement_page.evaluate("window.dispatchEvent(new Event('pageshow'))")
+    expect(
+        replacement_page.get_by_role("heading", name="QA Alliance Revalidation B")
+    ).to_be_visible()
+    selection.update(id="qa-revalidation-c", title="QA Alliance Revalidation C")
+    replacement_page.evaluate(
+        "document.dispatchEvent(new Event('visibilitychange'))"
+    )
+    expect(
+        replacement_page.get_by_role("heading", name="QA Alliance Revalidation C")
+    ).to_be_visible()
     browser.close()
 
 print("Alliance Hero browser QA passed at all six requested viewport sizes.")
