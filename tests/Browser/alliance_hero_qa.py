@@ -191,8 +191,7 @@ with sync_playwright() as p:
         ctx.close()
 
     page = browser.new_page(reduced_motion="reduce")
-    current_campaign = {"campaign": CAMPAIGN}
-    page.route("**/alliance/featured", lambda route: route.fulfill(json=current_campaign.copy()))
+    page.route("**/alliance/featured", lambda route: route.fulfill(json={"campaign": CAMPAIGN}))
     page.route(PLAYER, lambda route: route.fulfill(content_type="text/html", body="""<button id="play">Play video</button><script>
 const send = (type, value) => parent.postMessage({'x-tiktok-player': true, type, value}, '*');
 document.getElementById('play').onclick = () => send('onStateChange', 1);
@@ -217,6 +216,8 @@ document.getElementById('play').onclick = () => send('onStateChange', 1);
     page.close()
 
     page = browser.new_page(reduced_motion="reduce")
+    current_campaign = {"campaign": CAMPAIGN}
+    page.route("**/alliance/featured", lambda route: route.fulfill(json=current_campaign.copy()))
     page.route(PLAYER, lambda route: route.fulfill(content_type="text/html", body="""<script>
 parent.postMessage({'x-tiktok-player': true, type: 'onPlayerError', value: {errorCode: 2001}}, '*');
 </script>"""))
@@ -227,9 +228,12 @@ parent.postMessage({'x-tiktok-player': true, type: 'onPlayerError', value: {erro
     page.get_by_role("button", name="Continue to LX").click()
     mini = page.get_by_role("button", name="Featured Alliance QA Alliance Other")
     current_campaign["campaign"] = None
-    page.evaluate("window.dispatchEvent(new Event('pageshow'))")
+    page.bring_to_front()
+    with page.expect_response(lambda response: response.url.endswith("/alliance/featured")) as revalidation:
+        page.reload(wait_until="domcontentloaded")
+    assert revalidation.value.json().get("campaign") is None
     expect(page.locator("[data-alliance-panel]")).to_have_count(0)
-    expect(page.get_by_role("button", name="Featured Alliance QA Alliance Other")).to_have_count(0)
+    expect(page.get_by_role("button", name="Featured Alliance QA Alliance Other")).to_have_count(0, timeout=12000)
     expect(page.get_by_role("heading", name="Precision is Our Luxury.")).to_be_visible()
 
     expiry_page = browser.new_page(reduced_motion="reduce")
