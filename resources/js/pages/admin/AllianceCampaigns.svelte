@@ -29,13 +29,23 @@
         campaigns,
         partners,
         featuredCampaignId,
+        settingsVersion,
         previewUrl,
     }: {
         campaigns: Campaign[];
         partners: Partner[];
         featuredCampaignId: number | null;
+        settingsVersion: number;
         previewUrl: string;
     } = $props();
+
+    let busy = $state(false);
+    const start = () => {
+        busy = true;
+    };
+    const finish = () => {
+        busy = false;
+    };
 
     const localDate = (value: string | null) =>
         value ? value.slice(0, 16) : '';
@@ -46,12 +56,19 @@
         action={entry
             ? `/management/alliance/campaigns/${entry.id}`
             : '/management/alliance/campaigns'}
-        method={entry ? 'patch' : 'post'}
+        method="post"
+        errorBag={entry ? 'alliance-edit-' + entry.id : 'alliance-create'}
+        onStart={start}
+        onFinish={finish}
         enctype="multipart/form-data"
         class="grid gap-4 sm:grid-cols-2"
     >
         {#snippet children({ errors, processing, recentlySuccessful })}
             {#if entry}<input
+                    type="hidden"
+                    name="_method"
+                    value="PATCH"
+                /><input
                     type="hidden"
                     name="version"
                     value={entry.version}
@@ -69,7 +86,7 @@
                         <option value={partner.id}
                             >{partner.name}{partner.is_active
                                 ? ''
-                                : ' · nonaktif'}</option
+                                : ' Â· nonaktif'}</option
                         >
                     {/each}
                 </select>
@@ -80,7 +97,7 @@
                     value={entry?.title ?? ''}
                     maxlength={160}
                     required
-                    placeholder="LX × RAPS POINT"
+                    placeholder="LX Ã— RAPS POINT"
                 /></label
             >
             <label class="grid gap-1">
@@ -106,12 +123,12 @@
             <div class="grid gap-1">
                 <span>Placement</span>
                 <span class="rounded-md border bg-background p-2 text-sm"
-                    >Featured · Exclusive selection</span
+                    >Featured Â· Exclusive selection</span
                 >
                 <input type="hidden" name="placement" value="featured" />
             </div>
             <label class="grid gap-1"
-                >Prioritas 1–100<Input
+                >Prioritas 1â€“100<Input
                     name="priority"
                     type="number"
                     min={1}
@@ -165,10 +182,64 @@
                 </p>{/if}
             <Button
                 type="submit"
-                disabled={processing}
+                disabled={busy || processing}
                 class="justify-self-start"
-                >{processing ? 'Menyimpan…' : 'Simpan campaign'}</Button
+                >{processing ? 'Menyimpanâ€¦' : 'Simpan campaign'}</Button
             >
+        {/snippet}
+    </Form>
+{/snippet}
+
+{#snippet actionForm(
+    campaign: Campaign,
+    action: string,
+    label: string,
+    disabled = false,
+)}
+    <Form
+        action={action === 'preview'
+            ? previewUrl
+            : '/management/alliance/campaigns/' + campaign.id + '/' + action}
+        method="post"
+        errorBag={'alliance-' + action + '-' + campaign.id}
+        onStart={start}
+        onFinish={finish}
+    >
+        {#snippet children({ errors, processing })}
+            {#if action === 'preview'}
+                <input type="hidden" name="campaign_id" value={campaign.id} />
+            {:else}
+                <input type="hidden" name="version" value={campaign.version} />
+            {/if}
+            {#if action === 'feature'}
+                <input
+                    type="hidden"
+                    name="settings_version"
+                    value={settingsVersion}
+                />
+            {/if}
+            <Button
+                variant={action === 'published' ? 'default' : 'outline'}
+                type="submit"
+                disabled={busy || processing || disabled}
+                onclick={(event) => {
+                    if (
+                        action === 'feature' &&
+                        featuredCampaignId !== null &&
+                        featuredCampaignId !== campaign.id &&
+                        !window.confirm(
+                            'Ganti campaign exclusive yang sedang dipilih?',
+                        )
+                    ) {
+                        event.preventDefault();
+                    }
+                }}>{processing ? 'Memproses…' : label}</Button
+            >
+            {#each Object.entries(errors) as [field, error] (field)}
+                <p role="alert" class="mt-2 text-sm text-destructive">
+                    {error}
+                </p>
+            {/each}
         {/snippet}
     </Form>
 {/snippet}
@@ -189,7 +260,7 @@
 
     <section class="space-y-3" aria-labelledby="alliance-campaigns-title">
         <h2 id="alliance-campaigns-title" class="text-xl font-semibold">
-            Campaign tersimpan · {campaigns.length}
+            Campaign tersimpan Â· {campaigns.length}
         </h2>
         {#if campaigns.length === 0}<p
                 class="lx-work-panel p-5 text-sm text-muted-foreground"
@@ -206,7 +277,7 @@
                         <p
                             class="font-mono text-xs uppercase tracking-widest text-cyan-400"
                         >
-                            {campaign.placement} · {campaign.lifecycle}
+                            {campaign.placement} Â· {campaign.lifecycle}
                         </p>
                         <h3 class="mt-1 text-lg font-semibold">
                             {campaign.title}
@@ -214,7 +285,7 @@
                         <p class="text-sm text-muted-foreground">
                             {campaign.partnerName}{campaign.partnerActive
                                 ? ''
-                                : ' · partner nonaktif'} · prioritas {campaign.priority}
+                                : ' Â· partner nonaktif'} Â· prioritas {campaign.priority}
                         </p>
                     </div>
                     {#if featuredCampaignId === campaign.id}<span
@@ -222,89 +293,39 @@
                             >Exclusive selection</span
                         >{/if}
                 </header>
-                <details class="rounded-lg border p-4">
-                    <summary class="cursor-pointer font-medium"
-                        >Edit campaign</summary
-                    >
-                    <div class="mt-4">{@render editor(campaign)}</div>
-                </details>
-                <div class="flex flex-wrap gap-2">
-                    <Form action={previewUrl} method="post"
-                        ><input
-                            type="hidden"
-                            name="campaign_id"
-                            value={campaign.id}
-                        /><Button variant="outline" type="submit"
-                            >Pratinjau</Button
-                        ></Form
-                    >
-                    {#if campaign.publish_state === 'draft' || campaign.publish_state === 'paused'}
-                        <Form
-                            action={`/management/alliance/campaigns/${campaign.id}/published`}
-                            method="post"
-                            ><input
-                                type="hidden"
-                                name="version"
-                                value={campaign.version}
-                            /><Button
-                                type="submit"
-                                disabled={!campaign.partnerActive}
-                                >{campaign.publish_state === 'draft'
-                                    ? 'Publikasikan'
-                                    : 'Lanjutkan'}</Button
-                            ></Form
+                {#if campaign.publish_state !== 'archived'}
+                    <details class="rounded-lg border p-4">
+                        <summary class="cursor-pointer font-medium"
+                            >Edit campaign</summary
                         >
+                        <div class="mt-4">{@render editor(campaign)}</div>
+                    </details>
+                {/if}
+                <div class="flex flex-wrap gap-2">
+                    {@render actionForm(campaign, 'preview', 'Pratinjau')}
+                    {#if campaign.publish_state === 'draft' || campaign.publish_state === 'paused'}
+                        {@render actionForm(
+                            campaign,
+                            'published',
+                            campaign.publish_state === 'draft'
+                                ? 'Publikasikan'
+                                : 'Lanjutkan',
+                            !campaign.partnerActive,
+                        )}
                     {/if}
                     {#if campaign.publish_state === 'published'}
-                        <Form
-                            action={`/management/alliance/campaigns/${campaign.id}/paused`}
-                            method="post"
-                            ><input
-                                type="hidden"
-                                name="version"
-                                value={campaign.version}
-                            /><Button variant="outline" type="submit"
-                                >Jeda</Button
-                            ></Form
-                        >
+                        {@render actionForm(campaign, 'paused', 'Jeda')}
                     {/if}
                     {#if campaign.publish_state !== 'archived'}
-                        <Form
-                            action={`/management/alliance/campaigns/${campaign.id}/archived`}
-                            method="post"
-                            ><input
-                                type="hidden"
-                                name="version"
-                                value={campaign.version}
-                            /><Button variant="outline" type="submit"
-                                >Arsipkan</Button
-                            ></Form
-                        >
+                        {@render actionForm(campaign, 'archived', 'Arsipkan')}
                     {/if}
                     {#if campaign.canSelectFeatured}
-                        <Form
-                            action={`/management/alliance/campaigns/${campaign.id}/feature`}
-                            method="post"
-                            ><input
-                                type="hidden"
-                                name="version"
-                                value={campaign.version}
-                            /><Button
-                                variant="outline"
-                                type="submit"
-                                onclick={(event) => {
-                                    if (
-                                        featuredCampaignId &&
-                                        featuredCampaignId !== campaign.id &&
-                                        !window.confirm(
-                                            'Ganti campaign exclusive yang sedang dipilih?',
-                                        )
-                                    ) {
-                                        event.preventDefault();
-                                    }
-                                }}>Pilih sebagai Featured</Button
-                            ></Form
-                        >
+                        {@render actionForm(
+                            campaign,
+                            'feature',
+                            'Pilih sebagai Featured',
+                            featuredCampaignId === campaign.id,
+                        )}
                     {/if}
                 </div>
             </article>

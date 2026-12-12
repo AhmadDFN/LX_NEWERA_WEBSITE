@@ -22,11 +22,13 @@ class AllianceCampaignController
         abort_unless(Schema::hasTable('alliance_campaigns') && Schema::hasTable('alliance_settings'), 503, 'Jalankan migrasi Alliance terlebih dahulu.');
         $campaigns = AllianceCampaign::query()->with('sponsor:id,name,is_active')->orderByDesc('updated_at')->get()
             ->map(fn (AllianceCampaign $campaign) => $this->managementRow($campaign));
+        $settings = DB::table('alliance_settings')->find(1);
 
         return Inertia::render('admin/AllianceCampaigns', [
             'campaigns' => $campaigns,
             'partners' => DB::table('sponsors')->orderBy('name')->get(['id', 'name', 'is_active']),
-            'featuredCampaignId' => DB::table('alliance_settings')->where('id', 1)->value('featured_campaign_id'),
+            'featuredCampaignId' => $settings?->featured_campaign_id === null ? null : (int) $settings->featured_campaign_id,
+            'settingsVersion' => (int) ($settings->version ?? 0),
             'previewUrl' => route('management.alliance.preview'),
         ]);
     }
@@ -34,6 +36,9 @@ class AllianceCampaignController
     public function save(Request $request, AllianceMedia $media, ?int $id = null)
     {
         $allowed = ['sponsor_id', 'title', 'media_kind', 'source_url', 'placement', 'priority', 'starts_at', 'ends_at', 'version', 'media_upload'];
+        if ($id && $request->isMethod('PATCH')) {
+            $allowed[] = '_method';
+        }
         abort_if(array_diff(array_keys($request->all()), $allowed) !== [], 403);
         $data = $request->validate([
             'sponsor_id' => ['required', 'integer', Rule::exists('sponsors', 'id')],
@@ -74,12 +79,15 @@ class AllianceCampaignController
         try {
             DB::transaction(function () use ($request, $id, $data, $freshPath, &$oldPath): void {
                 $campaign = $id ? AllianceCampaign::query()->lockForUpdate()->findOrFail($id) : new AllianceCampaign;
+                if ($campaign->publish_state === 'archived') {
+                    throw ValidationException::withMessages(['campaign' => 'Campaign yang diarsipkan tidak dapat diedit.']);
+                }
                 if ($id && $campaign->version !== (int) $data['version']) {
                     throw ValidationException::withMessages(['version' => 'Campaign telah berubah. Muat ulang sebelum menyimpan.']);
                 }
                 $before = $id ? $this->auditFields($campaign) : [];
                 $oldPath = $campaign->media_path;
-                $fields = collect($data)->except(['version'])->all();
+                $fields = collect($data)->except(['version', 'media_upload'])->all();
                 if ($freshPath) {
                     $fields['media_path'] = $freshPath;
                 } elseif (! $id) {
@@ -115,6 +123,14 @@ class AllianceCampaignController
             if ($campaign->version !== (int) $data['version']) {
                 throw ValidationException::withMessages(['version' => 'Campaign telah berubah. Muat ulang sebelum melanjutkan.']);
             }
+            $allowed = match ($campaign->publish_state) {
+                'draft', 'paused' => ['published', 'archived'],
+                'published' => ['paused', 'archived'],
+                default => [],
+            };
+            if (! in_array($state, $allowed, true)) {
+                throw ValidationException::withMessages(['state' => 'Perubahan status ini tidak tersedia untuk campaign tersebut.']);
+            }
             if ($state === 'published') {
                 $this->assertPublishable($campaign);
             }
@@ -128,9 +144,12 @@ class AllianceCampaignController
 
     public function selectFeatured(Request $request, AllianceCampaigns $campaigns, int $id)
     {
-        abort_if(array_diff(array_keys($request->all()), ['version']) !== [], 403);
-        $data = $request->validate(['version' => ['required', 'integer', 'min:1']]);
-        $campaigns->selectFeatured($id, (int) $data['version'], $request);
+        abort_if(array_diff(array_keys($request->all()), ['version', 'settings_version']) !== [], 403);
+        $data = $request->validate([
+            'version' => ['required', 'integer', 'min:1'],
+            'settings_version' => ['required', 'integer', 'min:0'],
+        ]);
+        $campaigns->selectFeatured($id, (int) $data['version'], (int) $data['settings_version'], $request);
 
         return back();
     }
@@ -150,20 +169,28 @@ class AllianceCampaignController
         return $this->imageResponse(AllianceCampaign::findOrFail($campaign));
     }
 
-    public function publicMedia(int $campaign, AllianceCampaigns $campaigns)
+    public function publicMedia(Request $request, int $campaign, AllianceCampaigns $campaigns)
     {
-        abort_unless(Schema::hasTable('alliance_campaigns'), 404);
-        $record = AllianceCampaign::findOrFail($campaign);
-        abort_unless(($campaigns->publicSelection()['id'] ?? null) === (string) $record->id, 404);
+        $record = $campaigns->eligibleCampaign();
+        $revision = $request->query('revision');
+        abort_unless($record && (int) $record->id === $campaign && is_string($revision)
+            && hash_equals($campaigns->mediaRevision($record), $revision), 404);
 
         return $this->imageResponse($record);
     }
 
     private function imageResponse(AllianceCampaign $campaign)
     {
-        abort_unless($campaign->media_path && Storage::disk('local')->exists($campaign->media_path), 404);
+        $stream = $campaign->media_path ? Storage::disk('local')->readStream($campaign->media_path) : null;
+        abort_unless(is_resource($stream), 404);
 
-        return Storage::disk('local')->response($campaign->media_path, null, ['Content-Type' => 'image/webp', 'Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff']);
+        return response()->stream(function () use ($stream): void {
+            try {
+                fpassthru($stream);
+            } finally {
+                fclose($stream);
+            }
+        }, 200, ['Content-Type' => 'image/webp', 'Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff']);
     }
 
     private function assertPublishable(AllianceCampaign $campaign): void
@@ -203,17 +230,22 @@ class AllianceCampaignController
     private function managementRow(AllianceCampaign $campaign, bool $preview = false): array
     {
         $current = now('UTC');
-        $eligible = $campaign->publish_state === 'published' && $campaign->sponsor?->is_active
-            && (! $campaign->starts_at || $campaign->starts_at->lessThanOrEqualTo($current))
-            && (! $campaign->ends_at || $campaign->ends_at->greaterThan($current));
+        $lifecycle = match (true) {
+            $campaign->publish_state !== 'published' => $campaign->publish_state,
+            ! $campaign->sponsor?->is_active => 'partner-inactive',
+            $campaign->ends_at?->lessThanOrEqualTo($current) => 'expired',
+            $campaign->starts_at?->greaterThan($current) => 'scheduled',
+            default => 'active',
+        };
 
         $row = [
             ...$this->auditFields($campaign),
+            'id' => (int) $campaign->id,
             'partnerName' => $campaign->sponsor?->name,
             'partnerActive' => (bool) $campaign->sponsor?->is_active,
-            'lifecycle' => $campaign->publish_state !== 'published' ? $campaign->publish_state : (! $eligible ? (($campaign->starts_at && $campaign->starts_at->greaterThan($current)) ? 'scheduled' : 'expired') : 'active'),
-            'managementMediaUrl' => $campaign->media_path ? route('management.alliance.preview-media', $campaign) : null,
-            'publicEligible' => $eligible,
+            'lifecycle' => $lifecycle,
+            'managementMediaUrl' => $campaign->media_path ? route('management.alliance.preview-media', ['campaign' => $campaign, 'v' => $campaign->version]) : null,
+            'publicEligible' => $lifecycle === 'active',
             'canSelectFeatured' => $campaign->publish_state === 'published' && $campaign->placement === 'featured'
                 && $campaign->sponsor?->is_active && (! $campaign->ends_at || $campaign->ends_at->greaterThan($current)),
             'preview' => $preview,

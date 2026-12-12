@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use App\Services\AllianceCampaigns;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -57,7 +58,7 @@ it('keeps draft, paused, expired, and inactive-partner campaigns out of the publ
     $this->actingAs($manager)->post('/management/alliance/campaigns', alliancePayload($sponsor))->assertSessionHasNoErrors();
     $campaign = DB::table('alliance_campaigns')->sole();
     $this->actingAs($manager)->post('/management/alliance/campaigns/'.$campaign->id.'/published', ['version' => 1])->assertSessionHasNoErrors();
-    $this->actingAs($manager)->post('/management/alliance/campaigns/'.$campaign->id.'/feature', ['version' => 2])->assertSessionHasNoErrors();
+    $this->actingAs($manager)->post('/management/alliance/campaigns/'.$campaign->id.'/feature', ['version' => 2, 'settings_version' => 0])->assertSessionHasNoErrors();
     $this->assertDatabaseHas('alliance_settings', ['featured_campaign_id' => $campaign->id]);
     $this->get('/')->assertInertia(fn (Assert $page) => $page->where('allianceCampaign.postId', '7718034632498761012')->missing('allianceCampaign.version')->missing('allianceCampaign.media_path'));
     $this->post('/management/alliance/campaigns/'.$campaign->id.'/paused', ['version' => 2])->assertSessionHasNoErrors();
@@ -76,7 +77,7 @@ it('stores WIB publication windows in UTC and applies inclusive start and exclus
     $campaign = DB::table('alliance_campaigns')->sole();
     expect($campaign->starts_at)->toStartWith('2026-12-12 17:00:00')->and($campaign->ends_at)->toStartWith('2026-12-12 18:00:00');
     $this->post('/management/alliance/campaigns/'.$campaign->id.'/published', ['version' => 1])->assertSessionHasNoErrors();
-    $this->actingAs($manager)->post('/management/alliance/campaigns/'.$campaign->id.'/feature', ['version' => 2])->assertSessionHasNoErrors();
+    $this->actingAs($manager)->post('/management/alliance/campaigns/'.$campaign->id.'/feature', ['version' => 2, 'settings_version' => 0])->assertSessionHasNoErrors();
     $this->assertDatabaseHas('alliance_settings', ['featured_campaign_id' => $campaign->id]);
     $this->get('/')->assertInertia(fn (Assert $page) => $page->where('allianceCampaign', null));
 
@@ -102,11 +103,13 @@ it('keeps uploaded campaign media private until publication and serves only the 
     $member = User::factory()->create(['role' => 'user']);
     $this->actingAs($member)->get('/management/alliance/campaigns/'.$campaign->id.'/media')->assertForbidden();
     $this->actingAs($manager)->post('/management/alliance/campaigns/'.$campaign->id.'/published', ['version' => 1])->assertSessionHasNoErrors();
-    $this->actingAs($manager)->post('/management/alliance/campaigns/'.$campaign->id.'/feature', ['version' => 2])->assertSessionHasNoErrors();
+    $this->actingAs($manager)->post('/management/alliance/campaigns/'.$campaign->id.'/feature', ['version' => 2, 'settings_version' => 0])->assertSessionHasNoErrors();
     $this->assertDatabaseHas('alliance_settings', ['featured_campaign_id' => $campaign->id]);
-    $this->get('/alliance-media/'.$campaign->id)->assertOk()->assertHeader('Cache-Control', 'no-store, private');
-    DB::table('alliance_campaigns')->where('id', $campaign->id)->update(['publish_state' => 'paused']);
+    $mediaUrl = app(AllianceCampaigns::class)->publicSelection()['mediaUrl'];
+    $this->get($mediaUrl)->assertOk()->assertHeader('Cache-Control', 'no-store, private');
     $this->get('/alliance-media/'.$campaign->id)->assertNotFound();
+    DB::table('alliance_campaigns')->where('id', $campaign->id)->update(['publish_state' => 'paused']);
+    $this->get($mediaUrl)->assertNotFound();
 });
 
 it('rejects invalid date ranges and image campaigns without approved media', function () {
@@ -160,11 +163,64 @@ it('allows superadmin to manage and publish campaigns with original audit attrib
     $this->assertDatabaseHas('activity_logs', ['actor_user_id' => $owner->id, 'actor_role' => 'superadmin', 'action' => 'campaign.published']);
 });
 
+it('rejects a second manager selecting from an outdated shared selection', function () {
+    $sponsor = DB::table('sponsors')->insertGetId(['name' => 'QA Partner', 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
+    $first = User::factory()->create(['role' => 'management']);
+    $second = User::factory()->create(['role' => 'management']);
+    $url = '/management/alliance/campaigns';
+    $this->actingAs($first)->post($url, alliancePayload($sponsor))->assertSessionHasNoErrors();
+    $this->actingAs($second)->post($url, alliancePayload($sponsor))->assertSessionHasNoErrors();
+    [$a, $b] = DB::table('alliance_campaigns')->orderBy('id')->pluck('id')->all();
+    foreach ([$a, $b] as $id) {
+        $this->post("$url/$id/published", ['version' => 1])->assertSessionHasNoErrors();
+    }
+    $this->get($url)->assertInertia(fn (Assert $page) => $page->where('settingsVersion', 0)->where('featuredCampaignId', null));
+    $selection = ['version' => 2, 'settings_version' => 0];
+    $this->actingAs($first)->post("$url/$a/feature", $selection)->assertSessionHasNoErrors();
+    $this->actingAs($second)->post("$url/$b/feature", $selection)->assertSessionHasErrors('selection');
+    $this->assertDatabaseHas('alliance_settings', ['featured_campaign_id' => $a, 'version' => 1]);
+    $this->post("$url/$b/feature", ['version' => 2, 'settings_version' => 1])->assertSessionHasNoErrors();
+    $this->assertDatabaseHas('alliance_settings', ['featured_campaign_id' => $b, 'version' => 2]);
+});
+
+it('replaces private images via spoofed PATCH and retires old public revisions without orphaning files', function () {
+    Storage::fake('local');
+    $sponsor = DB::table('sponsors')->insertGetId(['name' => 'QA Partner', 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
+    $manager = User::factory()->create(['role' => 'management']);
+    $url = '/management/alliance/campaigns';
+    $payload = fn (int $width) => alliancePayload($sponsor, [
+        'media_kind' => 'image', 'source_url' => '', 'media_upload' => UploadedFile::fake()->image('qa.png', $width, 160),
+    ]);
+    $this->actingAs($manager)->post($url, $payload(90))->assertSessionHasNoErrors();
+    $original = DB::table('alliance_campaigns')->sole();
+    $url .= '/'.$original->id;
+    $this->post($url.'/published', ['version' => 1])->assertSessionHasNoErrors();
+    $this->post($url.'/feature', ['version' => 2, 'settings_version' => 0])->assertSessionHasNoErrors();
+    $campaigns = app(AllianceCampaigns::class);
+    $oldUrl = $campaigns->publicSelection()['mediaUrl'];
+    $this->post($url, $payload(91) + ['_method' => 'PATCH', 'version' => 1])->assertSessionHasErrors('version');
+    expect(Storage::disk('local')->allFiles())->toBe([$original->media_path]);
+    $this->post($url, $payload(92) + ['_method' => 'PATCH', 'version' => 2])->assertSessionHasNoErrors();
+    $replacement = DB::table('alliance_campaigns')->sole();
+    expect($replacement->media_path)->not->toBe($original->media_path);
+    expect(Storage::disk('local')->allFiles())->toBe([$replacement->media_path]);
+    $this->get($oldUrl)->assertNotFound();
+    $newUrl = $campaigns->publicSelection()['mediaUrl'];
+    $this->get($newUrl)->assertOk();
+    Storage::disk('local')->delete($replacement->media_path);
+    $this->get($newUrl)->assertNotFound();
+    expect($campaigns->publicSelection())->toBeNull();
+    $this->post($url.'/archived', ['version' => 3])->assertSessionHasNoErrors();
+    $this->post($url.'/published', ['version' => 4])->assertSessionHasErrors('state');
+    $this->post($url, $payload(93) + ['_method' => 'PATCH', 'version' => 4])->assertSessionHasErrors('campaign');
+    expect(Storage::disk('local')->allFiles())->toBe([]);
+});
+
 function alliancePayload(int $sponsor, array $overrides = []): array
 {
     return array_replace([
         'sponsor_id' => $sponsor,
-        'title' => 'LX × RAPS POINT',
+        'title' => 'LX Ã— RAPS POINT',
         'media_kind' => 'tiktok',
         'source_url' => 'https://www.tiktok.com/@lxe_team/video/7718034632498761012',
         'placement' => 'featured',
