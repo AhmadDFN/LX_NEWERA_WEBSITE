@@ -21,7 +21,7 @@ Local verification against an isolated SQLite preview:
 - Pint, Prettier, ESLint, Svelte typecheck (0 errors / 0 warnings), and Vite build passed.
 - Existing build warnings remain visible: optional Fontaine, runtime-resolved LX logo, and the >500 kB JavaScript chunk advisory. No dependencies or warning suppressions were added.
 
-Official CI artifact was downloaded from run `48975168820`, source revision `6738943898e686b66ae7543eb274fd2e3fbe7e67`, archive SHA-256 `138b2145d118a1e9c8282b2dde9a0f482591ff99028a15a15d9c570192cda995`; its repository asset verifier passed before and after installation. The first CI run's asset and browser gates correctly rejected the previous stale bundle. Follow-up exact-head checks after committing this refreshed artifact are required.
+Official CI artifact was downloaded from run `48975168820`, source revision `6738943898e686b66ae7543eb274fd2e3fbe7e67`, archive SHA-256 `138b2145d118a1e9c8282b2dde9a0f482591ff99028a15a15d9c570192cda995`; its repository asset verifier passed before and after installation. The first CI run's asset and browser gates correctly rejected the previous stale bundle. After installing the refreshed artifact in commit `90b5c20baf8420e025a6d0f4cb5bd485b0d4f4d7`, all exact-head checks passed: [browser QA](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/actions/runs/48975693845), [PHP CI / MySQL / asset integrity](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/actions/runs/48975693853), and [quality](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/actions/runs/48975693891).
 
 The existing encrypted backup metadata was inspected locally without opening or decrypting the archive: the recorded development backup is 19,409,232 bytes with SHA-256 `0f4687d59251491f884c65b38bf228ca9ba9dafe1d0459e79acdf5fcf85dd909`, matching the 7 December checkpoint. Its companion metadata file is 635 bytes. This is a development backup only; no production backup was found or verified.
 
@@ -72,7 +72,7 @@ After production release approval, guest/editor smoke tests, and written owner a
 
 ## Gate decision
 
-Final code acceptance: **PASS after the narrow mobile fix, pending exact-head CI and official artifact refresh.**
+Final code acceptance: **PASS after the narrow mobile fix and refreshed official artifact; exact-head CI passed.**
 Production host preflight: **BLOCKED** (Hostinger reauthentication and verified SSH host key required).
 Backup/restore: **BLOCKED** (no current production backup metadata or isolated production restore evidence).
 Owner media rights and publication schedule: **PENDING**.
