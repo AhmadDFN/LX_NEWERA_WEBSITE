@@ -13,12 +13,17 @@
 
 <script lang="ts">
     import { Play, X } from 'lucide-svelte';
-    import { tick } from 'svelte';
+    import { onMount, tick } from 'svelte';
 
     let {
         campaign,
         closePanel,
-    }: { campaign: AllianceCampaign; closePanel: () => void } = $props();
+        autoplay = false,
+    }: {
+        campaign: AllianceCampaign;
+        closePanel: () => void;
+        autoplay?: boolean;
+    } = $props();
     const origin = 'https://www.tiktok.com';
     const playerUrl = $derived(
         campaign.mediaKind === 'tiktok' &&
@@ -27,14 +32,22 @@
             ? origin +
                   '/player/v1/' +
                   campaign.postId +
-                  '?autoplay=0&loop=0&rel=0'
+                  (autoplay
+                      ? '?autoplay=1&loop=0&rel=0&muted=1'
+                      : '?autoplay=0&loop=0&rel=0')
             : null,
     );
     let frame: HTMLIFrameElement | undefined = $state();
     let posterFailed = $state(false);
     let player = $state<
-        'idle' | 'loading' | 'waiting' | 'ready' | 'unavailable'
+        'idle' | 'loading' | 'waiting' | 'ready' | 'blocked' | 'unavailable'
     >('idle');
+
+    onMount(() => {
+        if (autoplay && playerUrl) {
+            player = 'loading';
+        }
+    });
 
     function playerMessage(event: MessageEvent) {
         if (
@@ -46,7 +59,7 @@
         }
 
         if (
-            event.data.type === 'onPlayerReady' ||
+            (event.data.type === 'onPlayerReady' && player !== 'blocked') ||
             (event.data.type === 'onStateChange' && event.data.value === 1)
         ) {
             player = 'ready';
@@ -56,7 +69,14 @@
             event.data.type === 'onPlayerError' ||
             event.data.type === 'onError'
         ) {
-            player = 'unavailable';
+            // TikTok's AUTOPLAY_ERROR is recoverable via its native Play control.
+            // Keep the same iframe mounted rather than replacing it with a poster.
+            player =
+                autoplay &&
+                event.data.type === 'onPlayerError' &&
+                event.data.value?.errorCode === 3002
+                    ? 'blocked'
+                    : 'unavailable';
         }
     }
 
@@ -137,7 +157,7 @@
                     bind:this={frame}
                     src={playerUrl}
                     title={'TikTok — ' + campaign.title}
-                    allow="fullscreen"
+                    allow={autoplay ? 'autoplay; fullscreen' : 'fullscreen'}
                     referrerpolicy="strict-origin-when-cross-origin"
                     class="absolute inset-0 size-full border-0"
                     onerror={() => {
@@ -214,6 +234,10 @@
         {#if player === 'waiting'}
             <p role="status" class="text-sm text-slate-300 lg:col-span-2">
                 Jika pemutar belum tampil, buka video di TikTok.
+            </p>
+        {:else if player === 'blocked'}
+            <p role="status" class="text-sm text-slate-300 lg:col-span-2">
+                Tekan Play jika video tidak berjalan otomatis.
             </p>
         {/if}
     </section>
