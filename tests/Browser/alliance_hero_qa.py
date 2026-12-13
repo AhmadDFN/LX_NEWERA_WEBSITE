@@ -196,6 +196,37 @@ with sync_playwright() as p:
         assert not errors, (width, errors)
         ctx.close()
 
+    # Production desktop report: exercise the natural intro completion, not
+    # only Skip Intro or reduced motion. The 12s assertion must pass before
+    # the 30s periodic revalidation can conceal a missed intro event.
+    for width, height in ((1920, 1080), (1366, 768)):
+        ctx = browser.new_context(
+            viewport={"width": width, "height": height},
+            reduced_motion="no-preference",
+        )
+        ctx.route("**/alliance/featured", lambda route: route.fulfill(json={"campaign": CAMPAIGN}))
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        open_home(page, skip=False)
+        expect(page.locator("#lx-intro:not([hidden])")).to_have_count(0)
+        panel = page.locator("[data-alliance-panel]")
+        expect(panel).to_be_visible()
+        expect(page.get_by_alt_text("Emblem Luxury Elite")).to_be_visible()
+        expect(page.locator("iframe")).to_have_count(0)
+        panel.get_by_role("button", name="Continue to LX").click()
+        expect(panel).to_have_count(0)
+        mini = page.get_by_role("button", name="Featured Alliance QA Alliance Other")
+        expect(mini).to_be_visible()
+        page.reload(wait_until="domcontentloaded")
+        expect(page.locator("#lx-intro:not([hidden])")).to_have_count(0, timeout=12000)
+        expect(mini).to_be_visible(timeout=12000)
+        expect(panel).to_have_count(0)
+        mini.click()
+        expect(panel).to_be_visible()
+        assert not errors, (width, errors)
+        ctx.close()
+
     for motion in ("no-preference", "reduce"):
         ctx = browser.new_context(
             viewport={"width": 390, "height": 320}, reduced_motion=motion
