@@ -293,10 +293,10 @@
                     }}
                     class="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-auto overscroll-contain border-0 bg-[#020612] p-[max(1rem,env(safe-area-inset-top))_max(1rem,env(safe-area-inset-right))_max(1rem,env(safe-area-inset-bottom))_max(1rem,env(safe-area-inset-left))]"
                 >
-                    <AlliancePanel {campaign} {closePanel} />
+                    <AlliancePanel {campaign} {closePanel} autoplay />
                 </dialog>
             {:else}
-                <AlliancePanel {campaign} {closePanel} />
+                <AlliancePanel {campaign} {closePanel} autoplay />
             {/if}
         {/key}
     {/if}
