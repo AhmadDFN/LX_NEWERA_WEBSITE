@@ -72,7 +72,10 @@ with sync_playwright() as p:
         assert page.evaluate("document.documentElement.scrollWidth === innerWidth"), width
         bounds = media.bounding_box()
         assert abs(bounds["width"] / bounds["height"] - 9 / 16) < 0.01, (width, bounds)
-        assert not player_requests, player_requests
+        iframe = media.locator("iframe")
+        expect(iframe).to_be_visible()
+        expect(iframe).to_have_attribute("allow", "autoplay; fullscreen")
+        expect(iframe).to_have_attribute("src", "https://www.tiktok.com/player/v1/7718034632498761012?autoplay=1&loop=0&rel=0&muted=1")
         if width == 1920:
             assert page.locator("[data-alliance-panel]").evaluate(
                 "node => getComputedStyle(node).animationDuration"
@@ -107,8 +110,6 @@ with sync_playwright() as p:
                 path=str(OUT / f"stage3-{ 'mobile' if mobile else 'desktop' }-preview.png"),
                 animations="disabled",
             )
-            expect(page.get_by_text("TikTok video")).to_be_visible()
-            page.get_by_role("button", name="Muat video TikTok").click()
             hint = page.get_by_text("Jika pemutar belum tampil, buka video di TikTok.")
             expect(hint).to_be_visible(timeout=12000)
             iframe = media.locator("iframe").element_handle()
@@ -172,10 +173,9 @@ with sync_playwright() as p:
         if mobile:
             close.focus()
         page.screenshot(path=str(OUT / f"alliance-{width}.png"), animations="disabled")
-        panel.get_by_role("button", name="Muat video TikTok").click()
         page.frame_locator("iframe").locator("#finish").click()
         expect(panel).to_be_visible()
-        assert "autoplay=0&loop=0&rel=0" in player_requests[-1]
+        assert "autoplay=1&loop=0&rel=0&muted=1" in player_requests[-1]
         if mobile:
             close.focus()
             page.keyboard.press("Escape")
@@ -205,6 +205,7 @@ with sync_playwright() as p:
             reduced_motion="no-preference",
         )
         ctx.route("**/alliance/featured", lambda route: route.fulfill(json={"campaign": CAMPAIGN}))
+        ctx.route(PLAYER, lambda route: route.fulfill(content_type="text/html", body=STUB))
         page = ctx.new_page()
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
@@ -213,7 +214,7 @@ with sync_playwright() as p:
         panel = page.locator("[data-alliance-panel]")
         expect(panel).to_be_visible()
         expect(page.get_by_alt_text("Emblem Luxury Elite")).to_be_visible()
-        expect(page.locator("iframe")).to_have_count(0)
+        expect(panel.locator("iframe")).to_be_visible()
         panel.get_by_role("button", name="Continue to LX").click()
         expect(panel).to_have_count(0)
         mini = page.get_by_role("button", name="Featured Alliance QA Alliance Other")
@@ -251,9 +252,6 @@ with sync_playwright() as p:
         assert 0 <= bounds["x"] and bounds["x"] + bounds["width"] <= 390, (motion, bounds)
         assert 0 <= bounds["y"] and bounds["y"] + bounds["height"] <= 320, (motion, bounds)
         expect(close).to_be_visible()
-        load = dialog.get_by_role("button", name="Muat video TikTok")
-        expect(load).to_be_visible()
-        load.click()
         expect(page.frame_locator("iframe").get_by_role("button", name="Play video")).to_be_visible()
         assert dialog.evaluate("node => node.scrollWidth === node.clientWidth")
         bounds = close.bounding_box()
@@ -268,9 +266,12 @@ with sync_playwright() as p:
     page = browser.new_page(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
     page.route("**/alliance/featured", lambda route: route.fulfill(json={"campaign": broken_poster}))
     page.route("**/qa-broken-poster", lambda route: route.fulfill(status=404, body="missing"))
+    page.route(PLAYER, lambda route: route.fulfill(content_type="text/html", body="""<script>
+parent.postMessage({'x-tiktok-player': true, type: 'onPlayerError', value: {errorCode: 2001}}, '*');
+</script>"""))
     open_home(page)
     expect(page.get_by_role("heading", name="QA Alliance Other")).to_be_visible()
-    expect(page.get_by_role("button", name="Muat video TikTok")).to_be_visible()
+    expect(page.get_by_text("Video tidak tersedia. Coba buka di TikTok.")).to_be_visible()
     expect(page.get_by_text("TikTok video")).to_be_visible()
     page.close()
 
@@ -281,7 +282,6 @@ const send = (type, value) => parent.postMessage({'x-tiktok-player': true, type,
 document.getElementById('play').onclick = () => send('onStateChange', 1);
 </script>"""))
     open_home(page)
-    page.get_by_role("button", name="Muat video TikTok").click()
     play = page.frame_locator("iframe").get_by_role("button", name="Play video")
     expect(play).to_be_visible()
     hint = page.get_by_text("Jika pemutar belum tampil, buka video di TikTok.")
@@ -306,7 +306,6 @@ document.getElementById('play').onclick = () => send('onStateChange', 1);
 parent.postMessage({'x-tiktok-player': true, type: 'onPlayerError', value: {errorCode: 2001}}, '*');
 </script>"""))
     open_home(page)
-    page.get_by_role("button", name="Muat video TikTok").click()
     expect(page.get_by_text("Video tidak tersedia. Coba buka di TikTok.")).to_be_visible(timeout=12000)
     expect(page.get_by_role("link", name="Watch on TikTok")).to_be_visible()
     page.get_by_role("button", name="Continue to LX").click()
@@ -319,6 +318,25 @@ parent.postMessage({'x-tiktok-player': true, type: 'onPlayerError', value: {erro
     expect(page.locator("[data-alliance-panel]")).to_have_count(0)
     expect(page.get_by_role("button", name="Featured Alliance QA Alliance Other")).to_have_count(0, timeout=12000)
     expect(page.get_by_role("heading", name="Precision is Our Luxury.")).to_be_visible()
+
+    # Browser/provider autoplay denial must not destroy the native Play control.
+    blocked_page = browser.new_page(reduced_motion="reduce")
+    blocked_page.route("**/alliance/featured", lambda route: route.fulfill(json={"campaign": CAMPAIGN}))
+    blocked_page.route(PLAYER, lambda route: route.fulfill(content_type="text/html", body="""<button id="play">Play video</button><script>
+const send = (type, value) => parent.postMessage({'x-tiktok-player': true, type, value}, '*');
+send('onPlayerError', {errorCode: 3002});
+document.getElementById('play').onclick = () => send('onStateChange', 1);
+</script>"""))
+    open_home(blocked_page)
+    blocked_hint = blocked_page.get_by_text("Tekan Play jika video tidak berjalan otomatis.")
+    expect(blocked_hint).to_be_visible()
+    blocked_frame = blocked_page.locator("[data-alliance-media] iframe").element_handle()
+    blocked_page.frame_locator("iframe").get_by_role("button", name="Play video").click()
+    expect(blocked_hint).to_have_count(0)
+    assert blocked_frame.evaluate(
+        "node => node === document.querySelector('[data-alliance-media] iframe')"
+    )
+    blocked_page.close()
 
     expiry_page = browser.new_page(reduced_motion="reduce")
     def expiring(route):
