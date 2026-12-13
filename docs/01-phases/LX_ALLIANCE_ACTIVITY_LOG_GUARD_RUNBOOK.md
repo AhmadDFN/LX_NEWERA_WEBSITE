@@ -1,5 +1,7 @@
 # LX Alliance Activity Log Guard Runbook
 
+Historical procedure for the trigger candidate. The Business Web Hosting outbox candidate uses the [audit archive procedure](LX_ALLIANCE_AUDIT_OUTBOX_RUNBOOK.md).
+
 This procedure is for an explicitly approved recovery or deployment window. It is not authorization to operate on production. The current release remains blocked until the owner separately approves the production change.
 
 ## Restore and guard order
