@@ -24,13 +24,27 @@
     }
 
     function alreadySeen(id: string) {
+        if (seen.has(id)) {
+            return true;
+        }
+
         try {
-            return (
-                seen.has(id) ||
-                sessionStorage.getItem('lx:alliance:' + id) === '1'
-            );
+            const seenAt = sessionStorage.getItem('lx:alliance:' + id);
+            const [navigation] = performance.getEntriesByType(
+                'navigation',
+            ) as PerformanceNavigationTiming[];
+
+            // Only a full reload of the homepage starts a fresh display cycle.
+            if (
+                navigation?.type === 'reload' &&
+                new URL(navigation.name).pathname === '/'
+            ) {
+                return seenAt === String(performance.timeOrigin);
+            }
+
+            return seenAt !== null;
         } catch {
-            return seen.has(id);
+            return false;
         }
     }
 
@@ -38,7 +52,10 @@
         seen.add(id);
 
         try {
-            sessionStorage.setItem('lx:alliance:' + id, '1');
+            sessionStorage.setItem(
+                'lx:alliance:' + id,
+                String(performance.timeOrigin),
+            );
         } catch {
             // In-memory state covers the current page when storage is disabled.
         }
