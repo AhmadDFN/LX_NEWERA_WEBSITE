@@ -18,11 +18,12 @@ hosting: Business Web Hosting (PHP + MySQL + Static Vite Build)
 - Ikuti konvensi Laravel/Pest; verifikasi API berdasarkan versi terpasang sebelum implementasi.
 - Lindungi data roster sesuai `docs/00-core/DOMAIN_RULES.md`; jangan membuat data contoh fiktif.
 
-## Handoff sesi terbaru
-- Baca [handoff 2026-12-06](docs/01-phases/HANDOFF_2026-12-06.md) sebelum melanjutkan. Bedakan status implementasi, CI, konfirmasi owner, dan bukti host.
-- Hostinger sementara adalah development/testing; target rilis resmi luxuryelite.web.id. Jangan menyamakan deploy main dengan rilis produksi. Phase 1B.3 release gate tetap wajib.
+## Project Control — wajib dibaca setiap sesi
+- Baca [LX Project Control](docs/LX_PROJECT_STATE.md) sebagai satu register kanonis untuk status aktual, task ID, penanggung jawab, worktree, branch, PR, bukti rilis, dan langkah berikutnya. Sebelum PR dokumentasi ini merged, baca versi branch `docs/lx-project-control` dengan `git fetch origin refs/heads/docs/lx-project-control:refs/remotes/origin/docs/lx-project-control` lalu `git show origin/docs/lx-project-control:docs/LX_PROJECT_STATE.md`. Setelah merged, baca `git show origin/main:docs/LX_PROJECT_STATE.md` sesudah fetch main. Jangan membuat salinan register yang bersaing.
+- Handoff bertanggal, roadmap lama, dan issue lama merupakan riwayat, bukan daftar tugas saat ini. Guardrail, domain rules, persetujuan subfase, dan release gate tetap berlaku. Verifikasi bukti terbaru; jangan menyamakan main dengan production.
+- Awali sesi dengan worktree/branch/HEAD/upstream/status/operasi merge aktif dan task ID. Jangan reset, clean, stash, atau checkout worktree agent lain; jangan mengulang tugas selesai. Perbarui register melalui PR dokumentasi yang terkontrol setelah perubahan signifikan.
 
-## Status Fase
+## Status Fase (checkpoint historis; status saat ini ada di LX Project Control)
 - [x] **Phase 1A (Selesai):** Public Portal (Persistent HUD Layout, Landing Page, Roster 6 Kategori) — `docs/01-phases/PHASE_1_PUBLIC_AND_ROSTER.md`
 - [x] **Phase 1B.1 (Fondasi terimplementasi):** Skema inti, Fortify Username/Email, RBAC 3 level, sesi aktif, View As, akun dan audit.
 - [x] **Phase 1B.2 (Implementasi lokal):** CRUD akun/staf/profil dan tim, rekrutmen, impor XLSX atomik, dan portal publik berbasis persetujuan. Review browser terautentikasi dan smoke test database deploy masih terpisah.
