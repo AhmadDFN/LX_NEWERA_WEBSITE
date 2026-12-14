@@ -23,6 +23,10 @@ hosting: Business Web Hosting (PHP + MySQL + Static Vite Build)
 - Handoff bertanggal, roadmap lama, dan issue lama merupakan riwayat, bukan daftar tugas saat ini. Guardrail, domain rules, persetujuan subfase, dan release gate tetap berlaku. Verifikasi bukti terbaru; jangan menyamakan main dengan production.
 - Awali sesi dengan worktree/branch/HEAD/upstream/status/operasi merge aktif dan task ID. Jangan reset, clean, stash, atau checkout worktree agent lain; jangan mengulang tugas selesai. Perbarui register melalui PR dokumentasi yang terkontrol setelah perubahan signifikan.
 
+## Graphify — local code navigation only
+- Gunakan Graphify resmi (PyPI `graphifyy`), CLI bersama versi 0.9.130 yang sudah diverifikasi pada iRzellA. Jangan install ulang, mengubah model/9Router, atau memasang hook/Cloud. Baca kebijakan dan status pada [LX Project Control](docs/LX_PROJECT_STATE.md), bagian Graphify.
+- Graphify hanya alat bantu navigasi kode, bukan pengganti register, source, tests, atau persetujuan owner. Gunakan `GRAPHIFY_BACKEND=none`, `extract --code-only` atas snapshot source yang sudah direview dan di-allowlist, dan query dengan `--graph` yang menunjuk repository LX serta SHA tepat. Jangan memindai root repo, worktree aktif, dokumen, data pribadi, database, kredensial atau .env. Jangan menggabungkan graph lintas proyek. Jika graph belum ada/stale, lanjutkan scoped source review tanpa menjadikan Graphify blocker.
+
 ## Status Fase (checkpoint historis; status saat ini ada di LX Project Control)
 - [x] **Phase 1A (Selesai):** Public Portal (Persistent HUD Layout, Landing Page, Roster 6 Kategori) — `docs/01-phases/PHASE_1_PUBLIC_AND_ROSTER.md`
 - [x] **Phase 1B.1 (Fondasi terimplementasi):** Skema inti, Fortify Username/Email, RBAC 3 level, sesi aktif, View As, akun dan audit.
