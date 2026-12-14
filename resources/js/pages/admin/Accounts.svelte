@@ -39,12 +39,25 @@
         unlinkedStaff?: Profile[];
     } = $props();
     let accountSearch = $state('');
+    let roleFilter = $state('all');
+    let statusFilter = $state('all');
     let createOpen = $state(false);
     const normalizedSearch = $derived(accountSearch.trim().toLowerCase());
-    const matches = (account: Account, term: string) =>
-        [account.username, account.name, account.role].some((value) =>
-            value.toLowerCase().includes(term),
-        );
+    const matches = (account: Account, term: string) => {
+        const textOk =
+            !term ||
+            [account.username, account.name, account.role].some((value) =>
+                value.toLowerCase().includes(term),
+            );
+        const roleOk = roleFilter === 'all' || account.role === roleFilter;
+        const statusOk =
+            statusFilter === 'all' ||
+            (statusFilter === 'active'
+                ? account.is_active
+                : !account.is_active);
+
+        return textOk && roleOk && statusOk;
+    };
     const matchingAccounts = $derived(
         accounts.data.filter((account) => matches(account, normalizedSearch))
             .length,
@@ -75,15 +88,55 @@
         </article>
     </div>
     <div class="lx-work-panel space-y-3 p-5" data-workspace-enter>
-        <h2 class="text-xl font-semibold">Daftar akun</h2>
-        <label class="grid gap-2 text-sm">
-            Cari pada halaman ini
-            <Input
-                type="search"
-                bind:value={accountSearch}
-                placeholder="Username, nama atau role"
-            />
-        </label>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-xl font-semibold">Daftar akun</h2>
+            {#if accountSearch || roleFilter !== 'all' || statusFilter !== 'all'}
+                <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onclick={() => {
+                        accountSearch = '';
+                        roleFilter = 'all';
+                        statusFilter = 'all';
+                    }}>Reset filter</Button
+                >
+            {/if}
+        </div>
+        <div class="grid gap-3 sm:grid-cols-3">
+            <label class="grid gap-1.5 text-sm sm:col-span-1">
+                Cari pada halaman ini
+                <Input
+                    type="search"
+                    bind:value={accountSearch}
+                    placeholder="Username, nama atau role"
+                    class="min-h-11"
+                />
+            </label>
+            <label class="grid gap-1.5 text-sm">
+                Filter role
+                <select
+                    bind:value={roleFilter}
+                    class="min-h-11 rounded-md border border-input bg-background px-3 text-sm"
+                >
+                    <option value="all">Semua role</option>
+                    {#each roles as r (r)}
+                        <option value={r}>{r}</option>
+                    {/each}
+                </select>
+            </label>
+            <label class="grid gap-1.5 text-sm">
+                Filter status
+                <select
+                    bind:value={statusFilter}
+                    class="min-h-11 rounded-md border border-input bg-background px-3 text-sm"
+                >
+                    <option value="all">Semua status</option>
+                    <option value="active">Aktif</option>
+                    <option value="inactive">Nonaktif</option>
+                </select>
+            </label>
+        </div>
         <p class="text-sm text-muted-foreground" aria-live="polite">
             {matchingAccounts} dari {accounts.data.length} akun pada halaman ini.
         </p>

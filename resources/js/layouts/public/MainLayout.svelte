@@ -270,9 +270,9 @@
             <div class="flex shrink-0 items-center gap-2 sm:gap-3">
                 <SfxToggle />
                 <a
-                    href="/login"
+                    href={page.props.auth.user ? '/dashboard' : '/login'}
                     class="inline-flex min-h-8 items-center rounded-lg border border-[#d4af37]/45 bg-[#d4af37]/10 px-2.5 py-1.5 font-mono text-[10px] font-bold tracking-[0.16em] text-yellow-500 transition-colors hover:bg-yellow-500 hover:text-black focus-visible:outline-2 focus-visible:outline-cyan-300 motion-safe:active:scale-[0.97] lg:min-h-11 lg:px-4 lg:text-[11px]"
-                    >LOGIN</a
+                    >{page.props.auth.user ? 'DASHBOARD' : 'LOGIN'}</a
                 >
                 <button
                     bind:this={menu}

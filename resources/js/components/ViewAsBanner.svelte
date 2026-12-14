@@ -1,7 +1,10 @@
 <script lang="ts">
     import { Link, page } from '@inertiajs/svelte';
 
-    let { dashboard = false }: { dashboard?: boolean } = $props();
+    let {
+        dashboard = false,
+        inline = false,
+    }: { dashboard?: boolean; inline?: boolean } = $props();
 
     const preview = $derived(page.props.auth.viewAs);
     const role = $derived(page.props.auth.effectiveRole);
@@ -13,9 +16,11 @@
 {#if dashboard && (preview || showControls)}
     <aside
         aria-label="Pratinjau akses"
-        class="fixed top-3 right-3 z-40 flex max-w-[calc(100vw-3.5rem)] items-center gap-1 rounded-xl border border-lx-gold/35 bg-slate-950/95 p-1.5 text-xs text-slate-100 shadow-lg backdrop-blur-md sm:right-5"
+        class={inline
+            ? 'flex flex-wrap items-center gap-1 rounded-lg border border-[var(--nexus-gold-edge)]/45 bg-[var(--nexus-glass)] px-2 py-1 text-xs text-[var(--nexus-text)]'
+            : 'fixed top-3 right-3 z-40 flex max-w-[calc(100vw-3.5rem)] items-center gap-1 rounded-xl border border-lx-gold/35 bg-slate-950/95 p-1.5 text-xs text-slate-100 shadow-lg backdrop-blur-md sm:right-5'}
     >
-        <span class="px-1 font-medium text-amber-200">
+        <span class="px-1 font-semibold text-[var(--nexus-gold)]">
             View As{preview
                 ? `: ${preview === 'management' ? 'Management' : 'User'}`
                 : ''}
@@ -27,7 +32,7 @@
                 href="/view-as"
                 data={{ role: 'management' }}
                 aria-label="View As: Management"
-                class="min-h-11 sm:min-h-9 rounded-lg border border-white/15 px-2 font-semibold transition-transform hover:bg-white/10 motion-safe:active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-lx-cyan"
+                class="min-h-11 rounded-md border border-[var(--nexus-border)] px-2.5 font-semibold transition-colors hover:border-[var(--nexus-cyan)] focus-visible:outline-2 focus-visible:outline-[var(--nexus-cyan)] motion-safe:active:scale-[0.97] sm:min-h-8"
                 >Management</Link
             >
         {/if}
@@ -38,7 +43,7 @@
                 href="/view-as"
                 data={{ role: 'user' }}
                 aria-label="View As: User"
-                class="min-h-11 sm:min-h-9 rounded-lg border border-white/15 px-2 font-semibold transition-transform hover:bg-white/10 motion-safe:active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-lx-cyan"
+                class="min-h-11 rounded-md border border-[var(--nexus-border)] px-2.5 font-semibold transition-colors hover:border-[var(--nexus-cyan)] focus-visible:outline-2 focus-visible:outline-[var(--nexus-cyan)] motion-safe:active:scale-[0.97] sm:min-h-8"
                 >User</Link
             >
         {/if}
@@ -48,7 +53,7 @@
                 method="delete"
                 href="/view-as"
                 aria-label="Keluar pratinjau"
-                class="min-h-11 sm:min-h-9 rounded-lg bg-amber-200 px-2 font-semibold text-slate-950 transition-transform hover:bg-amber-100 motion-safe:active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-lx-cyan"
+                class="min-h-11 rounded-md bg-[var(--nexus-gold)] px-2.5 font-semibold text-slate-950 transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-[var(--nexus-cyan)] motion-safe:active:scale-[0.97] sm:min-h-8"
                 >Keluar</Link
             >
         {/if}

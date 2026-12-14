@@ -32,6 +32,20 @@ return [
 
     'connections' => [
 
+        'audit_archive' => [
+            'driver' => 'mariadb',
+            'host' => env('LX_AUDIT_DB_HOST'),
+            'port' => env('LX_AUDIT_DB_PORT', '3306'),
+            'database' => env('LX_AUDIT_DB_DATABASE'),
+            'username' => env('LX_AUDIT_DB_USERNAME'),
+            'password' => env('LX_AUDIT_DB_PASSWORD'),
+            'charset' => 'utf8mb4',
+            'collation' => 'utf8mb4_unicode_ci',
+            'prefix' => '',
+            'strict' => true,
+            'options' => extension_loaded('pdo_mysql') ? [Pdo::ATTR_TIMEOUT => 5] : [],
+        ],
+
         'sqlite' => [
             'driver' => 'sqlite',
             'url' => env('DB_URL'),
