@@ -45,6 +45,8 @@ with sync_playwright() as p:
     browser = p.chromium.launch()
     for width, height in SIZES:
         mobile = width < 1024
+        player_query = f"autoplay={int(not mobile)}&loop=0&rel=0"
+        player_allow = "fullscreen" if mobile else "autoplay; fullscreen"
         ctx = browser.new_context(
             viewport={"width": width, "height": height},
             reduced_motion="no-preference" if width == 1920 else "reduce",
@@ -114,6 +116,8 @@ with sync_playwright() as p:
             iframe = media.locator("iframe").element_handle()
             assert iframe is not None
             assert len(player_requests) == 1
+            assert player_requests[-1].endswith(player_query)
+            expect(media.locator("iframe")).to_have_attribute("allow", player_allow)
             page.screenshot(
                 path=str(OUT / f"stage3-{ 'mobile' if mobile else 'desktop' }-after-timeout.png"),
                 animations="disabled",
@@ -175,7 +179,8 @@ with sync_playwright() as p:
         panel.get_by_role("button", name="Muat video TikTok").click()
         page.frame_locator("iframe").locator("#finish").click()
         expect(panel).to_be_visible()
-        assert "autoplay=0&loop=0&rel=0" in player_requests[-1]
+        assert player_requests[-1].endswith(player_query)
+        expect(media.locator("iframe")).to_have_attribute("allow", player_allow)
         if mobile:
             close.focus()
             page.keyboard.press("Escape")
