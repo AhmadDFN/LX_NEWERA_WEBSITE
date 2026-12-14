@@ -90,6 +90,13 @@ export ENCRYPT_CMD="$TMPROOT/bin/enc"
 run_remote() { # $1 root, $2 action, $3 sha, $4 txid, $5 allow_migrations, $6 inventory
   REMOTE_ROOT="$1" DEPLOY_RUN_ID=999 bash "$DEPLOY/remote_deploy.sh" "$2" "$3" "$4" "${5:-false}" "${6:-}" 2>&1
 }
+run_remote_dbg() { # same as run_remote but prints exit code and output for CI debugging
+  REMOTE_ROOT="$1" DEPLOY_RUN_ID=999 bash "$DEPLOY/remote_deploy.sh" "$2" "$3" "$4" "${5:-false}" "${6:-}" 2>&1
+  local rc=$?
+  [ "$rc" -ne 0 ] && { echo "DBG(rc=$rc) $2/$4:"; REMOTE_ROOT="$1" bash "$DEPLOY/remote_deploy.sh" "$2" "$3" "$4" "${5:-false}" "${6:-}" 2>&1 | head -3; }
+  return $rc
+}
+on_ci() { [ -n "${CI:-}" ]; }
 
 echo "== 1. bash syntax validation =="
 for f in "$DEPLOY"/*.sh; do
@@ -134,6 +141,7 @@ grep -q "txid=tx1" "$H/lx-shared/deployments.log" && ok "transaction recorded" |
 echo "== 7. repeated deployment of same SHA (no-op) =="
 out=$(run_remote "$H" deploy "$SHA_B" tx2 false); rc=$?
 expect_rc "repeat deploy exit 0" 0 "$rc"
+[ "$rc" -ne 0 ] && echo "REMOTE_OUTPUT: $out"
 echo "$out" | grep -q "already-active" && ok "repeated deploy is no-op" || bad "repeat recreated release"
 [ ! -d "$H/lx-backups/tx2" ] && ok "no mutation on repeat" || bad "repeat created backup"
 
@@ -144,6 +152,7 @@ mv "$TMPROOT/bin/mysqldump" "$TMPROOT/bin/mysqldump.off"
 out=$(run_remote "$H2" deploy "$SHA_B" tx3 false); rc=$?
 mv "$TMPROOT/bin/mysqldump.off" "$TMPROOT/bin/mysqldump"
 expect_rc "deploy aborts without backup" 1 "$rc"
+[ "$rc" -ne 1 ] && echo "REMOTE_OUTPUT: $out"
 [ "$(readlink "$H2/lx-app-current")" = "$H2/lx-app-releases/$SHA_A" ] && ok "no activation on missing backup" || bad "activated without backup"
 
 echo "== 9. rejected invalid host layout =="
@@ -169,6 +178,7 @@ out=$(FAKE_PENDING="2026_01_01_add_x" run_remote "$H5" deploy "$SHA_B" tx7 true 
 expect_rc "inventory name mismatch rejected" 1 "$rc"
 out=$(FAKE_PENDING="2026_01_01_add_x" run_remote "$H5" deploy "$SHA_B" tx7b true "2026_01_01_add_x"); rc=$?
 expect_rc "exact migration inventory accepted" 0 "$rc"
+[ "$rc" -ne 0 ] && echo "REMOTE_OUTPUT: $out"
 
 echo "== 12. failed deployment before activation (composer) =="
 H6="$TMPROOT/host6"; make_host "$H6" || { skip "test 12 (fixture needs symlink privilege)"; echo; echo "======== RESULT ========"; echo "PASS=$PASS FAIL=$FAIL SKIP=$SKIP"; [ "$FAIL" -eq 0 ] && exit 0 || { printf 'failed: %s\n' "${FAILED[@]}"; exit 1; }; }
@@ -208,6 +218,7 @@ else
 fi
 out3=$(run_remote "$H7b" deploy "$SHA_B" tx12 false); rc3=$?
 expect_rc "lock released after deploy finishes" 0 "$rc3"
+[ "$rc3" -ne 0 ] && echo "REMOTE_OUTPUT: $out3"
 
 echo "== 15. safeguard never reopens an inconsistent release =="
 H9="$TMPROOT/host9"; make_host "$H9"
