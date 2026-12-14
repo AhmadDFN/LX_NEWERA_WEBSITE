@@ -37,7 +37,9 @@ Do not copy this file into multiple agent worktrees as independent truth. At ses
 
 Production: https://luxuryelite.web.id. Hostinger Business shared hosting, PHP 8.3 web, MariaDB 12.3.4 historically. Known layout at `~/domains/luxuryelite.web.id/`: physical public_html, physical lx-app-current (no .git), historical lx-production-original-33c495f. public_html/index.php resolves lx-app-current and calls usePublicPath(__DIR__). Dedicated authorized SSH alias lx-prod; use trusted pinned host key and approved host connection, not unrelated credentials. Domain SSH timed out previously; approved hosting IP path worked with strict checking. No secrets in this document. Do not assume hPanel historical Git deployment record is the live release. Auto-deploy OFF last checked before PR52 release; reverify if needed. Never convert physical layout or edit DNS/grants/config/cron without distinct approval. Never use migrate:fresh, db:wipe or migrate:rollback on LX production.
 
-## 2. Active tasks — ONE owner per lane
+## 2. Active tasks — TWO primary lanes (owner direction, 14 Dec)
+
+ChatGPT = project control, review, QA, specifications, documentation, CI/CD review/continuation and release coordination. Codex = primary Scrim implementation engineer. Hermes and Copilot receive no new assignments; retain their existing evidence and worktrees. ChatGPT must not take over an active Hermes branch until ownership/dirty state is reconciled; pipeline work is independent of Scrim. Owner approval gates remain unchanged.
 
 | ID | Priority / owner | Status | Next deliverable / completion gate |
 |---|---|---|---|
@@ -46,8 +48,8 @@ Production: https://luxuryelite.web.id. Hostinger Business shared hosting, PHP 8
 | LX-SCRIM-02 | P1 Codex | BLOCKED on SCRIM-01 | Update existing PR #49 foundation against refreshed integration; verify migrations/policies/SQLite+MySQL and assets, independent review. No duplicate foundation branch. |
 | LX-SCRIM-03 | P1 Codex | PROPOSAL ONLY | Calendar Projection Engine Phase 2B.2: publish reviewed proposal from local 12bb plan; obtain owner subphase approval before writing implementation code. |
 | LX-SCRIM-04 | P1 ChatGPT | QUEUED | Review backend interface and NEXUS UI proposal, not simultaneous backend changes. UI only after engine contract/acceptance. |
-| LX-SCRIM-05 | P1 Copilot | QUEUED | Independent fixture/privacy/Calendar/NEXUS regression QA on exact integrated candidate; no source fixes unless separate assignment. Existing map fixture PR #47 already merged into integration; do not recreate. |
-| LX-DEPLOY-01 | P0 Hermes | IN PROGRESS | PR #53 final integration corrections and full workflow E2E synthetic validation. No active deployment workflow, secrets, bootstrap or host writes. Refresh against latest main safely. |
+| LX-SCRIM-05 | P1 ChatGPT | QUEUED | Independent fixture/privacy/Calendar/NEXUS regression QA on exact integrated candidate; no source fixes unless separate assignment. Existing map fixture PR #47 already merged into integration; do not recreate. |
+| LX-DEPLOY-01 | P0 ChatGPT | REVIEW / HANDOFF REQUIRED | PR #53 audit and remaining integration corrections; take over implementation only after existing Hermes ownership is confirmed released, or via a separately scoped branch without touching active work. No active deployment workflow, secrets, bootstrap or host writes. Refresh against latest main safely. |
 | LX-OPS-01 | P0 ChatGPT | OPEN | PR #54 private/public asset parity and authorized import smoke; verify exact runtime hashes and release metadata. Existing public and PHP verification completed. No production mutation without specific GO. |
 | LX-OPS-02 | P0 ChatGPT / owner | OPEN | Confirm scheduler tick and three existing Warfare bindings read-only; verify existing Discord role/destination permissions, not republish. Owner decides unresolved HB. Do not conflate Calendar Sync with iZuna bot enablement. |
 | LX-OPS-03 | P1 ChatGPT | OPEN | Update Management handbook for PR54 Excel fields/preview and current Calendar behavior after evidence; collect management feedback with reproducible issues. |
@@ -56,9 +58,11 @@ Production: https://luxuryelite.web.id. Hostinger Business shared hosting, PHP 8
 | LX-CLEAN-01 | P2 ChatGPT | PLANNED, preserve first | Retire old PRs/worktrees only after owners release them, evidence captured, ignored/private data reviewed, unique commits and stash protected. No destructive cleanup now. |
 | LX-FUTURE-01 | Later | LOCKED | Phase 3 recruitment pipeline, further ASTRA/public redesign, Scrim result/media/Discord slices only at approved sequence. |
 
-Owner decides subphase plan, merge and production GO. ChatGPT coordinates/reviews/integrates/releases; Codex implements Scrim on existing branch; Hermes owns CI/CD only now; Copilot QA/fixture lane. This revised assignment supersedes outdated Issue #41 lane ownership (Hermes backend, ChatGPT UI), not its product contract. No duplicate task assignment. Do not give agents credentials in a prompt. No agent claims a deployment merely from main or CI.
+Owner decides subphase plan, merge and production GO. ChatGPT coordinates/reviews/integrates/releases, owns QA and CI/CD coordination; Codex implements Scrim on existing branch. Hermes/Copilot historical assignments are paused; do not duplicate or overwrite their work. This revised assignment supersedes outdated Issue #41 lane ownership (Hermes backend, ChatGPT UI), not its product contract. No duplicate task assignment. Do not give agents credentials in a prompt. No agent claims a deployment merely from main or CI.
 
 ## 3. Exact Codex resume order (do not restart Phase 2B)
+
+Reconciliation accepted: independent check confirmed HEAD 40eafa3, MERGE_HEAD 62d9614, 152 staged, 0 unstaged/untracked/unmerged; unstaged diff --check exit 0, staged check exit 2 on inherited whitespace. Staged runtime tree differs from MERGE_HEAD in ZERO files across app, bootstrap, config, database, routes, resources, public, dependencies, workflows, tests and scripts. Only AGENTS/docs/fixtures differ. Proceed with review/tests/commit/push/targeted integration PR; no need to stop again over this known whitespace. No manual edit of generated assets. Actual CI still required.
 
 Current existing worktrees (iRzellA Windows):
 - Sync: `C:\Users\ASUS\.codex\worktrees\scrim-nexus-sync\LX_NEWERA_WEBSITE`, branch codex/scrim-nexus-sync, HEAD 40eafa37b53dd42a4792e334b3f329f470b486a7, MERGE_HEAD 62d9614fc0917f3a658fcafaee13d9e760aa10cd. 152 staged files, 5,978 insertions/1,089 deletions, no unresolved conflict paths; no unstaged changes observed. It is an upstream merge, not 152 new Scrim feature edits. git diff --cached --check exits 2 on inherited Markdown whitespace and generated assets; do not hand-edit compiled assets or reformat unrelated docs.
@@ -82,7 +86,7 @@ Authoritative detailed contract: [PHASE_2B_SCRIM_CENTER_V2_CONTRACT.md](https://
 - Test matrix: UTC/WIB round-trip and midnight/year boundary; create/reschedule/idempotency; injected failures at each write/audit; stale/concurrent/same vs different team; mismatched/inactive team and transitions; schema missing; guest/member/Management/Superadmin/View As/MFA; privacy; V1 regression/linked edit rejection; no Discord call; SQLite and disposable MySQL; quality and verified artifact.
 - Later sequence: NEXUS negotiation/build/detail/multi-event calendar UI, match result semantics, private media, manual Discord separately. Warfare fixed BO2 = both games on same map reversed sides; odd best-of ends at majority; fixed N plays all. Map fixture from PR #47 contains approved 14 Warfare maps: Ascension, Cracked, Threshold, Trench Lines, Trainwreck, Cyclone, Fault, Aftershock, Zenith Port, The Mog, Coliseum, Monument, Knife Edge, Shafted. No invented thumbnails, Detonation/Operation pool requires verification/approval. UI division colors Warfare green, Detonation red, Operation blue; retain LX NEXUS shell, responsive/accessibility. No fake live roster/results, synthetic QA only.
 
-## 4. Exact Hermes resume (PR #53 only)
+## 4. CI/CD handoff to ChatGPT (PR #53; previous Hermes work preserved)
 
 Branch docs/lx-controlled-deployment, worktree D:\Luxury Elite\LX_NEWERA_WEBSITE, HEAD e54b6df58ff1927dc7809009643c80b9394e67ed at audit, clean. [PR #53](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/pull/53). Linux [CI](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/actions/runs/49259614423) 43 PASS/0 FAIL/0 SKIP; app CI and linter green. This is NOT end-to-end workflow acceptance.
 
@@ -99,7 +103,7 @@ Path roots:
 
 | Path | Branch / HEAD | Behind/Ahead | Tracked/Untracked | Disposition |
 |---|---|---:|---:|---|
-| R/LX_NEWERA_WEBSITE | docs/lx-controlled-deployment e54b6df | 10/8 | 0/0 | ACTIVE Hermes |
+| R/LX_NEWERA_WEBSITE | docs/lx-controlled-deployment e54b6df | 10/8 | 0/0 | PRESERVE: previous Hermes pipeline, handoff required |
 | C/12bb/LX_NEWERA_WEBSITE | feat/codex-scrim-v2-foundation 8f0711b | 43/15 | 0/24 | ACTIVE Codex foundation + proposal; preserve skills |
 | C/b93c/LX_NEWERA_WEBSITE | feat/lx-alliance-launch 804c232 | 11/0 | 1/2 | HOLD: local Phase2A edit + 2 new handoffs; owner save approved sanitized docs separately |
 | C/lx-roster-import/LX_NEWERA_WEBSITE | codex/roster-import a0b1304 | 1/0 | 0/1 | HOLD: merged PR54, preserve local 2026-12-14-roster-import plan |
@@ -170,10 +174,25 @@ Issue #41 = active Phase 2B coordination, reference this register for updated la
 
 ## 8. Cleanup rules and practical checkpoints
 
-No branch/worktree/stash deletion, reset, force push, ignored-file sweep, production changes, or mass merge as part of this audit. Worktree status excludes ignored .env, vendor, node_modules, private DB/QA files; don't read/copy secrets. Inspect process ownership/active sessions and preserve any unique evidence before removal. Use non-force git worktree remove only after owner releases a clean worktree, verifies ignored/private material retention and exact remote ancestry; then consider branch deletion separately. Historical PRs are not permission to merge again. Prioritize active 3 worktrees (Hermes, Codex sync, Codex foundation) and preserve HOLD worktrees. Do not convert a worktree into shared multi-agent scratch space.
+No branch/worktree/stash deletion, reset, force push, ignored-file sweep, production changes, or mass merge as part of this audit. Worktree status excludes ignored .env, vendor, node_modules, private DB/QA files; don't read/copy secrets. Inspect process ownership/active sessions and preserve any unique evidence before removal. Use non-force git worktree remove only after owner releases a clean worktree, verifies ignored/private material retention and exact remote ancestry; then consider branch deletion separately. Historical PRs are not permission to merge again. Prioritize Codex sync/foundation; preserve the former Hermes pipeline worktree pending handoff. Preserve HOLD worktrees. Do not convert a worktree into shared multi-agent scratch space.
 
 Required completion report per task: task ID; repo path; branch; initial/final exact SHA; base; status and dirty state; changed files; test commands and actual outputs/CI run links; acceptance not yet performed; security/recovery blockers; precise next owner/action. Distinguish PLANNED, IMPLEMENTED, CI PASS, ACCEPTED, MERGED and DEPLOYED. Production actions require exact owner GO, verified backups/rollback and fresh smoke evidence. Update this register once with each accepted transition, not separate competing handoffs.
 
-## 9. Evidence and scope of this audit
+## 9. ChatGPT follow-up acceptance and verified evidence (14 Dec)
+
+### LX-OPS-01 / LX-OPS-02 read-only recheck
+- SSH strict host-key verified: public marker 74a1330 / d665fedd...; private marker 902fb055 / 282455d0...; both PR54 changed PHP blob hashes exactly match main. Public and private asset parity still OPEN. Do not redeploy PHP or migrate solely for this. Before authorized frontend-only alignment: check manifest/57 hashes, backup old private bundle, preserve hashed chunks, verify parity and HTTPS/role smoke.
+- Laravel effective calendar_enabled=yes, Warfare configuration present, database binding count=3, grouped states synced=3, distinct non-null message IDs=3; APP_DEBUG=no. No IDs, URLs, token values or private records copied. Hostinger cron list confirms one calendar schedule:run every minute and one audit outbox publisher every five minutes. Scheduler registration does NOT establish a successful tick; actual tick/read-back evidence and destination permission recheck remain OPEN. No repeat sends. HB owner decision pending.
+
+### LX-SCRIM-03 acceptance criteria (review draft, not permission to implement)
+- Entry gates: SCRIM-01 targeted integration accepted, SCRIM-02 exact PR49 foundation accepted, owner explicitly approves proposal. No UI/Discord/media work in engine slice.
+- Test A: valid management/superadmin session with MFA creates one scheduled match/one linked event, version and sanitized audit in same transaction; member and guest denied, View As cannot elevate.
+- Test B: input WIB 23:50 yields start 00:05 next day, UTC persistence and correct date rollover (including year boundary); no override until owner confirms. Unscheduled negotiation no projection.
+- Test C: reschedule retains link ID; duplicate/stale requests cannot add second event; real independent concurrent transactions on disposable MySQL prove locking and no overlap for same assigned team; different teams allowed. Reject invalid transition, inactive/mismatched team, invalid range; resolve schema-specific unassigned-team rule against contract, do not invent one.
+- Test D: failure of match/event/audit writes rolls back all related writes; cancellation preserves history and marks projection consistently; direct V1 edit/delete/duplicate of linked projection cannot cause divergence; V1 unlinked events continue existing behavior. Missing schema safe response.
+- Test E: inspect member props, Calendar projection, audit and HTTP output for absence of private contacts/room/negotiation notes/media; no Discord send invoked. Check existing Calendar Sync behavior unchanged for V1.
+- Test F: focused tests on SQLite and disposable MySQL, full Pest/CI quality, browser regression at integrated candidate, exact verified frontend artifact. Record exact source/release SHA and CI job IDs. No test data in production. ChatGPT reviews diff and evidence; Codex fixes only actionable findings.
+
+## 10. Evidence and scope of this audit
 
 GitHub PR metadata #49/#52/#53/#54 and their runs; git fetch + actual ls-remote --heads, worktree list --porcelain, status, ancestry and in-progress operation checks on iRzellA; gh pr/issue list; local handoff/proposal reads; main AGENTS, DOMAIN_RULES, historical readiness/runbook, Phase2A, owner requirements, integration Phase2B contract and V3 design; current HTTPS marker/status and two changed PHP blob hashes via authorized read-only SSH. No local branch or in-progress merge was modified. Exact status may change while agents work; refresh before making decisions. No code implementation or production mutation authorized by the audit.
