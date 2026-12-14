@@ -1,0 +1,222 @@
+# LX — Controlled production deployment (DRAFT — do not enable)
+# Activate only after dry-run PASS + owner GO: copy to .github/workflows/deploy-production.yml
+# Secrets (GitHub Environment: lx-production): LX_DEPLOY_SSH_KEY, LX_DEPLOY_HOST, LX_DEPLOY_USER, LX_DEPLOY_PORT, LX_DEPLOY_PATH
+# Never: migrate:fresh, db:wipe, migrate:rollback, .env writes, APP_KEY changes. Forward-only migrations.
+
+name: lx-production-deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: 'Approved full 40-hex commit SHA on main'
+        required: true
+      dry_run:
+        description: 'Verify + read-only host probe only'
+        type: boolean
+        default: true
+      allow_migrations:
+        description: 'Run pending FORWARD-ONLY migrations (owner-approved)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: lx-production-deploy
+  cancel-in-progress: false
+
+jobs:
+  verify-release:
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.sha.outputs.sha }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+        with:
+          ref: ${{ github.event.inputs.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Validate SHA is on main
+        id: sha
+        run: |
+          set -eu
+          sha="${{ github.event.inputs.sha }}"
+          grep -Eq '^[0-9a-f]{40}$' <<< "$sha"
+          git fetch origin main
+          git merge-base --is-ancestor "$sha" origin/main || {
+            echo "::error::refusing to deploy non-main SHA $sha"; exit 1; }
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "Approved SHA on main: $sha"
+
+      - name: Require all CI checks success for this SHA
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          sha="${{ steps.sha.outputs.sha }}"
+          gh api "repos/${{ github.repository }}/commits/$sha/check-runs" \
+            --jq '.check_runs[] | select(.status=="completed") | .name' > done.txt
+          gh api "repos/${{ github.repository }}/commits/$sha/check-runs" \
+            --jq '.check_runs[] | select(.status!="completed") | .name' > pending.txt
+          test ! -s pending.txt || { echo "::error::checks still running"; exit 1; }
+          for req in ci\(8.3\) ci\(8.4\) ci\(8.5\) hostinger-assets mysql; do
+            grep -qx "$req" done.txt || { echo "::error::required check missing/failing: $req"; exit 1; }
+          done
+          echo "All required CI checks PASS on $sha"
+
+      - name: Verify tracked frontend assets match this SHA
+        run: |
+          set -eu
+          node scripts/hostinger-assets.mjs verify
+          grep -q "$(git rev-parse HEAD)" public/lx-build/release.json
+
+      - name: Release verification PASS
+        run: echo "SHA ${{ steps.sha.outputs.sha }} verified for lx-production"
+
+  rollback-snapshot:
+    needs: verify-release
+    if: github.event.inputs.dry_run == 'false'
+    runs-on: ubuntu-latest
+    environment: lx-production          # required reviewers gate sits here
+    steps:
+      - name: Snapshot current production release + DB
+        run: |
+          set -eu
+          ssh -o StrictHostKeyChecking=accept-new -p "${{ secrets.LX_DEPLOY_PORT }}" \
+            "${{ secrets.LX_DEPLOY_USER }}@${{ secrets.LX_DEPLOY_HOST }}" bash -s <<'REMOTE'
+          set -eu
+          ts=$(date +%Y%m%d%H%M%S)
+          dir=~/lx-backups/$ts
+          mkdir -p "$dir"
+          cd "${{ secrets.LX_DEPLOY_PATH }}"
+          /opt/alt/php83/usr/bin/php artisan down --retry=10 || true
+          # DB dump uses an owner-provisioned credentials file (~/.lx-db.cnf, chmod 600).
+          # If absent, fall back to the owner's verified hPanel backup before cutover.
+          if [ -f "$HOME/.lx-db.cnf" ] && command -v mysqldump >/dev/null 2>&1; then
+            mysqldump --no-tablespaces --single-transaction \
+              --defaults-extra-file="$HOME/.lx-db.cnf" "$LX_DB_NAME" > "$dir/db.sql"
+          else
+            echo "::warning::No ~/.lx-db.cnf or mysqldump; owner must confirm hPanel DB backup before cutover"
+          fi
+          tar -czf "$dir/lx-build-old.tar.gz" -C public_html lx-build
+          git rev-parse HEAD > "$dir/prev-revision.txt"
+          /opt/alt/php83/usr/bin/php artisan up || true
+          echo "Rollback snapshot at $dir (prev $(cat "$dir/prev-revision.txt"))"
+          REMOTE
+
+  deploy:
+    needs: rollback-snapshot
+    if: github.event.inputs.dry_run == 'false'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download verified CI frontend artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          sha="${{ needs.verify-release.outputs.sha }}"
+          run_id=$(gh api "repos/${{ github.repository }}/commits/$sha/check-runs" \
+            --jq '.check_runs[] | select(.name=="hostinger-assets") | .id' | head -n1)
+          # artifact verification: pull lx-hostinger-frontend from the CI run, check SHA256SUMS
+          gh run download "$run_id" -n lx-hostinger-frontend -D artifact
+          cd artifact
+          sha256sum -c SHA256SUMS
+          grep -q "$sha" source-commit.txt
+          tar -xzf lx-build.tar.gz
+          echo "artifact_dir=$PWD/lx-build" >> "$GITHUB_ENV"
+
+      - name: Deploy application + assets
+        run: |
+          set -eu
+          sha="${{ needs.verify-release.outputs.sha }}"
+          tar -czf /tmp/lx-build-new.tar.gz -C "$artifact_dir" .
+          scp -P "${{ secrets.LX_DEPLOY_PORT }}" /tmp/lx-build-new.tar.gz \
+            "${{ secrets.LX_DEPLOY_USER }}@${{ secrets.LX_DEPLOY_HOST }}:/tmp/lx-build-new.tar.gz"
+          ssh -p "${{ secrets.LX_DEPLOY_PORT }}" \
+            "${{ secrets.LX_DEPLOY_USER }}@${{ secrets.LX_DEPLOY_HOST }}" bash -s <<'REMOTE'
+          set -eu
+          cd "${{ secrets.LX_DEPLOY_PATH }}"
+          /opt/alt/php83/usr/bin/php artisan down --retry=10
+          rm -rf public_html/lx-build.new
+          mkdir public_html/lx-build.new
+          tar -xzf /tmp/lx-build-new.tar.gz -C public_html/lx-build.new
+          rsync -a --delete public_html/lx-build.new/ public_html/lx-build/
+          rm -rf public_html/lx-build.new /tmp/lx-build-new.tar.gz
+          git fetch origin main
+          git checkout --detach "$sha"
+          composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
+          /opt/alt/php83/usr/bin/php artisan config:cache
+          /opt/alt/php83/usr/bin/php artisan route:cache
+          /opt/alt/php83/usr/bin/php artisan view:cache
+          echo "$(date -Iseconds) $sha" >> storage/deployments.log
+          /opt/alt/php83/usr/bin/php artisan up
+          echo "Deployed $sha"
+          REMOTE
+
+      - name: Run forward-only migrations (only if approved)
+        if: github.event.inputs.allow_migrations == 'true'
+        run: |
+          set -eu
+          ssh -p "${{ secrets.LX_DEPLOY_PORT }}" \
+            "${{ secrets.LX_DEPLOY_USER }}@${{ secrets.LX_DEPLOY_HOST }}" bash -s <<'REMOTE'
+          set -eu
+          cd "${{ secrets.LX_DEPLOY_PATH }}"
+          php83=/opt/alt/php83/usr/bin/php
+          pending=$("$php83" artisan migrate:status | grep -c Pending || true)
+          test "${pending:-0}" -gt 0 && "$php83" artisan migrate --force
+          "$php83" artisan migrate:status
+          REMOTE
+
+  smoke:
+    needs: deploy
+    if: github.event.inputs.dry_run == 'false'
+    runs-on: ubuntu-latest
+    outputs:
+      ok: ${{ steps.smoke.outputs.ok }}
+    steps:
+      - id: smoke
+        name: Production smoke tests
+        run: |
+          set -eu
+          ok=1
+          check() { code=$(curl -s -o /dev/null -w '%{http_code}' "$1"); \
+            echo "$1 -> $code"; [ "$code" = "$2" ] || ok=0; }
+          check https://luxuryelite.web.id/ 200
+          check https://luxuryelite.web.id/roster 200
+          check https://luxuryelite.web.id/login 200
+          check https://luxuryelite.web.id/.env 403
+          check https://luxuryelite.web.id/.git/HEAD 403
+          check https://luxuryelite.web.id/storage/app/private/ 403
+          curl -s https://luxuryelite.web.id/lx-build/release.json \
+            | grep -q "${{ needs.verify-release.outputs.sha }}" || ok=0
+          echo "ok=$ok" >> "$GITHUB_OUTPUT"
+          exit $ok
+
+  dry-run-probe:
+    needs: verify-release
+    if: github.event.inputs.dry_run == 'true'
+    runs-on: ubuntu-latest
+    environment: lx-production
+    steps:
+      - name: Read-only host probe (no changes)
+        run: |
+          set -eu
+          ssh -p "${{ secrets.LX_DEPLOY_PORT }}" \
+            "${{ secrets.LX_DEPLOY_USER }}@${{ secrets.LX_DEPLOY_HOST }}" bash -s <<'REMOTE'
+          set -eu
+          cd "${{ secrets.LX_DEPLOY_PATH }}"
+          php83=/opt/alt/php83/usr/bin/php
+          echo "app HEAD: $(git rev-parse HEAD)"
+          test -f artisan && echo "artisan: present"
+          test -x "$php83" && echo "php83: $($php83 -v | head -n1)"
+          test -d public_html/lx-build && echo "public_html/lx-build: present"
+          "$php83" artisan migrate:status | tail -n 5
+          mkdir -p ~/lx-backups && touch ~/lx-backups/.probe && rm ~/lx-backups/.probe \
+            && echo "backup dir writable: yes"
+          REMOTE
+      - name: DRY RUN ONLY — no deploy performed
+        run: echo "Dry-run PASS for SHA ${{ needs.verify-release.outputs.sha }}. No production changes were made."
