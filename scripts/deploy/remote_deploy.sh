@@ -43,6 +43,13 @@ done
 [[ -d "$releases" ]] || mkdir -p "$releases"
 [[ -d "$backups" ]] || mkdir -p "$backups"
 
+# Serialize mutating actions: a second deployment cannot run concurrently.
+if [[ "$action" == "deploy" || "$action" == "snapshot" || "$action" == "rollback" ]] \
+   && command -v flock >/dev/null 2>&1; then
+  exec 9>"$base/.lx-deploy.lock"
+  flock -n 9 || fail "another deployment in progress ($base/.lx-deploy.lock held)"
+fi
+
 # Finding 13: existing physical app directory must not be auto-converted.
 if [[ -L "$current" ]]; then
   cur_target=$(readlink "$current")
@@ -75,7 +82,7 @@ if [[ "$action" == "snapshot" ]]; then
     fail "no ~/.lx-db.cnf or mysqldump; deploy refused (finding 14)"
   fi
   [[ -n "${ENCRYPT_CMD:-}" ]] || fail "ENCRYPT_CMD not set; refuse unencrypted backup"
-  $ENCRYPT_CMD "$snap/db.sql" > "$snap/db.sql.enc"
+  $ENCRYPT_CMD < "$snap/db.sql" > "$snap/db.sql.enc"
   [[ -s "$snap/db.sql.enc" ]] || fail "encrypted db backup empty"
   rm -f "$snap/db.sql"
   tar -czf "$snap/assets.tar.gz" -C "$public_html" lx-build
@@ -92,11 +99,17 @@ fi
 
 # --- safeguard: reopen (pre-activation) or roll back (post-activation) --------
 if [[ "$action" == "safeguard" ]]; then
-  # Finding 20: pre-activation failure just reopens the still-active old release.
+  # Finding 20: pre-activation failure just reopens the still-active old release,
+  # but never an internally inconsistent one (finding 21).
   if ! grep -q "txid=$txid" "$shared/deployments.log" 2>/dev/null; then
-    $php "$current/artisan" up >/dev/null 2>&1 || true
-    echo "PRE_ACTIVATION_FAILURE app reopened"
-    exit 0
+    target=$(readlink "$current" 2>/dev/null || true)
+    if [[ -n "$target" ]] && consistency_check "$target" "$(basename "$target")" >/dev/null 2>&1; then
+      $php "$target/artisan" up >/dev/null 2>&1 || true
+      echo "PRE_ACTIVATION_FAILURE app reopened"
+      exit 0
+    fi
+    echo "::error::active release '$target' is inconsistent; refusing to reopen" >&2
+    exit 1
   fi
   action="rollback"   # post-activation: full rollback, below
 fi
@@ -129,8 +142,16 @@ pkg="$base/incoming-$txid"
 [[ -d "$pkg" ]] || fail "package dir $pkg missing (upload step failed)"
 [[ -f "$pkg/SHA256SUMS" ]] || fail "package digest file missing"
 
-# Finding 17: reopen the application on any mid-deploy failure.
-reopen_trap() { $php "$current/artisan" up >/dev/null 2>&1 || true; }
+# Finding 17: reopen the application on any mid-deploy failure — but never an
+# inconsistent release (finding 21).
+reopen_trap() {
+  target=$(readlink "$current" 2>/dev/null || true)
+  if [[ -n "$target" ]] && consistency_check "$target" "$(basename "$target")" >/dev/null 2>&1; then
+    $php "$target/artisan" up >/dev/null 2>&1 || true
+  else
+    echo "::error::trap skipped reopening: active release '$target' inconsistent" >&2
+  fi
+}
 trap reopen_trap EXIT
 
 # Findings 9: digests verified before upload upstream; verify again before extraction.
@@ -170,7 +191,7 @@ else
   fail "no ~/.lx-db.cnf or mysqldump; owner must provision encrypted DB backup"
 fi
 [[ -n "${ENCRYPT_CMD:-}" ]] || fail "ENCRYPT_CMD hook not configured; refuse unencrypted backup"
-$ENCRYPT_CMD "$snap/db.sql" > "$snap/db.sql.enc"
+$ENCRYPT_CMD < "$snap/db.sql" > "$snap/db.sql.enc"
 [[ -s "$snap/db.sql.enc" ]] || fail "encrypted db backup empty"
 rm -f "$snap/db.sql"
 tar -czf "$snap/assets.tar.gz" -C "$public_html" lx-build
@@ -188,9 +209,6 @@ mkdir -p "$stage/storage/app" "$stage/storage/logs" "$stage/storage/framework"
 ln -sfn "$shared/storage/app/private" "$stage/storage/app/private"
 ln -sfn "$shared/storage/logs" "$stage/storage/logs"
 
-# --- Frontend assets: existing public entrypoint preserved -------------------
-rsync -a --delete "$stage/lx-build/" "$public_html/lx-build/"
-
 # --- Dependency installation (finding 19: failure handling) -------------------
 if command -v "$php" >/dev/null 2>&1; then
   composer_bin=$(command -v composer || echo composer)
@@ -202,15 +220,16 @@ else
   log "php binary $php not runnable in this environment; synthetic fixture mode"
 fi
 
-# --- Findings 22: explicit inventory compare + forward-only ------------------
+# --- Findings 22: exact pending migration names must match approved inventory --
 if [[ "$allow_migrations" == "true" ]]; then
   [[ -n "$inventory" ]] || fail "migration inventory required with allow_migrations"
-  pending=$($php artisan migrate:status 2>/dev/null | grep -c Pending || true)
-  [[ "${pending:-0}" -eq "$inventory" ]] || fail "pending migrations ($pending) do not match approved inventory ($inventory)"
+  pending_names=$($php artisan migrate:status 2>/dev/null | awk '/Pending/{print $2}' | sort | tr '\n' ',' | sed 's/,$//')
+  expected=$(printf '%s' "$inventory" | tr ',' '\n' | sort | tr '\n' ',' | sed 's/,$//')
+  [[ "$pending_names" == "$expected" ]] || fail "pending migrations ($pending_names) do not match approved inventory ($expected)"
   $php artisan migrate --force || fail "migration execution failed"
 else
-  pending=$($php artisan migrate:status 2>/dev/null | grep -c Pending || true)
-  [[ "${pending:-0}" -eq 0 ]] || fail "$pending pending migration(s); owner-approved inventory required"
+  pending_names=$($php artisan migrate:status 2>/dev/null | awk '/Pending/{print $2}' | sort | tr '\n' ',' | sed 's/,$//')
+  [[ -z "$pending_names" ]] || fail "pending migration(s): $pending_names; owner-approved inventory required"
 fi
 
 if command -v "$php" >/dev/null 2>&1; then
@@ -218,7 +237,9 @@ if command -v "$php" >/dev/null 2>&1; then
 fi
 
 # --- Findings 21, 16: verify consistency BEFORE activating; never recreate ----
+# New lx-build assets go live only after composer/migrations/consistency succeed.
 mv "$stage" "$rel_dir"
+rsync -a --delete "$rel_dir/lx-build/" "$public_html/lx-build/"
 consistency_check "$rel_dir" "$sha" || fail "release $sha failed internal consistency before activation"
 
 ln -sfn "$rel_dir" "$current"
@@ -226,6 +247,7 @@ printf 'txid=%s\nsha=%s\ndeploy_run=%s\nbefore=%s\nafter=%s\ndate=%s\n' \
   "$txid" "$sha" "${DEPLOY_RUN_ID:-unknown}" "$(cat "$snap/prev-target")" "$rel_dir" "$(date -Iseconds)" \
   >> "$shared/deployments.log"
 echo "DEPLOY_OK txid=$txid sha=$sha"
+trap - EXIT
 if command -v "$php" >/dev/null 2>&1; then
   $php "$rel_dir/artisan" up && echo "application reopened"
 fi

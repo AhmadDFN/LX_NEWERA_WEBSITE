@@ -65,7 +65,7 @@ case "$*" in
   *"migrate:status"*) [ -n "${FAKE_PENDING:-}" ] && echo "Pending  $FAKE_PENDING" || echo "Migration name ... Ran";;
   *"migrate --force"*) [ -n "${FAKE_MIGRATE_FAIL:-}" ] && exit 1;;
   *"artisan up"*) echo "APP_UP";;
-  *"artisan down"*) echo "APP_DOWN";;
+  *"artisan down"*) [ -n "${FAKE_SLOW_DOWN:-}" ] && sleep 1.2; echo "APP_DOWN";;
 esac
 exit 0
 P
@@ -165,8 +165,10 @@ H5="$TMPROOT/host5"; make_host "$H5"
 PKG5="$H5/incoming-tx6"; make_pkg "$PKG5" "$SHA_B"
 out=$(FAKE_PENDING="2026_01_01_add_x" run_remote "$H5" deploy "$SHA_B" tx6 false); rc=$?
 expect_rc "pending without approval rejected" 1 "$rc"
-out=$(FAKE_PENDING="2026_01_01_add_x" run_remote "$H5" deploy "$SHA_B" tx7 true "1"); rc=$?
-expect_rc "inventory mismatch rejected" 1 "$rc"
+out=$(FAKE_PENDING="2026_01_01_add_x" run_remote "$H5" deploy "$SHA_B" tx7 true "wrong_migration_name"); rc=$?
+expect_rc "inventory name mismatch rejected" 1 "$rc"
+out=$(FAKE_PENDING="2026_01_01_add_x" run_remote "$H5" deploy "$SHA_B" tx7b true "2026_01_01_add_x"); rc=$?
+expect_rc "exact migration inventory accepted" 0 "$rc"
 
 echo "== 12. failed deployment before activation (composer) =="
 H6="$TMPROOT/host6"; make_host "$H6" || { skip "test 12 (fixture needs symlink privilege)"; echo; echo "======== RESULT ========"; echo "PASS=$PASS FAIL=$FAIL SKIP=$SKIP"; [ "$FAIL" -eq 0 ] && exit 0 || { printf 'failed: %s\n' "${FAILED[@]}"; exit 1; }; }
@@ -174,6 +176,7 @@ PKG6="$H6/incoming-tx8"; make_pkg "$PKG6" "$SHA_B"
 out=$(FAKE_COMPOSER_FAIL=1 run_remote "$H6" deploy "$SHA_B" tx8 false); rc=$?
 expect_rc "composer failure aborts" 1 "$rc"
 [ "$(readlink "$H6/lx-app-current")" = "$H6/lx-app-releases/$SHA_A" ] && ok "no activation on pre-activation failure" || bad "activated after composer failure"
+grep -q "sha=$SHA_A" "$H6/public_html/lx-build/release.json" && ok "public assets untouched on pre-activation failure" || bad "public assets replaced before candidate ready"
 
 echo "== 13. rollback with explicit txid =="
 out=$(run_remote "$H" rollback "$SHA_B" tx1 false); rc=$?
@@ -190,7 +193,29 @@ mkdir -p "$H7/lx-backups/tx9"
 out=$(run_remote "$H7" deploy "$SHA_B" tx9 false); rc=$?
 expect_rc "duplicate transaction id rejected" 1 "$rc"
 
-echo "== 15. smoke: success =="
+# two real concurrent deploys with different txids: the lock must serialize them
+H7b="$TMPROOT/host7b"; make_host "$H7b"
+PKG7b="$H7b/incoming-tx10"; make_pkg "$PKG7b" "$SHA_B"
+out=$(FAKE_SLOW_DOWN=1 run_remote "$H7b" deploy "$SHA_B" tx10 false) &
+bgpid=$!
+sleep 0.4
+out2=$(FAKE_SLOW_DOWN=1 run_remote "$H7b" deploy "$SHA_B" tx11 false); rc2=$?
+wait $bgpid; rc1=$?
+if [ "$rc1" -eq 0 ] && [ "$rc2" -eq 0 ]; then
+  bad "concurrent deploys both succeeded (lock not held)"
+else
+  ok "concurrent deploys serialized (one rejected)"
+fi
+out3=$(run_remote "$H7b" deploy "$SHA_B" tx12 false); rc3=$?
+expect_rc "lock released after deploy finishes" 0 "$rc3"
+
+echo "== 15. safeguard never reopens an inconsistent release =="
+H9="$TMPROOT/host9"; make_host "$H9"
+rm "$H9/lx-app-releases/$SHA_A/vendor/autoload.php"
+out=$(run_remote "$H9" safeguard "$SHA_A" unknown-tx); rc=$?
+expect_rc "safeguard refuses inconsistent release" 1 "$rc"
+
+echo "== 16. smoke: success =="
 cat > "$TMPROOT/bin/curl-ok" <<P
 #!/usr/bin/env bash
 case "\$*" in
@@ -203,7 +228,7 @@ chmod +x "$TMPROOT/bin/curl-ok"
 out=$(SMOKE_BASE_URL=http://fixture CURL_SHIM="$TMPROOT/bin/curl-ok" RELEASE_SHA="$SHA_B" bash "$DEPLOY/smoke.sh"); rc=$?
 expect_rc "smoke pass" 0 "$rc"
 
-echo "== 16. smoke: private path open =="
+echo "== 17. smoke: private path open =="
 cat > "$TMPROOT/bin/curl-leak" <<'P'
 #!/usr/bin/env bash
 case "$*" in
@@ -216,11 +241,11 @@ chmod +x "$TMPROOT/bin/curl-leak"
 out=$(SMOKE_BASE_URL=http://fixture CURL_SHIM="$TMPROOT/bin/curl-leak" RELEASE_SHA="$SHA_B" bash "$DEPLOY/smoke.sh"); rc=$?
 expect_rc "smoke detects private leak" 11 "$rc"
 
-echo "== 17. smoke: marker mismatch =="
+echo "== 18. smoke: marker mismatch =="
 out=$(SMOKE_BASE_URL=http://fixture CURL_SHIM="$TMPROOT/bin/curl-ok" RELEASE_SHA="$SHA_A" bash "$DEPLOY/smoke.sh"); rc=$?
 expect_rc "smoke detects marker mismatch" 12 "$rc"
 
-echo "== 18. dry-run performs no host writes =="
+echo "== 19. dry-run performs no host writes =="
 H8="$TMPROOT/host8"; make_host "$H8"
 before=$(find "$H8" -printf '%P:%s\n' | sort | sha256sum)
 # dry-run logic: read-only probe implemented in deploy workflow; assert scripts never touch in dry mode
