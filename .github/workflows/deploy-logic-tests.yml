@@ -1,0 +1,47 @@
+name: deploy-logic-tests
+
+# Executable validation of the LX controlled-deployment logic (V3).
+# Runs on Linux where symlinks/junction semantics match the production host.
+# PR-only: this is release-verification for the pipeline work itself, NOT a
+# production deploy. Never touches any host or secret.
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/deploy/**'
+      - 'docs/01-phases/workflows/deploy-production.draft.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  logic-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+        with:
+          persist-credentials: false
+
+      - name: Install linters
+        run: |
+          curl -sL -o actionlint.tar.gz \
+            https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
+          tar -xzf actionlint.tar.gz actionlint
+          curl -sL -o shellcheck.tar.xz \
+            https://github.com/koalaman/shellcheck/releases/download/v0.10.0/shellcheck-v0.10.0.linux.x86_64.tar.xz
+          tar -xJf shellcheck.tar.xz
+          sudo mv shellcheck-v0.10.0/shellcheck /usr/local/bin/
+          sudo mv actionlint /usr/local/bin/
+
+      - name: actionlint (draft workflow)
+        run: actionlint docs/01-phases/workflows/deploy-production.draft.yml
+
+      - name: shellcheck (all deploy scripts)
+        run: shellcheck -S error -x scripts/deploy/*.sh scripts/deploy/tests/*.sh
+
+      - name: bash syntax validation
+        run: for f in scripts/deploy/*.sh scripts/deploy/tests/*.sh; do bash -n "$f"; done
+
+      - name: Executable logic tests (synthetic fixtures, mocked php/curl)
+        run: bash scripts/deploy/tests/run-tests.sh

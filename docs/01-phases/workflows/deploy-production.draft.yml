@@ -1,24 +1,26 @@
 # LX — Controlled production deployment (DRAFT — do not enable)
 # Activate only after dry-run PASS + owner GO: copy to .github/workflows/deploy-production.yml
 #
-# Security invariants (docs/01-phases/CONTROLLED_DEPLOYMENT_PIPELINE.md):
-#   - Only workflow_dispatch. No push/PR triggers. Non-main refs may only dry-run.
-#   - SSH: pinned host key via LX_DEPLOY_HOST_KEY secret; StrictHostKeyChecking=yes.
-#     Never accept-new, never auto-add, never StrictHostKeyChecking=no.
-#   - Production secrets live ONLY in Environment "lx-production", referenced only by
-#     jobs needing host access (rollback-snapshot, deploy, safeguard, rollback, dry-run-probe).
-#     verify-release has no host/secret access.
-#   - Deployment is package-based: a verified git-archive release is extracted into
-#     ~/lx-app-releases/<sha>/ and activated atomically via the ~/lx-app-current symlink.
-#     Production `git checkout --detach` is never used.
-#   - Sibling layout: ~/public_html (document root, existing entrypoint preserved)
-#     + ~/lx-app-current (app root). APP_KEY/.env/private storage/DB never written
-#     by this workflow; shared material lives in ~/lx-shared and is only linked.
-#   - Rollback artifacts are created AND verified before any production mutation;
-#     missing backup stops the deploy.
-#   - Migrations: forward-only, explicit allow_migrations=true required.
-#     migrate:fresh / db:wipe / migrate:rollback are forbidden here.
-#   - Failures always reopen the application (trap on EXIT + safeguard rollback).
+# Security invariants (docs/01-phases/CONTROLLED_DEPLOYMENT_PIPELINE.md, V3):
+#   - Only workflow_dispatch; deploy/rollback restricted to refs/heads/main.
+#   - OpenSSH hard options: StrictHostKeyChecking=yes, UserKnownHostsFile=<pinned>,
+#     IdentitiesOnly=yes, BatchMode=yes. Never accept-new; -F (config) never used.
+#   - REQUIRED_CHECKS is a JSON array (parsed with a real JSON parser).
+#   - verify_release.sh resolves the exact SHA's latest run attempt, requires
+#     conclusion==success for every release-scope check, and resolves the
+#     PR-only browser check against the PR head SHA.
+#   - Source CI run id (tests.yml) and deploy run id (this workflow) stay separate
+#     and are both recorded in the transaction log.
+#   - Release package downloads from THIS deploy run; the official frontend
+#     artifact comes from the source CI run.
+#   - Digests verified before upload and again before extraction.
+#   - No git rev-parse on archive output: RELEASE_INFO metadata is authoritative.
+#   - Existing physical app dir is never converted; first-time bootstrap is a
+#     separate owner-approved procedure (scripts/deploy/bootstrap_release_layout.sh).
+#   - Rollback snapshots bind to an explicit transaction id; never "latest dir".
+#   - Backups must be encrypted + digest-verified or the deploy aborts.
+#   - Smoke failure triggers the safeguard rollback; EXIT trap reopens the app.
+#   - Dry-run is read-only; feature branches get verify-only (no secrets).
 
 name: lx-production-deploy
 
@@ -48,48 +50,40 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  REQUIRED_CHECKS: >-
-    ci (8.3)
-    ci (8.4)
-    ci (8.5)
-    hostinger-assets
-    mysql
-    quality
-    audit
+  # Finding 3: JSON array — parsed with a real JSON parser, never word-split.
+  REQUIRED_CHECKS_JSON: >-
+    ["ci (8.3)", "ci (8.4)", "ci (8.5)", "hostinger-assets",
+     "mysql", "quality", "audit", "pr:browser"]
 
 jobs:
   verify-release:
     runs-on: ubuntu-latest
     outputs:
       sha: ${{ steps.validate.outputs.sha }}
-      run_id: ${{ steps.resolve.outputs.run_id }}
+      txid: ${{ steps.txid.outputs.txid }}
     steps:
-      - name: Validate inputs (finding 9 — SHA before any use)
+      - name: Validate inputs and trusted workflow identity (findings 5, 21)
         id: validate
         env:
           INPUT_SHA: ${{ inputs.sha }}
           ACTION: ${{ inputs.action }}
         run: |
           set -eu
-          # 40-hex regex guard; anything else is rejected before shell use.
           printf '%s' "$INPUT_SHA" | grep -Eq '^[0-9a-f]{40}$' || {
             echo "::error::sha must be a full 40-hex commit SHA"; exit 2; }
           case "$ACTION" in
             dry-run|deploy|rollback) ;;
             *) echo "::error::invalid action"; exit 2 ;;
           esac
-          echo "sha=$INPUT_SHA" >> "$GITHUB_OUTPUT"
-          echo "action=$ACTION" >> "$GITHUB_OUTPUT"
-
-      - name: Enforce trusted ref (finding 21)
-        env:
-          ACTION: ${{ steps.validate.outputs.action }}
-        run: |
-          set -eu
+          # Trusted workflow identity: deploy/rollback only from the default
+          # branch, whose workflow revision is protected by branch protection.
           if [ "$GITHUB_REF_NAME" != "main" ] && [ "$ACTION" != "dry-run" ]; then
-            echo "::error::non-main ref ($GITHUB_REF_NAME) may only run dry-run"
-            exit 3
+            echo "::error::non-main ref ($GITHUB_REF_NAME) may only run dry-run"; exit 3
           fi
+          echo "sha=$INPUT_SHA" >> "$GITHUB_OUTPUT"
+
+      - id: txid
+        run: echo "txid=$(head -c 8 /dev/urandom | od -An -tx1 | tr -d ' \n')" >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
         with:
@@ -101,326 +95,277 @@ jobs:
         env:
           SHA: ${{ steps.validate.outputs.sha }}
         run: |
-          set -eu
           git fetch origin main
           git merge-base --is-ancestor "$SHA" origin/main || {
             echo "::error::refusing to deploy non-main SHA $SHA"; exit 1; }
 
-      # Findings 1+2: each required check needs a completed run with
-      # conclusion == "success" on exactly this SHA. Pending/failure/skipped fail.
-      - name: Require CI conclusions = success (all seven jobs)
+      # Findings 1, 2, 4, 5, 6, 7: real CI gate via verify_release.sh.
+      - name: Verify release (checks, artifact, digests)
         env:
           GH_TOKEN: ${{ github.token }}
+          LX_RELEASE_SHA: ${{ steps.validate.outputs.sha }}
+          LX_REQUIRED_CHECKS_JSON: ${{ env.REQUIRED_CHECKS_JSON }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
           set -eu
-          SHA="${{ steps.validate.outputs.sha }}"
-          gh api "repos/${{ github.repository }}/commits/$SHA/check-runs" --paginate \
-            --jq '.check_runs[] | select(.status=="completed") | .name + "\t" + .conclusion' \
-            > completed.tsv
-          gh api "repos/${{ github.repository }}/commits/$SHA/check-runs" --paginate \
-            --jq '.check_runs[] | select(.status!="completed") | .name' > pending.txt
-          if [ -s pending.txt ]; then
-            echo "::error::checks still running:"; cat pending.txt; exit 1
-          fi
-          fail=0
-          while IFS= read -r req; do
-            [ -n "$req" ] || continue
-            awk -F'\t' -v r="$req" '$1==r && $2=="success"{found=1} END{exit !found}' \
-              completed.tsv || { echo "::error::required check not 'success': $req"; fail=1; }
-          done <<EOF
-          $REQUIRED_CHECKS
-          EOF
-          exit "$fail"
+          mkdir -p artifact
+          bash scripts/deploy/verify_release.sh
+          # LX_ARTIFACT_DIR default is repo-root/artifact; set explicitly:
+          LX_ARTIFACT_DIR="$PWD/artifact" bash scripts/deploy/verify_release.sh
 
-      # Finding 5: resolve the actual Actions run id (not the check-run id).
-      - name: Resolve official CI run and verify artifacts (finding 6)
-        id: resolve
-        env:
-          GH_TOKEN: ${{ github.token }}
-          SHA: ${{ steps.validate.outputs.sha }}
-        run: |
-          set -eu
-          run_id=$(gh run list -R "${{ github.repository }}" \
-            --commit "$SHA" --workflow tests.yml --status success \
-            --json databaseId --jq '.[0].databaseId')
-          test -n "$run_id" || { echo "::error::no successful tests.yml run for $SHA"; exit 1; }
-          gh run download "$run_id" -R "${{ github.repository }}" \
-            -n lx-hostinger-frontend -D artifact
-          cd artifact
-          # Source build SHA (inside official artifact) must equal approved release SHA
-          grep -qx "$SHA" source-commit.txt
-          # Checksums shipped with the official artifact must verify
-          sha256sum -c SHA256SUMS
-          tar -xzf lx-build.tar.gz
-          # Artifact revision marker (release.json) must equal approved release SHA
-          grep -q "$SHA" lx-build/release.json
-          # Source checksum: recompute and keep with the package
-          sha256sum lx-build.tar.gz > SOURCE_CHECKSUM.sha256
-          echo "RUN_ID=$run_id" >> "$GITHUB_ENV"
-          echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
-          echo "Official artifact verified for $SHA (run $run_id)"
-
-      - name: Build verified source package
+      - name: Build verified source package (this deploy run)
         env:
           SHA: ${{ steps.validate.outputs.sha }}
         run: |
           set -eu
-          git archive --format=tar.gz -o "$RUNNER_TEMP/lx-source-$SHA.tar.gz" "$SHA"
-          (cd "$RUNNER_TEMP" && sha256sum "lx-source-$SHA.tar.gz" > "lx-source-$SHA.tar.gz.sha256")
-          cat "$RUNNER_TEMP/lx-source-$SHA.tar.gz.sha256"
+          mkdir -p pkg
+          git archive --format=tar.gz -o pkg/source.tar.gz "$SHA"
+          printf 'sha=%s\ndeploy_run=%s\ndate=%s\n' "$SHA" "${{ github.run_id }}" \
+            "$(date -Iseconds)" > pkg/RELEASE_INFO
+          # Finding 9: artifact digest verified before packaging/upload
+          tar -xzf artifact/lx-build.tar.gz -C pkg .
+          (cd pkg && sha256sum source.tar.gz lx-build.tar.gz > SHA256SUMS)
+          (cd pkg && sha256sum -c --status SHA256SUMS)
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: lx-release-package
-          path: |
-            ${{ runner.temp }}/lx-source-*.tar.gz
-            ${{ runner.temp }}/lx-source-*.tar.gz.sha256
+          path: pkg/
           if-no-files-found: error
           retention-days: 30
 
   # ---------------------------------------------------------------
   rollback-snapshot:
     needs: verify-release
-    if: inputs.action == 'deploy'
+    if: inputs.action == 'deploy' && github.ref_name == 'main'
     runs-on: ubuntu-latest
-    environment: lx-production          # production secrets scoped here
+    environment: lx-production            # production secrets scoped here
     steps:
-      - name: Snapshot current release + assets + DB (abort on missing backup)
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+        with:
+          persist-credentials: false
+
+      # Findings 1+2: OpenSSH hardening; known_hosts used as UserKnownHostsFile.
+      - name: SSH setup with pinned host key
         env:
           SSH_KEY: ${{ secrets.LX_DEPLOY_SSH_KEY }}
           HOST_KEY: ${{ secrets.LX_DEPLOY_HOST_KEY }}
         run: |
-          set -eu
           install -m 600 /dev/null key
           printf '%s\n' "$SSH_KEY" > key
           mkdir -p kh && printf '%s\n' "$HOST_KEY" > kh/known_hosts
-          ssh -i key -F kh/known_hosts \
-              -p "${{ secrets.LX_DEPLOY_PORT }}" \
-              "${{ secrets.LX_DEPLOY_USER }}@${{ secrets.LX_DEPLOY_HOST }}" bash -s <<'REMOTE'
+          ssh-keygen -lf kh/known_hosts
+
+      # Findings 14, 17, 18: verified encrypted snapshot bound to txid, or abort.
+      - name: Snapshot (or abort deploy)
+        env:
+          SSH_KEY: ${{ secrets.LX_DEPLOY_SSH_KEY }}
+          HOST_KEY: ${{ secrets.LX_DEPLOY_HOST_KEY }}
+          TXID: ${{ needs.verify-release.outputs.txid }}
+          SHA: ${{ needs.verify-release.outputs.sha }}
+          DEPLOY_RUN_ID: ${{ github.run_id }}
+        run: |
           set -eu
-          ts=$(date +%Y%m%d%H%M%S)
-          dir=~/lx-backups/$ts
-          umask 077; mkdir -p "$dir"; chmod 700 "$dir"
-          cd ~/lx-app-current
-          # Finding 15: private, restricted backup dir. Finding 14: hard fail if DB dump
-          # cannot be produced (owner must confirm hPanel backup beforehand).
-          if [ -f "$HOME/.lx-db.cnf" ] && command -v mysqldump >/dev/null 2>&1; then
-            mysqldump --no-tablespaces --single-transaction \
-              --defaults-extra-file="$HOME/.lx-db.cnf" \
-              "$(awk -F'=' '/^DB_DATABASE/{gsub(/[ "]/,"",$2); print $2}' ~/.env)" \
-              > "$dir/db.sql"
-            [ -s "$dir/db.sql" ] || { echo "::error::empty db dump"; exit 1; }
-          else
-            echo "::error::no ~/.lx-db.cnf; owner must provision it or confirm hPanel DB backup"
-            exit 1
-          fi
-          tar -czf "$dir/lx-build-old.tar.gz" -C ~/public_html lx-build
-          [ -s "$dir/lx-build-old.tar.gz" ] || { echo "::error::empty assets snapshot"; exit 1; }
-          readlink -f ~/lx-app-current > "$dir/prev-release.txt"
-          git rev-parse HEAD > "$dir/prev-revision.txt"
-          chmod 600 "$dir"/*
-          echo "Rollback snapshot at $dir (prev $(cat "$dir/prev-revision.txt"))"
-          REMOTE
+          scp -i key -o IdentitiesOnly=yes -o BatchMode=yes \
+              -o StrictHostKeyChecking=yes -o UserKnownHostsFile=kh/known_hosts \
+              -P "${{ secrets.LX_DEPLOY_PORT }}" scripts/deploy/remote_deploy.sh \
+              "${{ secrets.LX_DEPLOY_USER }}@${{ secrets.LX_DEPLOY_HOST }}:lx-remote-deploy.sh"
+          ssh -i key -o IdentitiesOnly=yes -o BatchMode=yes \
+              -o StrictHostKeyChecking=yes -o UserKnownHostsFile=kh/known_hosts \
+              -p "${{ secrets.LX_DEPLOY_PORT }}" \
+              "${{ secrets.LX_DEPLOY_USER }}@${{ secrets.LX_DEPLOY_HOST }}" \
+              "LX_BASE=\"\$HOME\" ENCRYPT_CMD=\"\$LX_ENCRYPT_CMD\" DEPLOY_RUN_ID='$DEPLOY_RUN_ID' \
+                 bash lx-remote-deploy.sh snapshot '$SHA' '$TXID'"
           rm -f key; rm -rf kh
 
   deploy:
     needs: [verify-release, rollback-snapshot]
-    if: inputs.action == 'deploy'
+    if: inputs.action == 'deploy' && github.ref_name == 'main'
     runs-on: ubuntu-latest
     environment: lx-production
     steps:
-      - name: Download verified release package
+      # Finding 8: download the release package from THIS deploy workflow run.
+      - name: Download release package from this deploy run
         env:
           GH_TOKEN: ${{ github.token }}
-          RUN_ID: ${{ needs.verify-release.outputs.run_id }}
+        run: |
+          gh run download "$GITHUB_RUN_ID" -R "${{ github.repository }}" \
+            -n lx-release-package -D pkg
+          (cd pkg && sha256sum -c --status SHA256SUMS)   # finding 9: pre-upload digest check
+
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+        with:
+          persist-credentials: false
+
+      - name: SSH setup with pinned host key
+        env:
+          SSH_KEY: ${{ secrets.LX_DEPLOY_SSH_KEY }}
+          HOST_KEY: ${{ secrets.LX_DEPLOY_HOST_KEY }}
+        run: |
+          install -m 600 /dev/null key
+          printf '%s\n' "$SSH_KEY" > key
+          mkdir -p kh && printf '%s\n' "$HOST_KEY" > kh/known_hosts
+
+      - name: Upload package
+        env:
+          SSH_KEY: ${{ secrets.LX_DEPLOY_SSH_KEY }}
+          HOST_KEY: ${{ secrets.LX_DEPLOY_HOST_KEY }}
+          TXID: ${{ needs.verify-release.outputs.txid }}
         run: |
           set -eu
-          test -n "$RUN_ID" || { echo "::error::missing RUN_ID"; exit 1; }
-          gh run download "$RUN_ID" -R "${{ github.repository }}" \
-            -n lx-release-package -D pkg
+          ssh -i key -o IdentitiesOnly=yes -o BatchMode=yes \
+              -o StrictHostKeyChecking=yes -o UserKnownHostsFile=kh/known_hosts \
+              -p "${{ secrets.LX_DEPLOY_PORT }}" \
+              "${{ secrets.LX_DEPLOY_USER }}@${{ secrets.LX_DEPLOY_HOST }}" \
+              "rm -rf incoming-$TXID && mkdir incoming-$TXID"
+          scp -i key -o IdentitiesOnly=yes -o BatchMode=yes \
+              -o StrictHostKeyChecking=yes -o UserKnownHostsFile=kh/known_hosts \
+              -P "${{ secrets.LX_DEPLOY_PORT }}" pkg/* \
+              "${{ secrets.LX_DEPLOY_USER }}@${{ secrets.LX_DEPLOY_HOST }}:incoming-$TXID/" \
+              || { echo "::error::upload failed"; exit 1; }
+          # Finding 19: upload failure handled; remote re-verifies digests anyway.
 
-      - name: Package-based deploy + symlink activation
+      - name: Execute deployment (consistency-checked activation)
         env:
           SSH_KEY: ${{ secrets.LX_DEPLOY_SSH_KEY }}
           HOST_KEY: ${{ secrets.LX_DEPLOY_HOST_KEY }}
           SHA: ${{ needs.verify-release.outputs.sha }}
+          TXID: ${{ needs.verify-release.outputs.txid }}
           ALLOW_MIGRATIONS: ${{ inputs.allow_migrations }}
+          DEPLOY_RUN_ID: ${{ github.run_id }}          # finding 7: distinct from source CI run id
         run: |
-          set -eu
-          install -m 600 /dev/null key
-          printf '%s\n' "$SSH_KEY" > key
-          mkdir -p kh && printf '%s\n' "$HOST_KEY" > kh/known_hosts
-          tar -czf pkg.tar.gz -C pkg .
-          scp -i key -F kh/known_hosts -P "${{ secrets.LX_DEPLOY_PORT }}" pkg.tar.gz \
-            "${{ secrets.LX_DEPLOY_USER }}@${{ secrets.LX_DEPLOY_HOST }}:/tmp/lx-release.tar.gz"
-          ssh -i key -F kh/known_hosts \
+          ssh -i key -o IdentitiesOnly=yes -o BatchMode=yes \
+              -o StrictHostKeyChecking=yes -o UserKnownHostsFile=kh/known_hosts \
               -p "${{ secrets.LX_DEPLOY_PORT }}" \
               "${{ secrets.LX_DEPLOY_USER }}@${{ secrets.LX_DEPLOY_HOST }}" \
-              bash -s -- "$SHA" "$ALLOW_MIGRATIONS" <<'REMOTE'
-          set -eu
-          sha=$1; allow_migrations=$2
-          php=/opt/alt/php83/usr/bin/php
-          # Finding 17: always reopen, even on error.
-          trap '$php ~/lx-app-current/artisan up 2>/dev/null || true' EXIT
-          test -d ~/public_html || { echo "::error::public_html missing"; exit 1; }
-          # Findings 11+12: package-based deploy into immutable release dir (sibling layout).
-          mkdir -p ~/lx-app-releases
-          rel=~/lx-app-releases/$sha
-          rm -rf "$rel"; mkdir -p "$rel"
-          tar -xzf /tmp/lx-release.tar.gz -C "$rel"
-          git -C "$rel" rev-parse HEAD | grep -qx "$sha" || {
-            echo "::error::release package SHA mismatch"; exit 1; }
-          # Finding 13: shared .env / private storage / APP_KEY linked, never rewritten.
-          ln -sfn ~/lx-shared/.env "$rel/.env"
-          mkdir -p "$rel/storage/app" "$rel/storage/logs" "$rel/storage/framework"
-          ln -sfn ~/lx-shared/private "$rel/storage/app/private"
-          cd "$rel"
-          composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
-          $php artisan down --retry=10 || true
-          # Finding 18: forward-only migrations, explicit approval, before reopening.
-          if [ "$allow_migrations" = "true" ]; then
-            $php artisan migrate --force
-          else
-            pending=$($php artisan migrate:status | grep -c Pending || true)
-            if [ "${pending:-0}" -gt 0 ]; then
-              echo "::error::$pending pending migration(s); set allow_migrations=true (owner-approved) or forward-fix first"
-              exit 1
-            fi
-          fi
-          rsync -a --delete "$rel/public/lx-build/" ~/public_html/lx-build/
-          $php artisan config:cache && $php artisan route:cache && $php artisan view:cache
-          ln -sfn "$rel" ~/lx-app-current
-          echo "$(date -Iseconds) $sha" >> ~/lx-shared/deployments.log
-          $php artisan up
-          echo "Deployed $sha (release dir $rel)"
-          REMOTE
-          rm -f key /tmp/lx-release.tar.gz; rm -rf kh
+              "LX_BASE=\"\$HOME\" ENCRYPT_CMD=\"\$LX_ENCRYPT_CMD\" DEPLOY_RUN_ID='$DEPLOY_RUN_ID' \
+                 bash lx-remote-deploy.sh deploy '$SHA' '$TXID' '$ALLOW_MIGRATIONS'"
+          rm -f key; rm -rf kh
 
-      # Finding 16: actual rollback with failure handling, not just a warning.
-      - name: Safeguard — auto-rollback previous release on failure
+      # Findings 19, 20, 16: real rollback on any deploy failure.
+      - name: Safeguard — rollback on failure
         if: failure()
         env:
           SSH_KEY: ${{ secrets.LX_DEPLOY_SSH_KEY }}
           HOST_KEY: ${{ secrets.LX_DEPLOY_HOST_KEY }}
+          TXID: ${{ needs.verify-release.outputs.txid }}
+          SHA: ${{ needs.verify-release.outputs.sha }}
+          DEPLOY_RUN_ID: ${{ github.run_id }}
         run: |
-          set -eu
-          install -m 600 /dev/null key
-          printf '%s\n' "$SSH_KEY" > key
-          mkdir -p kh && printf '%s\n' "$HOST_KEY" > kh/known_hosts
-          ssh -i key -F kh/known_hosts \
+          ssh -i key -o IdentitiesOnly=yes -o BatchMode=yes \
+              -o StrictHostKeyChecking=yes -o UserKnownHostsFile=kh/known_hosts \
               -p "${{ secrets.LX_DEPLOY_PORT }}" \
-              "${{ secrets.LX_DEPLOY_USER }}@${{ secrets.LX_DEPLOY_HOST }}" bash -s <<'REMOTE'
-          set -eu
-          php=/opt/alt/php83/usr/bin/php
-          $php ~/lx-app-current/artisan down --retry=10 || true
-          latest=$(ls -1d ~/lx-backups/* | sort | tail -n1)
-          prev=$(cat "$latest/prev-release.txt" | xargs basename)
-          test -n "$prev" || { echo "::error::no previous release recorded"; exit 1; }
-          ln -sfn ~/lx-app-releases/$prev ~/lx-app-current
-          mkdir -p /tmp/old-lx && tar -xzf "$latest/lx-build-old.tar.gz" -C /tmp/old-lx
-          rsync -a --delete /tmp/old-lx/ ~/public_html/lx-build/
-          cd ~/lx-app-current
-          $php artisan config:cache && $php artisan route:cache && $php artisan view:cache
-          $php artisan up
-          echo "Safeguard rollback to $prev complete"
-          REMOTE
+              "${{ secrets.LX_DEPLOY_USER }}@${{ secrets.LX_DEPLOY_HOST }}" \
+              "LX_BASE=\"\$HOME\" ENCRYPT_CMD=\"\$LX_ENCRYPT_CMD\" DEPLOY_RUN_ID='$DEPLOY_RUN_ID' \
+                 bash lx-remote-deploy.sh safeguard '$SHA' '$TXID'"
           rm -f key; rm -rf kh
 
   smoke:
-    needs: [verify-release, deploy]     # finding 4: transitive needs declared explicitly
-    if: inputs.action == 'deploy'
+    needs: [verify-release, deploy]
+    if: inputs.action == 'deploy' && github.ref_name == 'main'
     runs-on: ubuntu-latest
     steps:
-      # Findings 3+19: explicit exit codes; private paths accept 403 or 404.
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+        with:
+          persist-credentials: false
+      # Findings 3, 19: explicit exit codes; private paths accept 403/404.
       - name: Production smoke tests
         env:
+          RELEASE_SHA: ${{ needs.verify-release.outputs.sha }}
+        run: bash scripts/deploy/smoke.sh
+
+      # Finding 20: smoke failure actually invokes rollback.
+      - name: Safeguard — smoke failure invokes rollback
+        if: failure()
+        env:
+          SSH_KEY: ${{ secrets.LX_DEPLOY_SSH_KEY }}
+          HOST_KEY: ${{ secrets.LX_DEPLOY_HOST_KEY }}
+          TXID: ${{ needs.verify-release.outputs.txid }}
           SHA: ${{ needs.verify-release.outputs.sha }}
+          DEPLOY_RUN_ID: ${{ github.run_id }}
         run: |
-          set -u
-          ok=1
-          pub() { code=$(curl -s -o /dev/null -w '%{http_code}' "$1" || echo 000)
-            echo "$1 -> $code"
-            if [ "$code" != "200" ]; then echo "::error::public path $1 returned $code"; ok=0; fi; }
-          priv() { code=$(curl -s -o /dev/null -w '%{http_code}' "$1" || echo 000)
-            echo "$1 -> $code"
-            case "$code" in 403|404) ;; *) echo "::error::private path $1 unexpectedly reachable ($code)"; ok=0 ;; esac; }
-          pub https://luxuryelite.web.id/
-          pub https://luxuryelite.web.id/roster
-          pub https://luxuryelite.web.id/login
-          priv https://luxuryelite.web.id/.env
-          priv https://luxuryelite.web.id/.git/HEAD
-          priv https://luxuryelite.web.id/storage/app/private/
-          curl -s https://luxuryelite.web.id/lx-build/release.json | grep -q "$SHA" || {
-            echo "::error::release marker mismatch"; ok=0; }
-          if [ "$ok" -ne 1 ]; then exit 10; fi
-          echo "Smoke PASS for $SHA"
+          install -m 600 /dev/null key
+          printf '%s\n' "${{ secrets.LX_DEPLOY_SSH_KEY }}" > key
+          mkdir -p kh && printf '%s\n' "${{ secrets.LX_DEPLOY_HOST_KEY }}" > kh/known_hosts
+          ssh -i key -o IdentitiesOnly=yes -o BatchMode=yes \
+              -o StrictHostKeyChecking=yes -o UserKnownHostsFile=kh/known_hosts \
+              -p "${{ secrets.LX_DEPLOY_PORT }}" \
+              "${{ secrets.LX_DEPLOY_USER }}@${{ secrets.LX_DEPLOY_HOST }}" \
+              "LX_BASE=\"\$HOME\" ENCRYPT_CMD=\"\$LX_ENCRYPT_CMD\" DEPLOY_RUN_ID='$DEPLOY_RUN_ID' \
+                 bash lx-remote-deploy.sh rollback '$SHA' '$TXID'"
+          rm -f key; rm -rf kh
 
   rollback:
     needs: verify-release
-    if: inputs.action == 'rollback'
+    if: inputs.action == 'rollback' && github.ref_name == 'main'
     runs-on: ubuntu-latest
     environment: lx-production
     steps:
-      - name: Manual rollback to previous release
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+        with:
+          persist-credentials: false
+      - name: SSH setup with pinned host key
         env:
           SSH_KEY: ${{ secrets.LX_DEPLOY_SSH_KEY }}
           HOST_KEY: ${{ secrets.LX_DEPLOY_HOST_KEY }}
         run: |
-          set -eu
           install -m 600 /dev/null key
           printf '%s\n' "$SSH_KEY" > key
           mkdir -p kh && printf '%s\n' "$HOST_KEY" > kh/known_hosts
-          ssh -i key -F kh/known_hosts \
+      - name: Manual rollback bound to explicit transaction id
+        env:
+          SSH_KEY: ${{ secrets.LX_DEPLOY_SSH_KEY }}
+          HOST_KEY: ${{ secrets.LX_DEPLOY_HOST_KEY }}
+          TXID: ${{ needs.verify-release.outputs.txid }}
+          SHA: ${{ needs.verify-release.outputs.sha }}
+          DEPLOY_RUN_ID: ${{ github.run_id }}
+        run: |
+          ssh -i key -o IdentitiesOnly=yes -o BatchMode=yes \
+              -o StrictHostKeyChecking=yes -o UserKnownHostsFile=kh/known_hosts \
               -p "${{ secrets.LX_DEPLOY_PORT }}" \
-              "${{ secrets.LX_DEPLOY_USER }}@${{ secrets.LX_DEPLOY_HOST }}" bash -s <<'REMOTE'
-          set -eu
-          php=/opt/alt/php83/usr/bin/php
-          $php ~/lx-app-current/artisan down --retry=10 || true
-          latest=$(ls -1d ~/lx-backups/* | sort | tail -n1)
-          prev=$(cat "$latest/prev-revision.txt")
-          test -d ~/lx-app-releases/$prev || {
-            echo "::error::previous release dir missing; manual restore required"; exit 1; }
-          ln -sfn ~/lx-app-releases/$prev ~/lx-app-current
-          mkdir -p /tmp/old-lx && tar -xzf "$latest/lx-build-old.tar.gz" -C /tmp/old-lx
-          rsync -a --delete /tmp/old-lx/ ~/public_html/lx-build/
-          cd ~/lx-app-current
-          $php artisan config:cache && $php artisan route:cache && $php artisan view:cache
-          $php artisan up
-          echo "Manual rollback to $prev complete"
-          REMOTE
+              "${{ secrets.LX_DEPLOY_USER }}@${{ secrets.LX_DEPLOY_HOST }}" \
+              "LX_BASE=\"\$HOME\" ENCRYPT_CMD=\"\$LX_ENCRYPT_CMD\" DEPLOY_RUN_ID='$DEPLOY_RUN_ID' \
+                 bash lx-remote-deploy.sh rollback '$SHA' '$TXID'"
           rm -f key; rm -rf kh
 
+  # Findings 22, 23: dry-run read-only and gated to main; feature branches
+  # get verify-only with no secrets and no host access.
   dry-run-probe:
     needs: verify-release
-    if: inputs.action == 'dry-run'
+    if: inputs.action == 'dry-run' && github.ref_name == 'main'
     runs-on: ubuntu-latest
     environment: lx-production
     steps:
-      # Finding 22: genuinely read-only. No mkdir/touch/writes on the host.
-      - name: Read-only host probe
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+        with:
+          persist-credentials: false
+      - name: Read-only host probe (no mkdir/touch/writes)
         env:
           SSH_KEY: ${{ secrets.LX_DEPLOY_SSH_KEY }}
           HOST_KEY: ${{ secrets.LX_DEPLOY_HOST_KEY }}
         run: |
-          set -eu
           install -m 600 /dev/null key
           printf '%s\n' "$SSH_KEY" > key
           mkdir -p kh && printf '%s\n' "$HOST_KEY" > kh/known_hosts
-          ssh -i key -F kh/known_hosts \
+          ssh -i key -o IdentitiesOnly=yes -o BatchMode=yes \
+              -o StrictHostKeyChecking=yes -o UserKnownHostsFile=kh/known_hosts \
               -p "${{ secrets.LX_DEPLOY_PORT }}" \
-              "${{ secrets.LX_DEPLOY_USER }}@${{ secrets.LX_DEPLOY_HOST }}" bash -s <<'REMOTE'
-          set -eu
-          php=/opt/alt/php83/usr/bin/php
-          cd ~/lx-app-current
-          echo "app HEAD: $(git rev-parse HEAD)"
-          test -f artisan && echo "artisan: present"
-          test -x "$php" && echo "php83: $($php -v | head -n1)"
-          test -d ~/public_html && echo "public_html: present"
-          test -L ~/lx-app-current && echo "lx-app-current -> $(readlink ~/lx-app-current)"
-          test -d ~/lx-app-releases && echo "lx-app-releases: $(ls -1 ~/lx-app-releases | wc -l) release(s)"
-          $php artisan migrate:status | tail -n 5
-          test -f ~/lx-shared/.env && echo ".env: present (content not read)"
-          REMOTE
+              "${{ secrets.LX_DEPLOY_USER }}@${{ secrets.LX_DEPLOY_HOST }}" \
+              'php=/opt/alt/php83/usr/bin/php; cd ~/lx-app-current; \
+               echo "app HEAD: $(git rev-parse HEAD)"; \
+               echo "php: $($php -v | head -n1)"; \
+               test -d ~/public_html && echo "public_html: present"; \
+               echo "lx-app-current -> $(readlink ~/lx-app-current)"; \
+               test -f ~/lx-shared/.env && echo ".env present (content not read)"; \
+               $php artisan migrate:status | tail -n 5'
           rm -f key; rm -rf kh
-      - name: DRY RUN ONLY — no deploy performed
-        run: echo "Dry-run PASS for SHA ${{ needs.verify-release.outputs.sha }}. No production changes were made."
+      - name: DRY RUN ONLY — no production changes
+        run: echo "Dry-run PASS for SHA ${{ needs.verify-release.outputs.sha }}. No writes were made."
+
+  verify-only:
+    needs: verify-release
+    if: inputs.action == 'dry-run' && github.ref_name != 'main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Feature-branch dry-run is verify-only (finding 23)
+        run: echo "Verification completed for SHA ${{ needs.verify-release.outputs.sha }}; host probe skipped (non-main ref)."
