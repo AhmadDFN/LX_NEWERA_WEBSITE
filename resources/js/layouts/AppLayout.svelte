@@ -1,7 +1,6 @@
 <script lang="ts">
     import type { Snippet } from 'svelte';
-    import ViewAsBanner from '@/components/ViewAsBanner.svelte';
-    import AppLayout from '@/layouts/app/AppSidebarLayout.svelte';
+    import AppLayout from '@/layouts/app/AppNexusLayout.svelte';
     import type { BreadcrumbItem } from '@/types';
 
     let {
@@ -16,5 +15,3 @@
 <AppLayout {breadcrumbs}>
     {@render children?.()}
 </AppLayout>
-
-<ViewAsBanner dashboard />

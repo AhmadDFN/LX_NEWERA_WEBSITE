@@ -53,6 +53,43 @@
     backHref="/management/players"
     backLabel="Kembali ke roster"
 >
+    <!-- REF-21 Stepper -->
+    <ol
+        aria-label="Tahapan impor roster"
+        class="lx-work-panel grid gap-2 p-4 sm:grid-cols-4"
+    >
+        <li
+            class="flex items-center gap-2 rounded-lg border border-[var(--nexus-border)] px-3 py-2 text-xs font-semibold"
+        >
+            <span class="font-mono text-[var(--nexus-gold)]">01</span>
+            <span>Unduh Template</span>
+        </li>
+        <li
+            class="flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold"
+            style:border-color={files?.length
+                ? 'var(--nexus-warfare)'
+                : 'var(--nexus-gold-edge)'}
+        >
+            <span class="font-mono text-[var(--nexus-gold)]">02</span>
+            <span>Pilih &amp; Validasi</span>
+        </li>
+        <li
+            class="flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold"
+            style:border-color={previewReady
+                ? 'var(--nexus-gold-edge)'
+                : 'var(--nexus-border)'}
+        >
+            <span class="font-mono text-[var(--nexus-gold)]">03</span>
+            <span>Pratinjau Baris</span>
+        </li>
+        <li
+            class="flex items-center gap-2 rounded-lg border border-[var(--nexus-border)] px-3 py-2 text-xs font-semibold"
+        >
+            <span class="font-mono text-[var(--nexus-gold)]">04</span>
+            <span>Simpan Atomik</span>
+        </li>
+    </ol>
+
     <div class="lx-work-panel space-y-4 p-5" data-workspace-enter>
         <h2 class="text-lg font-semibold">Template dan aturan workbook</h2>
         <p class="text-sm text-muted-foreground">
@@ -78,11 +115,14 @@
                 submit(false);
             }}
         >
-            <label class="grid gap-1 text-sm"
-                >Workbook XLSX<Input
+            <label
+                class="grid min-h-[136px] cursor-pointer place-content-center gap-2 rounded-lg border border-dashed border-[var(--nexus-border)] bg-[var(--nexus-raised)]/40 p-5 text-center text-sm hover:border-[var(--nexus-cyan)]"
+                ><span class="font-semibold">Pilih file Workbook XLSX</span>
+                <Input
                     type="file"
                     accept=".xlsx"
                     disabled={busy}
+                    class="min-h-11"
                     onchange={(event) => {
                         files = event.currentTarget.files ?? undefined;
                         previewReady = false;

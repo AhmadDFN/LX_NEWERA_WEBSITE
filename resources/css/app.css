@@ -435,12 +435,11 @@ html:not(.dark) .lx-dashboard-shell {
 
 .lx-work-panel {
     min-width: 0;
-    border: 1px solid var(--border);
-    border-radius: 1.25rem;
-    background: color-mix(in srgb, var(--card) 92%, transparent);
-    box-shadow:
-        inset 0 1px rgb(255 255 255 / 6%),
-        0 12px 32px rgb(2 6 18 / 6%);
+    border: 1px solid var(--nexus-border, var(--border));
+    border-radius: 0.875rem;
+    background: var(--nexus-panel, var(--card));
+    color: var(--nexus-text, var(--foreground));
+    box-shadow: 0 8px 24px rgb(2 6 18 / 6%);
 }
 
 .dark .lx-workspace {
@@ -450,15 +449,15 @@ html:not(.dark) .lx-dashboard-shell {
 }
 
 .dark .lx-work-panel {
-    border-color: rgb(148 163 184 / 21%);
+    border-color: var(--nexus-border);
     background: linear-gradient(
-        145deg,
-        rgb(30 43 62 / 88%),
-        rgb(12 20 34 / 92%)
+        160deg,
+        rgb(17 31 48 / 92%),
+        rgb(13 27 42 / 94%)
     );
     box-shadow:
-        inset 0 1px rgb(255 255 255 / 6%),
-        0 12px 36px rgb(0 0 0 / 14%);
+        inset 0 1px rgb(255 255 255 / 5%),
+        0 12px 32px rgb(0 0 0 / 16%);
 }
 
 .lx-work-eyebrow {
@@ -532,4 +531,231 @@ html:not(.dark) .lx-dashboard-shell {
     overflow-x: auto;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
+}
+
+/* ==========================================================================
+   LX NEXUS Shell & Visual System (Dark primary, Light supported)
+   ========================================================================== */
+:root {
+    --nexus-canvas: #edf2f6;
+    --nexus-base: #e5ebf1;
+    --nexus-slate: #ffffff;
+    --nexus-panel: #ffffff;
+    --nexus-raised: #f4f7fa;
+    --nexus-border: #a5b4c2;
+    --nexus-text: #142335;
+    --nexus-text-secondary: #40566a;
+    --nexus-text-muted: #536779;
+    --nexus-gold: #76500f;
+    --nexus-gold-edge: #9e7222;
+    --nexus-gold-bg: rgb(118 80 15 / 12%);
+    --nexus-cyan: #086b83;
+    --nexus-warfare: #166534;
+    --nexus-detonation: #b91c1c;
+    --nexus-operation: #1d4ed8;
+    --nexus-glass: rgb(255 255 255 / 88%);
+}
+
+.dark {
+    --nexus-canvas: #060c14;
+    --nexus-base: #070e18;
+    --nexus-slate: #0d1b2a;
+    --nexus-panel: #111f30;
+    --nexus-raised: #192b3c;
+    --nexus-border: #34485a;
+    --nexus-text: #f3f6fa;
+    --nexus-text-secondary: #b7c5d3;
+    --nexus-text-muted: #91a2b5;
+    --nexus-gold: #e9ba59;
+    --nexus-gold-edge: #ffe6a3;
+    --nexus-gold-bg: linear-gradient(
+        145deg,
+        rgb(233 186 89 / 28%),
+        rgb(158 114 34 / 18%) 55%,
+        rgb(233 186 89 / 45%)
+    );
+    --nexus-cyan: #44d9f2;
+    --nexus-warfare: #22c55e;
+    --nexus-detonation: #ef4444;
+    --nexus-operation: #3b82f6;
+    --nexus-glass: rgb(13 24 38 / 82%);
+}
+
+.lx-nexus-shell {
+    min-height: 100svh;
+    background: var(--nexus-canvas);
+    color: var(--nexus-text);
+}
+
+.dark .lx-nexus-shell {
+    background:
+        radial-gradient(
+            ellipse at 14% 0%,
+            rgb(68 217 242 / 9%),
+            transparent 44%
+        ),
+        radial-gradient(
+            ellipse at 88% 4%,
+            rgb(233 186 89 / 11%),
+            transparent 38%
+        ),
+        var(--nexus-canvas);
+}
+
+.lx-nexus-header {
+    height: 4rem;
+    border-bottom: 1px solid var(--nexus-border);
+    background: color-mix(in srgb, var(--nexus-base) 92%, transparent);
+    backdrop-filter: blur(12px);
+}
+
+/* Global parallelogram tile strip: -12deg visual skew, upright label/icon,
+   rectangular hit area and min 44px touch target. */
+.lx-nexus-tile {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0.45rem 1.05rem;
+    color: var(--nexus-text-secondary);
+    text-decoration: none;
+    transition: color 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (min-width: 1280px) {
+    .lx-nexus-tile {
+        min-height: 3.1rem;
+    }
+}
+
+.lx-nexus-tile::before {
+    content: '';
+    position: absolute;
+    inset: 2px 3px;
+    border: 1px solid var(--nexus-border);
+    border-radius: 0.375rem;
+    background: var(--nexus-glass);
+    transform: skewX(-12deg);
+    transition:
+        border-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+        background 150ms cubic-bezier(0.16, 1, 0.3, 1),
+        box-shadow 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.lx-nexus-tile:hover {
+    color: var(--nexus-text);
+}
+
+.lx-nexus-tile:hover::before {
+    border-color: var(--nexus-cyan);
+}
+
+.lx-nexus-tile[data-active='true'] {
+    color: var(--nexus-text);
+}
+
+.lx-nexus-tile[data-active='true']::before {
+    border-width: 1.5px;
+    border-color: var(--nexus-gold-edge);
+    background: var(--nexus-gold-bg);
+    box-shadow: 0 3px 0 0 var(--nexus-gold);
+}
+
+.lx-nexus-tile:focus-visible {
+    outline: 2px solid var(--nexus-cyan);
+    outline-offset: 2px;
+    border-radius: 0.375rem;
+}
+
+.lx-nexus-tile-inner {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+}
+
+/* Contextual XMB rail */
+.lx-nexus-rail {
+    width: 14.5rem;
+    flex-shrink: 0;
+    border: 1px solid var(--nexus-border);
+    border-radius: 0.875rem;
+    background: var(--nexus-glass);
+    padding: 0.75rem;
+}
+
+.lx-nexus-rail-link {
+    display: flex;
+    min-height: 2.75rem;
+    align-items: center;
+    gap: 0.625rem;
+    border-radius: 0.5rem;
+    border: 1px solid transparent;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--nexus-text-secondary);
+    text-decoration: none;
+    transition:
+        border-color 140ms cubic-bezier(0.16, 1, 0.3, 1),
+        background-color 140ms cubic-bezier(0.16, 1, 0.3, 1),
+        color 140ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.lx-nexus-rail-link:hover {
+    background: color-mix(in srgb, var(--nexus-raised) 80%, transparent);
+    color: var(--nexus-text);
+}
+
+.lx-nexus-rail-link[data-active='true'] {
+    border-color: var(--nexus-gold-edge);
+    background: var(--nexus-gold-bg);
+    color: var(--nexus-text);
+    font-weight: 600;
+}
+
+.lx-nexus-rail-link:focus-visible {
+    outline: 2px solid var(--nexus-cyan);
+    outline-offset: 2px;
+}
+
+.lx-nexus-panel {
+    border: 1px solid var(--nexus-border);
+    border-radius: 0.875rem;
+    background: var(--nexus-panel);
+}
+
+.dark .lx-nexus-panel {
+    background: linear-gradient(
+        160deg,
+        rgb(17 31 48 / 92%),
+        rgb(13 27 42 / 94%)
+    );
+}
+
+.lx-nexus-gold-frame {
+    border: 1.5px solid var(--nexus-gold-edge);
+    border-radius: 0.875rem;
+    background: var(--nexus-panel);
+}
+
+.dark .lx-nexus-gold-frame {
+    background: linear-gradient(
+        160deg,
+        rgb(25 43 60 / 92%),
+        rgb(11 22 36 / 96%)
+    );
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lx-nexus-shell *,
+    .lx-nexus-tile::before {
+        transition-duration: 0s !important;
+        animation-duration: 0s !important;
+    }
 }
