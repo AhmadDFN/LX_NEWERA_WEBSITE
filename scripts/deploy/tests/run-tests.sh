@@ -88,6 +88,8 @@ export LX_PHP="$TMPROOT/bin/php"
 export ENCRYPT_CMD="$TMPROOT/bin/enc"
 
 run_remote() { # $1 root, $2 action, $3 sha, $4 txid, $5 allow_migrations, $6 inventory
+  local pkg="$1/incoming-$4"
+  if [ ! -d "$pkg" ]; then make_pkg "$pkg" "$3"; fi   # upload step: each new txid gets its own incoming package
   REMOTE_ROOT="$1" DEPLOY_RUN_ID=999 bash "$DEPLOY/remote_deploy.sh" "$2" "$3" "$4" "${5:-false}" "${6:-}" 2>&1
 }
 run_remote_dbg() { # same as run_remote but prints exit code and output for CI debugging
@@ -148,9 +150,8 @@ echo "$out" | grep -q "already-active" && ok "repeated deploy is no-op" || bad "
 echo "== 8. rejected missing backup (no db creds) =="
 H2="$TMPROOT/host2"; make_host "$H2" || { skip "test 8 (fixture needs symlink privilege)"; echo; echo "======== RESULT ========"; echo "PASS=$PASS FAIL=$FAIL SKIP=$SKIP"; [ "$FAIL" -eq 0 ] && exit 0 || { printf 'failed: %s\n' "${FAILED[@]}"; exit 1; }; }
 PKG2="$H2/incoming-tx3"; make_pkg "$PKG2" "$SHA_B"
-mv "$TMPROOT/bin/mysqldump" "$TMPROOT/bin/mysqldump.off"
+rm "$H2/lx-shared/.lx-db.cnf"   # simulate missing DB credentials; real mysqldump on runners would also fail to connect
 out=$(run_remote "$H2" deploy "$SHA_B" tx3 false); rc=$?
-mv "$TMPROOT/bin/mysqldump.off" "$TMPROOT/bin/mysqldump"
 expect_rc "deploy aborts without backup" 1 "$rc"
 [ "$rc" -ne 1 ] && echo "REMOTE_OUTPUT: $out"
 [ "$(readlink "$H2/lx-app-current")" = "$H2/lx-app-releases/$SHA_A" ] && ok "no activation on missing backup" || bad "activated without backup"

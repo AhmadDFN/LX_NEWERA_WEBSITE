@@ -185,7 +185,8 @@ if [[ -f "$shared/.lx-db.cnf" ]] && command -v mysqldump >/dev/null 2>&1; then
   db=$(awk -F'=' '/^DB_DATABASE/{gsub(/[ "]/,"",$2); print $2}' "$shared/.env")
   [[ -n "$db" ]] || fail "cannot resolve DB_DATABASE from .env"
   mysqldump --defaults-extra-file="$shared/.lx-db.cnf" \
-    --no-tablespaces --single-transaction "$db" > "$snap/db.sql"
+    --no-tablespaces --single-transaction "$db" > "$snap/db.sql" \
+    || fail "database dump failed"
   [[ -s "$snap/db.sql" ]] || fail "empty database dump"
 else
   fail "no ~/.lx-db.cnf or mysqldump; owner must provision encrypted DB backup"
