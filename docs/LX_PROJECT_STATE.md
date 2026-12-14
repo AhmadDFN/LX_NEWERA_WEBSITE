@@ -20,6 +20,22 @@ After this documentation PR is approved and merged, use origin/main instead and 
 
 Do not copy this file into multiple agent worktrees as independent truth. At session start report exact worktree, branch, HEAD, upstream, dirty files, operation in progress and assigned task ID. Read the live PR/CI and do not treat this timestamped snapshot as a real-time check. Fetch is safe; checkout/reset/clean/stash/pull/merge/rebase on another agent's worktree is not. Do not rerun finished missions. Update this register through a scoped documentation PR after each significant transition with evidence and next owner. A PR body may link here rather than duplicating the entire roadmap.
 
+### Graphify — shared executable, isolated repository context
+
+Owner direction 14 Dec: Graphify official [repository](https://github.com/Graphify-Labs/graphify), package [graphifyy](https://pypi.org/project/graphifyy/), existing Windows installation `%LOCALAPPDATA%\PPDBM-tools\graphify-0.9.130`. Version and package repository metadata verified. Do not reinstall or change dependencies. Official v0.9.130 skill bodies and eight matching reference files installed for default, aspri, backend, frontend, minsatama, minsatama-frontend, reviewer, rick, supervisor, tester and Codex (user skill directory), with mandatory local-only policy ahead of generic examples. No model/provider/9Router, PATH, hooks, cloud or gateway/session restart. Synthetic one-file AST smoke and explain passed (3 nodes/3 edges, no documents). Skill discovery in live sessions must be checked separately; filesystem read-back is not proof of runtime use.
+
+Project separation: use `%LOCALAPPDATA%\ProjectCodeGraphs\<owner>\<repository>\<full-SHA>\graphify-out\graph.json` with explicit repo identity, source SHA, reviewed file manifest and separate source snapshot. LX owner/repo is `AhmadDFN/LX_NEWERA_WEBSITE`. PPDBM and Minsatama must use their own verified Git remote identities, with frontend as separate repo if actually distinct, never LX's graph. Existing PPDBM output must not be moved/reused without review. No global graph or merge-graphs. No assumptions about other project paths. Do not index private docs or the canonical register: read approved docs directly. Graph files and snapshots stay local and private; no Git/CI upload/deployment.
+
+PowerShell (local only, use exact verified path):
+
+    $env:GRAPHIFY_BACKEND = 'none'
+    $g = Join-Path $env:LOCALAPPDATA 'PPDBM-tools\graphify-0.9.130\Scripts\graphify.exe'
+    & $g extract $ReviewedCodeSnapshot --code-only --out $RepoShaDirectory --max-workers 2
+    & $g query 'Calendar scheduling and validation' --graph $ExactGraphJson
+    & $g explain 'CalendarEvent' --graph $ExactGraphJson
+
+Snapshot must contain ONLY individually reviewed, approved committed source files. No entire working tree, .git, .env (including examples), credentials, tokens, keys, private/personal data even in tracked files, SQL/DB/dumps, docs/PDFs, storage, logs, private fixtures, vendor/node_modules/generated assets. Extensions/ignore patterns alone do not guarantee safety. Reject uncertain content and symlinks; compare graph source paths to approved manifest. Never use semantic extraction, label, --global, cloud, remote MCP, add, watch, auto hooks, remote fetch, database introspection, external export or Q&A memory. Don't change active worktrees. For stale graph, keep working using source/tests and build a separately reviewed snapshot when needed. Graphify is optional navigation, not a new gate or a reason to restart SCRIM-01. Skill is installed once per agent profile; fresh sessions can discover it, current sessions may require an explicit prompt. No automatic full scan. Each project register remains authoritative for work assignments.
+
 ## 1. Current baseline — deployed vs merged vs merely tested
 
 | Surface | Verified status / evidence | Outstanding |
