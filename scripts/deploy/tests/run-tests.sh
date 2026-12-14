@@ -118,6 +118,7 @@ H="$TMPROOT/host1"; make_host "$H" || { skip "test 6 (fixture needs symlink priv
 PKG="$TMPROOT/host1/incoming-tx1"; make_pkg "$PKG" "$SHA_B"
 out=$(run_remote "$H" deploy "$SHA_B" tx1 false); rc=$?
 expect_rc "deploy exit 0" 0 "$rc"
+[ "$rc" -ne 0 ] && echo "REMOTE_OUTPUT: $out"
 [ "$(readlink "$H/lx-app-current")" = "$H/lx-app-releases/$SHA_B" ] && ok "symlink points to new release" || bad "symlink not activated"
 [ -d "$H/lx-backups/tx1" ] && ok "snapshot bound to txid" || bad "snapshot missing"
 [ -s "$H/lx-backups/tx1/db.sql.enc" ] && ok "encrypted DB backup present" || bad "no encrypted DB backup"

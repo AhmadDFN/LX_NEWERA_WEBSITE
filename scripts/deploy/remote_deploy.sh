@@ -134,7 +134,7 @@ reopen_trap() { $php "$current/artisan" up >/dev/null 2>&1 || true; }
 trap reopen_trap EXIT
 
 # Findings 9: digests verified before upload upstream; verify again before extraction.
-sha256sum -c --status -C "$pkg" || fail "package digest verification failed before extraction"
+( cd "$pkg" && sha256sum -c --status SHA256SUMS ) || fail "package digest verification failed before extraction"
 
 # Repeated deployment of the same sha (finding 16): activate without recreating.
 if [[ -d "$rel_dir" ]]; then
@@ -176,7 +176,7 @@ rm -f "$snap/db.sql"
 tar -czf "$snap/assets.tar.gz" -C "$public_html" lx-build
 [[ -s "$snap/assets.tar.gz" ]] || fail "empty assets snapshot"
 (cd "$snap" && sha256sum db.sql.enc assets.tar.gz > SHA256SUMS)
-sha256sum -c --status -C "$snap" || fail "backup manifest verification failed"
+( cd "$snap" && sha256sum -c --status SHA256SUMS ) || fail "backup manifest verification failed"
 readlink "$current" > "$snap/prev-target"
 printf 'txid=%s\nnew_sha=%s\ndeploy_run=%s\ndate=%s\n' \
   "$txid" "$sha" "${DEPLOY_RUN_ID:-unknown}" "$(date -Iseconds)" > "$snap/TRANSACTION"
