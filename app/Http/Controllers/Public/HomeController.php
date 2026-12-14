@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Public;
 
 use App\Http\Controllers\Controller;
+use App\Services\AllianceCampaigns;
 use App\Services\PublicStaff;
 use App\Services\RosterAvatar;
 use App\Services\SponsorLogo;
@@ -12,7 +13,7 @@ use Inertia\Response;
 
 class HomeController extends Controller
 {
-    public function __invoke(): Response
+    public function __invoke(AllianceCampaigns $allianceCampaigns): Response
     {
         $settings = Schema::hasTable('site_settings')
             && Schema::hasColumn('site_settings', 'recruitment_open')
@@ -57,6 +58,7 @@ class HomeController extends Controller
             'achievements' => $achievements,
             'upcomingEvents' => $this->publicRows('events', ['title', 'starts_at'], 'is_active', ['starts_at' => 'date']),
             'sponsors' => $this->publicRows('sponsors', (Schema::hasColumn('sponsors', 'description') ? ['name', 'logo_path', 'description'] : ['name', 'logo_path']), 'is_active', ['logo_path' => 'logoUrl']),
+            'allianceCampaign' => $allianceCampaigns->publicSelection(),
         ]);
     }
 
