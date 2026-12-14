@@ -27,6 +27,7 @@ make_host() { # $1 root
   mkdir -p "$r/public_html/lx-build" "$r/lx-shared/storage/app/private" "$r/lx-shared/storage/logs" "$r/lx-backups"
   echo "APP_KEY=base64:fixture" > "$r/lx-shared/.env"
   echo 'DB_DATABASE=lx_fixture' >> "$r/lx-shared/.env"
+  printf '[client]\nuser=fixture\npassword=fixture\n' > "$r/lx-shared/.lx-db.cnf"
   echo '<?php return [];' > "$r/public_html/index.php"
   echo "sha=$SHA_A" > "$r/public_html/lx-build/release.json"
   # initial release A
@@ -77,10 +78,14 @@ cat > "$TMPROOT/bin/mysqldump" <<'P'
 #!/usr/bin/env bash
 echo "-- fixture dump"; exit 0
 P
+cat > "$TMPROOT/bin/enc" <<'P'
+#!/usr/bin/env bash
+cat   # stand-in for `age`/`gpg`: the pipeline only requires an encryption hook
+P
 chmod +x "$TMPROOT/bin/"*
 export PATH="$TMPROOT/bin:$PATH"
 export LX_PHP="$TMPROOT/bin/php"
-export ENCRYPT_CMD="gpg --batch --yes --symmetric --passphrase fixture --output -"
+export ENCRYPT_CMD="$TMPROOT/bin/enc"
 
 run_remote() { # $1 root, $2 action, $3 sha, $4 txid, $5 allow_migrations, $6 inventory
   REMOTE_ROOT="$1" DEPLOY_RUN_ID=999 bash "$DEPLOY/remote_deploy.sh" "$2" "$3" "$4" "${5:-false}" "${6:-}" 2>&1
