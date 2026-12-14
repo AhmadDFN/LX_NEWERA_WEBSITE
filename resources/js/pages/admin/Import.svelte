@@ -202,9 +202,11 @@
         {#if previewReady && preview}
             <section class="space-y-3">
                 <h2 class="font-semibold">
-                    {preview.length} profil baru · {preview.filter(
-                        (row) => row.consent,
-                    ).length} dengan izin publikasi
+                    {preview.length} profil baru · {preview.reduce(
+                        (total, row) => total + row.teams.length,
+                        0,
+                    )} penempatan · {preview.filter((row) => row.consent)
+                        .length} dengan izin publikasi
                 </h2>
                 <div class="lx-work-panel max-h-72 overflow-auto p-4">
                     <table
