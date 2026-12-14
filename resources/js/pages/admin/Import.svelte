@@ -6,16 +6,51 @@
     let {
         preview,
         enabled,
+        headers,
     }: {
         preview:
-            | { line: number; ign: string; pathway: string; status: string }[]
+            | {
+                  line: number;
+                  ign: string;
+                  pathway: string;
+                  status: string;
+                  consent: boolean;
+                  teams: string[];
+              }[]
             | null;
         enabled: boolean;
+        headers: string[];
     } = $props();
     let files = $state<FileList>();
     let busy = $state(false);
     let errors = $state<Record<string, string>>({});
     let previewReady = $state(false);
+    const steps = ['Unduh & isi', 'Pilih file', 'Periksa data', 'Simpan'];
+    let downloaded = $state(false);
+    const step = $derived(
+        previewReady ? 3 : files?.length ? 2 : downloaded ? 1 : 0,
+    );
+    function issue(key: string, message: string) {
+        const row = key.match(/^rows\.(\d+)\.([^.]+)/);
+
+        if (!row) {
+            return { label: 'File Excel', message };
+        }
+
+        const slot = message.match(
+            /^((?:operation|warfare|detonation)_slot) · /,
+        );
+        const column = slot?.[1] ?? row[2];
+        const index = headers.indexOf(column);
+
+        return {
+            label:
+                index < 0
+                    ? 'Baris ' + row[1]
+                    : String.fromCharCode(65 + index) + row[1] + ' · ' + column,
+            message: message.slice(slot?.[0].length ?? 0),
+        };
+    }
     function submit(commit: boolean) {
         if (busy || !files?.[0] || (commit && !previewReady)) {
             return;
@@ -48,64 +83,82 @@
 
 <Workspace
     title="Impor roster Excel"
-    description="Validasi workbook terlebih dahulu, periksa pratinjau, lalu simpan seluruh baris secara atomik."
+    description="Tambahkan profil pemain baru. Untuk mengubah pemain yang sudah terdaftar, kembali ke roster."
     eyebrow="LX / DATA IMPORT"
     backHref="/management/players"
     backLabel="Kembali ke roster"
 >
-    <!-- REF-21 Stepper -->
     <ol
         aria-label="Tahapan impor roster"
-        class="lx-work-panel grid gap-2 p-4 sm:grid-cols-4"
+        class="grid grid-cols-2 gap-2 md:grid-cols-4"
     >
-        <li
-            class="flex items-center gap-2 rounded-lg border border-[var(--nexus-border)] px-3 py-2 text-xs font-semibold"
-        >
-            <span class="font-mono text-[var(--nexus-gold)]">01</span>
-            <span>Unduh Template</span>
-        </li>
-        <li
-            class="flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold"
-            style:border-color={files?.length
-                ? 'var(--nexus-warfare)'
-                : 'var(--nexus-gold-edge)'}
-        >
-            <span class="font-mono text-[var(--nexus-gold)]">02</span>
-            <span>Pilih &amp; Validasi</span>
-        </li>
-        <li
-            class="flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold"
-            style:border-color={previewReady
-                ? 'var(--nexus-gold-edge)'
-                : 'var(--nexus-border)'}
-        >
-            <span class="font-mono text-[var(--nexus-gold)]">03</span>
-            <span>Pratinjau Baris</span>
-        </li>
-        <li
-            class="flex items-center gap-2 rounded-lg border border-[var(--nexus-border)] px-3 py-2 text-xs font-semibold"
-        >
-            <span class="font-mono text-[var(--nexus-gold)]">04</span>
-            <span>Simpan Atomik</span>
-        </li>
+        {#each steps as title, i (title)}
+            <li
+                aria-current={step === i ? 'step' : undefined}
+                class="rounded-lg border border-[var(--nexus-border)] px-3 py-2 text-sm aria-[current=step]:border-[var(--nexus-gold)]"
+            >
+                <span class="mr-2 font-mono text-[var(--nexus-gold)]"
+                    >0{i + 1}</span
+                >{title}
+            </li>
+        {/each}
     </ol>
-
-    <div class="lx-work-panel space-y-4 p-5" data-workspace-enter>
-        <h2 class="text-lg font-semibold">Template dan aturan workbook</h2>
-        <p class="text-sm text-muted-foreground">
-            Isi di sheet <strong>Roster</strong> mulai baris 2. WAJIB: ign,
-            pathway (competitive/trial/casual), status (active/inactive).
-            OPSIONAL: publish_consent, username, account_uid, primary_role,
-            secondary_roles, is_vehicle_user, vehicle_specialties, tim & slot.
-            Pisah pilihan jamak dengan <code>|</code>. UID sebagai teks agar nol
-            di depan tidak hilang. Foto avatar TIDAK lewat Excel — unggah lewat
-            halaman roster setelah impor. Maks 5 MB / 500 baris. Petunjuk
-            lengkap ada di sheet <strong>Petunjuk</strong> pada template.
+    <section class="lx-work-panel space-y-4 p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <h2 class="text-lg font-semibold">Mulai dengan 3 kolom wajib</h2>
+            <a
+                class="rounded-lg bg-[#eac369] px-4 py-3 text-sm font-semibold text-black hover:underline"
+                onclick={() => {
+                    downloaded = true;
+                }}
+                href="/management/roster/import/template"
+                download>Unduh template XLSX</a
+            >
+        </div>
+        <p class="text-sm">
+            Isi lembar <strong>Roster</strong> mulai baris 2. Satu pemain per baris.
+            Pertahankan nama dan urutan kolom.
         </p>
-        <a href="/management/roster/import/template" class="underline" download
-            >Unduh template XLSX (dengan petunjuk)</a
-        >
-    </div>
+        <div class="grid gap-3 text-sm md:grid-cols-3">
+            {#each [['A · ign', 'Nama unik dalam game, maksimal 100 karakter.'], ['B · pathway', 'competitive, trial atau casual'], ['C · status', 'active (aktif) atau inactive (nonaktif)']] as field (field[0])}
+                <div class="rounded-lg border border-[var(--nexus-border)] p-3">
+                    <strong>{field[0]}</strong>
+                    <p class="mt-1 text-muted-foreground">{field[1]}</p>
+                </div>
+            {/each}
+        </div>
+        <details class="text-sm leading-relaxed">
+            <summary class="cursor-pointer font-semibold"
+                >Panduan kolom tambahan D–Q</summary
+            >
+            <ul class="mt-3 list-disc space-y-2 pl-5">
+                <li>
+                    <strong>D · Izin publikasi.</strong> Isi 1 hanya dengan persetujuan
+                    pemain. Kosong atau 0 berarti tidak setuju.
+                </li>
+                <li>
+                    <strong>E–F · Akun.</strong> Username hanya untuk akun member
+                    yang belum punya profil. Impor tidak membuat akun. Simpan UID
+                    sebagai teks agar nol di depan tetap ada.
+                </li>
+                <li>
+                    <strong>G–J · Role dan kendaraan.</strong> Pilih satu role utama.
+                    Pisahkan beberapa role tambahan dengan | seperti Medic|Recon.
+                    Isi I dengan 1 jika mengisi spesialisasi kendaraan di J.
+                </li>
+                <li>
+                    <strong>K–Q · Tim.</strong> Isi nama tim terdaftar dan pilih starter
+                    atau substitute. Warfare memakai K–M (kode skuad opsional), Detonation
+                    N–O, Operation P–Q. Kosongkan grup yang tidak dipakai.
+                </li>
+                <li>
+                    Lihat daftar lengkap di lembar Petunjuk. Tempel sebagai
+                    nilai tanpa formula. Unggah foto melalui roster setelah
+                    impor.
+                </li>
+            </ul>
+        </details>
+    </section>
     {#if enabled}
         <form
             class="lx-work-panel space-y-4 p-5"
@@ -116,8 +169,10 @@
             }}
         >
             <label
-                class="grid min-h-[136px] cursor-pointer place-content-center gap-2 rounded-lg border border-dashed border-[var(--nexus-border)] bg-[var(--nexus-raised)]/40 p-5 text-center text-sm hover:border-[var(--nexus-cyan)]"
-                ><span class="font-semibold">Pilih file Workbook XLSX</span>
+                class="grid min-w-0 grid-cols-1 cursor-pointer items-center gap-2 rounded-lg border border-dashed border-[var(--nexus-border)] bg-[var(--nexus-raised)]/40 p-5 text-center text-sm hover:border-[var(--nexus-cyan)]"
+                ><span class="font-semibold"
+                    >Pilih file .xlsx · Maksimal 5 MB dan 500 baris data</span
+                >
                 <Input
                     type="file"
                     accept=".xlsx"
@@ -132,8 +187,10 @@
                 /></label
             >
             <p class="text-sm text-muted-foreground">
-                Mengganti file akan menghapus pratinjau sebelumnya; validasi
-                ulang file terbaru sebelum menyimpan.
+                {#if files?.[0]}<span class="break-all"
+                        >{files[0].name} · {Math.ceil(files[0].size / 1024)} KB</span
+                    >{/if} Validasi hanya memeriksa file. Jika file berubah, pilih
+                ulang dan validasi lagi.
             </p>
             <Button
                 type="submit"
@@ -145,30 +202,36 @@
         {#if previewReady && preview}
             <section class="space-y-3">
                 <h2 class="font-semibold">
-                    Pratinjau {preview.length} baris dari file yang divalidasi
+                    {preview.length} profil baru · {preview.filter(
+                        (row) => row.consent,
+                    ).length} dengan izin publikasi
                 </h2>
                 <div class="lx-work-panel max-h-72 overflow-auto p-4">
-                    <table class="w-full text-left text-sm">
+                    <table
+                        class="w-full min-w-[580px] text-left [&_td]:p-2 [&_th]:p-2 text-sm"
+                    >
                         <thead
                             ><tr
                                 ><th>Baris</th><th>IGN</th><th>Jalur</th><th
                                     >Status</th
-                                ></tr
+                                ><th>Tim</th><th>Izin publikasi</th></tr
                             ></thead
                         ><tbody
                             >{#each preview as row (row.line)}<tr
                                     class="border-t"
                                     ><td>{row.line}</td><td>{row.ign}</td><td
                                         >{row.pathway}</td
-                                    ><td>{row.status}</td></tr
+                                    ><td>{row.status}</td><td
+                                        >{row.teams.join(', ') || '—'}</td
+                                    ><td>{row.consent ? 'Ya' : 'Tidak'}</td></tr
                                 >{/each}</tbody
                         >
                     </table>
                 </div>
                 <p class="text-sm text-muted-foreground">
                     Menyimpan akan menambahkan seluruh baris pratinjau ini
-                    sekaligus dalam satu transaksi; tidak ada penyimpanan
-                    sebagian jika ada baris yang bentrok.
+                    sekaligus. Tidak ada penyimpanan sebagian jika ada baris
+                    yang bentrok.
                 </p>
                 {#if !busy}
                     <Button
@@ -183,19 +246,29 @@
             </section>
         {/if}
         {#if Object.keys(errors).length}
-            <ul
-                class="space-y-1 text-sm text-destructive"
+            <section
+                class="space-y-2 text-sm"
                 role="alert"
                 aria-label="Kesalahan workbook"
             >
-                {#each Object.entries(errors) as [key, error] (key)}{@const parts =
-                        key.match(/^rows\.(\d+)\.(.+)$/)}
-                    <li>
-                        {parts
-                            ? `Baris ${parts[1]}, kolom ${parts[2]}`
-                            : 'Workbook'}: {error}
-                    </li>{/each}
-            </ul>
+                <h2 class="font-semibold">
+                    Perbaiki {Object.keys(errors).length} kesalahan di Excel. Belum
+                    ada data tersimpan.
+                </h2>
+                <ul class="max-h-80 overflow-auto divide-y">
+                    {#each Object.entries(errors) as [key, error] (key)}
+                        {@const item = issue(key, error)}
+                        <li class="py-2 break-words">
+                            <strong class="mr-2">{item.label}</strong
+                            >{item.message}
+                        </li>
+                    {/each}
+                </ul>
+                <p>
+                    Simpan perubahan di Excel, pilih ulang file, lalu validasi
+                    kembali.
+                </p>
+            </section>
         {/if}
     {:else}<p>Impor sedang dinonaktifkan oleh superadmin.</p>{/if}
 </Workspace>

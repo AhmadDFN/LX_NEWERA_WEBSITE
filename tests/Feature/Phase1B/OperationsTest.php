@@ -139,7 +139,7 @@ it('imports only a validated workbook, attributes the audit and denies staff tar
     $file = fn () => UploadedFile::fake()->createWithContent('roster.xlsx', $bytes);
     $this->post($url, ['workbook' => $file(), 'commit' => true])->assertSessionHasErrors('workbook');
     $this->from($url)->post($url, ['workbook' => $file()])->assertRedirect($url);
-    $this->get($url)->assertInertia(fn (Assert $page) => $page->where('preview.0.ign', 'Fixture imported'));
+    $this->get($url)->assertInertia(fn (Assert $page) => $page->where('preview.0.ign', 'Fixture imported')->where('preview.0.consent', true)->where('preview.0.teams', [])->missing('preview.0.account_uid'));
     $different = $make($row(['ign' => 'Different fixture', 'pathway' => 'casual', 'status' => 'active']));
     $this->post($url, ['workbook' => $different, 'commit' => true])
         ->assertSessionHasErrors(['workbook' => 'Preview ulang file yang sama sebelum menyimpan.']);
@@ -218,4 +218,15 @@ it('rejects an import when a resolved team id changes after preview', function (
     $this->assertDatabaseCount('player_profiles', 0);
     $this->assertDatabaseCount('division_placements', 0);
     $this->assertDatabaseCount('activity_logs', 0);
+});
+
+it('downloads a styled roster with validated choices and a blank import sheet', function () {
+    $file = UploadedFile::fake()->createWithContent('template.xlsx', RosterWorkbook::write([RosterWorkbook::HEADERS]));
+    $zip = new ZipArchive;
+    $zip->open($file->getRealPath());
+    $xml = $zip->getFromName('xl/worksheets/sheet1.xml');
+    expect($zip->getFromName('xl/styles.xml'))->toContain('numFmtId="49"');
+    expect($xml)->toContain('state="frozen"', 'B2:B501', 'Q2:Q501', 'competitive,trial,casual');
+    $zip->close();
+    expect(RosterWorkbook::read($file->getRealPath()))->toBe([]);
 });
