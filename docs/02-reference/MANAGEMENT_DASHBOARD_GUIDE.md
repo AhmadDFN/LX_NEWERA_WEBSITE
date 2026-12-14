@@ -86,7 +86,7 @@ Digunakan untuk mengelola **akun `Member` (Level 1 / `user`) saja**:
 Digunakan untuk **menambahkan profil roster baru** secara massal dan atomik melalui Excel (`.xlsx`):
 1. **Sifat Impor (Create-Only)**: Impor XLSX **membuat profil baru**, bukan memperbarui (*update*) profil yang sudah ada di database. Untuk mengubah profil yang sudah ada, gunakan halaman `/management/players` atau `/management/staff`.
 2. **Langkah 1 — Unduh Template**: Klik unduh template resmi (`/management/roster/import/template`). Jangan mengubah nama header kolom pada template.
-3. **Langkah 2 — Isi & Unggah File**: Isi data pemain di Excel sesuai format, lalu seret/pilih file ke area **drop zone** di halaman Impor Roster.
+3. **Langkah 2 — Isi & Unggah File**: Isi data pemain di Excel sesuai format, mulai baris 2 pada lembar Roster. Isi minimal IGN, pathway dan status. Pilih file .xlsx di halaman Impor Roster (maksimal 500 baris data dan 5 MB). Jika muncul kesalahan seperti Q4, perbaiki kolom Q baris 4 di Excel, simpan dan pilih ulang file.
 4. **Langkah 3 — Pratinjau & Cek Error**: Sistem memvalidasi setiap baris sebelum menyimpan. Jika ada baris bermasalah, perbaiki file Excel berdasarkan pesan error per baris yang tampil.
 5. **Langkah 4 — Konfirmasi Impor**: Jalankan impor setelah seluruh baris valid (impor bersifat atomik: jika gagal validasi, tidak ada baris yang tersimpan).
 
