@@ -18,7 +18,12 @@
     let {
         campaign,
         closePanel,
-    }: { campaign: AllianceCampaign; closePanel: () => void } = $props();
+        playOnLoad = false,
+    }: {
+        campaign: AllianceCampaign;
+        closePanel: () => void;
+        playOnLoad?: boolean;
+    } = $props();
     const origin = 'https://www.tiktok.com';
     const playerUrl = $derived(
         campaign.mediaKind === 'tiktok' &&
@@ -27,7 +32,8 @@
             ? origin +
                   '/player/v1/' +
                   campaign.postId +
-                  '?autoplay=0&loop=0&rel=0'
+                  (playOnLoad ? '?autoplay=1' : '?autoplay=0') +
+                  '&loop=0&rel=0'
             : null,
     );
     let frame: HTMLIFrameElement | undefined = $state();
@@ -56,7 +62,12 @@
             event.data.type === 'onPlayerError' ||
             event.data.type === 'onError'
         ) {
-            player = 'unavailable';
+            // Keep native Play available if the browser blocks the request.
+            const autoplayBlocked =
+                playOnLoad &&
+                (event.data.value === 3002 ||
+                    event.data.value?.errorCode === 3002);
+            player = autoplayBlocked ? 'ready' : 'unavailable';
         }
     }
 
@@ -137,7 +148,7 @@
                     bind:this={frame}
                     src={playerUrl}
                     title={'TikTok — ' + campaign.title}
-                    allow="fullscreen"
+                    allow={playOnLoad ? 'autoplay; fullscreen' : 'fullscreen'}
                     referrerpolicy="strict-origin-when-cross-origin"
                     class="absolute inset-0 size-full border-0"
                     onerror={() => {

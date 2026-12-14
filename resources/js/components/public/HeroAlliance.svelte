@@ -296,7 +296,7 @@
                     <AlliancePanel {campaign} {closePanel} />
                 </dialog>
             {:else}
-                <AlliancePanel {campaign} {closePanel} />
+                <AlliancePanel {campaign} {closePanel} playOnLoad />
             {/if}
         {/key}
     {/if}
