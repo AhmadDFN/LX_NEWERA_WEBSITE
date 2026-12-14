@@ -7,10 +7,13 @@
 
 ## 1. Login, Navigasi & Pengaturan Dasar
 
-### Login & Keamanan Akun
+### Login, Email, 2FA & Privileged Session
 - Masuk melalui halaman `/login` menggunakan **Username** atau **Email** dan password.
 - Pengaturan profil pribadi, ganti password, **Two-Factor Authentication (2FA)**, dan **Passkey** ada di menu **Akun** (`/settings/profile` & `/settings/security`).
-- Untuk fitur sensitif di area `/management/*`, sistem dapat meminta **konfirmasi password** ulang (*privileged authentication*).
+- **Persyaratan Akses Pengurus (`EnsurePrivilegedAuthentication`)**: Saat gerbang keamanan produksi aktif (`LX_ENFORCE_PRIVILEGED_AUTHENTICATION=true`), seluruh rute `/management/*` dan `/view-as` mewajibkan:
+  1. **Two-Factor Authentication (2FA)** sudah aktif dan terkonfirmasi (`two_factor_confirmed_at`).
+  2. **Email terverifikasi** *apabila* akun memiliki alamat email (email tetap opsional; namun jika diisi, wajib diverifikasi sebelum akses pengurus diizinkan).
+  3. **Sesi autentikasi terprivilese** yang valid (login dengan password + tantangan 2FA pada sesi berjalan). Jika Anda baru saja mengubah password atau mengaktifkan 2FA, sistem dapat meminta login ulang agar sidik jari sesi (*session fingerprint*) terbarui.
 
 ### Struktur Navigasi LX NEXUS
 1. **Utility Header (Atas):**
@@ -44,7 +47,7 @@ Digunakan untuk mengatur jadwal kegiatan dan scrim tim:
    - **Divisi** (`Havoc Warfare`, `Detonation 5v5`, atau `Hazard Operations 3v3`) serta tim terkait bila ada.
    - **Waktu mulai & selesai** (input ditampilkan dalam zona waktu **WIB / Asia/Jakarta**).
 2. Untuk mengubah jadwal yang sudah ada, pilih event terkait lalu simpan perubahan (*edit*).
-3. **Kirim ke Discord**: Tombol publikasi Discord hanya aktif jika integrasi Discord diaktifkan oleh `Superadmin` di `/superadmin/system`. Jika status integrasi `OFF`, jadwal tetap tersimpan aman di kalender internal tanpa mengirim pesan ke Discord.
+3. **Kirim ke Discord**: Tombol publikasi Discord hanya aktif jika integrasi Discord (`IZUNA_ENABLED` / `DISCORD_CALENDAR_ENABLED`) diaktifkan oleh `Superadmin`. Pengiriman membutuhkan konfigurasi Discord yang lengkap di server (`IZUNA_PUBLIC_KEY` Ed25519, ekstensi **PHP Sodium**, `IZUNA_GUILD_ID`, `IZUNA_CHANNEL_ID`, `IZUNA_ALLOWED_ROLE_IDS`, serta webhook divisi yang terverifikasi). Saat status integrasi `OFF` (kondisi default), jadwal tetap tersimpan aman di kalender internal tanpa mengirim pesan ke Discord.
 
 ### C. Rekrutmen (`/management/settings`)
 Digunakan untuk mengatur status pendaftaran anggota baru di portal publik:
@@ -72,19 +75,20 @@ Halaman ini memiliki dua tab utama:
 Digunakan untuk mengatur profil publik jajaran pengurus/staf LX yang ditampilkan di halaman publik (nama tampilan, jabatan/peran publik, dan status tampil), terpisah dari hak akses login sistem.
 
 ### C. Akun Member (`/management/accounts`)
-Digunakan untuk mengelola akun login pengguna:
-1. Gunakan filter **`role`** dan **`status`** serta tombol **`Reset filter`** untuk mencari akun.
-2. **Tambah Akun**: Buat akun baru dengan username, nama, role, dan password awal (role yang dapat diberikan mengikuti batas wewenang `Management`, tidak dapat membuat `Superadmin`).
-3. **Edit / Nonaktifkan / Hapus**:
-   - Hanya berlaku untuk akun di bawah level wewenang Anda.
-   - **Akun Owner (`iRzell`) diproteksi** oleh sistem dan tidak dapat diubah role-nya, dinonaktifkan, atau dihapus.
+Digunakan untuk mengelola **akun `Member` (Level 1 / `user`) saja**:
+1. Gunakan pencarian serta filter **`role`** dan **`status`** serta tombol **`Reset filter`**. **Catatan:** filter dan pencarian ini bekerja pada **halaman paginasi yang sedang aktif** (bukan pencarian lintas seluruh halaman sekaligus).
+2. **Tambah Akun**: Buat akun baru dengan username, nama, dan password awal khusus untuk role `user` (`Member`).
+3. **Batas Wewenang Ketat**:
+   - `Management` **tidak dapat** membuat akun `management` atau `superadmin`, mempromosikan akun ke level `management`/`superadmin`, maupun mengedit kredensial, menonaktifkan, mereset password, atau menghapus akun `management`/`superadmin` (server mengembalikan `403 Forbidden`).
+   - **Akun Owner (`iRzell`) diproteksi penuh** oleh sistem.
 
 ### D. Impor Roster (`/management/roster/import`)
-Digunakan untuk memperbarui data roster secara massal dan aman melalui Excel (`.xlsx`):
-1. **Langkah 1 — Unduh Template**: Klik unduh template resmi (`/management/roster/import/template`). Jangan mengubah nama header kolom pada template.
-2. **Langkah 2 — Isi & Unggah File**: Isi data pemain di Excel sesuai format, lalu seret/pilih file ke area **drop zone** di halaman Impor Roster.
-3. **Langkah 3 — Pratinjau & Cek Error**: Sistem akan memvalidasi setiap baris sebelum menyimpan. Jika ada baris bermasalah, perbaiki file Excel berdasarkan pesan error per baris yang tampil.
-4. **Langkah 4 — Konfirmasi Impor**: Jalankan impor setelah seluruh baris valid (impor bersifat atomik: jika gagal validasi, data lama tetap aman).
+Digunakan untuk **menambahkan profil roster baru** secara massal dan atomik melalui Excel (`.xlsx`):
+1. **Sifat Impor (Create-Only)**: Impor XLSX **membuat profil baru**, bukan memperbarui (*update*) profil yang sudah ada di database. Untuk mengubah profil yang sudah ada, gunakan halaman `/management/players` atau `/management/staff`.
+2. **Langkah 1 — Unduh Template**: Klik unduh template resmi (`/management/roster/import/template`). Jangan mengubah nama header kolom pada template.
+3. **Langkah 2 — Isi & Unggah File**: Isi data pemain di Excel sesuai format, lalu seret/pilih file ke area **drop zone** di halaman Impor Roster.
+4. **Langkah 3 — Pratinjau & Cek Error**: Sistem memvalidasi setiap baris sebelum menyimpan. Jika ada baris bermasalah, perbaiki file Excel berdasarkan pesan error per baris yang tampil.
+5. **Langkah 4 — Konfirmasi Impor**: Jalankan impor setelah seluruh baris valid (impor bersifat atomik: jika gagal validasi, tidak ada baris yang tersimpan).
 
 ---
 
@@ -108,9 +112,10 @@ Digunakan untuk mengelola kampanye partner/brand (seperti `LX × RAPS POINT`) ya
    - Gunakan **`paused`** atau **`archived`** untuk menghentikan penayangan kapan saja tanpa menghapus riwayat.
 
 ### C. Audit Operasional (`/management/logs`)
-- Menampilkan riwayat perubahan penting (pembuatan akun, perubahan roster, impor XLSX, perubahan konten/campaign).
+- Menampilkan riwayat perubahan operasional (pembuatan akun `Member`, perubahan roster, impor XLSX, perubahan konten/campaign).
+- **Batasan Akses Log**: `Management` **tidak dapat melihat log aktivitas `Superadmin`** — seluruh entri dengan `actor_role = superadmin` disaring dari daftar dan ditolak pada halaman detail.
 - Gunakan filter untuk melacak aktivitas, lalu klik baris log untuk melihat detail **`Before → After`**.
-- Log bersifat **append-only** (hanya baca): tidak ada fitur edit atau hapus log demi integritas audit.
+- **Perilaku Append-Only (Aplikasi vs Database)**: Di tingkat **aplikasi Laravel**, `activity_logs` bersifat *append-only* (tidak ada endpoint edit maupun hapus log). Namun pada lingkungan **Business Shared Hosting**, proteksi ini berada di level aplikasi (bukan *immutable trigger/grant* terpisah di level database MySQL karena keterbatasan hak akses DB shared hosting).
 
 ---
 
