@@ -24,6 +24,14 @@ export type CalendarEvent = {
     division: string | null;
     team: string | null;
     pic: string | null;
+    scrim?: {
+        match_id: number;
+        version: number;
+        status: string;
+        open_room_at: string | null;
+        start_game_at: string | null;
+        scheduled_ends_at: string | null;
+    };
 };
 
 export type Division = {
@@ -47,6 +55,17 @@ export const statuses: Record<string, string> = {
     confirmed: 'Terkonfirmasi',
     completed: 'Selesai',
     cancelled: 'Dibatalkan',
+};
+
+export const scrimStatuses: Record<string, string> = {
+    BID: 'Mencari lawan',
+    NEGOTIABLE: 'Negosiasi',
+    PENDING: 'Menunggu jadwal',
+    CONFIRMED: 'Terkonfirmasi',
+    LIVE: 'Berlangsung',
+    COMPLETED: 'Selesai',
+    CANCELLED: 'Dibatalkan',
+    DECLINED: 'Ditolak',
 };
 
 export const statusColors: Record<string, string> = {

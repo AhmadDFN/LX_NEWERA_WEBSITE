@@ -2,7 +2,7 @@ name: Calendar browser QA
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, integration/lx-scrim-center-v2]
     paths:
       - 'app/**'
       - 'database/**'
@@ -67,7 +67,7 @@ jobs:
           set -euo pipefail
           export LX_QA_PASSWORD="Qa!$(openssl rand -hex 18)"
           echo "::add-mask::$LX_QA_PASSWORD"
-          php artisan tinker --execute='App\Models\User::factory()->create(["username"=>"iRzell","name"=>"QA Owner","role"=>"superadmin","password"=>getenv("LX_QA_PASSWORD")]); App\Models\User::factory()->create(["username"=>"qa-calendar-manager","name"=>"QA Manager","role"=>"management","password"=>getenv("LX_QA_PASSWORD")]); App\Models\User::factory()->create(["username"=>"qa-calendar-member","name"=>"QA Member","role"=>"user","password"=>getenv("LX_QA_PASSWORD")]); App\Models\Team::create(["division_id"=>App\Models\Division::where("slug","warfare")->sole()->id,"name"=>"QA Team"]);'
+          php artisan tinker --execute='App\Models\User::factory()->create(["username"=>"iRzell","name"=>"QA Owner","role"=>"superadmin","password"=>getenv("LX_QA_PASSWORD")]); App\Models\User::factory()->create(["username"=>"qa-calendar-manager","name"=>"QA Manager","role"=>"management","password"=>getenv("LX_QA_PASSWORD")]); App\Models\User::factory()->create(["username"=>"qa-calendar-member","name"=>"QA Member","role"=>"user","password"=>getenv("LX_QA_PASSWORD")]); $division=App\Models\Division::where("slug","warfare")->sole(); $team=App\Models\Team::create(["division_id"=>$division->id,"name"=>"QA Team"]); $event=App\Models\CalendarEvent::create(["title"=>"Scrim · QA Opponent","category"=>"scrim","division_id"=>$division->id,"team_id"=>$team->id,"opponent"=>"QA Opponent","format"=>"20v20","starts_at"=>"2026-12-20 16:50:00","ends_at"=>"2026-12-20 18:00:00","status"=>"confirmed","created_by"=>App\Models\User::where("username","qa-calendar-manager")->value("id"),"version"=>4]); App\Models\ScrimMatch::create(["calendar_event_id"=>$event->id,"division_id"=>$division->id,"team_id"=>$team->id,"status"=>"PENDING","version"=>7,"opponent"=>"QA Opponent","open_room_at"=>"2026-12-20 16:50:00","scheduled_ends_at"=>"2026-12-20 18:00:00"]);'
           (cd public && php -S 127.0.0.1:8091 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php) > "$RUNNER_TEMP/calendar-server.log" 2>&1 &
           server=$!
           trap 'kill "$server" 2>/dev/null || true' EXIT

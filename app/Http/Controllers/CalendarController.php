@@ -52,6 +52,7 @@ class CalendarController
                     RolePreview::current($request) !== null,
                     $scrimAvailable,
                 ))
+                ->values()
             : [];
 
         $discordAvailable = $manage && $available && RolePreview::current($request) === null && $sync->available();
@@ -252,7 +253,7 @@ class CalendarController
         $syncAvailable = $manage && $target !== null && Schema::hasTable('calendar_discord_messages');
         $destinationReason = $manage ? $this->destinationReason($event, $target, $syncAvailable) : null;
 
-        return $event->only('id', 'title', 'category', 'division_id', 'team_id', 'opponent', 'format', 'status', 'notes') + [
+        $projection = $event->only('id', 'title', 'category', 'division_id', 'team_id', 'opponent', 'format', 'status', 'notes') + [
             'starts_at' => $event->starts_at->setTimezone(CalendarEvent::TIMEZONE)->format('Y-m-d\TH:i'),
             'ends_at' => $event->ends_at->setTimezone(CalendarEvent::TIMEZONE)->format('Y-m-d\TH:i'),
             'division' => $event->division?->name,
@@ -273,6 +274,22 @@ class CalendarController
                 ? ($previewing ? 'Publikasi dinonaktifkan selama pratinjau role.' : null)
                 : $destinationReason,
         ];
+
+        if ($manage && $scrimAvailable && $event->scrimMatch) {
+            $match = $event->scrimMatch;
+            $toLocalInput = fn ($value): ?string => $value?->setTimezone(CalendarEvent::TIMEZONE)->format('Y-m-d\\TH:i');
+
+            $projection['scrim'] = [
+                'match_id' => $match->id,
+                'version' => $match->version,
+                'status' => $match->status,
+                'open_room_at' => $toLocalInput($match->open_room_at),
+                'start_game_at' => $toLocalInput($match->start_game_at),
+                'scheduled_ends_at' => $toLocalInput($match->scheduled_ends_at),
+            ];
+        }
+
+        return $projection;
     }
 
     private function destinationReason(CalendarEvent $event, ?array $target, bool $syncAvailable): ?string
