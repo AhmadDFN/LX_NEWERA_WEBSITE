@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\ActivityLog;
+use App\Models\CalendarEvent;
 use App\Models\Division;
 use App\Models\PlayerProfile;
 use App\Models\ScrimGame;
@@ -102,6 +103,95 @@ it('upgrades legacy accounts and serializes concurrent roster writes', function 
     } finally {
         unlink($trace);
     }
+});
+
+it('serializes concurrent overlapping Scrim schedules for the same team on MySQL', function () {
+    if (! getenv('LX_TEST_DISPOSABLE_MYSQL')) {
+        $this->markTestSkipped('Requires the isolated MySQL CI database.');
+    }
+
+    expect(DB::connection()->getDriverName())->toBe('mysql')
+        ->and(DB::connection()->getDatabaseName())->toBe('lx_ci');
+    $this->artisan('migrate:fresh', ['--seed' => true])->assertSuccessful();
+
+    $actor = User::factory()->create(['role' => 'management']);
+    $division = Division::query()->where('slug', 'warfare')->sole();
+    $team = Team::query()->create(['division_id' => $division->id, 'name' => 'Scrim concurrency fixture']);
+    $matches = collect(['first', 'second'])->map(fn (string $name) => ScrimMatch::query()->create([
+        'division_id' => $division->id,
+        'team_id' => $team->id,
+        'status' => 'PENDING',
+        'version' => 1,
+        'opponent' => "Synthetic $name opponent",
+    ]));
+    $trace = tempnam(sys_get_temp_dir(), 'lx-scrim-race-');
+    $worker = <<<'PHP'
+        require 'vendor/autoload.php';
+        $app = require 'bootstrap/app.php';
+        $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+        [$attempt, $trace, $actor, $match] = array_slice($argv, 1);
+        $actor = Illuminate\Support\Facades\Auth::loginUsingId((int) $actor);
+        $request = Illuminate\Http\Request::create('/management/scrims/'.$match.'/schedule', 'PUT', [
+            'version' => 1,
+            'timezone' => 'Asia/Jakarta',
+            'open_room_at' => '2026-12-20T20:00',
+            'ends_at' => '2026-12-20T22:00',
+        ]);
+        $request->setUserResolver(fn () => $actor);
+        $request->setLaravelSession(app('session')->driver());
+        app()->instance('request', $request);
+        try {
+            Illuminate\Support\Facades\DB::transaction(function () use ($attempt, $trace, $request, $match): void {
+                app(CalendarProjectionEngine::class)->schedule($request, (int) $match);
+                if ($attempt === 'first') {
+                    file_put_contents($trace, 'locked');
+                    $deadline = microtime(true) + 8;
+                    do {
+                        $hasWait = Illuminate\Support\Facades\DB::table('performance_schema.data_lock_waits')->exists();
+                        if ($hasWait) {
+                            break;
+                        }
+                        usleep(20000);
+                    } while (microtime(true) < $deadline);
+                    if (! $hasWait) {
+                        throw new RuntimeException('The competing Scrim schedule did not wait on the locked team row.');
+                    }
+                }
+            }, 3);
+            echo 'committed';
+        } catch (Illuminate\Validation\ValidationException $error) {
+            echo 'conflict:'.array_key_first($error->errors());
+        }
+        PHP;
+
+    try {
+        file_put_contents($trace, '');
+        $command = [PHP_BINARY, '-r', $worker, '--'];
+        $first = new Process([...$command, 'first', $trace, (string) $actor->id, (string) $matches[0]->id], base_path(), timeout: 15);
+        $second = new Process([...$command, 'second', $trace, (string) $actor->id, (string) $matches[1]->id], base_path(), timeout: 15);
+        $first->start();
+        try {
+            $deadline = microtime(true) + 8;
+            while (file_get_contents($trace) !== 'locked' && $first->isRunning() && microtime(true) < $deadline) {
+                usleep(20000);
+            }
+            expect(file_get_contents($trace))->toBe('locked');
+            $second->mustRun();
+            $first->wait();
+            expect($first->getOutput())->toBe('committed')
+                ->and($second->getOutput())->toBe('conflict:open_room_at');
+        } finally {
+            $first->stop();
+            $second->stop();
+        }
+    } finally {
+        unlink($trace);
+    }
+
+    expect(CalendarEvent::query()->count())->toBe(1)
+        ->and($matches[0]->fresh()->calendar_event_id)->not->toBeNull()
+        ->and($matches[1]->fresh()->calendar_event_id)->toBeNull()
+        ->and(ActivityLog::query()->where('action', 'scrim.schedule')->count())->toBe(1);
 });
 
 it('rejects LX migration rollbacks before any DDL and preserves the schema and records', function () {
