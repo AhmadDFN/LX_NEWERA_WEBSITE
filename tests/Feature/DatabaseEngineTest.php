@@ -142,7 +142,7 @@ it('serializes concurrent overlapping Scrim schedules for the same team on MySQL
         app()->instance('request', $request);
         try {
             Illuminate\Support\Facades\DB::transaction(function () use ($attempt, $trace, $request, $match): void {
-                app(CalendarProjectionEngine::class)->schedule($request, (int) $match);
+                app(App\Services\CalendarProjectionEngine::class)->schedule($request, (int) $match);
                 if ($attempt === 'first') {
                     file_put_contents($trace, 'locked');
                     $deadline = microtime(true) + 8;
@@ -175,7 +175,7 @@ it('serializes concurrent overlapping Scrim schedules for the same team on MySQL
             while (file_get_contents($trace) !== 'locked' && $first->isRunning() && microtime(true) < $deadline) {
                 usleep(20000);
             }
-            expect(file_get_contents($trace))->toBe('locked');
+            expect(file_get_contents($trace))->toBe('locked', $first->getErrorOutput().' '.$first->getOutput());
             $second->mustRun();
             $first->wait();
             expect($first->getOutput())->toBe('committed')
