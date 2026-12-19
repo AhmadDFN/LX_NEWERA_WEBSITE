@@ -49,6 +49,8 @@ Digunakan untuk mengatur jadwal kegiatan dan scrim tim:
 2. Untuk mengubah jadwal yang sudah ada, pilih event terkait lalu simpan perubahan (*edit*).
 3. **Kirim ke Discord**: Tombol publikasi Discord hanya aktif jika integrasi Discord (`IZUNA_ENABLED` / `DISCORD_CALENDAR_ENABLED`) diaktifkan oleh `Superadmin`. Pengiriman membutuhkan konfigurasi Discord yang lengkap di server (`IZUNA_PUBLIC_KEY` Ed25519, ekstensi **PHP Sodium**, `IZUNA_GUILD_ID`, `IZUNA_CHANNEL_ID`, `IZUNA_ALLOWED_ROLE_IDS`, serta webhook divisi yang terverifikasi). Saat status integrasi `OFF` (kondisi default), jadwal tetap tersimpan aman di kalender internal tanpa mengirim pesan ke Discord.
 
+**Scrim & tampilan manajemen:** kalender manajemen mendukung acara Scrim (label/badge Scrim) dan tampilan drawer/projection untuk jadwal/batal; event Calendar V1 yang tidak tertaut tetap memakai editor lama (PR60).
+
 ### C. Rekrutmen (`/management/settings`)
 Digunakan untuk mengatur status pendaftaran anggota baru di portal publik:
 1. Aktifkan/nonaktifkan toggle **Status Rekrutmen (`recruitment_open`)**.
@@ -88,7 +90,7 @@ Digunakan untuk **menambahkan profil roster baru** secara massal dan atomik mela
 2. **Langkah 1 — Unduh Template**: Klik unduh template resmi (`/management/roster/import/template`). Jangan mengubah nama header kolom pada template.
 3. **Langkah 2 — Isi & Unggah File**: Isi data pemain di Excel sesuai format, mulai baris 2 pada lembar Roster. Isi minimal IGN, pathway dan status. Pilih file .xlsx di halaman Impor Roster (maksimal 500 baris data dan 5 MB). Jika muncul kesalahan seperti Q4, perbaiki kolom Q baris 4 di Excel, simpan dan pilih ulang file.
 4. **Langkah 3 — Pratinjau & Cek Error**: Sistem memvalidasi setiap baris sebelum menyimpan. Jika ada baris bermasalah, perbaiki file Excel berdasarkan pesan error per baris yang tampil.
-5. **Langkah 4 — Konfirmasi Impor**: Jalankan impor setelah seluruh baris valid (impor bersifat atomik: jika gagal validasi, tidak ada baris yang tersimpan).
+5. **Langkah 4 — Konfirmasi Impor**: Jalankan impor setelah seluruh baris valid (impor bersifat atomik: jika gagal validasi, tidak ada baris yang tersimpan). Pratinjau menampilkan baris, IGN, pathway, status, dan consent/publish_consent (PR54).
 
 ---
 
