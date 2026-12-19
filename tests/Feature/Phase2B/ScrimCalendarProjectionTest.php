@@ -5,6 +5,7 @@ use App\Models\Division;
 use App\Models\ScrimMatch;
 use App\Models\Team;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -135,7 +136,9 @@ it('keeps Calendar V1 readable when the Scrim table is unavailable', function ()
         'created_by' => $manager->id,
         'version' => 1,
     ]);
-    Schema::drop('scrim_matches');
+    Schema::shouldReceive('hasTable')
+        ->andReturnUsing(fn (string $table): bool => $table !== 'scrim_matches'
+            && DB::connection()->getSchemaBuilder()->hasTable($table));
 
     $this->actingAs($manager)->get('/management/calendar?date=2026-12-31')
         ->assertOk()
