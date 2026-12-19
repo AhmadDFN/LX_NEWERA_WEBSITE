@@ -73,7 +73,7 @@ ChatGPT = project control, review, QA, specifications, documentation, CI/CD revi
 | LX-OPS-03 | P1 ChatGPT | PARTIAL (19 Dec 2026) | Management handbook updated (PR #67: PR54 preview fields incl. consent + PR60 scrim/drawer); management feedback/reproducible issues pending. |
 | LX-SEC-01 | P0 ChatGPT / owner | BLOCKED on recovery scope | Verified encrypted scoped backup and isolated same-engine restore, current grants and audit archive, header/MFA/cookie checks, plan approval for remediation; no paid service or production DB restore without approval. Required before full application/schema or bootstrap cutover. |
 | LX-DEP-01 | P2 ChatGPT | DEFERRED | Review seven Dependabot PRs for relevance/advisories, current lock compatibility and owner approval. No automatic dependency merge. |
-| LX-CLEAN-01 | P2 ChatGPT | PLANNED, preserve first | Retire old PRs/worktrees only after owners release them, evidence captured, ignored/private data reviewed, unique commits and stash protected. No destructive cleanup now. |
+| LX-CLEAN-01 | P2 ChatGPT | INVENTORY/PLAN (19 Dec 2026) | Captured: 20 open PRs (9 dependabot, 11 owner drafts incl. #53/#34/#33/#32/#31/#30/#28/#27/#26/#24/#23), worktree inventory (registered + scratch + copilot + D:/Luxury Elite), 1 stash preserved (PR12 formatting), no destructive cleanup. Awaiting owner releases and ignored/private data review before retirement. |
 | LX-FUTURE-01 | Later | LOCKED | Phase 3 recruitment pipeline, further ASTRA/public redesign, Scrim result/media/Discord slices only at approved sequence. |
 
 Owner decides subphase plan, merge and production GO.
