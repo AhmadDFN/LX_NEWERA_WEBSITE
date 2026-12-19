@@ -64,6 +64,9 @@ class CalendarProjectionEngine
                     ->where('id', '<>', $match->id)
                     ->where('open_room_at', '<', $endsAt)
                     ->where('scheduled_ends_at', '>', $openRoom)
+                    // Use a current read after the team lock; MySQL repeatable-read snapshots
+                    // can otherwise miss a schedule committed while this transaction waited.
+                    ->lockForUpdate()
                     ->exists();
                 if ($overlap) {
                     throw ValidationException::withMessages(['open_room_at' => 'Tim sudah memiliki scrim pada rentang waktu tersebut.']);
