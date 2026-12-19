@@ -104,7 +104,18 @@
                 maxlength={80}
             /></label
         >
-        <Button type="submit" variant="outline">Terapkan filter</Button>
+        <Button type="submit" variant="outline" class="min-h-11"
+            >Terapkan filter</Button
+        >
+        {#if filters.module || filters.action}
+            <Link
+                href={tab === 'all'
+                    ? base
+                    : `${base}?tab=${tab}${actor ? `&actor=${actor}` : ''}`}
+                class="inline-flex min-h-11 items-center text-sm text-[var(--nexus-cyan)] underline"
+                >Reset filter</Link
+            >
+        {/if}
     </form>
     {#each logs.data as entry (entry.id)}
         <details class="lx-work-panel min-w-0 p-5">

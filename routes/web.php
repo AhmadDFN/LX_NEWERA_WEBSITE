@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AccountController;
 use App\Http\Controllers\Admin\ActivityLogController;
+use App\Http\Controllers\Admin\AllianceCampaignController;
 use App\Http\Controllers\Admin\CommandOverviewController;
 use App\Http\Controllers\Admin\DiscordCenterController;
 use App\Http\Controllers\Admin\RosterImportController;
@@ -17,6 +18,7 @@ use App\Http\Controllers\ViewAsController;
 use App\Http\Middleware\EnsurePrivilegedAuthentication;
 use App\Http\Middleware\EnsureRole;
 use App\Models\PlayerProfile;
+use App\Services\AllianceCampaigns;
 use App\Services\RosterAvatar;
 use App\Services\SponsorLogo;
 use Illuminate\Support\Facades\DB;
@@ -34,6 +36,11 @@ Route::get('/sponsor-logos/{file}', function (string $file) {
 
     return Storage::disk('local')->response($path, null, ['Content-Type' => 'image/webp', 'Cache-Control' => 'no-store', 'X-Content-Type-Options' => 'nosniff']);
 })->where('file', SponsorLogo::FILENAME)->name('sponsor.logo');
+
+Route::get('/alliance-media/{campaign}', [AllianceCampaignController::class, 'publicMedia'])->whereNumber('campaign')->name('alliance.media');
+Route::get('/alliance/featured', fn (AllianceCampaigns $campaigns) => response()
+    ->json(['campaign' => $campaigns->publicSelection()])
+    ->header('Cache-Control', 'no-store'))->name('alliance.featured');
 
 Route::get('/roster-avatars/{file}', function (string $file) {
     $path = 'roster-avatars/'.$file;
@@ -55,6 +62,13 @@ Route::middleware('auth')->group(function () {
     foreach (['management' => 'management,superadmin', 'superadmin' => 'superadmin'] as $area => $roles) {
         Route::prefix($area)->name($area.'.')->middleware([EnsureRole::class.':'.$roles, EnsurePrivilegedAuthentication::class])->group(function () use ($area) {
             if ($area === 'management') {
+                Route::get('/alliance/campaigns', [AllianceCampaignController::class, 'index'])->name('alliance.index');
+                Route::post('/alliance/campaigns', [AllianceCampaignController::class, 'save'])->name('alliance.store');
+                Route::patch('/alliance/campaigns/{id}', [AllianceCampaignController::class, 'save'])->whereNumber('id')->name('alliance.update');
+                Route::post('/alliance/campaigns/{id}/{state}', [AllianceCampaignController::class, 'transition'])->whereNumber('id')->whereIn('state', ['published', 'paused', 'archived'])->name('alliance.transition');
+                Route::post('/alliance/campaigns/{id}/feature', [AllianceCampaignController::class, 'selectFeatured'])->whereNumber('id')->name('alliance.feature');
+                Route::post('/alliance/campaigns/preview', [AllianceCampaignController::class, 'preview'])->name('alliance.preview');
+                Route::get('/alliance/campaigns/{campaign}/media', [AllianceCampaignController::class, 'previewMedia'])->whereNumber('campaign')->name('alliance.preview-media');
                 Route::get('/', CommandOverviewController::class)->name('overview');
                 Route::get('/calendar', [CalendarController::class, 'index'])->name('calendar.index');
                 Route::post('/calendar', [CalendarController::class, 'store'])->middleware('throttle:30,1')->name('calendar.store');

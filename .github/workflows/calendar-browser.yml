@@ -77,6 +77,9 @@ jobs:
           done
           "$RUNNER_TEMP/calendar-venv/bin/python" tests/Browser/calendar_qa.py
           "$RUNNER_TEMP/calendar-venv/bin/python" tests/Browser/dashboard_qa.py
+          php artisan tinker --execute='App\Models\User::factory()->create(["username"=>"qa-alliance-manager","role"=>"management","password"=>getenv("LX_QA_PASSWORD")]); $partner=DB::table("sponsors")->insertGetId(["name"=>"QA Alliance Partner","is_active"=>true]); App\Models\AllianceCampaign::create(["sponsor_id"=>$partner,"title"=>"QA Alliance Other","source_url"=>"https://www.tiktok.com/@lxe_team/video/7718034632498761012","post_id"=>"7718034632498761012","publish_state"=>"published"]);'
+          "$RUNNER_TEMP/calendar-venv/bin/python" tests/Browser/alliance_qa.py
+          "$RUNNER_TEMP/calendar-venv/bin/python" tests/Browser/alliance_hero_qa.py
       - name: Upload synthetic calendar screenshots
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -85,5 +88,6 @@ jobs:
           path: |
             ${{ runner.temp }}/lx-calendar-browser/
             ${{ runner.temp }}/lx-dashboard-browser/
+            ${{ runner.temp }}/lx-alliance-browser/
           if-no-files-found: ignore
           retention-days: 7

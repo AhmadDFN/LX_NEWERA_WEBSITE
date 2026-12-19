@@ -40,20 +40,34 @@
     {#each flags as flag (flag.key)}<Form
             action={`/superadmin/system/${flag.key}`}
             method="patch"
-            class="lx-work-panel flex flex-wrap items-center gap-3 p-5"
+            class="lx-work-panel flex flex-wrap items-center justify-between gap-3 p-5"
         >
             {#snippet children({ processing, errors })}
-                <p class="grow">
-                    {flag.key === 'avatar_upload'
-                        ? 'Upload avatar'
-                        : 'Impor roster'}: {flag.enabled ? 'Aktif' : 'Nonaktif'}
-                </p>
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <span
+                        class="rounded-full border px-2.5 py-0.5 font-mono text-xs font-semibold"
+                        style:border-color={flag.enabled
+                            ? 'var(--nexus-warfare)'
+                            : 'var(--nexus-border)'}
+                    >
+                        {flag.enabled ? 'ON' : 'OFF'}
+                    </span>
+                    <p class="font-medium">
+                        {flag.key === 'avatar_upload'
+                            ? 'Upload avatar'
+                            : 'Impor roster'}
+                    </p>
+                </div>
                 <input
                     type="hidden"
                     name="enabled"
                     value={flag.enabled ? '0' : '1'}
                 />
-                <Button type="submit" variant="outline" disabled={processing}
+                <Button
+                    type="submit"
+                    variant="outline"
+                    class="min-h-11 motion-safe:active:scale-[0.97]"
+                    disabled={processing}
                     >{flag.enabled ? 'Nonaktifkan' : 'Aktifkan'}</Button
                 >
                 {#each Object.entries(errors) as [field, error] (field)}<p

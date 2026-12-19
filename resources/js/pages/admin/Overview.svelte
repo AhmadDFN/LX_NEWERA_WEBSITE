@@ -30,35 +30,42 @@
     >
         <div class="grid gap-4 lg:grid-cols-3">
             <article
-                class="lx-work-panel space-y-4 p-6 lg:col-span-2"
+                class="lx-nexus-gold-frame space-y-4 p-6 lg:col-span-2"
                 data-workspace-enter
             >
-                <p class="lx-work-eyebrow font-mono text-xs tracking-widest">
+                <p
+                    class="font-mono text-xs tracking-widest text-[var(--nexus-gold)] uppercase"
+                >
                     SYSTEM GOVERNANCE
                 </p>
                 <h2 class="text-2xl font-semibold">Kendali organisasi LX</h2>
-                <p class="text-sm text-muted-foreground">
+                <p class="text-sm text-[var(--nexus-text-secondary)]">
                     Kelola akun dan profil resmi. Perubahan privilege tetap
                     dibatasi oleh aturan akses server.
                 </p>
-                <Link href="/superadmin/accounts" class="lx-pill-primary"
+                <Link
+                    href="/superadmin/accounts"
+                    class="inline-flex min-h-11 items-center rounded-lg bg-[var(--nexus-gold)] px-5 py-2.5 text-sm font-semibold text-slate-950 transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nexus-cyan)] motion-safe:active:scale-[0.97]"
                     >Kelola akun dan pengurus</Link
                 >
             </article>
-            <article class="lx-work-panel space-y-4 p-6" data-workspace-enter>
-                <p class="lx-work-eyebrow font-mono text-xs tracking-widest">
+            <article class="lx-nexus-panel space-y-4 p-6" data-workspace-enter>
+                <p
+                    class="font-mono text-xs tracking-widest text-[var(--nexus-cyan)] uppercase"
+                >
                     AKSES EFEKTIF
                 </p>
                 <h2 class="text-2xl font-semibold">
                     {role === 'superadmin' ? 'Superadmin' : 'Pratinjau'}
                 </h2>
-                <p class="text-sm text-muted-foreground">
+                <p class="text-sm text-[var(--nexus-text-secondary)]">
                     Lihat kondisi layanan dan status feature flags dari
                     pemeriksaan sistem aktual.
                 </p>
                 <Link
                     href="/superadmin/system"
-                    class="lx-work-back text-sm underline">Buka diagnostik</Link
+                    class="inline-flex min-h-11 items-center text-sm font-medium text-[var(--nexus-cyan)] hover:underline"
+                    >Buka diagnostik</Link
                 >
             </article>
         </div>

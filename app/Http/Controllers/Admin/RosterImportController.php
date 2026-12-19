@@ -20,7 +20,7 @@ class RosterImportController
 {
     public function index(Request $request)
     {
-        return Inertia::render('admin/Import', ['preview' => $request->session()->get('roster_import_preview'), 'enabled' => FeatureFlag::enabled('roster_import')]);
+        return Inertia::render('admin/Import', ['preview' => $request->session()->get('roster_import_preview'), 'headers' => RosterWorkbook::HEADERS, 'enabled' => FeatureFlag::enabled('roster_import')]);
     }
 
     public function template()
@@ -37,7 +37,12 @@ class RosterImportController
     {
         abort_unless(FeatureFlag::enabled('roster_import'), 403);
         abort_unless(class_exists(\ZipArchive::class) && class_exists(\DOMDocument::class), 503, 'Ekstensi PHP ZIP dan DOM diperlukan.');
-        $request->validate(['workbook' => ['required', 'file', 'extensions:xlsx', 'max:5120'], 'commit' => ['sometimes', 'boolean']]);
+        $request->validate(['workbook' => ['required', 'file', 'extensions:xlsx', 'max:5120'], 'commit' => ['sometimes', 'boolean']], [
+            'workbook.required' => 'Pilih file roster terlebih dahulu.',
+            'workbook.extensions' => 'Simpan sebagai Excel (.xlsx) lalu pilih kembali.',
+            'workbook.max' => 'Ukuran melebihi 5 MB. Pisahkan data ke beberapa file.',
+            'workbook.uploaded' => 'Unggahan gagal. Periksa ukuran file dan koneksi.',
+        ]);
         $path = $request->file('workbook')->getRealPath();
         $hash = hash_file('sha256', $path);
         $payloadHash = hash('sha256', (string) file_get_contents($path));
@@ -60,7 +65,8 @@ class RosterImportController
             $request->session()->put('roster_import_hash', $hash);
             $request->session()->put('roster_import_payload_hash', $payloadHash);
             $request->session()->put('roster_import_targets', $manifest);
-            $request->session()->flash('roster_import_preview', collect($batch)->map(fn ($row, $index) => ['line' => $index, 'ign' => $row['ign'], 'pathway' => $row['pathway'], 'status' => $row['status']])->values()->all());
+            $request->session()->flash('roster_import_preview', collect($batch)->map(fn ($row, $index) => ['line' => $index, 'ign' => $row['ign'], 'pathway' => $row['pathway'], 'status' => $row['status'], 'consent' => (bool) $row['publish_consent'],
+                'teams' => collect($manifest['teams'][$index] ?? [])->map(fn ($team, $mode) => ucfirst($mode).' · '.$team['name'])->values()->all()])->values()->all());
 
             return back();
         }
@@ -91,6 +97,8 @@ class RosterImportController
         } catch (QueryException) {
             throw ValidationException::withMessages(['rows.'.$line.'.conflict' => 'Data bentrok dengan perubahan terbaru; tidak ada baris tersimpan.']);
         }
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => count($batch).' profil baru berhasil ditambahkan ke roster.']);
 
         return redirect('/management/players');
     }
@@ -164,6 +172,7 @@ class RosterImportController
                 $input[$key] = $input[$key] === '' ? [] : array_map('trim', explode('|', $input[$key]));
             }
             $input['placements'] = [];
+            $modes = [];
             foreach (['warfare', 'detonation', 'operation'] as $mode) {
                 $name = $input[$mode.'_team'];
                 $slot = $input[$mode.'_slot'];
@@ -177,12 +186,13 @@ class RosterImportController
 
                     continue;
                 }
+                $modes[] = $mode;
                 $input['placements'][] = ['division_id' => $team->division_id, 'team_id' => $team->id, 'slot' => $slot, 'squad_code' => $code ?: null];
             }
             try {
                 $batch[$line] = $rules->validate($input) + ['user_id' => $account?->id];
             } catch (ValidationException $e) {
-                $errors += $this->rowErrors($line, $e);
+                $errors += $this->rowErrors($line, $e, $modes);
             }
         }
         if ($errors) {
@@ -202,7 +212,7 @@ class RosterImportController
                 $key = $team->id.':'.$slot;
                 $counts[$key] ??= $team->placements()->where('slot', $slot)->when($latest, fn ($query) => $query->lockForUpdate())->pluck('id')->count();
                 if (++$counts[$key] > RosterData::capacity($team->division->slug, $slot)) {
-                    $errors['rows.'.$line.'.placements.'.$i.'.slot'] = $team->name.': kapasitas slot '.$slot.' penuh.';
+                    $errors['rows.'.$line.'.placements.'.$i.'.slot'] = $team->division->slug.'_slot · '.$team->name.' penuh. Pilih tim atau slot lain.';
                 }
             }
         }
@@ -211,11 +221,28 @@ class RosterImportController
         }
     }
 
-    private function rowErrors(?int $line, ValidationException $e): array
+    private function rowErrors(?int $line, ValidationException $e, array $modes = []): array
     {
         $out = [];
         foreach ($e->errors() as $field => $messages) {
-            $out['rows.'.$line.'.'.$field] = $messages;
+            $column = explode('.', $field)[0];
+            if (preg_match('/^placements\.(\d+)\.(\w+)$/', $field, $match) && isset($modes[$match[1]])) {
+                $column = $modes[$match[1]].'_'.match ($match[2]) {
+                    'slot' => 'slot', 'squad_code' => 'squad', default => 'team',
+                };
+            }
+            $out['rows.'.$line.'.'.$column] = match ($column) {
+                'pathway' => 'Pilih competitive, trial atau casual.',
+                'status' => 'Pilih active atau inactive.',
+                'publish_consent','is_vehicle_user' => 'Isi 1 untuk ya atau 0 untuk tidak.',
+                'ign' => 'Isi IGN unik, maksimal 100 karakter. Edit pemain lama melalui Kelola Roster.',
+                'account_uid' => 'Gunakan UID unik dalam format teks, maksimal 100 karakter.',
+                'primary_role','secondary_roles' => 'Gunakan '.implode(', ', RosterData::CLASSES).'. Pisahkan role tambahan dengan | tanpa pengulangan.',
+                'vehicle_specialties' => 'Isi is_vehicle_user dengan 1 dan pilih kendaraan dari Petunjuk tanpa pengulangan. Pisahkan dengan |.',
+                'warfare_slot','detonation_slot','operation_slot' => 'Pilih starter atau substitute untuk tim ini.',
+                'warfare_squad' => 'Gunakan maksimal 32 karakter.',
+                default => $messages,
+            };
         }
 
         return $out;
