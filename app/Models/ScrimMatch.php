@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -12,11 +13,20 @@ class ScrimMatch extends Model
 
     public const MEMBER_VISIBLE_STATUSES = ['CONFIRMED', 'LIVE', 'COMPLETED'];
 
-    protected $fillable = ['calendar_event_id', 'division_id', 'team_id', 'status', 'version'];
+    protected $fillable = ['calendar_event_id', 'division_id', 'team_id', 'status', 'version', 'opponent', 'open_room_at', 'scheduled_ends_at'];
 
     protected function casts(): array
     {
-        return ['version' => 'integer'];
+        return [
+            'version' => 'integer',
+            'open_room_at' => 'immutable_datetime',
+            'scheduled_ends_at' => 'immutable_datetime',
+        ];
+    }
+
+    protected function startGameAt(): Attribute
+    {
+        return Attribute::get(fn () => $this->open_room_at?->addMinutes(15));
     }
 
     public function calendarEvent(): BelongsTo
