@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class CalendarEvent extends Model
 {
@@ -33,5 +34,10 @@ class CalendarEvent extends Model
     public function pic(): BelongsTo
     {
         return $this->belongsTo(User::class, 'pic_user_id');
+    }
+
+    public function scrimMatch(): HasOne
+    {
+        return $this->hasOne(ScrimMatch::class);
     }
 }
