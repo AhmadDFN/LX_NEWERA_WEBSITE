@@ -1,6 +1,6 @@
 # LX Project Control — Single Source of Truth
 
-**Checkpoint:** 14 Desember 2026 (WIB)  
+**Checkpoint:** 19 Desember 2026 (WIB) — update ini hanya dari register dokumentasi, bukan penetapan status produksi  
 **Repository:** [AhmadDFN/LX_NEWERA_WEBSITE](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE)  
 **Status:** Consolidated operational register; verified facts and recommended task assignments below. Not authorization for production, merge, destructive cleanup, new dependencies, or feature implementation beyond approved subphases.
 
@@ -49,7 +49,7 @@ Snapshot must contain ONLY individually reviewed, approved committed source file
 | Roster import | PR #54 merged, PR tests/browser/linter and main tests/linter pass. Public marker 74a13309937ffcd2178585b8c774177487770551, checksum d665fedd4807da14ca5c95093b7f6c34f31a0982d53eaa37d0d9b121037ad539 matches tracked main. SSH git hash-object matches both changed PHP files (RosterImportController 8dc1bd4b8bcc3d6188c09a6a69d75af1984c60e8; RosterWorkbook 2bd3ad390073a107eb09440439291a03e2ce73c3). | PRIVATE application/public/lx-build marker still 902fb055. Public entrypoint uses usePublicPath(public_html); do not infer full source SHA from either marker. Review/synchronize private assets under separate controlled approval, no DB migration; authenticated XLSX smoke via authorized user or disposable QA. |
 | Phase 2A Calendar | Calendar code merged/live. Local Dec14 handoff reports Warfare private-channel Calendar Sync enabled, 3 distinct tentative scrim event bindings synced/read back, scheduler cron enabled. | Fresh read-only verification of scheduler tick, destination, binding status; no repeat posting. HB on hold pending owner clarity. Do not infer iZuna HTTP interaction flag from Calendar Sync. |
 | LX SHIELD | feat/lx-shield-v1 commit in main ancestry. | No anti-devtools/bypass/prompt-injection expansion; verify actual runtime controls only when needed. |
-| Scrim Center V2 | PR #49 Draft; Phase 2B.1 implementation at 8f0711b, integration 40eafa3. No production release. | Integration merge in progress locally, stale asset gate, Phase 2B.2 proposal review. |
+| Scrim Center V2 | Phase 2B.1 foundation: PR #49 Draft (8f0711b). PR #60 merged ba76140 (19 Dec): linked Scrim calendar UI (management-only projection + drawer) on `integration/lx-scrim-center-v2` @ `ee782f2` base. No production release. | Next: LX-SCRIM-05 regression QA on integrated candidate; Phase 2B.2 engine proposal still PROPOSAL ONLY. |
 | Controlled deployment | PR #53 Draft e54b6df, 43 executable assertions pass in Linux run 49259614423; individual scripts improved. | End-to-end integration NOT accepted; auto-deploy remains OFF, no bootstrap, no production secret setup. |
 | Production recovery/security | Physical private app root and public entrypoint verified; frontend rollback rehearsal succeeded for PR #52. Local RAPS POINT handoff reports independent archive SELECT/INSERT grants and 70 matching audit/outbox/archive digests at that earlier checkpoint. | Full scoped encrypted production DB + private storage restore rehearsal, current runtime grants/append-only distinction, current security headers, MFA/recovery, mail/queue and scheduler evidence remain open unless freshly verified. Archive DB is not proof that primary audit table is immutable. |
 
@@ -65,7 +65,7 @@ ChatGPT = project control, review, QA, specifications, documentation, CI/CD revi
 | LX-SCRIM-01 | P0 Codex | IN PROGRESS, integration | Finish existing local merge of exact main 62d9614 into codex/scrim-nexus-sync, review staged tree, validate and publish a scoped integration PR to integration/lx-scrim-center-v2. Do not silently commit/merge another agent's work. |
 | LX-SCRIM-02 | P1 Codex | BLOCKED on SCRIM-01 | Update existing PR #49 foundation against refreshed integration; verify migrations/policies/SQLite+MySQL and assets, independent review. No duplicate foundation branch. |
 | LX-SCRIM-03 | P1 Codex | PROPOSAL ONLY | Calendar Projection Engine Phase 2B.2: publish reviewed proposal from local 12bb plan; obtain owner subphase approval before writing implementation code. |
-| LX-SCRIM-04 | P1 ChatGPT | QUEUED | Review backend interface and NEXUS UI proposal, not simultaneous backend changes. UI only after engine contract/acceptance. |
+| LX-SCRIM-04 | P1 ChatGPT | **MERGED** (19 Dec 2026, PR #60 → ba76140, acting Lead) | Closed: review complete (approve), CI exact-head green, UI merged to integration. Next: regression via LX-SCRIM-05. |
 | LX-SCRIM-05 | P1 ChatGPT | QUEUED | Independent fixture/privacy/Calendar/NEXUS regression QA on exact integrated candidate; no source fixes unless separate assignment. Existing map fixture PR #47 already merged into integration; do not recreate. |
 | LX-DEPLOY-01 | P0 ChatGPT | REVIEW / HANDOFF REQUIRED | PR #53 audit and remaining integration corrections; take over implementation only after existing Hermes ownership is confirmed released, or via a separately scoped branch without touching active work. No active deployment workflow, secrets, bootstrap or host writes. Refresh against latest main safely. |
 | LX-OPS-01 | P0 ChatGPT | OPEN | PR #54 private/public asset parity and authorized import smoke; verify exact runtime hashes and release metadata. Existing public and PHP verification completed. No production mutation without specific GO. |
@@ -76,7 +76,9 @@ ChatGPT = project control, review, QA, specifications, documentation, CI/CD revi
 | LX-CLEAN-01 | P2 ChatGPT | PLANNED, preserve first | Retire old PRs/worktrees only after owners release them, evidence captured, ignored/private data reviewed, unique commits and stash protected. No destructive cleanup now. |
 | LX-FUTURE-01 | Later | LOCKED | Phase 3 recruitment pipeline, further ASTRA/public redesign, Scrim result/media/Discord slices only at approved sequence. |
 
-Owner decides subphase plan, merge and production GO. ChatGPT coordinates/reviews/integrates/releases, owns QA and CI/CD coordination; Codex implements Scrim on existing branch. Hermes/Copilot historical assignments are paused; do not duplicate or overwrite their work. This revised assignment supersedes outdated Issue #41 lane ownership (Hermes backend, ChatGPT UI), not its product contract. No duplicate task assignment. Do not give agents credentials in a prompt. No agent claims a deployment merely from main or CI.
+Owner decides subphase plan, merge and production GO.
+
+**Acting Project Lead (19–26 Desember 2026, arah owner, sementara):** Hermes mencakup review dan merge PR ke `integration/lx-scrim-center-v2` saja; keputusan formal, produksi GO, dan pergeseran lane lain tetap milik owner (ChatGPT) dan boleh dicabut kapan saja. Pemberian lane baru hanya lewat register ini. ChatGPT coordinates/reviews/integrates/releases, owns QA and CI/CD coordination; Codex implements Scrim on existing branch. Hermes/Copilot historical assignments are paused; do not duplicate or overwrite their work. This revised assignment supersedes outdated Issue #41 lane ownership (Hermes backend, ChatGPT UI), not its product contract. No duplicate task assignment. Do not give agents credentials in a prompt. No agent claims a deployment merely from main or CI.
 
 ## 3. Exact Codex resume order (do not restart Phase 2B)
 
