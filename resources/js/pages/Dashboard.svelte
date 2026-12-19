@@ -2,65 +2,245 @@
     import { dashboard } from '@/routes';
 
     export const layout = {
-        breadcrumbs: [{ title: 'Dashboard', href: dashboard() }],
+        breadcrumbs: [{ title: 'Lobby', href: dashboard() }],
     };
 </script>
 
 <script lang="ts">
     import { Link, page } from '@inertiajs/svelte';
-    import Workspace from '@/components/dashboard/Workspace.svelte';
+    import ArrowUpRight from 'lucide-svelte/icons/arrow-up-right';
+    import CalendarDays from 'lucide-svelte/icons/calendar-days';
+    import ShieldCheck from 'lucide-svelte/icons/shield-check';
+    import Swords from 'lucide-svelte/icons/swords';
+    import Users from 'lucide-svelte/icons/users';
+    import AppHead from '@/components/AppHead.svelte';
     import WorkspaceAction from '@/components/dashboard/WorkspaceAction.svelte';
 
     const role = $derived(page.props.auth.effectiveRole);
     const name = $derived(
         page.props.auth.viewAs ? null : page.props.auth.user?.name,
     );
+    const roleLabel = $derived(
+        role === 'superadmin'
+            ? 'Superadmin'
+            : role === 'management'
+              ? 'Management'
+              : 'Member',
+    );
 </script>
 
-<Workspace
-    title="Member Center"
-    description="Ruang personal Luxury Elite untuk menjelajahi komunitas dan mengelola akun."
-    eyebrow="LX / MEMBER WORKSPACE"
->
-    <div class="grid gap-4 lg:grid-cols-3">
-        <article
-            class="lx-work-panel space-y-4 p-6 sm:p-8 lg:col-span-2"
-            data-workspace-enter
+<AppHead title="Lobby — LX NEXUS" />
+
+<div class="space-y-6">
+    <!-- REF-01 Lobby Hero -->
+    <section
+        class="lx-nexus-panel relative isolate overflow-hidden p-5 sm:p-8"
+        aria-labelledby="lobby-heading"
+    >
+        <img
+            src="/images/logo-lx.png"
+            alt=""
+            class="pointer-events-none absolute right-4 bottom-2 -z-10 size-28 object-contain opacity-15 sm:right-8 sm:size-44 sm:opacity-25"
+        />
+        <p
+            class="font-mono text-xs font-semibold tracking-[0.22em] text-[var(--nexus-gold)] uppercase"
         >
-            <p class="lx-work-eyebrow font-mono text-xs tracking-widest">
-                WITH LUXURY ELITE, WE RISE
-            </p>
-            <h2 class="text-3xl font-semibold">
-                {name ? `Selamat datang, ${name}.` : 'Selamat datang di LX.'}
-            </h2>
-            <p class="max-w-xl text-sm text-muted-foreground">
-                Cek agenda LX, lihat roster yang telah dipublikasikan, dan
-                kelola akun dari satu ruang kerja.
-            </p>
-            <Link href="/calendar" class="lx-pill-primary">Buka jadwal LX</Link>
+            WELCOME TO /// LX NEXUS
+        </p>
+        <h1
+            id="lobby-heading"
+            class="mt-2 text-3xl font-extrabold tracking-tight uppercase sm:text-5xl"
+        >
+            LUXURY ELITE
+        </h1>
+        <p
+            class="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--nexus-text-secondary)] sm:text-base"
+        >
+            {name ? `Selamat datang, ${name}. ` : 'Selamat datang di LX. '}
+            Pantau jadwal komunitas, jelajahi roster resmi, dan akses ruang kerja
+            sesuai hak akses Anda.
+        </p>
+    </section>
+
+    <!-- Asymmetric 45:55 Lobby Grid -->
+    <div class="grid gap-5 lg:grid-cols-12">
+        <article
+            class="lx-nexus-gold-frame flex flex-col justify-between gap-5 p-6 lg:col-span-5"
+        >
+            <div class="space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                    <span
+                        class="font-mono text-xs font-semibold tracking-widest text-[var(--nexus-gold)] uppercase"
+                    >
+                        AGENDA KOMUNITAS
+                    </span>
+                    <CalendarDays
+                        class="size-4 text-[var(--nexus-gold)]"
+                        aria-hidden="true"
+                    />
+                </div>
+                <h2 class="text-xl font-semibold sm:text-2xl">
+                    Jadwal &amp; Latihan LX
+                </h2>
+                <p
+                    class="text-sm leading-relaxed text-[var(--nexus-text-secondary)]"
+                >
+                    Lihat agenda resmi Luxury Elite, jadwal latihan divisi,
+                    serta kalender kegiatan aktif secara langsung.
+                </p>
+            </div>
+            <div class="flex flex-wrap gap-3">
+                <Link
+                    href="/calendar"
+                    class="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[var(--nexus-gold)] px-5 py-2.5 text-sm font-semibold text-slate-950 transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nexus-cyan)] motion-safe:active:scale-[0.97]"
+                >
+                    <span>Buka Jadwal LX</span>
+                    <ArrowUpRight class="size-4" />
+                </Link>
+                <Link
+                    href="/roster"
+                    class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--nexus-border)] bg-[var(--nexus-glass)] px-4 py-2.5 text-sm font-medium text-[var(--nexus-text)] transition-colors hover:border-[var(--nexus-cyan)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nexus-cyan)] motion-safe:active:scale-[0.97]"
+                >
+                    <Users class="size-4" />
+                    <span>Roster Publik</span>
+                </Link>
+            </div>
         </article>
-        <article class="lx-work-panel space-y-3 p-6" data-workspace-enter>
-            <p class="lx-work-eyebrow font-mono text-xs tracking-widest">
-                AKSES EFEKTIF
-            </p>
-            <h2 class="text-2xl font-semibold">
-                {role === 'superadmin'
-                    ? 'Superadmin'
-                    : role === 'management'
-                      ? 'Management'
-                      : 'Member'}
-            </h2>
-            <p class="text-sm text-muted-foreground">
-                Menu mengikuti hak akses sesi yang sedang digunakan.
-            </p>
-            <Link href="/settings/profile" class="text-sm underline"
-                >Pengaturan akun</Link
+
+        <div class="grid gap-4 sm:grid-cols-2 lg:col-span-7">
+            <article
+                class="lx-nexus-panel flex flex-col justify-between gap-4 p-5"
             >
-        </article>
+                <div class="space-y-2">
+                    <p
+                        class="font-mono text-xs tracking-widest text-[var(--nexus-cyan)] uppercase"
+                    >
+                        AKSES EFEKTIF
+                    </p>
+                    <h2 class="text-2xl font-semibold">{roleLabel}</h2>
+                    <p class="text-sm text-[var(--nexus-text-secondary)]">
+                        Navigasi dan modul mengikuti peran sesi aktif.
+                    </p>
+                </div>
+                <Link
+                    href="/settings/profile"
+                    class="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-[var(--nexus-cyan)] hover:underline"
+                >
+                    <span>Pengaturan akun</span>
+                    <ArrowUpRight class="size-4" />
+                </Link>
+            </article>
+
+            {#if role === 'management' || role === 'superadmin'}
+                <article
+                    class="lx-nexus-panel flex flex-col justify-between gap-4 p-5"
+                >
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <p
+                                class="font-mono text-xs tracking-widest text-[var(--nexus-gold)] uppercase"
+                            >
+                                COMMAND CENTER
+                            </p>
+                            <Swords
+                                class="size-4 text-[var(--nexus-gold)]"
+                                aria-hidden="true"
+                            />
+                        </div>
+                        <h2 class="text-xl font-semibold">
+                            Operasional Pengurus
+                        </h2>
+                        <p class="text-sm text-[var(--nexus-text-secondary)]">
+                            Kelola roster, jadwal, akun member, impor Excel, dan
+                            konten publik.
+                        </p>
+                    </div>
+                    <Link
+                        href="/management"
+                        class="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-[var(--nexus-gold)] hover:underline"
+                    >
+                        <span>Buka Command Center</span>
+                        <ArrowUpRight class="size-4" />
+                    </Link>
+                </article>
+            {:else}
+                <article
+                    class="lx-nexus-panel flex flex-col justify-between gap-4 p-5"
+                >
+                    <div class="space-y-2">
+                        <p
+                            class="font-mono text-xs tracking-widest text-[var(--nexus-gold)] uppercase"
+                        >
+                            PORTAL RESMI
+                        </p>
+                        <h2 class="text-xl font-semibold">
+                            Luxury Elite Portal
+                        </h2>
+                        <p class="text-sm text-[var(--nexus-text-secondary)]">
+                            Profil pengurus, sejarah tim, pencapaian, dan
+                            partnership resmi.
+                        </p>
+                    </div>
+                    <Link
+                        href="/"
+                        class="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-[var(--nexus-cyan)] hover:underline"
+                    >
+                        <span>Lihat Portal Publik</span>
+                        <ArrowUpRight class="size-4" />
+                    </Link>
+                </article>
+            {/if}
+
+            {#if role === 'superadmin'}
+                <article
+                    class="lx-nexus-panel flex flex-col justify-between gap-3 p-5 sm:col-span-2"
+                >
+                    <div
+                        class="flex flex-wrap items-center justify-between gap-3"
+                    >
+                        <div class="space-y-1">
+                            <div class="flex items-center gap-2">
+                                <ShieldCheck
+                                    class="size-4 text-[var(--nexus-cyan)]"
+                                    aria-hidden="true"
+                                />
+                                <span
+                                    class="font-mono text-xs tracking-widest text-[var(--nexus-cyan)] uppercase"
+                                >
+                                    SYSTEM GOVERNANCE (OWNER)
+                                </span>
+                            </div>
+                            <p
+                                class="text-sm text-[var(--nexus-text-secondary)]"
+                            >
+                                Diagnostik sistem, Discord Center, dan kontrol
+                                hak akses tingkat owner.
+                            </p>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <Link
+                                href="/superadmin"
+                                class="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[var(--nexus-border)] px-3.5 text-sm font-medium hover:border-[var(--nexus-cyan)]"
+                            >
+                                <span>Overview Governance</span>
+                            </Link>
+                            <Link
+                                href="/superadmin/system"
+                                class="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[var(--nexus-cyan)]/50 px-3.5 text-sm font-medium text-[var(--nexus-cyan)] hover:bg-[var(--nexus-cyan)]/10"
+                            >
+                                <span>Diagnostik Sistem</span>
+                            </Link>
+                        </div>
+                    </div>
+                </article>
+            {/if}
+        </div>
     </div>
+
+    <!-- Quick Navigation Grid -->
     <nav
         aria-label="Menu anggota"
-        class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
+        class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
     >
         <WorkspaceAction
             title="Jadwal LX"
@@ -79,32 +259,18 @@
         />
         <WorkspaceAction
             title="Profil akun"
-            description="Kelola informasi dasar akun login."
+            description="Kelola informasi dasar akun dan profil roster pribadi."
             href="/settings/profile"
         />
         <WorkspaceAction
             title="Keamanan akun"
-            description="Kelola password dan opsi keamanan yang tersedia."
+            description="Kelola password, 2FA, dan passkey."
             href="/settings/security"
         />
         <WorkspaceAction
             title="Tampilan"
-            description="Sesuaikan preferensi tampilan akun."
+            description="Pilih tema Gelap, Terang, atau mengikuti sistem."
             href="/settings/appearance"
         />
-        {#if role === 'management' || role === 'superadmin'}
-            <WorkspaceAction
-                title="Command Center"
-                description="Buka workspace operasional sesuai hak akses."
-                href="/management"
-            />
-        {/if}
-        {#if role === 'superadmin'}
-            <WorkspaceAction
-                title="System Governance"
-                description="Buka pengelolaan sistem khusus owner."
-                href="/superadmin"
-            />
-        {/if}
     </nav>
-</Workspace>
+</div>

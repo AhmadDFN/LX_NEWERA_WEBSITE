@@ -4,6 +4,7 @@
     import ClipboardList from 'lucide-svelte/icons/clipboard-list';
     import FileSpreadsheet from 'lucide-svelte/icons/file-spreadsheet';
     import Globe from 'lucide-svelte/icons/globe';
+    import Handshake from 'lucide-svelte/icons/handshake';
     import History from 'lucide-svelte/icons/history';
     import LayoutGrid from 'lucide-svelte/icons/layout-grid';
     import RadioTower from 'lucide-svelte/icons/radio-tower';
@@ -110,6 +111,11 @@
             icon: Globe,
         },
         {
+            title: 'LX ALLIANCE',
+            href: '/management/alliance/campaigns',
+            icon: Handshake,
+        },
+        {
             title: 'Audit operasional',
             href: '/management/logs',
             icon: History,
@@ -141,6 +147,11 @@
             title: 'Konten publik',
             href: '/superadmin/content',
             icon: Globe,
+        },
+        {
+            title: 'LX ALLIANCE',
+            href: '/management/alliance/campaigns',
+            icon: Handshake,
         },
         {
             title: 'Audit governance',

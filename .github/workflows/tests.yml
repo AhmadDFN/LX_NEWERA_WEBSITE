@@ -7,6 +7,7 @@ on:
       - main
       - master
       - workos
+      - integration/lx-scrim-center-v2
   pull_request:
     branches:
       - develop

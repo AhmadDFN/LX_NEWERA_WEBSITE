@@ -164,30 +164,56 @@ class RosterWorkbook
             $package = 'http://schemas.openxmlformats.org/package/2006/relationships';
             $rel = self::REL;
             $ns = self::NS;
-            $zip->addFromString('[Content_Types].xml', '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>');
+            $zip->addFromString('[Content_Types].xml', '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>');
             $zip->addFromString('_rels/.rels', "<Relationships xmlns=\"$package\"><Relationship Id=\"rId1\" Type=\"$rel/officeDocument\" Target=\"xl/workbook.xml\"/></Relationships>");
             $zip->addFromString('xl/workbook.xml', "<workbook xmlns=\"$ns\" xmlns:r=\"$rel\"><sheets><sheet name=\"Roster\" sheetId=\"1\" r:id=\"rId1\"/><sheet name=\"Petunjuk\" sheetId=\"2\" r:id=\"rId2\"/></sheets></workbook>");
-            $zip->addFromString('xl/_rels/workbook.xml.rels', "<Relationships xmlns=\"$package\"><Relationship Id=\"rId1\" Type=\"$rel/worksheet\" Target=\"worksheets/sheet1.xml\"/><Relationship Id=\"rId2\" Type=\"$rel/worksheet\" Target=\"worksheets/sheet2.xml\"/></Relationships>");
+            $zip->addFromString('xl/_rels/workbook.xml.rels', "<Relationships xmlns=\"$package\"><Relationship Id=\"rId1\" Type=\"$rel/worksheet\" Target=\"worksheets/sheet1.xml\"/><Relationship Id=\"rId2\" Type=\"$rel/worksheet\" Target=\"worksheets/sheet2.xml\"/><Relationship Id=\"rId3\" Type=\"$rel/styles\" Target=\"styles.xml\"/></Relationships>");
+
+            $zip->addFromString('xl/styles.xml', <<<XML
+<styleSheet xmlns="$ns">
+<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><color rgb="FFFFFFFF"/><sz val="11"/><name val="Calibri"/></font></fonts>
+<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF995500"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FF174360"/></patternFill></fill></fills>
+<borders count="1"><border/></borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="5">
+<xf xfId="0" numFmtId="0" fontId="0" fillId="0" borderId="0"/>
+<xf xfId="0" fontId="1" fillId="2" applyFont="1" applyFill="1"/>
+<xf xfId="0" fontId="1" fillId="3" applyFont="1" applyFill="1"/>
+<xf xfId="0" numFmtId="49" applyNumberFormat="1"/>
+<xf xfId="0" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>
+</cellXfs>
+<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
+</styleSheet>
+XML);
+            $slots = ['starter', 'substitute'];
+            $options = ['B' => RosterData::PATHWAYS, 'C' => ['active', 'inactive'], 'D' => [0, 1], 'G' => RosterData::CLASSES, 'I' => [0, 1], 'L' => $slots, 'O' => $slots, 'Q' => $slots];
+            $checks = '<dataValidations count="'.count($options).'">';
+            foreach ($options as $letter => $values) {
+                $choices = implode(',', $values);
+                $checks .= '<dataValidation type="list" allowBlank="1" showErrorMessage="1" errorTitle="Pilihan tidak valid" error="Pilih nilai dari daftar." sqref="'.$letter.'2:'.$letter.'501"><formula1>"'.$choices.'"</formula1></dataValidation>';
+            }
+            $checks .= '</dataValidations>';
 
             // Sheet "Roster": header + lebar kolom agar mudah dibaca.
-            $widths = [28, 14, 12, 16, 18, 18, 14, 24, 16, 28, 18, 14, 18, 20, 18, 18, 18];
+            $widths = [28, 18, 16, 22, 22, 26, 18, 26, 22, 32, 22, 20, 22, 24, 22, 24, 22];
             $cols = '<cols>';
             foreach ($widths as $i => $w) {
                 $c = $i + 1;
-                $cols .= "<col min=\"$c\" max=\"$c\" width=\"$w\" customWidth=\"1\"/>";
+                $cols .= "<col min=\"$c\" max=\"$c\" width=\"$w\" style=\"3\" customWidth=\"1\"/>";
             }
             $cols .= '</cols>';
-            $xml = "<worksheet xmlns=\"$ns\">$cols<sheetData>";
+            $xml = "<worksheet xmlns=\"$ns\"><sheetViews><sheetView workbookViewId=\"0\"><pane xSplit=\"1\" ySplit=\"1\" topLeftCell=\"B2\" activePane=\"bottomRight\" state=\"frozen\"/></sheetView></sheetViews>$cols<sheetData>";
             foreach ($rows as $i => $row) {
                 $n = $i + 1;
                 $xml .= "<row r=\"$n\">";
                 foreach ($row as $j => $value) {
                     $cell = chr(65 + $j).$n;
-                    $xml .= '<c r="'.$cell.'" t="inlineStr"><is><t>'.htmlspecialchars((string) $value, ENT_XML1 | ENT_QUOTES, 'UTF-8').'</t></is></c>';
+                    $style = $n === 1 ? ($j < 3 ? 1 : 2) : 3;
+                    $xml .= '<c s="'.$style.'" r="'.$cell.'" t="inlineStr"><is><t>'.htmlspecialchars((string) $value, ENT_XML1 | ENT_QUOTES, 'UTF-8').'</t></is></c>';
                 }
                 $xml .= '</row>';
             }
-            $zip->addFromString('xl/worksheets/sheet1.xml', $xml.'</sheetData></worksheet>');
+            $zip->addFromString('xl/worksheets/sheet1.xml', $xml.'</sheetData>'.$checks.'</worksheet>');
 
             // Sheet "Petunjuk": arahan pengisian; diabaikan saat impor.
             $guide = [
@@ -196,18 +222,21 @@ class RosterWorkbook
                 ['Isi data HANYA di sheet "Roster" mulai baris 2. Jangan mengubah baris 1 (header) dan jangan mengganti nama sheet "Roster".'],
                 ['Sheet "Petunjuk" ini boleh dihapus atau dibiarkan — tidak dibaca sistem.'],
                 [''],
+                ['CONTOH · HANYA TIGA KOLOM WAJIB (A–C, WARNA COKELAT)'],
+                ['A2 = NamaPemain   |   B2 = casual   |   C2 = active. Ganti NamaPemain dengan IGN asli. D–Q boleh kosong.'],
+                ['Impor hanya menambah profil baru. Untuk memperbarui pemain, buka Kelola Roster. Akun login tidak dibuat.'],
                 ['ATURAN UMUM'],
-                ['Maksimum 500 baris data dan 5 MB per file. Tidak boleh ada formula di sel mana pun.'],
+                ['Maksimum 500 baris data dan 5 MB per file. Tempel sebagai nilai tanpa formula. Gunakan daftar pilihan untuk kolom dengan opsi tetap.'],
                 ['Pilihan jamak dipisah dengan tanda | (contoh: Medic|Recon). Tanpa spasi di sekitar tanda |.'],
-                ['UID dan angka diisi sebagai TEKS agar angka 0 di depan tidak hilang (format sel: Text).'],
+                ['UID di kolom F sudah berformat teks. Pertahankan format ini agar angka 0 di depan tidak hilang (format sel: Text).'],
                 [''],
                 ['KOLOM WAJIB (tidak boleh kosong)'],
-                ['ign — nama dalam game persis, unik, maksimum 100 karakter. Contoh: IronFist`LX'],
+                ['ign — nama dalam game persis, unik, maksimum 100 karakter. Contoh: NamaPemain'],
                 ['pathway — salah satu (huruf kecil): competitive / trial / casual'],
                 ['status — salah satu: active / inactive'],
                 [''],
                 ['KOLOM OPSIONAL (boleh dikosongkan)'],
-                ['publish_consent — kosong = tidak setuju. Isi 1 bila anggota setuju datanya dipublikasikan di web.'],
+                ['publish_consent — kosong = tidak setuju. Isi 1 hanya bila anggota setuju datanya dipublikasikan di web.'],
                 ['username — username akun LX (huruf kecil) yang BELUM memiliki profil, agar profil langsung terhubung ke akun itu. Kosongkan bila belum punya akun.'],
                 ['account_uid — UID Delta Force (teks, unik, jaga angka 0 di depan).'],
                 ['primary_role — salah satu: Assault / Engineer / Medic / Recon'],
@@ -218,6 +247,7 @@ class RosterWorkbook
                 ['PENEMPATAN TIM (opsional, tim harus sudah dibuat di dashboard)'],
                 ['warfare_team / detonation_team / operation_team — nama tim persis seperti yang terdaftar.'],
                 ['warfare_slot / detonation_slot / operation_slot — wajib diisi bila tim diisi: starter atau substitute'],
+                ['Contoh Warfare: K2 = nama tim yang terdaftar, L2 = starter. Kosongkan K–M jika belum punya tim.'],
                 ['warfare_squad — kode skuad, hanya untuk Warfare, maksimum 32 karakter.'],
                 ['Kapasitas slot: Warfare starter 20 / substitute 5; Detonation starter 5 / substitute 2; Operation starter 3 / substitute 1.'],
                 [''],
@@ -232,8 +262,10 @@ class RosterWorkbook
             foreach ($guide as $i => $line) {
                 $n = $i + 1;
                 $text = htmlspecialchars((string) ($line[0] ?? ''), ENT_XML1 | ENT_QUOTES, 'UTF-8');
-                $style = $i === 0 ? ' s="1"' : '';
-                $xml .= "<row r=\"$n\"$style><c r=\"A$n\" t=\"inlineStr\"><is><t>$text</t></is></c></row>";
+                $heading = $text !== '' && mb_strtoupper($text) === $text;
+                $style = $heading ? 2 : 4;
+                $height = $text === '' ? 9 : ($heading ? 26 : 46);
+                $xml .= '<row r="'.$n.'" ht="'.$height.'" customHeight="1"><c r="A'.$n.'" s="'.$style.'" t="inlineStr"><is><t>'.$text.'</t></is></c></row>';
             }
             $zip->addFromString('xl/worksheets/sheet2.xml', $xml.'</sheetData></worksheet>');
             $zip->close();
