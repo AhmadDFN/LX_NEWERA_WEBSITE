@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\ActivityLogger;
 use App\Services\CalendarDiscordSync;
 use App\Services\DiscordDestinations;
+use App\Services\ScrimMatchMemberProjection;
 use App\Support\RolePreview;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
@@ -31,17 +32,25 @@ class CalendarController
         $start = $selected->startOfMonth()->startOfWeek(CarbonImmutable::MONDAY);
         $end = $start->addDays(42);
         $available = Schema::hasTable('calendar_events');
+        $scrimAvailable = Schema::hasTable('scrim_matches');
         $manage = $request->routeIs('management.calendar.index');
         $events = $available
-            ? CalendarEvent::with(['division:id,name,slug', 'team:id,name', 'pic:id,name', 'pic.playerProfile:id,user_id,ign'])
+            ? tap(CalendarEvent::with(['division:id,name,slug', 'team:id,name', 'pic:id,name', 'pic.playerProfile:id,user_id,ign']), function ($query) use ($scrimAvailable): void {
+                if ($scrimAvailable) {
+                    $query->with('scrimMatch');
+                }
+            })
                 ->where('starts_at', '<', $end->utc())
                 ->where('ends_at', '>', $start->utc())
                 ->orderBy('starts_at')->orderBy('id')->get()
+                ->filter(fn (CalendarEvent $event) => $manage || ! $scrimAvailable || ! $event->scrimMatch
+                    || ScrimMatchMemberProjection::from($event->scrimMatch) !== null)
                 ->map(fn (CalendarEvent $event) => $this->projection(
                     $event,
                     $manage,
                     $destinations,
                     RolePreview::current($request) !== null,
+                    $scrimAvailable,
                 ))
             : [];
 
@@ -110,6 +119,9 @@ class CalendarController
         $data = $this->validated($request, true);
         DB::transaction(function () use ($request, $id, $data): void {
             $event = CalendarEvent::query()->lockForUpdate()->findOrFail($id);
+            if (Schema::hasTable('scrim_matches') && $event->scrimMatch()->exists()) {
+                throw ValidationException::withMessages(['calendar' => 'Jadwal Scrim dikelola dari modul Scrim dan tidak dapat diedit terpisah.']);
+            }
             if ($event->version !== (int) $data['version']) {
                 throw ValidationException::withMessages(['version' => 'Jadwal telah diubah. Muat ulang kalender sebelum menyimpan.']);
             }
@@ -209,8 +221,33 @@ class CalendarController
         return User::query()->whereIn('role', ['management', 'superadmin'])->where('is_active', true);
     }
 
-    private function projection(CalendarEvent $event, bool $manage, DiscordDestinations $destinations, bool $previewing): array
+    private function projection(CalendarEvent $event, bool $manage, DiscordDestinations $destinations, bool $previewing, bool $scrimAvailable): array
     {
+        if (! $manage && $scrimAvailable && $event->scrimMatch) {
+            return [
+                'id' => $event->id,
+                'title' => 'Scrim',
+                'category' => 'scrim',
+                'division_id' => $event->division_id,
+                'team_id' => $event->team_id,
+                'opponent' => null,
+                'format' => null,
+                'status' => $event->status,
+                'notes' => null,
+                'starts_at' => $event->starts_at->setTimezone(CalendarEvent::TIMEZONE)->format('Y-m-d\\TH:i'),
+                'ends_at' => $event->ends_at->setTimezone(CalendarEvent::TIMEZONE)->format('Y-m-d\\TH:i'),
+                'division' => $event->division?->name,
+                'team' => $event->team?->name,
+                'pic' => null,
+                'pic_user_id' => null,
+                'series_key' => null,
+                'version' => 0,
+                'discord_destination' => null,
+                'discord_publishable' => false,
+                'discord_publish_reason' => null,
+            ];
+        }
+
         $target = $manage ? $destinations->forEvent($event) : null;
         $syncAvailable = $manage && $target !== null && Schema::hasTable('calendar_discord_messages');
         $destinationReason = $manage ? $this->destinationReason($event, $target, $syncAvailable) : null;

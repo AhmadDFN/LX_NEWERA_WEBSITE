@@ -230,17 +230,18 @@ it('keeps the existing team deletion path usable before the Scrim migration exis
     expect(Team::query()->whereKey($team->id)->exists())->toBeFalse();
 });
 
-it('keeps privileged authentication enforcement and exposes no Scrim mutation route', function () {
+it('keeps privileged authentication enforcement and exposes only the protected schedule and cancellation routes', function () {
     config(['lx.enforce_privileged_authentication' => true]);
     config(['app.key' => 'base64:'.base64_encode(random_bytes(32))]);
     $manager = User::factory()->create(['role' => 'management']);
     $this->actingAs($manager)->get('/management/calendar')->assertForbidden();
 
-    $mutationMethods = ['POST', 'PUT', 'PATCH', 'DELETE'];
     $scrimMutations = collect(Route::getRoutes()->getRoutes())
         ->filter(fn ($route) => str_contains(strtolower($route->uri()), 'scrim'))
-        ->filter(fn ($route) => array_intersect($mutationMethods, $route->methods()) !== []);
+        ->filter(fn ($route) => array_intersect(['POST', 'PUT', 'PATCH', 'DELETE'], $route->methods()) !== []);
+    $expected = ['management/scrims/{match}/cancel', 'management/scrims/{match}/schedule'];
 
-    expect($scrimMutations)->toBeEmpty()
+    expect($scrimMutations->pluck('uri')->sort()->values()->all())->toBe($expected)
+        ->and($scrimMutations->every(fn ($route) => in_array(EnsurePrivilegedAuthentication::class, $route->gatherMiddleware(), true)))->toBeTrue()
         ->and(EnsurePrivilegedAuthentication::SESSION_KEY)->toBe('lx.privileged_authentication');
 });
