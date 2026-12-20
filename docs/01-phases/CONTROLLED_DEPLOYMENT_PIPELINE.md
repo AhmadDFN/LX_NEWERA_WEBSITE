@@ -1,0 +1,105 @@
+# LX — Controlled Auto-Deployment Pipeline (V3)
+
+Status: **DESIGN / DRAFT — TIDAK AKTIF**. Kandidat referensi: PR #52, HEAD `4464f3ae711706be6c4e6f96ea5d682a564e8052`. Hostinger direct-clone auto-deployment **tidak diaktifkan**.
+
+V3 menggantikan V2 (commit `47ae5da`, `f54a9c3`): logika deploy dipindahkan ke skrip yang dapat diuji, pengujian statis keyword diganti eksekusi nyata dengan fixture sintetis.
+
+Acuan: [AGENTS.md](../../AGENTS.md), [PRODUCTION_RELEASE_RUNBOOK.md](PRODUCTION_RELEASE_RUNBOOK.md), [PHASE_1B_3_RELEASE.md](PHASE_1B_3_RELEASE.md).
+
+---
+
+## 1. Empat lapis identitas rilis
+
+| Lapisan | Sumber kebenaran | Verifikasi |
+|---|---|---|
+| **Approved release SHA** | input `sha` (40-hex, disetujui owner, ancestor `origin/main`) | regex sebelum dipakai; `git merge-base --is-ancestor` |
+| **Source build SHA** | `source-commit.txt` di artifact CI resmi `lx-hostinger-frontend` | harus identik approved SHA |
+| **Artifact revision** | `release.json` (`public/lx-build`) dari artifact + dari source checkout | harus identik approved SHA |
+| **Source checksum** | `SHA256SUMS` artifact + `SHA256SUMS` paket rilis (source + lx-build) | diverifikasi sebelum upload **dan** sebelum ekstraksi |
+
+Tidak ada `git rev-parse` pada output `git archive`. Metadata `RELEASE_INFO` (`sha=...`, ditulis dari input tervalidasi) yang menjadi acuan setelah ekstraksi.
+
+## 2. Job graph & konteks eksekusi
+
+```
+verify-release           (tanpa secret; validasi input, ref, ancestor, CI, artifact)
+  ├─ rollback-snapshot   (environment lx-production; snapshot terenkripsi terverifikasi)
+  │    └─ deploy         (environment lx-production; paket dari run ini)
+  │         └─ smoke     (HTTP; gagal → safeguard rollback)
+  ├─ dry-run-probe       (environment lx-production; READ-ONLY, main saja)
+  └─ verify-only         (branch fitur: dry-run tanpa secret / tanpa host)
+```
+
+- **Concurrency**: `group=lx-production-deploy`, `cancel-in-progress=false` → antrian, tidak pernah paralel.
+- **Ref trust**: deploy/rollback/snapshot hanya pada `refs/heads/main`; revisi workflow yang dipercaya = yang sudah ada di `main` (dilindungi branch protection).
+- **Secrets**: hanya job dengan `environment: lx-production` (snapshot, deploy, rollback, dry-run-probe pada `main`). Branch fitur tidak pernah menerima secret.
+- **Source CI run id** (`tests.yml`) dan **deploy run id** (`github.run_id`, dipakai `gh run download` untuk paket rilis) dipisah dan keduanya dicatat di `deployments.log`.
+
+## 3. Gate CI (verify_release.sh)
+
+- `REQUIRED_CHECKS_JSON` adalah **array JSON** yang diparsing dengan parser JSON (bukan multiline YAML/word-split).
+- Cakupan: `ci (8.3)`, `ci (8.4)`, `ci (8.5)`, `hostinger-assets`, `mysql` (tests.yml), `quality` (lint.yml), `audit` (dependency-audit.yml), `pr:browser`.
+- Setiap check wajib `status=completed` **dan** `conclusion=success`; pending/failure/skipped → tolak.
+- **Browser workflow bersifat PR-only** (`pull_request` trigger): SHA `main` diverifikasi dengan me-resolve PR untuk SHA itu lalu memeriksa check-runs pada **head SHA PR** tersebut. Jika tidak ada PR terkait, check `pr:browser` tidak dipuaskan → deploy ditolak.
+
+## 4. Struktur host (sibling layout)
+
+```
+~/public_html/                 ← document root fisik; entrypoint/index.php/.htaccess dipertahankan
+   └─ lx-build/                ← aset frontend (diganti atomik dari paket terverifikasi)
+~/lx-app-current -> ~/lx-app-releases/<sha>     ← symlink; TIDAK pernah dibuat otomatis
+~/lx-app-releases/<sha>/       ← release immutable, tidak pernah dihapus/dibuat ulang
+~/lx-shared/                   ← .env, storage/app/private, storage/logs (persisten)
+~/lx-backups/<txid>/           ← snapshot per transaksi (db.sql.enc, assets.tar.gz, SHA256SUMS, TRANSACTION, prev-target)
+```
+
+- Layout **diverifikasi** (`public_html`, `lx-app-current`, `lx-shared` harus ada) sebelum aksi apa pun.
+- Bila `lx-app-current` masih direktori fisik (kondisi produksi saat ini), deploy **menolak** dengan pesan eksplisit. Tidak ada konversi otomatis.
+- `APP_KEY`, `.env`, database, private storage, session, log: tidak pernah ditulis/dipindah oleh pipeline; hanya di-*symlink* dari `lx-shared`.
+
+## 5. Migrasi pertama ke release-directory architecture (terpisah, butuh approval)
+
+`scripts/deploy/bootstrap_release_layout.sh` — **tidak dipanggil pipeline**:
+
+1. Owner memverifikasi backup penuh (hPanel atau dump terverifikasi) + rehearsal restore terisolasi.
+2. Owner menyetujui jendela maintenance dan skrip.
+3. Skrip memindahkan direktori aplikasi ke `~/lx-app-releases/<sha-HEAD>`, memindahkan `.env`/`storage` persisten ke `~/lx-shared`, dan membuat symlink.
+4. `BOOTSTRAP_INFO` dicatat; smoke manual dilakukan sebelum pipeline dianggap siap.
+5. Rollback bootstrap: kembalikan direktori dari `lx-app-releases/<sha>` ke posisi semula (prosedur tertulis, dieksekusi owner/SSH).
+
+Tidak dijalankan dalam pekerjaan ini; tidak ada perubahan produksi.
+
+## 6. Snapshot, backup & rollback
+
+- Snapshot **sebelum** mutasi apa pun. Gagal membuat/verifikasi backup → deploy **berhenti**.
+- Backup wajib **terenkripsi** (`ENCRYPT_CMD` hook, mis. `age`/`gpg`) dan **diverifikasi checksum** (`SHA256SUMS`); permission 600 saja tidak cukup. Plaintext dump dihapus setelah enkripsi.
+- Setiap snapshot terikat **transaction id** eksplisit (`~/lx-backups/<txid>/TRANSACTION`, `prev-target`). Tidak ada heuristik "direktori terbaru".
+- Rollback: `rollback <sha> <txid>` memulihkan `lx-app-current` ke `prev-target` + restore `lx-build` dari arsip (top-level `lx-build/` → `public_html/lx-build/`), lalu cache ulang dan `artisan up`.
+- Kegagalan sebelum aktivasi → `safeguard` hanya membuka aplikasi kembali (release lama masih aktif).
+- Kegagalan setelah aktivasi / smoke gagal → `safeguard` menjalankan rollback penuh.
+- `trap ... EXIT` menjamin aplikasi tidak tertinggal dalam maintenance mode.
+- Migrasi tidak pernah di-rollback (LX forward-only); bila rilis dengan migrasi di-rollback, catat blocker + forward-fix.
+
+## 7. Migrasi
+
+- Default: bila ada pending migration → deploy ditolak.
+- `allow_migrations=true` wajib disertai **inventory yang disetujui owner** (jumlah/nama pending). Ketidakcocokan → tolak.
+- Hanya migrasi maju (`migrate --force`); `migrate:fresh`, `db:wipe`, `migrate:rollback`, `migrate:reset` dilarang.
+
+## 8. Pengujian eksekusi nyata
+
+`scripts/deploy/tests/run-tests.sh` menjalankan logika asli dengan fixture sementara, aplikasi rilis sintetis, DB fixture, dan mock `php`/`composer`/`mysqldump`/`curl`:
+
+syntax bash, shellcheck (error severity), validasi SHA, verifikasi paket sukses, checksum salah → tolak, deploy sintetis sukses, deploy ulang SHA sama (no-op), backup hilang → tolak, layout host invalid → tolak, direktori fisik → tolak, migrasi tanpa approval → tolak, composer gagal → tanpa aktivasi, rollback txid eksplisit, txid duplikat → tolak, smoke sukses/leak/marker, dry-run tidak menulis host.
+
+Di Windows lokal, sebagian test symlink di-*skip* karena MSYS tanpa hak symlink; `deploy-logic-tests.yml` (PR-only, Linux) menjalankan semuanya.
+
+## 9. Bootstrap & keterbatasan GitHub
+
+1. Workflow harus sudah ada di branch yang menjalankan `workflow_dispatch`; karena itu dry-run pertama dijalankan dari branch PR (verify-only, tanpa secret), lalu probe read-only setelah file ada di `main`.
+2. **Environment required reviewers**: hanya tersedia pada plan berbayar (Team/Enterprise) untuk repo private; `environment` tetap memisahkan secret. Jika tidak tersedia, approval owner dilakukan di issue/PR secara tertulis sebelum dispatch, dan ChatGPT tetap satu-satunya deployment owner.
+3. Branch protection `main`: require PR + required checks (`ci 8.3/8.4/8.5`, `hostinger-assets`, `mysql`, `quality`, `audit`, `browser`), dismiss stale approvals, larang force-push. Tidak ada opsi "hanya SHA tertentu" di GitHub; SHA dikunci lewat input + ancestor check + CI check.
+
+## 10. Kredensial
+
+Hanya GitHub Environment secrets: `LX_DEPLOY_SSH_KEY` (kunci SSH LX khusus, bukan PPDBM), `LX_DEPLOY_HOST_KEY` (baris `known_hosts` yang dipin), `LX_DEPLOY_HOST`, `LX_DEPLOY_USER`, `LX_DEPLOY_PORT`, `LX_ENCRYPT_CMD`/`LX_ENCRYPT_PASSPHRASE`. Tidak ada kredensial di chat, Git, atau dokumen.
