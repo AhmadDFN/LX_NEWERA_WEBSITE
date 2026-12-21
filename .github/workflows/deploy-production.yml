@@ -199,6 +199,12 @@ jobs:
     runs-on: ubuntu-latest
     environment: lx-production
     steps:
+      # Checkout first: actions/checkout runs `git clean -ffdx`, which would
+      # delete the downloaded package if it came before this step.
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+        with:
+          persist-credentials: false
+
       # Finding 8: download the release package from THIS deploy workflow run.
       - name: Download release package from this deploy run
         env:
@@ -207,10 +213,6 @@ jobs:
           gh run download "$GITHUB_RUN_ID" -R "${{ github.repository }}" \
             -n lx-release-package -D pkg
           (cd pkg && sha256sum -c --status SHA256SUMS)   # finding 9: pre-upload digest check
-
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
-        with:
-          persist-credentials: false
 
       - name: SSH setup with pinned host key
         env:
