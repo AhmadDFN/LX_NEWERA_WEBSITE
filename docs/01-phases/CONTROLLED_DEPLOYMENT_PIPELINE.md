@@ -43,7 +43,8 @@ verify-release           (tanpa secret; validasi input, ref, ancestor, CI, artif
 - Cakupan pada SHA rilis yang persis sama: `ci (8.3)`, `ci (8.4)`, `ci (8.5)`, `hostinger-assets`, `mysql` (tests.yml), `quality` (lint.yml), `audit`, dan `browser`. Check wajib terbaru harus `status=completed` dan `conclusion=success`; missing/pending/failure/skipped → tolak.
 - Hanya check bernama `verify-release` yang pending dan URL-nya menunjuk ID run deploy saat ini yang dikecualikan; check lain, termasuk check lain dalam run yang sama, tetap memblokir jika pending.
 - Workflow audit dan browser berjalan pada setiap PR ke `main` dan push ke `main`, sehingga kedua gate tersedia pada SHA merge tanpa fallback ke bukti PR lama. Browser memakai database disposable dengan integrasi provider nonaktif.
-- Regresi `check_gate.py` dijalankan pada CI logika deploy serta sebelum verifikasi/package dalam workflow produksi. API check-runs dipaginasi menjadi NDJSON dan diparsing sebagai JSON, bukan TSV.
+- Regresi `check_gate.py` dijalankan di CI logika deploy serta sebelum verifikasi/package dalam workflow produksi. API check-runs dipaginasi menjadi NDJSON dan diparsing sebagai JSON, bukan TSV.
+- **Isi paket rilis:** `source.tar.gz` adalah `git archive` (hanya berkas ter-commit, aset di `public/lx-build`), sementara `RELEASE_INFO` dan `lx-build.tar.gz` dikirim terpisah dengan `SHA256SUMS` atas keduanya. `remote_deploy.sh` menyalin `RELEASE_INFO` dan mengekstrak `lx-build.tar.gz` ke root staging (`RELEASE_INFO`, `lx-build/`), lalu memverifikasi `sha=` dan `release.json` sebelum aktivasi. Fixture uji mencerminkan bentuk paket ini agar regresi tidak lolos.
 
 ## 4. Struktur host (sibling layout)
 
