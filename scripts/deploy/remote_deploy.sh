@@ -194,30 +194,44 @@ grep -q "$sha" "$stage/lx-build/release.json" || fail "asset revision marker mis
 
 # --- Verified encrypted snapshot (findings 14, 17, 18): abort before mutation --
 snap="$backups/$txid"
-[[ -d "$snap" ]] && fail "transaction id $txid already used"
-umask 077; mkdir -p "$snap"
-if [[ -f "$shared/.lx-db.cnf" ]] && command -v mysqldump >/dev/null 2>&1; then
-  db=$(tr -d '\r' < "$shared/.env" | awk -F'=' '/^DB_DATABASE/{gsub(/[ "]/,"",$2); print $2}')
-  [[ -n "$db" ]] || fail "cannot resolve DB_DATABASE from .env"
-  mysqldump --defaults-extra-file="$shared/.lx-db.cnf" \
-    --no-tablespaces --single-transaction "$db" > "$snap/db.sql" \
-    || fail "database dump failed"
-  [[ -s "$snap/db.sql" ]] || fail "empty database dump"
-else
-  fail "no ~/.lx-db.cnf or mysqldump; owner must provision encrypted DB backup"
+snap_reused=false
+if [[ -d "$snap" ]]; then
+  # The rollback-snapshot job already bound this txid. Reuse it only when it is
+  # internally consistent and bound to this exact transaction and release;
+  # anything else is a collision and must abort before any mutation.
+  [[ -f "$snap/TRANSACTION" ]] || fail "transaction id $txid already used (no metadata)"
+  grep -qx "txid=$txid" "$snap/TRANSACTION" || fail "transaction id $txid already used (txid mismatch)"
+  grep -qx "new_sha=$sha" "$snap/TRANSACTION" || fail "transaction id $txid already used (sha mismatch)"
+  (cd "$snap" && sha256sum -c --status SHA256SUMS) || fail "existing snapshot $txid fails digest verification"
+  [[ -s "$snap/prev-target" ]] || fail "existing snapshot $txid missing prev-target"
+  snap_reused=true
+  echo "SNAPSHOT_REUSED txid=$txid"
 fi
-[[ -n "${ENCRYPT_CMD:-}" ]] || fail "ENCRYPT_CMD hook not configured; refuse unencrypted backup"
-$ENCRYPT_CMD < "$snap/db.sql" > "$snap/db.sql.enc"
-[[ -s "$snap/db.sql.enc" ]] || fail "encrypted db backup empty"
-rm -f "$snap/db.sql"
-tar -czf "$snap/assets.tar.gz" -C "$public_html" lx-build
-[[ -s "$snap/assets.tar.gz" ]] || fail "empty assets snapshot"
-(cd "$snap" && sha256sum db.sql.enc assets.tar.gz > SHA256SUMS)
-( cd "$snap" && sha256sum -c --status SHA256SUMS ) || fail "backup manifest verification failed"
-readlink "$current" > "$snap/prev-target"
-printf 'txid=%s\nnew_sha=%s\ndeploy_run=%s\ndate=%s\n' \
-  "$txid" "$sha" "${DEPLOY_RUN_ID:-unknown}" "$(date -Iseconds)" > "$snap/TRANSACTION"
-chmod 600 "$snap"/*
+if [[ "$snap_reused" == "false" ]]; then
+  umask 077; mkdir -p "$snap"
+  if [[ -f "$shared/.lx-db.cnf" ]] && command -v mysqldump >/dev/null 2>&1; then
+    db=$(tr -d '\r' < "$shared/.env" | awk -F'=' '/^DB_DATABASE/{gsub(/[ "]/,"",$2); print $2}')
+    [[ -n "$db" ]] || fail "cannot resolve DB_DATABASE from .env"
+    mysqldump --defaults-extra-file="$shared/.lx-db.cnf" \
+      --no-tablespaces --single-transaction "$db" > "$snap/db.sql" \
+      || fail "database dump failed"
+    [[ -s "$snap/db.sql" ]] || fail "empty database dump"
+  else
+    fail "no ~/.lx-db.cnf or mysqldump; owner must provision encrypted DB backup"
+  fi
+  [[ -n "${ENCRYPT_CMD:-}" ]] || fail "ENCRYPT_CMD hook not configured; refuse unencrypted backup"
+  $ENCRYPT_CMD < "$snap/db.sql" > "$snap/db.sql.enc"
+  [[ -s "$snap/db.sql.enc" ]] || fail "encrypted db backup empty"
+  rm -f "$snap/db.sql"
+  tar -czf "$snap/assets.tar.gz" -C "$public_html" lx-build
+  [[ -s "$snap/assets.tar.gz" ]] || fail "empty assets snapshot"
+  (cd "$snap" && sha256sum db.sql.enc assets.tar.gz > SHA256SUMS)
+  ( cd "$snap" && sha256sum -c --status SHA256SUMS ) || fail "backup manifest verification failed"
+  readlink "$current" > "$snap/prev-target"
+  printf 'txid=%s\nnew_sha=%s\ndeploy_run=%s\ndate=%s\n' \
+    "$txid" "$sha" "${DEPLOY_RUN_ID:-unknown}" "$(date -Iseconds)" > "$snap/TRANSACTION"
+  chmod 600 "$snap"/*
+fi
 
 # --- Shared material linked, never rewritten (finding 15) --------------------
 ln -sfn "$shared/.env" "$stage/.env"

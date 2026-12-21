@@ -95,7 +95,7 @@ Tidak dijalankan dalam pekerjaan ini; tidak ada perubahan produksi.
 
 `scripts/deploy/tests/run-tests.sh` menjalankan logika asli dengan fixture sementara, aplikasi rilis sintetis, DB fixture, dan mock `php`/`composer`/`mysqldump`/`curl`:
 
-syntax bash, shellcheck (error severity), validasi SHA, verifikasi paket sukses, checksum salah → tolak, deploy sintetis sukses, deploy ulang SHA sama (no-op), backup hilang → tolak, layout host invalid → tolak, direktori fisik → tolak, migrasi tanpa approval → tolak, composer gagal → tanpa aktivasi, rollback txid eksplisit, txid duplikat → tolak, smoke sukses/leak/marker, dry-run tidak menulis host.
+syntax bash, shellcheck (error severity), validasi SHA, verifikasi paket sukses, checksum salah → tolak, deploy sintetis sukses, deploy ulang SHA sama (no-op), backup hilang → tolak, layout host invalid → tolak, direktori fisik → tolak, migrasi tanpa approval → tolak, composer gagal → tanpa aktivasi, rollback txid eksplisit, txid duplikat → tolak, smoke sukses/leak/marker, dry-run tidak menulis host, metadata/aset dari paket, metadata SHA lain → tolak, snapshot pra-pipeline dipakai ulang, snapshot SHA lain → tolak.
 
 Di Windows lokal, sebagian test symlink di-*skip* karena MSYS tanpa hak symlink; `deploy-logic-tests.yml` (PR-only, Linux) menjalankan semuanya.
 
