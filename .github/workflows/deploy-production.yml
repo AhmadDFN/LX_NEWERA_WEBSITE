@@ -123,6 +123,9 @@ jobs:
         run: |
           set -eu
           mkdir -p artifact
+          ci_run_id=$(gh run list -R "$GITHUB_REPOSITORY" --commit "$LX_RELEASE_SHA" --workflow tests.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          test -n "$ci_run_id"
+          gh run download "$ci_run_id" -R "$GITHUB_REPOSITORY" -n lx-hostinger-frontend -D artifact
           bash scripts/deploy/verify_release.sh
 
       - name: Build verified source package (this deploy run)
