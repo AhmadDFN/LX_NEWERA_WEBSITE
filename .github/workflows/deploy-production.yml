@@ -103,9 +103,11 @@ jobs:
       - name: Approved SHA must be reachable from main
         env:
           SHA: ${{ steps.validate.outputs.sha }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
         run: |
-          git fetch origin main
-          git merge-base --is-ancestor "$SHA" origin/main || {
+          git fetch "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" main
+          git merge-base --is-ancestor "$SHA" FETCH_HEAD || {
             echo "::error::refusing to deploy non-main SHA $SHA"; exit 1; }
 
       # Findings 1, 2, 4, 5, 6, 7: real CI gate via verify_release.sh.
