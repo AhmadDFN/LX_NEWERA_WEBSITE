@@ -138,8 +138,8 @@ jobs:
           printf 'sha=%s\ndeploy_run=%s\ndate=%s\n' "$SHA" "${{ github.run_id }}" \
             "$(date -Iseconds)" > pkg/RELEASE_INFO
           # Finding 9: artifact digest verified before packaging/upload
-          tar -xzf artifact/lx-build.tar.gz -C pkg .
-          (cd pkg && sha256sum source.tar.gz lx-build.tar.gz > SHA256SUMS)
+          tar -xzf artifact/lx-build.tar.gz -C pkg
+          (cd pkg && tar -czf lx-build.tar.gz lx-build && sha256sum source.tar.gz lx-build.tar.gz > SHA256SUMS)
           (cd pkg && sha256sum -c --status SHA256SUMS)
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
