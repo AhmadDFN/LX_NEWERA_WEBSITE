@@ -237,7 +237,8 @@ jobs:
               "rm -rf incoming-$TXID && mkdir incoming-$TXID"
           scp -i key -o IdentitiesOnly=yes -o BatchMode=yes \
               -o StrictHostKeyChecking=yes -o UserKnownHostsFile=kh/known_hosts \
-              -P "${{ secrets.LX_DEPLOY_PORT }}" pkg/* \
+              -P "${{ secrets.LX_DEPLOY_PORT }}" \
+              pkg/RELEASE_INFO pkg/SHA256SUMS pkg/source.tar.gz pkg/lx-build.tar.gz \
               "${{ secrets.LX_DEPLOY_USER }}@${{ secrets.LX_DEPLOY_HOST }}:incoming-$TXID/" \
               || { echo "::error::upload failed"; exit 1; }
           # Finding 19: upload failure handled; remote re-verifies digests anyway.
