@@ -64,7 +64,7 @@ env:
   # Finding 3: JSON array — parsed with a real JSON parser, never word-split.
   REQUIRED_CHECKS_JSON: >-
     ["ci (8.3)", "ci (8.4)", "ci (8.5)", "hostinger-assets",
-     "mysql", "quality", "audit", "pr:browser"]
+     "mysql", "quality"]
 
 jobs:
   verify-release:

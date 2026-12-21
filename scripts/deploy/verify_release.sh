@@ -16,12 +16,19 @@ fail() { echo "VERIFY_ERROR:$*"; exit "$1"; }
 # Finding 3: parse JSON list, never fragile multiline strings.
 checks=$(lx_required_checks) || fail 3 "REQUIRED_CHECKS_JSON malformed"
 
-# Finding 5: actual latest run attempt and successful conclusions for the exact SHA.
+# Pending checks are blocked except for the current deployment run's own
+# verify-release check, which is necessarily in progress while this job runs.
 gh="${LX_GH:-gh}"
+deploy_run_id="${GITHUB_RUN_ID:-}"
 "$gh" api "repos/${GITHUB_REPOSITORY:-AhmadDFN/LX_NEWERA_WEBSITE}/commits/$sha/check-runs" --paginate \
   --jq '.check_runs[] | select(.status=="completed") | .name + "\t" + .conclusion' > /tmp/lx-checks.tsv
-"$gh" api "repos/${GITHUB_REPOSITORY:-AhmadDFN/LX_NEWERA_WEBSITE}/commits/$sha/check-runs" --paginate \
-  --jq '.check_runs[] | select(.status!="completed") | .name' > /tmp/lx-pending.txt
+if [[ -n "$deploy_run_id" ]]; then
+  "$gh" api "repos/${GITHUB_REPOSITORY:-AhmadDFN/LX_NEWERA_WEBSITE}/commits/$sha/check-runs" --paginate \
+    | jq -r --arg run "$deploy_run_id" '.check_runs[] | select(.status!="completed" and (.details_url | contains("/runs/"+$run+"/") | not)) | .name' > /tmp/lx-pending.txt
+else
+  "$gh" api "repos/${GITHUB_REPOSITORY:-AhmadDFN/LX_NEWERA_WEBSITE}/commits/$sha/check-runs" --paginate \
+    | jq -r '.check_runs[] | select(.status!="completed") | .name' > /tmp/lx-pending.txt
+fi
 [[ -s /tmp/lx-pending.txt ]] && fail 4 "checks still running: $(cat /tmp/lx-pending.txt)"
 
 fail=0

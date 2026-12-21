@@ -38,9 +38,9 @@ verify-release           (tanpa secret; validasi input, ref, ancestor, CI, artif
 ## 3. Gate CI (verify_release.sh)
 
 - `REQUIRED_CHECKS_JSON` adalah **array JSON** yang diparsing dengan parser JSON (bukan multiline YAML/word-split).
-- Cakupan: `ci (8.3)`, `ci (8.4)`, `ci (8.5)`, `hostinger-assets`, `mysql` (tests.yml), `quality` (lint.yml), `audit` (dependency-audit.yml), `pr:browser`.
-- Setiap check wajib `status=completed` **dan** `conclusion=success`; pending/failure/skipped → tolak.
-- **Browser workflow bersifat PR-only** (`pull_request` trigger): SHA `main` diverifikasi dengan me-resolve PR untuk SHA itu lalu memeriksa check-runs pada **head SHA PR** tersebut. Jika tidak ada PR terkait, check `pr:browser` tidak dipuaskan → deploy ditolak.
+- Cakupan: `ci (8.3)`, `ci (8.4)`, `ci (8.5)`, `hostinger-assets`, `mysql` (tests.yml), dan `quality` (lint.yml). Check wajib harus `status=completed` dan `conclusion=success`; pending/failure/skipped → tolak.
+- Check `verify-release` dari run deploy saat ini dikecualikan hanya berdasarkan URL run yang sama; check pending dari run atau workflow lain tetap menolak.
+- Workflow deploy tidak menunggu `audit`/`pr:browser` karena keduanya tidak dijalankan sebagai check pada setiap commit `main`; browser tetap gate PR untuk perubahan kalender melalui workflow PR-nya sendiri.
 
 ## 4. Struktur host (sibling layout)
 
