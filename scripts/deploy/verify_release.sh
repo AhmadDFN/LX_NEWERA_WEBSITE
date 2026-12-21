@@ -27,6 +27,8 @@ gh="${LX_GH:-gh}"
 fail=0
 while IFS= read -r req; do
   [[ -n "$req" ]] || continue
+  # PR-only checks are verified against the associated PR head SHA below.
+  [[ "$req" == pr:* ]] && continue
   awk -F'\t' -v r="$req" '$1==r && $2=="success"{f=1} END{exit !f}' /tmp/lx-checks.tsv \
     || { echo "CHECK_NOT_SUCCESS:$req"; fail=1; }
 done <<< "$checks"
