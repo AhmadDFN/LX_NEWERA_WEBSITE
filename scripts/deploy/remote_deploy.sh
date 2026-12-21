@@ -183,6 +183,11 @@ fi
 stage="$releases/.staging-$txid"
 rm -rf "$stage"; mkdir -p "$stage"
 tar -xzf "$pkg/source.tar.gz" -C "$stage"
+# Release metadata and the built frontend travel OUTSIDE source.tar.gz (a git
+# archive cannot contain generated files). Materialize both from the verified
+# package, never from the repo copy inside the archive.
+cp "$pkg/RELEASE_INFO" "$stage/RELEASE_INFO" || fail "package RELEASE_INFO missing"
+tar -xzf "$pkg/lx-build.tar.gz" -C "$stage" || fail "package lx-build archive missing or corrupt"
 # Finding 10: verified release metadata is authoritative, never git rev-parse.
 grep -qx "sha=$sha" "$stage/RELEASE_INFO" || fail "RELEASE_INFO sha mismatch"
 grep -q "$sha" "$stage/lx-build/release.json" || fail "asset revision marker mismatch"

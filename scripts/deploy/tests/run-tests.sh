@@ -46,15 +46,20 @@ make_host() { # $1 root
 }
 
 # ---------- fixture: release package ----------
+# Mirrors the real package: source.tar.gz is a git-archive tree (no generated
+# metadata, assets committed under public/lx-build), while RELEASE_INFO and the
+# built frontend travel as separate digest-covered members.
 make_pkg() { # $1 dir, $2 sha, $3 marker-sha (default $2)
   local d="$1" sha="$2" marker="${3:-$2}"
-  rm -rf "$d"; mkdir -p "$d/src/vendor" "$d/src/storage/app" "$d/src/lx-build"
+  rm -rf "$d"; mkdir -p "$d/src/vendor" "$d/src/storage/app" "$d/src/public/lx-build" "$d/assets/lx-build"
   echo '<?php // artisan' > "$d/src/artisan"; chmod +x "$d/src/artisan"
   echo '<?php return [];' > "$d/src/vendor/autoload.php"
-  printf 'sha=%s\n' "$sha" > "$d/src/RELEASE_INFO"
-  printf '{"sourceCommit":"%s"}\n' "$marker" > "$d/src/lx-build/release.json"
+  printf '{"sourceCommit":"%s","files":{}}\n' "$marker" > "$d/src/public/lx-build/release.json"
   tar -czf "$d/source.tar.gz" -C "$d/src" .
-  ( cd "$d" && sha256sum source.tar.gz > SHA256SUMS )
+  printf 'sha=%s\n' "$sha" > "$d/RELEASE_INFO"
+  printf '{"revision":"%s","files":{}}\n' "$marker" > "$d/assets/lx-build/release.json"
+  tar -czf "$d/lx-build.tar.gz" -C "$d/assets" lx-build
+  ( cd "$d" && sha256sum source.tar.gz lx-build.tar.gz > SHA256SUMS )
 }
 
 # ---------- fake php + composer + mysqldump ----------
@@ -304,6 +309,36 @@ else
   out=$(FAKE_REQUIRE_DB=lx_fixture run_remote "$H10" snapshot "$SHA_A" txcrlf false); rc=$?
   expect_rc "snapshot with CRLF .env passes clean database name" 0 "$rc"
   [ "$rc" -ne 0 ] && echo "REMOTE_OUTPUT: $out"
+fi
+
+echo "== 21. release metadata and assets are staged from the package =="
+H11="$TMPROOT/host11"
+if ! make_host "$H11"; then
+  skip "test 21 (fixture needs symlink privilege)"
+else
+  out=$(run_remote "$H11" deploy "$SHA_B" tx21 false); rc=$?
+  expect_rc "deploy with real package layout exit 0" 0 "$rc"
+  [ "$rc" -ne 0 ] && echo "REMOTE_OUTPUT: $out"
+  rel11="$H11/lx-app-releases/$SHA_B"
+  # Regression: RELEASE_INFO and lx-build are generated, so they cannot live in
+  # source.tar.gz. They must be materialized from the digest-verified package.
+  grep -qx "sha=$SHA_B" "$rel11/RELEASE_INFO" 2>/dev/null && ok "RELEASE_INFO staged from package" || bad "RELEASE_INFO not staged from package"
+  grep -q "$SHA_B" "$rel11/lx-build/release.json" 2>/dev/null && ok "built assets staged from package" || bad "built assets not staged from package"
+  grep -q "$SHA_B" "$H11/public_html/lx-build/release.json" 2>/dev/null && ok "public assets published from package" || bad "public assets not published from package"
+fi
+
+echo "== 22. package metadata bound to another SHA is rejected before activation =="
+H12="$TMPROOT/host12"
+if ! make_host "$H12"; then
+  skip "test 22 (fixture needs symlink privilege)"
+else
+  PKG12="$H12/incoming-tx22"; make_pkg "$PKG12" "$SHA_B"
+  printf 'sha=%s\n' "$SHA_A" > "$PKG12/RELEASE_INFO"          # digest-valid, wrong SHA
+  ( cd "$PKG12" && sha256sum source.tar.gz lx-build.tar.gz > SHA256SUMS )
+  out=$(run_remote "$H12" deploy "$SHA_B" tx22 false); rc=$?
+  expect_rc "mismatched RELEASE_INFO rejected" 1 "$rc"
+  echo "$out" | grep -q "RELEASE_INFO sha mismatch" && ok "rejection names the metadata check" || bad "wrong rejection reason: $out"
+  [ "$(readlink "$H12/lx-app-current")" = "$H12/lx-app-releases/$SHA_A" ] && ok "active release unchanged after metadata rejection" || bad "active release changed"
 fi
 
 echo
