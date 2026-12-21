@@ -226,10 +226,29 @@ out3=$(run_remote "$H7b" deploy "$SHA_B" tx12 false); rc3=$?
 expect_rc "lock released after deploy finishes" 0 "$rc3"
 [ "$rc3" -ne 0 ] && echo "REMOTE_OUTPUT: $out3"
 
-echo "== 15. safeguard never reopens an inconsistent release =="
+echo "== 15. bootstrap release is recognized by safeguard =="
 H9="$TMPROOT/host9"; make_host "$H9"
-rm "$H9/lx-app-releases/$SHA_A/vendor/autoload.php"
+# Reproduce the one-time bootstrap shape: no generated RELEASE_INFO or private lx-build.
+rm "$H9/lx-app-releases/$SHA_A/RELEASE_INFO" "$H9/lx-app-releases/$SHA_A/lx-build/release.json"
+rmdir "$H9/lx-app-releases/$SHA_A/lx-build"
+printf 'sha=%s\ndate=fixture\n' "$SHA_A" > "$H9/lx-shared/BOOTSTRAP_INFO"
+printf 'older-asset-revision\n' > "$H9/public_html/lx-build/release.json"
 out=$(run_remote "$H9" safeguard "$SHA_A" unknown-tx); rc=$?
+expect_rc "safeguard accepts intact bootstrap release" 0 "$rc"
+echo "$out" | grep -q "PRE_ACTIVATION_FAILURE app reopened" && ok "bootstrap release reopened" || bad "bootstrap release not reopened"
+
+# A bootstrap record for a different release SHA must not authorize reopening.
+H9C="$TMPROOT/host9c"; make_host "$H9C"
+rm "$H9C/lx-app-releases/$SHA_A/RELEASE_INFO" "$H9C/lx-app-releases/$SHA_A/lx-build/release.json"
+rmdir "$H9C/lx-app-releases/$SHA_A/lx-build"
+printf 'sha=%s\ndate=fixture\n' "$SHA_B" > "$H9C/lx-shared/BOOTSTRAP_INFO"
+out=$(run_remote "$H9C" safeguard "$SHA_A" unknown-tx); rc=$?
+expect_rc "safeguard rejects bootstrap SHA mismatch" 1 "$rc"
+
+# A regular release with a missing runtime dependency must remain blocked.
+H9B="$TMPROOT/host9b"; make_host "$H9B"
+rm "$H9B/lx-app-releases/$SHA_A/vendor/autoload.php"
+out=$(run_remote "$H9B" safeguard "$SHA_A" unknown-tx); rc=$?
 expect_rc "safeguard refuses inconsistent release" 1 "$rc"
 
 echo "== 16. smoke: success =="

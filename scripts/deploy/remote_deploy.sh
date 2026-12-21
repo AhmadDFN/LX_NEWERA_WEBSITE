@@ -21,8 +21,18 @@ log()  { echo "[lx-deploy] $*"; }
 consistency_check() {
   local rel="$1" expected="$2"
   [[ -d "$rel" ]] || { echo "MISSING:$rel"; return 1; }
-  grep -qx "sha=$expected" "$rel/RELEASE_INFO" || { echo "RELEASE_INFO_MISMATCH"; return 1; }
-  grep -q "$expected" "$rel/lx-build/release.json" || { echo "ASSET_REVISION_MISMATCH"; return 1; }
+  # A host bootstrapped before deployment metadata existed is valid only when
+  # its owner-created bootstrap record binds this exact release SHA. Still
+  # require the runtime and shared-path invariants below.
+  if [[ -f "$rel/RELEASE_INFO" || -f "$rel/lx-build/release.json" ]]; then
+    grep -qx "sha=$expected" "$rel/RELEASE_INFO" 2>/dev/null \
+      || { echo "RELEASE_INFO_MISMATCH"; return 1; }
+    grep -q "$expected" "$rel/lx-build/release.json" 2>/dev/null \
+      || { echo "ASSET_REVISION_MISMATCH"; return 1; }
+  else
+    grep -qx "sha=$expected" "$shared/BOOTSTRAP_INFO" 2>/dev/null \
+      || { echo "BOOTSTRAP_METADATA_MISMATCH"; return 1; }
+  fi
   [[ -f "$rel/vendor/autoload.php" ]] || { echo "VENDOR_MISSING"; return 1; }
   [[ -e "$rel/artisan" ]] || { echo "ARTISAN_MISSING"; return 1; }
   [[ -e "$rel/.env" ]] || { echo "ENV_MISSING"; return 1; }
