@@ -73,7 +73,7 @@ if [[ "$action" == "snapshot" ]]; then
   [[ -d "$snap" ]] && fail "transaction id $txid already used"
   umask 077; mkdir -p "$snap"
   if [[ -f "$shared/.lx-db.cnf" ]] && command -v mysqldump >/dev/null 2>&1; then
-    db=$(awk -F'=' '/^DB_DATABASE/{gsub(/[ "]/,"",$2); print $2}' "$shared/.env")
+    db=$(tr -d '\r' < "$shared/.env" | awk -F'=' '/^DB_DATABASE/{gsub(/[ "]/,"",$2); print $2}')
     [[ -n "$db" ]] || fail "cannot resolve DB_DATABASE from .env"
     mysqldump --defaults-extra-file="$shared/.lx-db.cnf" \
       --no-tablespaces --single-transaction "$db" > "$snap/db.sql"
@@ -182,7 +182,7 @@ snap="$backups/$txid"
 [[ -d "$snap" ]] && fail "transaction id $txid already used"
 umask 077; mkdir -p "$snap"
 if [[ -f "$shared/.lx-db.cnf" ]] && command -v mysqldump >/dev/null 2>&1; then
-  db=$(awk -F'=' '/^DB_DATABASE/{gsub(/[ "]/,"",$2); print $2}' "$shared/.env")
+  db=$(tr -d '\r' < "$shared/.env" | awk -F'=' '/^DB_DATABASE/{gsub(/[ "]/,"",$2); print $2}')
   [[ -n "$db" ]] || fail "cannot resolve DB_DATABASE from .env"
   mysqldump --defaults-extra-file="$shared/.lx-db.cnf" \
     --no-tablespaces --single-transaction "$db" > "$snap/db.sql" \
