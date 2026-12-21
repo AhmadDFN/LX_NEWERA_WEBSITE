@@ -61,10 +61,9 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  # Finding 3: JSON array — parsed with a real JSON parser, never word-split.
   REQUIRED_CHECKS_JSON: >-
     ["ci (8.3)", "ci (8.4)", "ci (8.5)", "hostinger-assets",
-     "mysql", "quality", "audit", "pr:browser"]
+     "mysql", "quality", "audit", "browser"]
 
 jobs:
   verify-release:
@@ -111,6 +110,9 @@ jobs:
           git fetch "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" main
           git merge-base --is-ancestor "$SHA" FETCH_HEAD || {
             echo "::error::refusing to deploy non-main SHA $SHA"; exit 1; }
+
+      - name: Check-gate regression tests
+        run: python3 -m unittest discover -s scripts/deploy/tests -p 'test_check_gate.py' -v
 
       # Findings 1, 2, 4, 5, 6, 7: real CI gate via verify_release.sh.
       - name: Verify release (checks, artifact, digests)

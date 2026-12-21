@@ -14,40 +14,19 @@ sha=$(lx_validate_sha "$sha") || exit 2
 fail() { echo "VERIFY_ERROR:$*"; exit "$1"; }
 
 # Finding 3: parse JSON list, never fragile multiline strings.
-checks=$(lx_required_checks) || fail 3 "REQUIRED_CHECKS_JSON malformed"
+lx_required_checks > /dev/null || fail 3 "REQUIRED_CHECKS_JSON malformed"
 
-# Finding 5: actual latest run attempt and successful conclusions for the exact SHA.
+# Every check must finish successfully on the exact release SHA. The only
+# exception is this run's own verify-release check, which cannot finish until
+# the verification job completes.
 gh="${LX_GH:-gh}"
-"$gh" api "repos/${GITHUB_REPOSITORY:-AhmadDFN/LX_NEWERA_WEBSITE}/commits/$sha/check-runs" --paginate \
-  --jq '.check_runs[] | select(.status=="completed") | .name + "\t" + .conclusion' > /tmp/lx-checks.tsv
-"$gh" api "repos/${GITHUB_REPOSITORY:-AhmadDFN/LX_NEWERA_WEBSITE}/commits/$sha/check-runs" --paginate \
-  --jq '.check_runs[] | select(.status!="completed") | .name' > /tmp/lx-pending.txt
-[[ -s /tmp/lx-pending.txt ]] && fail 4 "checks still running: $(cat /tmp/lx-pending.txt)"
+deploy_run_id="${GITHUB_RUN_ID:-}"
+repo="${GITHUB_REPOSITORY:-AhmadDFN/LX_NEWERA_WEBSITE}"
+"$gh" api "repos/$repo/commits/$sha/check-runs" --paginate --jq '.check_runs[] | @json' \
+  > /tmp/lx-check-runs.ndjson
+python3 scripts/deploy/check_gate.py /tmp/lx-check-runs.ndjson "$LX_REQUIRED_CHECKS_JSON" "$deploy_run_id" \
+  || fail 4 "required checks are missing, pending, or unsuccessful"
 
-fail=0
-while IFS= read -r req; do
-  [[ -n "$req" ]] || continue
-  # PR-only checks are verified against the associated PR head SHA below.
-  [[ "$req" == pr:* ]] && continue
-  awk -F'\t' -v r="$req" '$1==r && $2=="success"{f=1} END{exit !f}' /tmp/lx-checks.tsv \
-    || { echo "CHECK_NOT_SUCCESS:$req"; fail=1; }
-done <<< "$checks"
-[[ "$fail" -eq 0 ]] || exit 4
-
-# Findings 6, 4: browser workflow is PR-only — resolve the PR for this SHA and
-# verify its head SHA check-runs instead of the merge commit.
-pr_head=$("$gh" api "repos/${GITHUB_REPOSITORY:-AhmadDFN/LX_NEWERA_WEBSITE}/commits/$sha/pulls" \
-  --jq '.[0].head.sha // empty')
-if [[ -n "$pr_head" ]]; then
-  "$gh" api "repos/${GITHUB_REPOSITORY:-AhmadDFN/LX_NEWERA_WEBSITE}/commits/$pr_head/check-runs" --paginate \
-    --jq '.check_runs[] | select(.status=="completed") | .name + "\t" + .conclusion' > /tmp/lx-pr-checks.tsv
-  while IFS= read -r req; do
-    [[ "$req" == pr:* ]] || continue
-    pr_name="${req#pr:}"
-    awk -F'\t' -v r="$pr_name" '$1==r && $2=="success"{f=1} END{exit !f}' /tmp/lx-pr-checks.tsv \
-      || { echo "PR_CHECK_NOT_SUCCESS:$pr_name"; exit 4; }
-  done <<< "$checks"
-fi
 
 # Findings 7, 8: separate deploy run id (this workflow) from source CI run id.
 ci_run_id=$("$gh" run list -R "${GITHUB_REPOSITORY:-AhmadDFN/LX_NEWERA_WEBSITE}" \

@@ -38,9 +38,10 @@ verify-release           (tanpa secret; validasi input, ref, ancestor, CI, artif
 ## 3. Gate CI (verify_release.sh)
 
 - `REQUIRED_CHECKS_JSON` adalah **array JSON** yang diparsing dengan parser JSON (bukan multiline YAML/word-split).
-- Cakupan: `ci (8.3)`, `ci (8.4)`, `ci (8.5)`, `hostinger-assets`, `mysql` (tests.yml), `quality` (lint.yml), `audit` (dependency-audit.yml), `pr:browser`.
-- Setiap check wajib `status=completed` **dan** `conclusion=success`; pending/failure/skipped → tolak.
-- **Browser workflow bersifat PR-only** (`pull_request` trigger): SHA `main` diverifikasi dengan me-resolve PR untuk SHA itu lalu memeriksa check-runs pada **head SHA PR** tersebut. Jika tidak ada PR terkait, check `pr:browser` tidak dipuaskan → deploy ditolak.
+- Cakupan pada SHA rilis yang persis sama: `ci (8.3)`, `ci (8.4)`, `ci (8.5)`, `hostinger-assets`, `mysql` (tests.yml), `quality` (lint.yml), `audit`, dan `browser`. Check wajib terbaru harus `status=completed` dan `conclusion=success`; missing/pending/failure/skipped → tolak.
+- Hanya check bernama `verify-release` yang pending dan URL-nya menunjuk ID run deploy saat ini yang dikecualikan; check lain, termasuk check lain dalam run yang sama, tetap memblokir jika pending.
+- Workflow audit dan browser berjalan pada setiap PR ke `main` dan push ke `main`, sehingga kedua gate tersedia pada SHA merge tanpa fallback ke bukti PR lama. Browser memakai database disposable dengan integrasi provider nonaktif.
+- Regresi `check_gate.py` dijalankan pada CI logika deploy serta sebelum verifikasi/package dalam workflow produksi. API check-runs dipaginasi menjadi NDJSON dan diparsing sebagai JSON, bukan TSV.
 
 ## 4. Struktur host (sibling layout)
 
