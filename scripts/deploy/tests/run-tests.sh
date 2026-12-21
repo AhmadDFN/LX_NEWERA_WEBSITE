@@ -341,6 +341,34 @@ else
   [ "$(readlink "$H12/lx-app-current")" = "$H12/lx-app-releases/$SHA_A" ] && ok "active release unchanged after metadata rejection" || bad "active release changed"
 fi
 
+echo "== 23. pre-pipeline snapshot is reused by deploy (same txid+sha) =="
+H13="$TMPROOT/host13"
+if ! make_host "$H13"; then
+  skip "test 23 (fixture needs symlink privilege)"
+else
+  out=$(run_remote "$H13" snapshot "$SHA_B" tx23 false); rc=$?
+  expect_rc "snapshot exit 0" 0 "$rc"
+  [ "$rc" -ne 0 ] && echo "REMOTE_OUTPUT: $out"
+  out=$(run_remote "$H13" deploy "$SHA_B" tx23 false); rc=$?
+  expect_rc "deploy reuses snapshot exit 0" 0 "$rc"
+  [ "$rc" -ne 0 ] && echo "REMOTE_OUTPUT: $out"
+  echo "$out" | grep -q "SNAPSHOT_REUSED" && ok "snapshot reused" || bad "snapshot not reused: $out"
+  [ "$(readlink "$H13/lx-app-current")" = "$H13/lx-app-releases/$SHA_B" ] && ok "deploy activated after reuse" || bad "deploy did not activate"
+fi
+
+echo "== 24. snapshot bound to another SHA is rejected =="
+H14="$TMPROOT/host14"
+if ! make_host "$H14"; then
+  skip "test 24 (fixture needs symlink privilege)"
+else
+  out=$(run_remote "$H14" snapshot "$SHA_A" tx24 false); rc=$?
+  expect_rc "snapshot exit 0" 0 "$rc"
+  out=$(run_remote "$H14" deploy "$SHA_B" tx24 false); rc=$?
+  expect_rc "deploy with mismatched snapshot rejected" 1 "$rc"
+  echo "$out" | grep -q "sha mismatch" && ok "rejection names sha mismatch" || bad "wrong reason: $out"
+  [ "$(readlink "$H14/lx-app-current")" = "$H14/lx-app-releases/$SHA_A" ] && ok "active release unchanged" || bad "active release changed"
+fi
+
 echo
 echo "======== RESULT ========"
 echo "PASS=$PASS FAIL=$FAIL SKIP=$SKIP"
