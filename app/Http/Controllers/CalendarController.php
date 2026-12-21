@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\ActivityLogger;
 use App\Services\CalendarDiscordSync;
 use App\Services\DiscordDestinations;
+use App\Services\FonnteAgendaPublisher;
 use App\Support\RolePreview;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
@@ -113,6 +114,9 @@ class CalendarController
             if ($event->version !== (int) $data['version']) {
                 throw ValidationException::withMessages(['version' => 'Jadwal telah diubah. Muat ulang kalender sebelum menyimpan.']);
             }
+            if (DB::table('calendar_fonnte_publications')->where('calendar_event_id', $id)->exists()) {
+                throw ValidationException::withMessages(['whatsapp' => 'Jadwal ini sudah masuk antrean publikasi WhatsApp; ubah melalui jadwal baru setelah pemeriksaan manual.']);
+            }
             // A published event's Discord destination is derived from category + division;
             // changing it would silently repoint the existing message. Recovery is manual.
             if (Schema::hasTable('calendar_discord_messages')
@@ -126,6 +130,24 @@ class CalendarController
             $event->fill(array_replace($data, ['version' => $event->version + 1]))->save();
             ActivityLogger::record($request, 'calendar', 'calendar.update', 'Jadwal diperbarui', 'calendar_event', $event->id, $before, $this->audit($event));
         });
+
+        return back();
+    }
+
+    public function publishWhatsapp(Request $request, int $id, FonnteAgendaPublisher $publisher)
+    {
+        abort_if(RolePreview::current($request) !== null, 403);
+        abort_if(array_diff(array_keys($request->all()), ['version']) !== [], 403);
+        $data = $request->validate(['version' => ['required', 'integer', 'min:1']]);
+        $state = $publisher->publish($id, (int) $data['version']);
+        ActivityLogger::record($request, 'calendar', 'calendar.whatsapp_publish', 'Publikasi jadwal WhatsApp', 'calendar_event', $id, [], ['state' => $state]);
+        if ($state !== 'queued') {
+            throw ValidationException::withMessages(['whatsapp' => match ($state) {
+                'review' => 'Hasil Fonnte belum dapat dipastikan. Pemeriksaan manual diperlukan; jangan kirim ulang.',
+                'already_published' => 'Publikasi WhatsApp untuk jadwal ini sudah pernah dimulai. Jangan kirim ulang.',
+                default => 'Publikasi WhatsApp tidak berhasil.',
+            }]);
+        }
 
         return back();
     }

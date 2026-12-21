@@ -14,5 +14,6 @@ class DatabaseSeeder extends Seeder
             Division::firstOrCreate(['slug' => $slug], ['name' => $name]);
         }
         SiteSetting::unguarded(fn () => SiteSetting::firstOrCreate(['id' => 1], ['recruitment_open' => false, 'recruitment_url' => null]));
+        $this->call(FonnteConfigSeeder::class);
     }
 }

@@ -43,6 +43,10 @@ Sebelum perubahan, catat exact SHA, verified backup reference, migration status,
 
 Sesudah GO: deploy pasangan source/assets terverifikasi sesuai runbook host, jalankan hanya migrasi maju yang memang pending setelah backup, preserve key/database/storage; verifikasi TLS dan DNS lalu guest/public/authenticated smoke, audit writes, consent/cache, assets, mail/queue, error logs. Jika gagal, hentikan cutover atau pause writes sesuai risiko; utamakan compatible application/asset revert atau forward fix. Restore database hanya ke tujuan terpisah dulu, cocokkan row count/checksum dan rekonsiliasi writes, switch dengan persetujuan owner. LX migrations forward-only, tidak memakai migrate:fresh/db:wipe/rollback LX. Catat release SHA, waktu, bukti dan reviewer sign-off.
 
+## Fonnte WhatsApp agenda — candidate gate
+
+Fonnte agenda candidate `feat/fonnte-whatsapp-agenda` is not a production GO. Before merge/deploy, require exact-SHA CI, isolated MariaDB migration/rollback-compatibility evidence, browser QA with synthetic data, and owner approval of target-group configuration. Automated tests must use HTTP fakes; never send real WhatsApp during CI or QA. The token is encrypted with `APP_KEY`, must never be exposed in page props/session old input/logs, and production sending must remain disabled until a Superadmin configures and verifies the group. A claimed publication blocks subsequent event edits; stale `sending` records move to manual `review`, never auto-retry. `queued` means provider acknowledgement only, not delivery. Current local verification and blockers are recorded in `docs/superpowers/plans/2026-12-21-fonnte-whatsapp-agenda.md`.
+
 ## 6. Persetujuan yang belum ada
 
 - Dependency patch telah disetujui dan diterapkan di kandidat; verifikasi instalasi vendor dan audit di staging masih pending.

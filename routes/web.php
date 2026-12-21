@@ -74,6 +74,7 @@ Route::middleware('auth')->group(function () {
                 Route::post('/calendar', [CalendarController::class, 'store'])->middleware('throttle:30,1')->name('calendar.store');
                 Route::patch('/calendar/{id}', [CalendarController::class, 'update'])->whereNumber('id')->middleware('throttle:30,1')->name('calendar.update');
                 Route::post('/calendar/{id}/discord', [CalendarController::class, 'publishDiscord'])->whereNumber('id')->middleware('throttle:10,1')->name('calendar.discord');
+                Route::post('/calendar/{id}/whatsapp', [CalendarController::class, 'publishWhatsapp'])->whereNumber('id')->middleware('throttle:5,1')->name('calendar.whatsapp');
                 Route::get('/roster/import', [RosterImportController::class, 'index']);
                 Route::post('/roster/import', [RosterImportController::class, 'store']);
                 Route::get('/roster/import/template', [RosterImportController::class, 'template']);
@@ -95,6 +96,7 @@ Route::middleware('auth')->group(function () {
                 Route::match(['patch', 'post'], '/official-staff/{profile}', [StaffController::class, 'officialProfile']);
                 Route::get('/discord', DiscordCenterController::class)->name('discord.index');
                 Route::get('/system', [SystemController::class, 'index']);
+                Route::patch('/system/fonnte', [SystemController::class, 'updateFonnte'])->where('fonnte', 'fonnte');
                 Route::patch('/system/{flag}', [SystemController::class, 'update']);
             }
             Route::get('/content', [SiteContentController::class, 'index'])->name('content.index');
