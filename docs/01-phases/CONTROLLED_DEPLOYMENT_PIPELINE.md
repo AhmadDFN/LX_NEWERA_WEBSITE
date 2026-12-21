@@ -54,6 +54,7 @@ verify-release           (tanpa secret; validasi input, ref, ancestor, CI, artif
 ```
 
 - Layout **diverifikasi** (`public_html`, `lx-app-current`, `lx-shared` harus ada) sebelum aksi apa pun.
+- Upload memakai path absolut relatif home `domains/luxuryelite.web.id/incoming-<txid>` yang sama dengan `REMOTE_ROOT`; job harus membuat direktori itu sebelum SCP.
 - Bila `lx-app-current` masih direktori fisik (kondisi produksi saat ini), deploy **menolak** dengan pesan eksplisit. Tidak ada konversi otomatis.
 - `APP_KEY`, `.env`, database, private storage, session, log: tidak pernah ditulis/dipindah oleh pipeline; hanya di-*symlink* dari `lx-shared`.
 
@@ -75,7 +76,7 @@ Tidak dijalankan dalam pekerjaan ini; tidak ada perubahan produksi.
 - Backup wajib **terenkripsi** (`ENCRYPT_CMD` hook, mis. `age`/`gpg`) dan **diverifikasi checksum** (`SHA256SUMS`); permission 600 saja tidak cukup. Plaintext dump dihapus setelah enkripsi.
 - Setiap snapshot terikat **transaction id** eksplisit (`~/lx-backups/<txid>/TRANSACTION`, `prev-target`). Tidak ada heuristik "direktori terbaru".
 - Rollback: `rollback <sha> <txid>` memulihkan `lx-app-current` ke `prev-target` + restore `lx-build` dari arsip (top-level `lx-build/` → `public_html/lx-build/`), lalu cache ulang dan `artisan up`.
-- Kegagalan sebelum aktivasi → `safeguard` hanya membuka aplikasi kembali (release lama masih aktif).
+- Kegagalan sebelum aktivasi → `safeguard` hanya membuka aplikasi kembali (release lama masih aktif). Untuk layout hasil bootstrap sebelum pipeline, `BOOTSTRAP_INFO` harus memuat SHA yang sama dengan target release; pemeriksaan runtime (`vendor/autoload.php`, `artisan`, `.env`, private storage) tetap wajib. Marker bootstrap yang hilang/salah atau runtime yang tidak lengkap tetap ditolak.
 - Kegagalan setelah aktivasi / smoke gagal → `safeguard` menjalankan rollback penuh.
 - `trap ... EXIT` menjamin aplikasi tidak tertinggal dalam maintenance mode.
 - Migrasi tidak pernah di-rollback (LX forward-only); bila rilis dengan migrasi di-rollback, catat blocker + forward-fix.
