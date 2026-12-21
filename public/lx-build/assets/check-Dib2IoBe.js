@@ -1,0 +1,1 @@
+import{P as e,T as t,Z as n,ct as r,j as i,st as a,yt as o}from"./app-miem53_B.js";function s(s,c){let l=i(c,[`children`,`$$slots`,`$$events`,`$$legacy`]),u=[[`path`,{d:`M20 6 9 17l-5-5`}]];t(s,e({name:`check`},()=>l,{get iconNode(){return u},children:(e,t)=>{var i=r(),s=o(i);n(s,c,`default`,{},null),a(e,i)},$$slots:{default:!0}}))}export{s as t};
