@@ -222,6 +222,8 @@ else
 fi
 
 # --- Findings 22: exact pending migration names must match approved inventory --
+# Real-host invocation: artisan must run from the staged release, not $HOME.
+cd "$stage" || fail "cannot enter staged release"
 if [[ "$allow_migrations" == "true" ]]; then
   [[ -n "$inventory" ]] || fail "migration inventory required with allow_migrations"
   pending_names=$($php artisan migrate:status 2>/dev/null | awk '/Pending/{print $2}' | sort | tr '\n' ',' | sed 's/,$//')
