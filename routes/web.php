@@ -96,7 +96,7 @@ Route::middleware('auth')->group(function () {
                 Route::match(['patch', 'post'], '/official-staff/{profile}', [StaffController::class, 'officialProfile']);
                 Route::get('/discord', DiscordCenterController::class)->name('discord.index');
                 Route::get('/system', [SystemController::class, 'index']);
-                Route::patch('/system/fonnte', [SystemController::class, 'updateFonnte'])->where('fonnte', 'fonnte');
+                Route::patch('/system/fonnte', [SystemController::class, 'updateFonnte']);
                 Route::patch('/system/{flag}', [SystemController::class, 'update']);
             }
             Route::get('/content', [SiteContentController::class, 'index'])->name('content.index');

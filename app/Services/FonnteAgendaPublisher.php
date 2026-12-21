@@ -70,10 +70,16 @@ class FonnteAgendaPublisher
         } catch (Throwable) {
             $queued = false;
         }
-        DB::table('calendar_fonnte_publications')->where('calendar_event_id', $eventId)->update([
+        $updated = DB::table('calendar_fonnte_publications')->where('calendar_event_id', $eventId)->where('state', 'sending')->update([
             'state' => $queued ? 'queued' : 'review',
             'updated_at' => now(),
         ]);
+        if ($updated === 0) {
+            // A concurrent request or operator already resolved the claim; report the persisted state.
+            return DB::table('calendar_fonnte_publications')->where('calendar_event_id', $eventId)->value('state') === 'queued'
+                ? 'queued'
+                : 'review';
+        }
 
         return $queued ? 'queued' : 'review';
     }
