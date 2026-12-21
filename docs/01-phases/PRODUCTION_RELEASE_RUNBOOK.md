@@ -43,6 +43,10 @@ Sebelum perubahan, catat exact SHA, verified backup reference, migration status,
 
 Sesudah GO: deploy pasangan source/assets terverifikasi sesuai runbook host, jalankan hanya migrasi maju yang memang pending setelah backup, preserve key/database/storage; verifikasi TLS dan DNS lalu guest/public/authenticated smoke, audit writes, consent/cache, assets, mail/queue, error logs. Jika gagal, hentikan cutover atau pause writes sesuai risiko; utamakan compatible application/asset revert atau forward fix. Restore database hanya ke tujuan terpisah dulu, cocokkan row count/checksum dan rekonsiliasi writes, switch dengan persetujuan owner. LX migrations forward-only, tidak memakai migrate:fresh/db:wipe/rollback LX. Catat release SHA, waktu, bukti dan reviewer sign-off.
 
+## Fonnte WhatsApp agenda — candidate gate
+
+Fonnte agenda candidate `feat/fonnte-whatsapp-agenda` (PR #78, head `ff026db42530c2e0aeb5954c5abd1dde54b821b7`) is staging-ready, not a production GO. Verified: exact-SHA CI green (PHP 8.3/8.4/8.5, MySQL 8.4 migration + Phase1B/2A + DatabaseEngineTest, quality, browser QA, Hostinger assets) and a revision-matched `lx-hostinger-frontend` artifact whose source SHA, archive digest, and release marker all verify. Before production deploy, still require: owner GO naming the deploy action, isolated restore rehearsal on MariaDB, owner approval of the target WhatsApp group, and Superadmin token/group configuration on staging with Fonnte left disabled until verified. Automated tests use HTTP fakes; never send real WhatsApp during CI or QA. The token is encrypted with `APP_KEY`, never exposed in page props/session old input/logs, and production sending must remain disabled until a Superadmin configures and verifies the group. A claimed publication blocks subsequent event edits; stale `sending` records move to manual `review`, never auto-retry. `queued` means provider acknowledgement only, not delivery.
+
 ## 6. Persetujuan yang belum ada
 
 - Dependency patch telah disetujui dan diterapkan di kandidat; verifikasi instalasi vendor dan audit di staging masih pending.
