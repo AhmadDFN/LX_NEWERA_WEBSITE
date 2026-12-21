@@ -19,6 +19,8 @@ Acuan: [AGENTS.md](../../AGENTS.md), [PRODUCTION_RELEASE_RUNBOOK.md](PRODUCTION_
 
 Tidak ada `git rev-parse` pada output `git archive`. Metadata `RELEASE_INFO` (`sha=...`, ditulis dari input tervalidasi) yang menjadi acuan setelah ekstraksi.
 
+**Squash merge dan release marker.** `hostinger-assets.mjs verify` menerima `release.json` hanya bila `revision` adalah **ancestor** dari `HEAD`. Squash merge menghapus commit tempat aset dibangun, sehingga marker yang menunjuk commit branch gagal di `main` meskipun tree identik. Setelah merge yang membawa refresh aset: re-stamp `revision` ke merge commit `main` (checksum source dan daftar file tetap), buka PR kecil, lalu pakai tip `main` hasil merge itu sebagai approved SHA. `verify_release.sh` tetap mewajibkan `release.json` **artifact** memuat approved SHA, dan artifact dibangun oleh run pada SHA tersebut, sehingga identitas tetap utuh.
+
 ## 2. Job graph & konteks eksekusi
 
 ```
