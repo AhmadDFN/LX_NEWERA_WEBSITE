@@ -76,6 +76,11 @@ echo "composer ok"; exit 0
 P
 cat > "$TMPROOT/bin/mysqldump" <<'P'
 #!/usr/bin/env bash
+if [ -n "${FAKE_REQUIRE_DB:-}" ]; then
+  found=0
+  for a in "$@"; do [ "$a" = "$FAKE_REQUIRE_DB" ] && found=1; done
+  [ "$found" -eq 1 ] || { echo "unexpected database arg: $*" >&2; exit 2; }
+fi
 echo "-- fixture dump"; exit 0
 P
 cat > "$TMPROOT/bin/enc" <<'P'
@@ -269,6 +274,18 @@ REMOTE_ROOT="$H8" bash -c '
 ' >/dev/null
 after=$(find "$H8" -printf '%P:%s\n' | sort | sha256sum)
 [ "$before" = "$after" ] && ok "dry-run left host unchanged" || bad "dry-run modified host"
+
+echo "== 20. snapshot strips CR from CRLF .env database name =="
+H10="$TMPROOT/host10"
+if ! make_host "$H10"; then
+  skip "test 20 (fixture needs symlink privilege)"
+else
+  # Hostinger panel-provisioned .env uses CRLF line endings
+  printf 'APP_KEY=base64:fixture\r\nDB_DATABASE=lx_fixture\r\n' > "$H10/lx-shared/.env"
+  out=$(FAKE_REQUIRE_DB=lx_fixture run_remote "$H10" snapshot "$SHA_A" txcrlf false); rc=$?
+  expect_rc "snapshot with CRLF .env passes clean database name" 0 "$rc"
+  [ "$rc" -ne 0 ] && echo "REMOTE_OUTPUT: $out"
+fi
 
 echo
 echo "======== RESULT ========"
