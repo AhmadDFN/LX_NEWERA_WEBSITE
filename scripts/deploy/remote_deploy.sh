@@ -252,15 +252,21 @@ fi
 
 # --- Findings 22: exact pending migration names must match approved inventory --
 # Real-host invocation: artisan must run from the staged release, not $HOME.
+# migrate:status prints "  <name>  ......  Pending" (name first, status last,
+# no .php suffix); parse the first field of Pending lines and strip .php on
+# both sides so the inventory (given as filenames) compares cleanly.
 cd "$stage" || fail "cannot enter staged release"
+pending_names() {
+  $php artisan migrate:status 2>/dev/null | awk '$NF=="Pending"{print $1}' | sed 's/\.php$//' | sort | tr '\n' ',' | sed 's/,$//'
+}
 if [[ "$allow_migrations" == "true" ]]; then
   [[ -n "$inventory" ]] || fail "migration inventory required with allow_migrations"
-  pending_names=$($php artisan migrate:status 2>/dev/null | awk '/Pending/{print $2}' | sort | tr '\n' ',' | sed 's/,$//')
-  expected=$(printf '%s' "$inventory" | tr ',' '\n' | sort | tr '\n' ',' | sed 's/,$//')
+  pending_names=$(pending_names)
+  expected=$(printf '%s' "$inventory" | tr ',' '\n' | sed 's/\.php$//' | sort | tr '\n' ',' | sed 's/,$//')
   [[ "$pending_names" == "$expected" ]] || fail "pending migrations ($pending_names) do not match approved inventory ($expected)"
   $php artisan migrate --force || fail "migration execution failed"
 else
-  pending_names=$($php artisan migrate:status 2>/dev/null | awk '/Pending/{print $2}' | sort | tr '\n' ',' | sed 's/,$//')
+  pending_names=$(pending_names)
   [[ -z "$pending_names" ]] || fail "pending migration(s): $pending_names; owner-approved inventory required"
 fi
 

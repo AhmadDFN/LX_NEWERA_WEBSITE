@@ -67,7 +67,7 @@ mkdir -p "$TMPROOT/bin"
 cat > "$TMPROOT/bin/php" <<'P'
 #!/usr/bin/env bash
 case "$*" in
-  *"migrate:status"*) [ -n "${FAKE_PENDING:-}" ] && echo "Pending  $FAKE_PENDING" || echo "Migration name ... Ran";;
+  *"migrate:status"*) if [ -n "${FAKE_PENDING:-}" ]; then for m in $FAKE_PENDING; do echo "  $m  ...................... Pending"; done; else echo "Migration name ... Ran"; fi;;
   *"migrate --force"*) [ -n "${FAKE_MIGRATE_FAIL:-}" ] && exit 1;;
   *"artisan up"*) echo "APP_UP";;
   *"artisan down"*) [ -n "${FAKE_SLOW_DOWN:-}" ] && sleep 1.2; echo "APP_DOWN";;
@@ -367,6 +367,21 @@ else
   expect_rc "deploy with mismatched snapshot rejected" 1 "$rc"
   echo "$out" | grep -q "sha mismatch" && ok "rejection names sha mismatch" || bad "wrong reason: $out"
   [ "$(readlink "$H14/lx-app-current")" = "$H14/lx-app-releases/$SHA_A" ] && ok "active release unchanged" || bad "active release changed"
+fi
+
+echo "== 25. two pending migrations match a two-name .php inventory =="
+H15="$TMPROOT/host15"
+if ! make_host "$H15"; then
+  skip "test 25 (fixture needs symlink privilege)"
+else
+  # Regression for the real host: migrate:status prints names without .php and
+  # pads with dots before the trailing "Pending"; the inventory uses filenames.
+  out=$(FAKE_PENDING="2026_12_22_000001_create_fonnte_configs_table 2026_12_22_000002_create_calendar_fonnte_publications_table" \
+    run_remote "$H15" deploy "$SHA_B" tx25 true \
+    "2026_12_22_000001_create_fonnte_configs_table.php,2026_12_22_000002_create_calendar_fonnte_publications_table.php"); rc=$?
+  expect_rc "two-name .php inventory accepted" 0 "$rc"
+  [ "$rc" -ne 0 ] && echo "REMOTE_OUTPUT: $out"
+  [ "$(readlink "$H15/lx-app-current")" = "$H15/lx-app-releases/$SHA_B" ] && ok "deploy activated with approved migrations" || bad "not activated"
 fi
 
 echo
