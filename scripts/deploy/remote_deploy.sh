@@ -270,13 +270,15 @@ else
   [[ -z "$pending_names" ]] || fail "pending migration(s): $pending_names; owner-approved inventory required"
 fi
 
-if command -v "$php" >/dev/null 2>&1; then
-  $php artisan config:cache && $php artisan route:cache && $php artisan view:cache
-fi
-
 # --- Findings 21, 16: verify consistency BEFORE activating; never recreate ----
 # New lx-build assets go live only after composer/migrations/consistency succeed.
 mv "$stage" "$rel_dir"
+# Cache AFTER the move: config/route/view caches bake absolute paths, so they
+# must be generated from the final release path, never the staging dir.
+cd "$rel_dir" || fail "cannot enter release dir"
+if command -v "$php" >/dev/null 2>&1; then
+  $php artisan config:cache && $php artisan route:cache && $php artisan view:cache
+fi
 rsync -a --delete "$rel_dir/lx-build/" "$public_html/lx-build/"
 consistency_check "$rel_dir" "$sha" || fail "release $sha failed internal consistency before activation"
 

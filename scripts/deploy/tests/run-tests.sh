@@ -69,6 +69,7 @@ cat > "$TMPROOT/bin/php" <<'P'
 case "$*" in
   *"migrate:status"*) if [ -n "${FAKE_PENDING:-}" ]; then for m in $FAKE_PENDING; do echo "  $m  ...................... Pending"; done; else echo "Migration name ... Ran"; fi;;
   *"migrate --force"*) [ -n "${FAKE_MIGRATE_FAIL:-}" ] && exit 1;;
+  *"config:cache"*) echo "CONFIG_CACHE_CWD=$(pwd)";;
   *"artisan up"*) echo "APP_UP";;
   *"artisan down"*) [ -n "${FAKE_SLOW_DOWN:-}" ] && sleep 1.2; echo "APP_DOWN";;
 esac
@@ -382,6 +383,20 @@ else
   expect_rc "two-name .php inventory accepted" 0 "$rc"
   [ "$rc" -ne 0 ] && echo "REMOTE_OUTPUT: $out"
   [ "$(readlink "$H15/lx-app-current")" = "$H15/lx-app-releases/$SHA_B" ] && ok "deploy activated with approved migrations" || bad "not activated"
+fi
+
+echo "== 26. caches are generated from the final release path, not staging =="
+H16="$TMPROOT/host16"
+if ! make_host "$H16"; then
+  skip "test 26 (fixture needs symlink privilege)"
+else
+  out=$(run_remote "$H16" deploy "$SHA_B" tx26 false); rc=$?
+  expect_rc "deploy exit 0" 0 "$rc"
+  [ "$rc" -ne 0 ] && echo "REMOTE_OUTPUT: $out"
+  # Regression: config:cache bakes absolute paths, so it must run from the
+  # release dir after the mv, never from .staging-<txid>.
+  echo "$out" | grep -q "CONFIG_CACHE_CWD=$H16/lx-app-releases/$SHA_B" && ok "config cache built from release dir" || bad "config cache built from wrong dir: $(echo "$out" | grep CONFIG_CACHE_CWD)"
+  echo "$out" | grep -q "CONFIG_CACHE_CWD=.*\.staging-" && bad "config cache built from staging dir" || ok "no staging path in cache build"
 fi
 
 echo
