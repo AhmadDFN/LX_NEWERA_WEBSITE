@@ -16,9 +16,15 @@ it('encrypts the Fonnte token at rest and exposes only whether it is configured'
     $owner = User::factory()->create(['role' => 'superadmin', 'username' => 'iRzell']);
     Http::preventStrayRequests();
 
+    $division = Division::where('slug', 'detonation')->firstOrFail();
+    $groups = [['id' => '120363420505019080@g.us', 'name' => 'Detonation']];
+    FonnteConfig::updateOrCreate(['key' => 'groups'], ['value' => json_encode($groups)]);
+
     $this->actingAs($owner)->patch('/superadmin/system/fonnte', [
         'enabled' => true,
-        'target' => '120363420505019080@g.us',
+        'warfare_target' => null,
+        'detonation_target' => $groups[0]['id'],
+        'operation_target' => null,
         'token' => 'fixture-secret-token',
     ])->assertRedirect();
 
@@ -27,9 +33,12 @@ it('encrypts the Fonnte token at rest and exposes only whether it is configured'
         ->and(Crypt::decryptString($stored))->toBe('fixture-secret-token');
     $this->get('/superadmin/system')->assertInertia(fn (Assert $page) => $page
         ->where('fonnte.token_configured', true)
+        ->where('fonnte.targets.detonation', $groups[0]['id'])
+        ->where('fonnte.groups.0.id', $groups[0]['id'])
         ->missing('fonnte.token'));
-    $this->patch('/superadmin/system/fonnte', ['enabled' => true, 'target' => '120363420505019080@g.us', 'token' => ''])
-        ->assertRedirect();
+    $this->patch('/superadmin/system/fonnte', [
+        'enabled' => true, 'warfare_target' => null, 'detonation_target' => $groups[0]['id'], 'operation_target' => null, 'token' => '',
+    ])->assertRedirect();
     expect(Crypt::decryptString(DB::table('fonnte_configs')->where('key', 'token')->value('value')))
         ->toBe('fixture-secret-token');
 });
@@ -40,12 +49,63 @@ it('does not flash a submitted Fonnte token when settings validation fails', fun
 
     $this->actingAs($owner)->patch('/superadmin/system/fonnte', [
         'enabled' => true,
-        'target' => 'invalid-target',
+        'warfare_target' => null,
+        'detonation_target' => 'invalid-target',
+        'operation_target' => null,
         'token' => 'fixture-secret-token',
-    ])->assertSessionHasErrors('target');
+    ])->assertSessionHasErrors('detonation_target');
 
     expect(session()->getOldInput())->not->toHaveKey('token');
     expect(session()->get('_old_input.token'))->toBeNull();
+});
+
+it('refreshes and stores the official Fonnte group catalogue in order', function () {
+    $owner = User::factory()->create(['role' => 'superadmin', 'username' => 'iRzell']);
+    FonnteConfig::updateOrCreate(['key' => 'token'], ['value' => Crypt::encryptString('fixture-secret-token')]);
+    Http::preventStrayRequests();
+    Http::fake([
+        'https://api.fonnte.com/fetch-group' => Http::response(['status' => true]),
+        'https://api.fonnte.com/get-whatsapp-group' => Http::response(['status' => true, 'data' => [
+            ['id' => '120363420505019080@g.us', 'name' => ' Detonation '],
+            ['id' => 'invalid', 'name' => 'Ignored'],
+            ['id' => '120363420505019081@g.us', 'name' => 'Warfare'],
+        ]]),
+    ]);
+
+    $this->actingAs($owner)->post('/superadmin/system/fonnte/groups/refresh')->assertRedirect();
+
+    Http::assertSentCount(2);
+    $requests = Http::recorded();
+    expect($requests[0][0]->url())->toBe('https://api.fonnte.com/fetch-group')
+        ->and($requests[1][0]->url())->toBe('https://api.fonnte.com/get-whatsapp-group')
+        ->and(json_decode(FonnteConfig::where('key', 'groups')->value('value'), true))->toBe([
+            ['id' => '120363420505019080@g.us', 'name' => 'Detonation'],
+            ['id' => '120363420505019081@g.us', 'name' => 'Warfare'],
+        ]);
+    expect(FonnteConfig::where('key', 'groups_refreshed_at')->value('value'))->not->toBeNull();
+});
+
+it('keeps the previous Fonnte group catalogue when refresh fails', function () {
+    $owner = User::factory()->create(['role' => 'superadmin', 'username' => 'iRzell']);
+    FonnteConfig::updateOrCreate(['key' => 'token'], ['value' => Crypt::encryptString('fixture-secret-token')]);
+    $existing = json_encode([['id' => '120363420505019080@g.us', 'name' => 'Existing']]);
+    FonnteConfig::updateOrCreate(['key' => 'groups'], ['value' => $existing]);
+    Http::preventStrayRequests();
+    Http::fake(['https://api.fonnte.com/fetch-group' => Http::response(['status' => false], 500)]);
+
+    $this->actingAs($owner)->post('/superadmin/system/fonnte/groups/refresh')->assertSessionHasErrors('fonnte');
+
+    expect(FonnteConfig::where('key', 'groups')->value('value'))->toBe($existing);
+    Http::assertSentCount(1);
+});
+
+it('denies Fonnte group refresh to non-superadmins', function () {
+    $user = User::factory()->create(['role' => 'management']);
+    Http::preventStrayRequests();
+
+    $this->actingAs($user)->post('/superadmin/system/fonnte/groups/refresh')->assertForbidden();
+
+    Http::assertNothingSent();
 });
 
 it('publishes a confirmed scrim only on explicit request and records only queued acknowledgement', function () {
@@ -57,7 +117,8 @@ it('publishes a confirmed scrim only on explicit request and records only queued
         'status' => 'confirmed', 'version' => 1, 'created_by' => $manager->id,
     ]);
     FonnteConfig::updateOrCreate(['key' => 'enabled'], ['value' => '1']);
-    FonnteConfig::updateOrCreate(['key' => 'target'], ['value' => '120363420505019080@g.us']);
+    FonnteConfig::updateOrCreate(['key' => 'target_detonation'], ['value' => '120363420505019080@g.us']);
+    FonnteConfig::updateOrCreate(['key' => 'groups'], ['value' => json_encode([['id' => '120363420505019080@g.us', 'name' => 'Detonation']])]);
     FonnteConfig::updateOrCreate(['key' => 'token'], ['value' => Crypt::encryptString('fixture-secret-token')]);
     Http::preventStrayRequests();
     Http::fake([FonnteAgendaPublisher::ENDPOINT => Http::response(['status' => true, 'id' => 'fixture-id'])]);
@@ -97,7 +158,8 @@ it('rejects a corrupt token without contacting Fonnte', function () {
         'status' => 'confirmed', 'version' => 1, 'created_by' => $manager->id,
     ]);
     FonnteConfig::updateOrCreate(['key' => 'enabled'], ['value' => '1']);
-    FonnteConfig::updateOrCreate(['key' => 'target'], ['value' => '120363420505019080@g.us']);
+    FonnteConfig::updateOrCreate(['key' => 'target_detonation'], ['value' => '120363420505019080@g.us']);
+    FonnteConfig::updateOrCreate(['key' => 'groups'], ['value' => json_encode([['id' => '120363420505019080@g.us', 'name' => 'Detonation']])]);
     FonnteConfig::updateOrCreate(['key' => 'token'], ['value' => 'corrupt']);
     Http::preventStrayRequests();
 
@@ -169,7 +231,7 @@ it('rejects unauthorized users and duplicate in-flight claims without sending', 
     $this->actingAs($outsider)
         ->post('/management/calendar/'.$event->id.'/whatsapp', ['version' => 1])->assertForbidden();
     $this->actingAs($outsider)
-        ->patch('/superadmin/system/fonnte', ['enabled' => true, 'target' => '120363420505019080@g.us'])
+        ->patch('/superadmin/system/fonnte', ['enabled' => true, 'warfare_target' => null, 'detonation_target' => '120363420505019080@g.us', 'operation_target' => null])
         ->assertForbidden();
     $this->actingAs($superadmin)
         ->withSession(['view_as' => 'user'])
@@ -195,7 +257,8 @@ it('marks an HTTP exception outcome for manual review', function () {
         'status' => 'confirmed', 'version' => 1, 'created_by' => $manager->id,
     ]);
     FonnteConfig::updateOrCreate(['key' => 'enabled'], ['value' => '1']);
-    FonnteConfig::updateOrCreate(['key' => 'target'], ['value' => '120363420505019080@g.us']);
+    FonnteConfig::updateOrCreate(['key' => 'target_detonation'], ['value' => '120363420505019080@g.us']);
+    FonnteConfig::updateOrCreate(['key' => 'groups'], ['value' => json_encode([['id' => '120363420505019080@g.us', 'name' => 'Detonation']])]);
     FonnteConfig::updateOrCreate(['key' => 'token'], ['value' => Crypt::encryptString('fixture-secret-token')]);
 
     Http::preventStrayRequests();
@@ -220,7 +283,8 @@ it('does not overwrite a manually reviewed state when the HTTP outcome resolves'
         'status' => 'confirmed', 'version' => 1, 'created_by' => $manager->id,
     ]);
     FonnteConfig::updateOrCreate(['key' => 'enabled'], ['value' => '1']);
-    FonnteConfig::updateOrCreate(['key' => 'target'], ['value' => '120363420505019080@g.us']);
+    FonnteConfig::updateOrCreate(['key' => 'target_detonation'], ['value' => '120363420505019080@g.us']);
+    FonnteConfig::updateOrCreate(['key' => 'groups'], ['value' => json_encode([['id' => '120363420505019080@g.us', 'name' => 'Detonation']])]);
     FonnteConfig::updateOrCreate(['key' => 'token'], ['value' => Crypt::encryptString('fixture-secret-token')]);
 
     // The claim commits before HTTP, then an operator corrects it to review mid-flight.
@@ -250,7 +314,8 @@ it('does not send a second request after a provider outcome needs review', funct
         'status' => 'confirmed', 'version' => 1, 'created_by' => $manager->id,
     ]);
     FonnteConfig::updateOrCreate(['key' => 'enabled'], ['value' => '1']);
-    FonnteConfig::updateOrCreate(['key' => 'target'], ['value' => '120363420505019080@g.us']);
+    FonnteConfig::updateOrCreate(['key' => 'target_detonation'], ['value' => '120363420505019080@g.us']);
+    FonnteConfig::updateOrCreate(['key' => 'groups'], ['value' => json_encode([['id' => '120363420505019080@g.us', 'name' => 'Detonation']])]);
     FonnteConfig::updateOrCreate(['key' => 'token'], ['value' => Crypt::encryptString('fixture-secret-token')]);
     Http::fake([FonnteAgendaPublisher::ENDPOINT => Http::response(['status' => false], 500)]);
 

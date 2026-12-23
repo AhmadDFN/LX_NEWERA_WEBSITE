@@ -97,6 +97,7 @@ Route::middleware('auth')->group(function () {
                 Route::get('/discord', DiscordCenterController::class)->name('discord.index');
                 Route::get('/system', [SystemController::class, 'index']);
                 Route::patch('/system/fonnte', [SystemController::class, 'updateFonnte']);
+                Route::post('/system/fonnte/groups/refresh', [SystemController::class, 'refreshFonnteGroups'])->middleware('throttle:3,1');
                 Route::patch('/system/{flag}', [SystemController::class, 'update']);
             }
             Route::get('/content', [SiteContentController::class, 'index'])->name('content.index');

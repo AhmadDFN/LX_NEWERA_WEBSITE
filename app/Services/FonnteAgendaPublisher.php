@@ -39,7 +39,16 @@ class FonnteAgendaPublisher
                 return $existing->state === 'review' ? 'review' : 'already_published';
             }
             $enabled = FonnteConfig::query()->where('key', 'enabled')->value('value') === '1';
-            $target = FonnteConfig::query()->where('key', 'target')->value('value');
+            $slug = $event->division?->slug;
+            if (! $enabled || ! in_array($slug, ['warfare', 'detonation', 'operation'], true)) {
+                throw ValidationException::withMessages(['whatsapp' => 'Fonnte belum diaktifkan atau scrim belum memiliki divisi yang dapat dipetakan.']);
+            }
+            $target = FonnteConfig::query()->where('key', 'target_'.$slug)->value('value');
+            $groups = json_decode((string) FonnteConfig::query()->where('key', 'groups')->value('value'), true);
+            if (! is_string($target) || ! preg_match('/^[0-9]+(?:-[0-9]+)?@g[.]us$/', $target)
+                || ! is_array($groups) || ! in_array($target, array_column($groups, 'id'), true)) {
+                throw ValidationException::withMessages(['whatsapp' => 'Divisi ini belum memiliki grup Fonnte yang valid. Perbarui daftar grup lalu pilih pemetaan divisi.']);
+            }
             try {
                 $token = app(FonnteConfig::class)->getDecryptedValue('token');
             } catch (DecryptException) {
