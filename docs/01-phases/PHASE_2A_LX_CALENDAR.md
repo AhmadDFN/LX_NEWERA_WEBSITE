@@ -6,6 +6,12 @@ Store starts/ends in UTC; render and accept WIB Asia/Jakarta; calendar month Mon
 
 2A.4 candidate: guarded incoming Discord webhook integration. The management editor explicitly publishes a saved event. The service requires a fixed HTTPS Discord webhook URL and a separately configured channel ID, verifies the webhook's actual destination, sends a restricted embed projection with no mention parsing, and persists message ID, version and sync state. Repeated sync of the same version is a no-op; the scheduler updates existing messages after changes/cancellation. Notes and PIC are excluded. A create timeout or uncertain result requires owner review, never an automatic resend. The same event is never silently republished to a changed webhook/channel. Evaluate iZuna bot repository/access and native scheduled events separately; no bot token or channel confirmed. Do not post actual schedules or expose internal notes to public Discord. 2A.5 TimeTree import only from user-authorized exported schedule after preview/dedupe. RSVP, availability and match results deferred.
 
+## Fonnte WhatsApp setup
+
+In Superadmin → System, refresh the Fonnte group list manually, then save one group per division (Warfare, Detonation, Operation). Refreshing never sends a message. The previous global target is not used; publishing is blocked until the event division has a target in the current list. Verify group names before any explicit publish.
+
+Local QA used a disposable SQLite database and simulated Fonnte responses: all three assignments persisted after reload. No messages were sent. The full PHP suite recorded 186 passed and 2 skipped with a local test environment file.
+
 ## Discord setup (after release approval)
 
 1. Create an incoming webhook in the authorized private LX schedule channel. Keep its URL secret; configure it only in the server environment, never in Git or a chat message.
