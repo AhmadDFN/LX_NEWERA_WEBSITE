@@ -1,6 +1,7 @@
 <script lang="ts">
     import { Form } from '@inertiajs/svelte';
     import { untrack } from 'svelte';
+    import { SvelteDate } from 'svelte/reactivity';
     import Workspace from '@/components/dashboard/Workspace.svelte';
 
     type Division = { id: number; slug: string; name: string };
@@ -78,9 +79,16 @@
 
     // WIB input stays local; only the server converts to UTC.
     const addMinutesWib = (value: string, minutes: number): string => {
-        if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return '';
-        const date = new Date(value + ':00+07:00');
-        if (Number.isNaN(date.getTime())) return '';
+        if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) {
+            return '';
+        }
+
+        const date = new SvelteDate(value + ':00+07:00');
+
+        if (Number.isNaN(date.getTime())) {
+            return '';
+        }
+
         date.setTime(date.getTime() + minutes * 60_000);
         const parts = new Intl.DateTimeFormat('en-CA', {
             timeZone: 'Asia/Jakarta',
@@ -93,6 +101,7 @@
         }).formatToParts(date);
         const get = (type: string) =>
             parts.find((part) => part.type === type)?.value ?? '';
+
         return `${get('year')}-${get('month')}-${get('day')}T${get('hour')}:${get('minute')}`;
     };
 
@@ -100,6 +109,7 @@
 
     const syncGames = (count: number) => {
         const next: Game[] = [];
+
         for (let index = 0; index < count; index++) {
             const previous = games[index];
             next.push({
@@ -108,6 +118,7 @@
                 side: index % 2 === 0 ? 'LX Attack' : 'LX Defend',
             });
         }
+
         games = next;
     };
 
