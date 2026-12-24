@@ -12,6 +12,10 @@ In Superadmin → System, refresh the Fonnte group list manually, then save one 
 
 Local QA used a disposable SQLite database and simulated Fonnte responses: all three assignments persisted after reload. No messages were sent. The full PHP suite recorded 186 passed and 2 skipped with a local test environment file.
 
+### Production acceptance — 23 December 2026
+
+Deployed at release `ee90def8ab7a2932d9dc94bbeede2f7815aeeadd` without migrations. Superadmin refreshed the catalogue manually; Warfare, Detonation, and Operation each received an independently configured group (INTERNAL COMPE, COMPE DETO, and COMPE LX OPS respectively). Three separate `confirmed` scrim events, one per division, were published through the calendar's explicit WhatsApp action. The production publication records all reached `queued` (provider acknowledgement, not delivery), and the owner confirmed all three groups received the test agenda. No event was published twice. Keep the catalogue refreshed when group membership or names change; a stale mapping blocks publishing rather than falling back to the legacy global target.
+
 ## Discord setup (after release approval)
 
 1. Create an incoming webhook in the authorized private LX schedule channel. Keep its URL secret; configure it only in the server environment, never in Git or a chat message.
