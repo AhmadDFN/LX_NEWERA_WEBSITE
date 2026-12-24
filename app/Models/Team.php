@@ -19,4 +19,9 @@ class Team extends Model
     {
         return $this->hasMany(DivisionPlacement::class);
     }
+
+    public function scrimMatches(): HasMany
+    {
+        return $this->hasMany(ScrimMatch::class);
+    }
 }

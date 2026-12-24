@@ -178,6 +178,9 @@ class RosterController
             if ($team->placements()->exists()) {
                 throw ValidationException::withMessages(['team' => 'Kosongkan penempatan tim sebelum menghapus.']);
             }
+            if (Schema::hasTable('scrim_matches') && $team->scrimMatches()->exists()) {
+                throw ValidationException::withMessages(['team' => 'Tim yang terhubung dengan Scrim tidak dapat dihapus.']);
+            }
             $before = $team->only('name', 'division_id');
             $team->delete();
             ActivityLogger::record($request, 'roster', 'team.delete', 'Tim dihapus', 'team', $team->id, $before, []);

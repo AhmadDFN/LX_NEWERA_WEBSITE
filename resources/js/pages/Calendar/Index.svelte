@@ -19,6 +19,7 @@
     } from '@/components/calendar/calendar';
     import EventCard from '@/components/calendar/EventCard.svelte';
     import EventEditor from '@/components/calendar/EventEditor.svelte';
+    import ScrimEventDrawer from '@/components/calendar/ScrimEventDrawer.svelte';
     import { Button } from '@/components/ui/button';
 
     let {
@@ -45,7 +46,9 @@
     let division = $state<number | null>(null);
     let team = $state<number | null>(null);
     let selected = $state<CalendarEvent | null>(null);
+    let selectedScrim = $state<CalendarEvent | null>(null);
     let editorOpen = $state(false);
+    let scrimDrawerOpen = $state(false);
     let duplicate = $state(false);
     let editorKey = $state(0);
     const route = $derived(canEdit ? '/management/calendar' : '/calendar');
@@ -118,9 +121,22 @@
 
     function openEditor(event: CalendarEvent | null = null, copy = false) {
         selected = event;
+        scrimDrawerOpen = false;
         duplicate = copy;
         editorKey++;
         editorOpen = true;
+    }
+
+    function selectEvent(event: CalendarEvent) {
+        if (canEdit && event.scrim) {
+            selectedScrim = event;
+            scrimDrawerOpen = true;
+            editorOpen = false;
+
+            return;
+        }
+
+        openEditor(event);
     }
 
     function resetFilters() {
@@ -301,7 +317,7 @@
                             </p>
                             <EventCard
                                 {event}
-                                select={() => openEditor(event)}
+                                select={() => selectEvent(event)}
                             />
                         </div>
                     {/each}
@@ -377,7 +393,7 @@
                                         <EventCard
                                             {event}
                                             compact
-                                            select={() => openEditor(event)}
+                                            select={() => selectEvent(event)}
                                         />
                                     {/each}
                                     {#if entries.length > 2}
@@ -408,7 +424,7 @@
                         >{/if}
                 </div>
                 {#each dayEvents as event (event.id)}
-                    <EventCard {event} select={() => openEditor(event)} />
+                    <EventCard {event} select={() => selectEvent(event)} />
                 {:else}
                     <p
                         class="rounded-lg border border-dashed p-5 text-sm text-muted-foreground"
@@ -443,4 +459,14 @@
             copy={() => openEditor(selected, true)}
         />
     {/key}
+{/if}
+
+{#if scrimDrawerOpen && selectedScrim}
+    <ScrimEventDrawer
+        event={selectedScrim}
+        close={() => {
+            scrimDrawerOpen = false;
+            selectedScrim = null;
+        }}
+    />
 {/if}

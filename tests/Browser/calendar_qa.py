@@ -39,6 +39,85 @@ with sync_playwright() as p:
     expect(page.get_by_role("heading", name="LX Calendar", exact=True)).to_be_visible()
     expect(page.get_by_role("button", name="Hari ini", exact=True)).to_be_visible()
     expect(page.get_by_role("button", name="Periode sebelumnya", exact=True)).to_be_visible()
+    page.get_by_role("button", name="Agenda", exact=True).click()
+    linked = page.get_by_role("button", name=re.compile(r"Scrim · QA Opponent"))
+    expect(linked).to_have_count(1)
+    linked.click()
+    drawer = page.locator("dialog[open]")
+    expect(drawer.get_by_role("heading", name="Detail Scrim", exact=True)).to_be_visible()
+    open_room = drawer.locator("p").filter(has_text=re.compile(r"^Open Room:"))
+    start_game = drawer.locator("p").filter(has_text=re.compile(r"^Start Game:"))
+    scheduled_end = drawer.locator("p").filter(has_text=re.compile(r"^Selesai terjadwal:"))
+    expect(open_room).to_contain_text("23:50 WIB")
+    expect(start_game).to_contain_text("00:05 WIB")
+    expect(scheduled_end).to_contain_text("01:00 WIB")
+    expect(drawer.get_by_role("button", name="Duplikasi", exact=True)).to_have_count(0)
+    expect(drawer.get_by_label("Nama kegiatan", exact=True)).to_have_count(0)
+    expect(drawer.get_by_role("button", name="Kirim ke Discord", exact=True)).to_be_disabled()
+    expect(drawer.get_by_text("Integrasi Discord kalender belum diaktifkan.", exact=True)).to_be_visible()
+    page.screenshot(path=str(OUT / "scrim-drawer-desktop.png"), full_page=True)
+    schedule_requests = []
+    page.on(
+        "request",
+        lambda request: schedule_requests.append(request)
+        if request.method == "PUT" and request.url.endswith("/management/scrims/1/schedule")
+        else None,
+    )
+    drawer.get_by_label("Open Room (WIB)").fill("2026-12-20T23:50")
+    drawer.get_by_label("Selesai terjadwal (WIB)").fill("2026-12-21T01:00")
+    drawer.get_by_role("button", name="Simpan jadwal", exact=True).click()
+    expect(drawer).to_have_count(0)
+    assert len(schedule_requests) == 1, f"Expected one schedule request, got {len(schedule_requests)}"
+    schedule_payload = schedule_requests[0].post_data_json
+    assert schedule_payload == {
+        "version": 7,
+        "timezone": "Asia/Jakarta",
+        "open_room_at": "2026-12-20T23:50",
+        "ends_at": "2026-12-21T01:00",
+    }, schedule_payload
+
+    linked = page.get_by_role("button", name=re.compile(r"Scrim · QA Opponent"))
+    linked.click()
+    drawer = page.locator("dialog[open]")
+    expect(drawer).to_be_visible()
+    race_status = page.evaluate("""async () => {
+        const token = decodeURIComponent(document.cookie.split('; ').find((part) => part.startsWith('XSRF-TOKEN='))?.split('=').slice(1).join('=') ?? '');
+        const response = await fetch('/management/scrims/1/schedule', {
+            method: 'PUT',
+            credentials: 'same-origin',
+            headers: { 'Accept': 'application/json', 'Content-Type': 'application/json', 'X-XSRF-TOKEN': token },
+            body: JSON.stringify({ version: 8, timezone: 'Asia/Jakarta', open_room_at: '2026-12-20T23:50', ends_at: '2026-12-21T01:00' }),
+        });
+        return response.status;
+    }""")
+    assert race_status == 200, f"Synthetic concurrent update failed: {race_status}"
+    drawer.get_by_label("Open Room (WIB)").fill("2026-12-20T23:55")
+    drawer.get_by_role("button", name="Simpan jadwal", exact=True).click()
+    expect(drawer.get_by_role("alert")).to_contain_text("version: Scrim telah diubah")
+    expect(drawer.get_by_label("Open Room (WIB)")).to_have_value("2026-12-20T23:55")
+    drawer.get_by_role("button", name="Muat ulang jadwal", exact=True).click()
+    expect(drawer).to_have_count(0)
+    page.set_viewport_size({"width": 375, "height": 812})
+    page.goto(BASE + "/management/calendar?date=2026-12-20")
+    page.get_by_role("button", name="Agenda", exact=True).click()
+    linked = page.get_by_role("button", name=re.compile(r"Scrim · QA Opponent"))
+    linked.click()
+    drawer = page.locator("dialog[open]")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), "Mobile Scrim drawer page overflow"
+    assert drawer.evaluate("(e) => e.scrollWidth <= e.clientWidth + 1"), "Mobile Scrim drawer overflow"
+    page.screenshot(path=str(OUT / "scrim-drawer-mobile.png"), full_page=True)
+    page.keyboard.press("Escape")
+    expect(drawer).to_have_count(0)
+    assert page.evaluate("document.activeElement?.getAttribute('aria-label')?.includes('QA Opponent')"), "Focus did not return to the Scrim calendar item"
+    linked = page.get_by_role("button", name=re.compile(r"Scrim · QA Opponent"))
+    linked.click()
+    drawer = page.locator("dialog[open]")
+    page.once("dialog", lambda browser_dialog: browser_dialog.accept())
+    drawer.get_by_role("button", name="Batalkan Scrim", exact=True).click()
+    expect(drawer).to_have_count(0)
+    expect(page.get_by_role("button", name=re.compile(r"Scrim · QA Opponent, Dibatalkan"))).to_be_visible()
+
+    page.set_viewport_size({"width": 1440, "height": 900})
     page.get_by_role("button", name="+ Buat jadwal", exact=True).click()
     editor = page.locator("dialog[open]")
     expect(editor).to_be_visible()
@@ -68,7 +147,7 @@ with sync_playwright() as p:
     page.locator("label").filter(has_text=re.compile(r"^\s*Tim")).locator("select").select_option(label="QA Team")
     expect(card).to_have_count(1)
     page.locator("label").filter(has_text=re.compile(r"^\s*Status")).locator("select").select_option("tentative")
-    expect(page.get_by_text("Tidak ada jadwal yang cocok dengan filter kalender ini.", exact=True)).to_be_visible()
+    expect(card).to_have_count(0)
     page.get_by_role("button", name="Reset filter", exact=True).click()
     expect(card).to_have_count(1)
 
