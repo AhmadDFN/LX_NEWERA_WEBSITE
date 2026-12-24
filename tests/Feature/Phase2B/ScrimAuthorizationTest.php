@@ -239,7 +239,12 @@ it('keeps privileged authentication enforcement and exposes only the protected s
     $scrimMutations = collect(Route::getRoutes()->getRoutes())
         ->filter(fn ($route) => str_contains(strtolower($route->uri()), 'scrim'))
         ->filter(fn ($route) => array_intersect(['POST', 'PUT', 'PATCH', 'DELETE'], $route->methods()) !== []);
-    $expected = ['management/scrims/{match}/cancel', 'management/scrims/{match}/schedule'];
+    $expected = [
+        'management/scrims',
+        'management/scrims/{match}',
+        'management/scrims/{match}/cancel',
+        'management/scrims/{match}/schedule',
+    ];
 
     expect($scrimMutations->pluck('uri')->sort()->values()->all())->toBe($expected)
         ->and($scrimMutations->every(fn ($route) => in_array(EnsurePrivilegedAuthentication::class, $route->gatherMiddleware(), true)))->toBeTrue()

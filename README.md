@@ -102,7 +102,7 @@ composer audit --locked
 
 ## Next priorities
 
-1. Setujui rencana sub-fase 2B.4 (`docs/superpowers/plans/2026-12-25-phase-2b-4-negotiation-board-builder.md`) untuk negotiation board + Scrim builder, lalu lanjut ke results/media dan Discord manual sesuai urutan owner.
+1. Rilis 2B.4 ke produksi: merge integration lane ke `main` lalu jalankan `deploy-production.yml` (dry-run lalu deploy) setelah owner GO.
 2. Keep the Fonnte group catalogue and division targets under periodic review; no repeat sends are needed for the accepted test.
 3. Putuskan Discord closeout: verifikasi manual 3 channel target atau buat ulang/perbarui binding webhook (lihat `docs/01-phases/PHASE_2B_ACCEPTANCE_EVIDENCE.md`).
 4. Close outstanding security, recovery and authenticated management acceptance checks.
