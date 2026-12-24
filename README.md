@@ -33,32 +33,32 @@ LX NEW ERA combines the public esports portal with role-based management, roster
 | Management and superadmin, content, accounts, activity logs | Implemented on main |
 | Calendar Phase 2A and Discord sync | Implemented on main |
 | Fonnte WhatsApp and division group mapping | Merged in #91; production acceptance verified 23 December 2026 |
-| Scrim Center V2 Phase 2B.1 | Foundation PR #49 merged; integration UI PR #60 merged; not a production release |
-| Scrim Phase 2B.2 projection engine | Proposal / approval gate per project register |
+| Scrim Center V2 Phase 2B | Foundation #49, projection engine #59 and linked calendar UI #60 merged to the integration lane; integrated to main in #96 and deployed in release `ed50ca8` with forward-only Scrim migrations |
 | Recruitment Phase 3 | Locked pending approval |
-| Controlled deployment | Implemented; latest production smoke failed |
+| Controlled deployment | Implemented; smoke and rollback safeguard verified 24 December 2026 |
 | Security and recovery | Ongoing verification |
 
 ## Latest engineering checkpoint
 
-Application baseline: [ee90def](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/commit/ee90def8ab7a2932d9dc94bbeede2f7815aeeadd) (23 December 2026).
+Application baseline: [ed50ca8](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/commit/ed50ca84e94752f0ea46365efb8ad3b2b0ea5305) (24 December 2026).
 
-- #91–92: Fonnte division mapping and verified asset revision alignment.
-- #87–90: release packaging, snapshot reuse, migration gate and final-release cache fixes.
-- #85: exact-revision quality gates and dependency security patch.
+- #96: integrated Phase 2B Scrim candidate onto main (source merge + official asset refresh).
+- #95: host-side smoke execution and rollback-safeguard secret fix.
+- #94: `spomky-labs/pki-framework` 1.6.5 lock bump for PKSA-5fcg-ymjr-sx1z.
+- #91–93: Fonnte division mapping, asset revision alignment and production acceptance.
 
-| Check on ee90def | Result |
+| Check on ed50ca8 | Result |
 | --- | --- |
-| [Tests](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/actions/runs/51272726323) | PASS |
-| [Linter](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/actions/runs/51272726288) | PASS |
-| [Dependency audit](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/actions/runs/51272727399) | PASS |
-| [Calendar browser QA](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/actions/runs/51272726298) | PASS |
-| [Deployment dry-run](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/actions/runs/51273618395) | PASS |
-| [Latest production deployment](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/actions/runs/51273795532) | FAIL — smoke and rollback safeguard steps |
+| [Tests](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/actions/runs/51636367183) | PASS |
+| [Linter](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/actions/runs/51636367178) | PASS |
+| [Dependency audit](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/actions/runs/51636367166) | PASS |
+| [Calendar browser QA](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/actions/runs/51636367110) | PASS |
+| [Deployment dry-run](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/actions/runs/51636837683) | PASS |
+| [Latest production deployment](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/actions/runs/51637071484) | PASS — deploy, forward-only migrations, smoke |
 
 A green build or merged PR does not establish production acceptance. The active production revision and rollback outcome must be independently verified. These results describe the application baseline, not a fresh test of this documentation commit.
 
-Direct verification of the live site at `luxuryelite.web.id` returned HTTP 200 on `/`, `/roster`, `/login` and `/lx-build/release.json`, with the release marker at `ee90def8ab7a2932d9dc94bbeede2f7815aeeadd` and the Fonnte settings UI present in the served `System` bundle. The workflow's 403 smoke responses came from the GitHub-hosted runner, so the failed smoke and rollback safeguard remain a separate deployment-pipeline issue, not evidence of a failed activation.
+Direct verification after the release reported the public marker at `ed50ca84e94752f0ea46365efb8ad3b2b0ea5305`, HTTP 200 on `/`, `/roster`, `/login` and `/lx-build/release.json`, the Fonnte settings UI in the served `System` bundle, and the Scrim schedule drawer in the served `Calendar/Index` bundle. Production `migrate:status` shows both `2026_12_11_000001_create_scrim_domain_tables` and `2026_12_19_125609_add_scrim_schedule_times_to_scrim_matches` as Ran in batch 8, with `scrim_matches`, `scrim_games` and `scrim_maps` present; `route:list --path=scrims` returns the two expected management routes. Earlier 403 smoke responses came from GitHub-hosted runner IPs, so the smoke job now runs the unchanged script over the approved SSH channel from the hosting host.
 
 ## Local development
 
@@ -102,10 +102,9 @@ composer audit --locked
 
 ## Next priorities
 
-1. Investigate the failed production smoke and rollback safeguard; verify active release and recovery state before another deployment.
+1. Complete the remaining Scrim Center V2 slices (negotiation board, builder, results, media, manual Discord) through the existing integration lane and approved subphases.
 2. Keep the Fonnte group catalogue and division targets under periodic review; no repeat sends are needed for the accepted test.
-3. Continue Scrim Center V2 through the existing integration lane and approved subphases.
-4. Close outstanding security, recovery and authenticated management acceptance checks.
+3. Close outstanding security, recovery and authenticated management acceptance checks.
 
 ## Project governance
 
