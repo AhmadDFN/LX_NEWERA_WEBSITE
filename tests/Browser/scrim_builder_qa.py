@@ -30,7 +30,7 @@ with sync_playwright() as p:
     page.on("pageerror", lambda exc: errors.append(str(exc)))
 
     # Members must not reach the management-only board.
-    login(page, "qa-calendar-member", "/calendar")
+    login(page, "qa-calendar-member", "/dashboard")
     assert page.request.get(BASE + "/management/scrims", max_redirects=0).status == 403
     assert page.request.get(BASE + "/management/scrims/builder", max_redirects=0).status == 403
 
