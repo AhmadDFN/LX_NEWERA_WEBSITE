@@ -56,8 +56,9 @@ with sync_playwright() as p:
     for step in range(1, 6):
         expect(page.locator(f"#builder-step-{step}")).to_be_visible()
     expect(page.locator("[data-review]")).to_be_visible()
-    expect(page.locator('[data-state="contacts-unavailable"]')).to_be_visible()
+    expect(page.locator('[data-state="contacts-ready"]')).to_be_visible()
     expect(page.locator('[data-state="no-maps"]')).to_be_visible()
+    expect(page.get_by_role("button", name="Tambah kontak")).to_be_visible()
 
     # WIB rollover: 23:50 -> 00:05 on the next day, read-only derived Start Game.
     page.get_by_label("Open Room").fill("2026-12-26T23:50")
