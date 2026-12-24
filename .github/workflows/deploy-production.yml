@@ -285,15 +285,32 @@ jobs:
     needs: [verify-release, deploy]
     if: inputs.action == 'deploy' && github.ref_name == 'main'
     runs-on: ubuntu-latest
+    environment: lx-production
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
         with:
           persist-credentials: false
+      - name: SSH setup with pinned host key
+        env:
+          SSH_KEY: ${{ secrets.LX_DEPLOY_SSH_KEY }}
+          HOST_KEY: ${{ secrets.LX_DEPLOY_HOST_KEY }}
+        run: |
+          install -m 600 /dev/null key
+          printf '%s\n' "$SSH_KEY" > key
+          mkdir -p kh && printf '%s\n' "$HOST_KEY" > kh/known_hosts
       # Findings 3, 19: explicit exit codes; private paths accept 403/404.
+      # The site's edge protection answers 403 to public CI runner IPs, so the
+      # same script runs over the approved SSH channel from the hosting host,
+      # where the public domain resolves to the activated release.
       - name: Production smoke tests
         env:
           RELEASE_SHA: ${{ needs.verify-release.outputs.sha }}
-        run: bash scripts/deploy/smoke.sh
+        run: |
+          ssh -i key -o IdentitiesOnly=yes -o BatchMode=yes \
+              -o StrictHostKeyChecking=yes -o UserKnownHostsFile=kh/known_hosts \
+              -p "${{ secrets.LX_DEPLOY_PORT }}" \
+              "${{ secrets.LX_DEPLOY_USER }}@${{ secrets.LX_DEPLOY_HOST }}" \
+              "RELEASE_SHA='$RELEASE_SHA' bash -s" < scripts/deploy/smoke.sh
 
       # Finding 20: smoke failure actually invokes rollback.
       - name: Safeguard — smoke failure invokes rollback
@@ -305,9 +322,8 @@ jobs:
           SHA: ${{ needs.verify-release.outputs.sha }}
           DEPLOY_RUN_ID: ${{ github.run_id }}
         run: |
-          install -m 600 /dev/null key
-          printf '%s\n' "${{ secrets.LX_DEPLOY_SSH_KEY }}" > key
-          mkdir -p kh && printf '%s\n' "${{ secrets.LX_DEPLOY_HOST_KEY }}" > kh/known_hosts
+          if [ ! -f key ]; then install -m 600 /dev/null key; printf '%s\n' "$SSH_KEY" > key; fi
+          if [ ! -f kh/known_hosts ]; then mkdir -p kh; printf '%s\n' "$HOST_KEY" > kh/known_hosts; fi
           ssh -i key -o IdentitiesOnly=yes -o BatchMode=yes \
               -o StrictHostKeyChecking=yes -o UserKnownHostsFile=kh/known_hosts \
               -p "${{ secrets.LX_DEPLOY_PORT }}" \
