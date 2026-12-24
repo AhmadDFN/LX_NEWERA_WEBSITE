@@ -40,7 +40,7 @@ with sync_playwright() as p:
     member_context.close()
 
     context, page = open_context()
-    login(page, "qa-calendar-manager", "/calendar")
+    login(page, "qa-calendar-manager", "/dashboard")
     page.goto(BASE + "/management/scrims")
     expect(page.get_by_role("heading", name="SCRIM NEGOTIATION", exact=True)).to_be_visible()
     expect(page.get_by_role("heading", name="Papan negosiasi")).to_be_visible()
