@@ -13,6 +13,9 @@ OUT.mkdir(exist_ok=True)
 
 def login(page, username, destination="/dashboard"):
     page.goto(BASE + "/login", wait_until="networkidle")
+    if page.locator("#login").count() == 0:
+        page.request.post(BASE + "/logout")
+        page.goto(BASE + "/login", wait_until="networkidle")
     page.locator("#login").fill(username)
     page.locator("#password").fill(PASSWORD)
     page.locator('[data-test="login-button"]').click()
@@ -35,7 +38,6 @@ with sync_playwright() as p:
     assert page.request.get(BASE + "/management/scrims/builder", max_redirects=0).status == 403
 
     login(page, "qa-calendar-manager", "/calendar")
-    page.goto(BASE + "/management/scrims")
     expect(page.get_by_role("heading", name="SCRIM NEGOTIATION", exact=True)).to_be_visible()
     expect(page.get_by_role("heading", name="Papan negosiasi")).to_be_visible()
     expect(page.locator('[data-state="empty"]')).to_be_visible()
