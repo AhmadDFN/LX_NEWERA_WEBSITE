@@ -54,6 +54,7 @@
     let repeat = $state(1);
     let errors = $state<Record<string, string>>({});
     let busy = $state(false);
+    let whatsappBusy = $state(false);
     let dialog: HTMLDialogElement;
     const editing = $derived(Boolean(event && !duplicate));
     const fieldsDirty = $derived(
@@ -108,6 +109,49 @@
                 },
                 onFinish: () => {
                     busy = false;
+                },
+                onError: (messages: Record<string, string>) => {
+                    errors = messages;
+                },
+                onSuccess: () => {
+                    dialog.close();
+                },
+            },
+        );
+    }
+
+    function publishWhatsapp() {
+        if (
+            !event ||
+            busy ||
+            whatsappBusy ||
+            fieldsDirty ||
+            !editing ||
+            fields.category !== 'scrim' ||
+            fields.status !== 'confirmed'
+        ) {
+            return;
+        }
+
+        if (
+            !window.confirm(
+                'Kirim format agenda scrim ini ke grup WhatsApp terkonfigurasi? Tindakan ini hanya dapat dilakukan sekali.',
+            )
+        ) {
+            return;
+        }
+
+        router.post(
+            '/management/calendar/' + event.id + '/whatsapp',
+            { version: event.version },
+            {
+                preserveScroll: true,
+                onStart: () => {
+                    whatsappBusy = true;
+                    errors = {};
+                },
+                onFinish: () => {
+                    whatsappBusy = false;
                 },
                 onError: (messages: Record<string, string>) => {
                     errors = messages;
@@ -363,6 +407,34 @@
                 <p class="text-xs text-muted-foreground">
                     Perubahan hanya untuk tanggal ini, bukan seluruh rangkaian.
                 </p>
+            {/if}
+            {#if editing && event && fields.category === 'scrim'}
+                <div class="space-y-2 rounded-lg border p-3">
+                    <p class="text-sm font-semibold">WhatsApp · Fonnte</p>
+                    <p class="text-xs text-muted-foreground">
+                        Mengirim agenda tersimpan ke grup terkonfigurasi.
+                        Acknowledgement berarti antre, bukan terkirim.
+                    </p>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        class="min-h-11 motion-safe:active:scale-[0.97]"
+                        disabled={busy ||
+                            whatsappBusy ||
+                            fieldsDirty ||
+                            fields.status !== 'confirmed'}
+                        onclick={publishWhatsapp}
+                        >{whatsappBusy
+                            ? 'Mengirim...'
+                            : 'Kirim agenda ke WhatsApp'}</Button
+                    >
+                    {#if fields.status !== 'confirmed'}<p
+                            class="text-xs text-muted-foreground"
+                        >
+                            Ubah status ke terkonfirmasi dan simpan terlebih
+                            dahulu.
+                        </p>{/if}
+                </div>
             {/if}
             {#if editing && event}
                 <div class="space-y-2 rounded-lg border p-3">

@@ -43,6 +43,29 @@ Sebelum perubahan, catat exact SHA, verified backup reference, migration status,
 
 Sesudah GO: deploy pasangan source/assets terverifikasi sesuai runbook host, jalankan hanya migrasi maju yang memang pending setelah backup, preserve key/database/storage; verifikasi TLS dan DNS lalu guest/public/authenticated smoke, audit writes, consent/cache, assets, mail/queue, error logs. Jika gagal, hentikan cutover atau pause writes sesuai risiko; utamakan compatible application/asset revert atau forward fix. Restore database hanya ke tujuan terpisah dulu, cocokkan row count/checksum dan rekonsiliasi writes, switch dengan persetujuan owner. LX migrations forward-only, tidak memakai migrate:fresh/db:wipe/rollback LX. Catat release SHA, waktu, bukti dan reviewer sign-off.
 
+## Fonnte WhatsApp agenda — candidate gate
+
+Fonnte WhatsApp agenda merged to `main` via PR #78 (merge commit `a36613492d1fd1537a2d65ee24de884fddf3660b`, CI green on main). The feature is staging-ready, not a production GO. Verified before merge: exact-SHA CI green (PHP 8.3/8.4/8.5, MySQL 8.4 migration + Phase1B/2A + DatabaseEngineTest, quality, browser QA, Hostinger assets) and a revision-matched `lx-hostinger-frontend` artifact whose source SHA, archive digest, and release marker all verify. Before production deploy, still require: owner GO naming the deploy action, isolated restore rehearsal on MariaDB, owner approval of the target WhatsApp group, and Superadmin token/group configuration on staging with Fonnte left disabled until verified. Automated tests use HTTP fakes; never send real WhatsApp during CI or QA. The token is encrypted with `APP_KEY`, never exposed in page props/session old input/logs, and production sending must remain disabled until a Superadmin configures and verifies the group. A claimed publication blocks subsequent event edits; stale `sending` records move to manual `review`, never auto-retry. `queued` means provider acknowledgement only, not delivery.
+
+Acceptance update (23 December 2026): the owner-approved production deployment at `ee90def8ab7a2932d9dc94bbeede2f7815aeeadd` was verified live, `#91` added independent division targets with a manual catalogue refresh, and one explicit calendar publish per division was confirmed received in each authorized group. This record supersedes the staging-only status above; the earlier gate list stays as historical evidence of the approvals and checks that led to it.
+
+## Deploy-readiness checkpoint (2026-12-21)
+
+Kandidat deploy: `main` tip `3f24c7d86f71ba527231668e3beff361a693e98f` (PR #78 + PR #79 dependency-audit patch).
+
+Terverifikasi (dry-run evidence):
+- Seluruh required checks success di SHA tersebut: ci 8.3/8.4/8.5, mysql, hostinger-assets, quality, audit (dependency audit dispatched, hijau setelah patch symfony/guzzle — CVE-2026-149613 dsb.), pr:browser (via PR head `679d514`).
+- Artefak `lx-hostinger-frontend` run 50751935606: digest SHA256SUMS cocok, source-commit == SHA, revision release.json cocok.
+- Probe host read-only (SSH, BatchMode): PHP 8.3.38; app live di `~/domains/luxuryelite.web.id/lx-app-current` (fisik, bukan symlink) revisi `902fb05`, migrasi berjalan sampai `2026_12_13_000002_create_activity_log_outbox`; `public_html` ada di sebelahnya.
+
+Blokir yang tersisa (aksi owner, berurutan):
+1. Konfigurasi GitHub environment `lx-production` (required reviewers = Environment approval gate) — environments API masih kosong.
+2. Set secrets: `LX_DEPLOY_SSH_KEY`, `LX_DEPLOY_HOST_KEY`, `LX_DEPLOY_PORT`, `LX_DEPLOY_USER`, `LX_DEPLOY_HOST`, `LX_ENCRYPT_CMD` (repo secrets masih kosong).
+3. Putuskan base-dir bootstrap: pipeline mengasumsikan `~/lx-app-current` level home, tetapi app fisik ada di `~/domains/luxuryelite.web.id/lx-app-current`. Jalankan `bootstrap_release_layout.sh` dengan base yang dipilih dan sesuaikan `LX_BASE` di workflow, lalu repoint webroot bila perlu.
+4. Owner GO, aktifkan workflow (salin `docs/01-phases/workflows/deploy-production.draft.yml` ke `.github/workflows/deploy-production.yml`), dispatch `dry-run`, kemudian `deploy` dengan `allow_migrations=false`.
+5. Approve migrasi Fonnte by exact name (`2026_12_22_000001_create_fonnte_configs_table`, `2026_12_22_000002_create_calendar_fonnte_publications_table`) lalu deploy ulang dengan `allow_migrations=true`.
+6. Persetujuan target grup WhatsApp; Superadmin mengisi token/target di `/superadmin/system`; Fonnte tetap disabled sampai terverifikasi.
+
 ## 6. Persetujuan yang belum ada
 
 - Dependency patch telah disetujui dan diterapkan di kandidat; verifikasi instalasi vendor dan audit di staging masih pending.

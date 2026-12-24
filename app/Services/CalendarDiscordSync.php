@@ -226,6 +226,7 @@ class CalendarDiscordSync
         }
 
         return [
+            'content' => 'Jadwal baru: '.$event->title,
             'allowed_mentions' => ['parse' => []],
             'embeds' => [[
                 'title' => $event->title,
