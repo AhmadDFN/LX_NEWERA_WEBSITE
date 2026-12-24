@@ -1,6 +1,6 @@
-# Phase 2B — Acceptance evidence (2B.1–2B.3)
+# Phase 2B — Acceptance evidence (2B.1–2B.4)
 
-Status: terverifikasi 24–25 Desember 2026 (WIB). Dokumen ini mengunci bukti acceptance untuk fondasi domain, Calendar Projection Engine, dan UI kalender tertaut. Bukan authorization untuk subfase baru, produksi, atau perubahan Discord.
+Status: 2B.1–2B.3 terverifikasi 24–25 Desember 2026 (WIB). 2B.4 negotiation board + Scrim builder terverifikasi pada integration lane 25 Desember 2026; belum dirilis ke produksi. Dokumen ini mengunci bukti acceptance untuk fondasi domain, Calendar Projection Engine, UI kalender tertaut, dan papan negosiasi/builder. Bukan authorization untuk subfase baru atau perubahan Discord.
 
 ## Kandidat dan rilis
 
@@ -58,8 +58,21 @@ Skrip GET-only `~/.lx-secrets/closeout-verify.ps1` dan probe read-only terpisah,
 
 **Kesimpulan:** status Discord closeout tidak dapat diputuskan read-only dengan izin bot saat ini. Butuh keputusan owner: (a) verifikasi manual di Discord bahwa ketiga channel masih ada lalu beri bot akses baca, atau (b) buat ulang tiga channel di kategori LX SCRIM CENTER dengan ID baru dan perbarui binding, atau (c) hapus ketiga binding webhook. Jangan mutasi otomatis.
 
+## Sub-fase 2B.4 — negotiation board + Scrim builder (25 Des)
+
+| Item | Bukti |
+| --- | --- |
+| Integration lane | PR [#100](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/pull/100) head `c90bb01`, base `d1d067c` |
+| CI | tests [51651814505](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/actions/runs/51651814505) (ci 8.3/8.4/8.5, mysql, hostinger-assets), quality [51651814525](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/actions/runs/51651814525), browser QA [51651814342](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/actions/runs/51651814342) — semua success |
+| Board read-only | `tests/Feature/Phase2B/ScrimNegotiationBoardTest.php` (filter BID/NEGOTIABLE tanpa event, allowlist field, tanpa kontak/room/notes, View As denial, 503 safe missing-table) |
+| Builder create/update | `tests/Feature/Phase2B/ScrimBuilderTest.php` (tanpa CalendarEvent, validasi divisi/tim/series/map, Fixed paired Warfare, +15 menit rollover `23:50` → `00:05`, stale version, klik berulang satu request, linked match ditolak, payload audit aman, 503) |
+| Browser QA | `tests/Browser/scrim_builder_qa.py` (member 403 pada board+builder, board kosong, builder 5 langkah, Start Game read-only +15, satu POST, edit dengan version, 390px + keyboard) |
+| Suite | Pest 231 tests: 228 passed / 3 skipped; pint, eslint, prettier, svelte-check 0 error 0 warning |
+| Aset | `public/lx-build` di-refresh dari artefak CI resmi run 51647003669 (revision `0787e61387dc8ba425ac9b86806446677eed253d`), SHA256SUMS + sourceChecksum cocok |
+| Batasan yang dinyatakan | Kontak/notes privat dan label sisi (Attack/Defend) belum dipersist — menunggu subfase berikut; override Start Game tidak diekspos |
+
+
 ## Item terbuka (proposal, bukan eksekusi)
 
-- Subfase 2B.4: negotiation board, Scrim builder, match detail/results, multi-event calendar UI — lihat `docs/superpowers/plans/2026-12-25-phase-2b-4-negotiation-board-builder.md` (menunggu persetujuan rencana subfase owner).
 - Results/media, Discord manual, override Start Game +15 menit: butuh persetujuan subfase tersendiri.
 - Header security remediation masih PROPOSAL; restore rehearsal produksi terenkripsi penuh, MFA/enforcement, acceptance manajemen terautentikasi, dan parity aset privat/publik masih terbuka.
