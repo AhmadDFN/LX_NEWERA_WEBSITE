@@ -13,9 +13,6 @@ OUT.mkdir(exist_ok=True)
 
 def login(page, username, destination="/dashboard"):
     page.goto(BASE + "/login", wait_until="networkidle")
-    if page.locator("#login").count() == 0:
-        page.request.post(BASE + "/logout")
-        page.goto(BASE + "/login", wait_until="networkidle")
     page.locator("#login").fill(username)
     page.locator("#password").fill(PASSWORD)
     page.locator('[data-test="login-button"]').click()
@@ -24,20 +21,27 @@ def login(page, username, destination="/dashboard"):
 
 with sync_playwright() as p:
     browser = p.chromium.launch()
-    context = browser.new_context(
-        viewport={"width": 1440, "height": 900}, reduced_motion="reduce"
-    )
-    page = context.new_page()
-    page.set_default_timeout(12000)
     errors = []
-    page.on("pageerror", lambda exc: errors.append(str(exc)))
+
+    def open_context():
+        context = browser.new_context(
+            viewport={"width": 1440, "height": 900}, reduced_motion="reduce"
+        )
+        page = context.new_page()
+        page.set_default_timeout(12000)
+        page.on("pageerror", lambda exc: errors.append(str(exc)))
+        return context, page
 
     # Members must not reach the management-only board.
-    login(page, "qa-calendar-member", "/dashboard")
-    assert page.request.get(BASE + "/management/scrims", max_redirects=0).status == 403
-    assert page.request.get(BASE + "/management/scrims/builder", max_redirects=0).status == 403
+    member_context, member = open_context()
+    login(member, "qa-calendar-member", "/dashboard")
+    assert member.request.get(BASE + "/management/scrims", max_redirects=0).status == 403
+    assert member.request.get(BASE + "/management/scrims/builder", max_redirects=0).status == 403
+    member_context.close()
 
+    context, page = open_context()
     login(page, "qa-calendar-manager", "/calendar")
+    page.goto(BASE + "/management/scrims")
     expect(page.get_by_role("heading", name="SCRIM NEGOTIATION", exact=True)).to_be_visible()
     expect(page.get_by_role("heading", name="Papan negosiasi")).to_be_visible()
     expect(page.locator('[data-state="empty"]')).to_be_visible()
