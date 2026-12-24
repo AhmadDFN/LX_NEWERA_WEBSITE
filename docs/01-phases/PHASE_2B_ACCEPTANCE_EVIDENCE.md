@@ -1,0 +1,65 @@
+# Phase 2B — Acceptance evidence (2B.1–2B.3)
+
+Status: terverifikasi 24–25 Desember 2026 (WIB). Dokumen ini mengunci bukti acceptance untuk fondasi domain, Calendar Projection Engine, dan UI kalender tertaut. Bukan authorization untuk subfase baru, produksi, atau perubahan Discord.
+
+## Kandidat dan rilis
+
+| Item | Bukti |
+| --- | --- |
+| Integration lane HEAD | `integration/lx-scrim-center-v2` @ `ba76140c50c913ce5b48f8cff49d26326a9f212d` |
+| 2B.1 fondasi | PR #49 merged `9a118cda9bd675efc997d97849dbebf20b821b9a` (head `b3818ab8dbf8a4287e8544aaeb5bf9f88f8326a2`) |
+| 2B.2 Calendar Projection Engine | PR #59 merged `ee782f28e67c3f7ac040e8c39280172fe4ea172b` (head `993eb748d760df1c435eaa1ceca57cd33b6ca069`); owner menyetujui plan `docs/superpowers/plans/2026-12-14-phase-2b-2-calendar-projection-engine.md` 19 Des |
+| 2B.3 UI kalender tertaut | PR #60 merged `ba76140c50c913ce5b48f8cff49d26326a9f212d` (head `76ea2baaf5739bb250c2f4d986be1e13df79a2f9`) |
+| SCRIM-05 regression QA | PR #62 merged `b335e51873d511be48abc7c5b28ab867001af654`; 201 passed / 3 skipped / 2158 assertions, quality hijau |
+| Integrasi ke main | PR #96 merged `ed50ca84e94752f0ea46365efb8ad3b2b0ea5305`; 9 check hijau |
+| Rilis produksi | `ed50ca84e94752f0ea46365efb8ad3b2b0ea5305` — deploy [51637071484](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/actions/runs/51637071484) PASS, dry-run [51636837683](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/actions/runs/51636837683) PASS |
+
+## CI pada tree identik 76ea2ba
+
+| Check | Run | Hasil |
+| --- | --- | --- |
+| ci (8.3) / (8.4) / (8.5), mysql, hostinger-assets | [50500416724](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/actions/runs/50500416724) | success |
+| quality | [50500416684](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/actions/runs/50500416684) | success |
+| browser QA (Playwright) | [50500416718](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/actions/runs/50500416718) | success |
+
+Check tambahan pada kandidat terintegrasi #96: tests [51635745584](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/actions/runs/51635745584), browser [51635745649](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/actions/runs/51635745649), quality [51635745595](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/actions/runs/51635745595), audit [51635745590](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/actions/runs/51635745590), logic-tests [51635745616](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/actions/runs/51635745616).
+
+## Release gate kontrak — status per butir
+
+| Butir kontrak (baris 29) | Bukti |
+| --- | --- |
+| Role/privacy tests | `tests/Feature/Phase2B/ScrimCalendarProjectionTest.php` (management-only props, member redaction, View As denial); suite hijau di 50500416724 |
+| Transaction/conflict tests | `tests/Feature/Phase2B/CalendarProjectionEngineTest.php`; stale-version dan satu-request browser case di `tests/Browser/calendar_qa.py` |
+| WIB/UTC rollover | `23:50` → `00:05` Start Game; Open Room terpisah dari Start Game; suite + browser QA hijau |
+| Fixed/BO rules | Aturan domain 2B.1 diuji di suite fondasi; tidak ada hasil yang direkayasa untuk contoh LX vs PR1ME |
+| Screenshot validation / authorization | Belum ada fitur media pada subfase ini; gate media masuk slice lanjutan (lihat rencana 2B.4) |
+| No notification leakage | Proyeksi management-only, tidak ada kontak/notes/room di payload member; manual Discord action tetap pada guard existing |
+| Browser QA | 50500416718; SCRIM-05 mencatat local browser re-run terhalang harness, bukan kegagalan aplikasi |
+| CI artifact integrity | `lx-hostinger-frontend` dari run CI resmi; SHA256SUMS cocok, source-checksum cocok, marker revision ancestor dari release |
+| Isolated staging acceptance | Terverifikasi lewat dry-run 51636837683 + backup/snapshot job pada 51637071484 sebelum aktivasi |
+| Owner approval | Blanket GO owner 24 Des 2026; rekonsiliasi otoritas tercatat di `docs/LX_PROJECT_STATE.md` |
+
+## Verifikasi produksi (24 Des)
+
+- Marker publik `https://luxuryelite.web.id/lx-build/release.json` = `ed50ca84e94752f0ea46365efb8ad3b2b0ea5305`; `/`, `/roster`, `/login`, marker = 200.
+- `migrate:status`: `2026_12_11_000001_create_scrim_domain_tables` dan `2026_12_19_125609_add_scrim_schedule_times_to_scrim_matches` Ran di batch 8; `scrim_matches`, `scrim_games`, `scrim_maps` ada; `route:list --path=scrims` mengembalikan 2 rute.
+- Bundle `Calendar/Index` memuat rute `/management/scrims/` dan `open_room_at`; bundle `System` memuat UI Fonnte. Halaman `/management/calendar` dan `/superadmin/system` render normal pada sesi terautentikasi.
+- Tiga target divisi Fonnte tetap tersimpan, valid di katalog, `enabled=yes`.
+
+## Verifikasi read-only Discord closeout (25 Des)
+
+Skrip GET-only `~/.lx-secrets/closeout-verify.ps1` dan probe read-only terpisah, token tidak pernah dicetak:
+
+- Bot `iRzell Hermes LX` (`1577942346597793913`), role `iRzell Hermes LX MANAGER` permissions `1152`; `writes-disabled.flag` ada.
+- Tiga entri `scrim-webhooks.dpapi` terdekripsi dan `GET /webhooks/{id}/{token}` sukses: detonation → `1579943013080109197`, warfare → `1579943019225030666`, operation → `1579943030960693308`. Binding **valid**, bukan URL rusak.
+- `GET /guilds/1370346992018133082/channels` mengembalikan 19 channel; kategori `1579943003118772234 LX SCRIM CENTER` ada, tetapi ketiga channel target **tidak tampil** dan kategori tidak memiliki child yang terlihat.
+- `GET /channels/{id}` memberi 403 bahkan untuk kategori yang diketahui ada → bot tidak punya akses baca channel individu. Jadi ketiadaan dalam daftar **bukan bukti pasti channel terhapus**.
+- `closeout-verify.ps1` melaporkan 6 kegagalan, namun 5 di antaranya bersifat harness: `apply-spec.json` tidak memiliki field `id` untuk kategori/channel sehingga `$spec.category.id`/`$p.Value.id` bernilai null. Kegagalan ke-6 (`effective permissions != 1152`) adalah item SA1 yang memang masih menunggu owner.
+
+**Kesimpulan:** status Discord closeout tidak dapat diputuskan read-only dengan izin bot saat ini. Butuh keputusan owner: (a) verifikasi manual di Discord bahwa ketiga channel masih ada lalu beri bot akses baca, atau (b) buat ulang tiga channel di kategori LX SCRIM CENTER dengan ID baru dan perbarui binding, atau (c) hapus ketiga binding webhook. Jangan mutasi otomatis.
+
+## Item terbuka (proposal, bukan eksekusi)
+
+- Subfase 2B.4: negotiation board, Scrim builder, match detail/results, multi-event calendar UI — lihat `docs/superpowers/plans/2026-12-25-phase-2b-4-negotiation-board-builder.md` (menunggu persetujuan rencana subfase owner).
+- Results/media, Discord manual, override Start Game +15 menit: butuh persetujuan subfase tersendiri.
+- Header security remediation masih PROPOSAL; restore rehearsal produksi terenkripsi penuh, MFA/enforcement, acceptance manajemen terautentikasi, dan parity aset privat/publik masih terbuka.
