@@ -32,7 +32,7 @@ LX NEW ERA combines the public esports portal with role-based management, roster
 | Roster, teams, staff, XLSX import | Implemented on main |
 | Management and superadmin, content, accounts, activity logs | Implemented on main |
 | Calendar Phase 2A and Discord sync | Implemented on main |
-| Fonnte WhatsApp and division group mapping | Merged in #91; production acceptance pending |
+| Fonnte WhatsApp and division group mapping | Merged in #91; production acceptance verified 23 December 2026 |
 | Scrim Center V2 Phase 2B.1 | Foundation PR #49 merged; integration UI PR #60 merged; not a production release |
 | Scrim Phase 2B.2 projection engine | Proposal / approval gate per project register |
 | Recruitment Phase 3 | Locked pending approval |
@@ -57,6 +57,8 @@ Application baseline: [ee90def](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/co
 | [Latest production deployment](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/actions/runs/51273795532) | FAIL — smoke and rollback safeguard steps |
 
 A green build or merged PR does not establish production acceptance. The active production revision and rollback outcome must be independently verified. These results describe the application baseline, not a fresh test of this documentation commit.
+
+Direct verification of the live site at `luxuryelite.web.id` returned HTTP 200 on `/`, `/roster`, `/login` and `/lx-build/release.json`, with the release marker at `ee90def8ab7a2932d9dc94bbeede2f7815aeeadd` and the Fonnte settings UI present in the served `System` bundle. The workflow's 403 smoke responses came from the GitHub-hosted runner, so the failed smoke and rollback safeguard remain a separate deployment-pipeline issue, not evidence of a failed activation.
 
 ## Local development
 
@@ -101,7 +103,7 @@ composer audit --locked
 ## Next priorities
 
 1. Investigate the failed production smoke and rollback safeguard; verify active release and recovery state before another deployment.
-2. Validate Fonnte configuration and authorized calendar delivery without duplicate live notifications.
+2. Keep the Fonnte group catalogue and division targets under periodic review; no repeat sends are needed for the accepted test.
 3. Continue Scrim Center V2 through the existing integration lane and approved subphases.
 4. Close outstanding security, recovery and authenticated management acceptance checks.
 
