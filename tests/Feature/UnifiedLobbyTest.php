@@ -22,7 +22,7 @@ it('separates visible upcoming events from activity and links to the event in WI
         }
     }
     $this->actingAs(User::factory()->create())->get('/dashboard')->assertInertia(fn (Assert $page) => $page
-        ->where('nextMatch.event_id', $first)->where('nextMatch.calendar_date', '2026-12-02')->has('agenda', 5)->where('agenda.0.id', $first)->has('recentActivity', 1)->where('recentActivity.0.title', 'Event -1')->missing('pendingWork')->where('myTeams', []));
+        ->where('nextMatch.event_id', $first)->where('nextMatch.calendar_date', '2026-12-02')->has('agenda', 5)->where('agenda.0.id', $first)->where('agenda.1.title', 'Scrim LX')->has('recentActivity', 1)->where('recentActivity.0.title', 'Scrim LX')->missing('pendingWork')->where('myTeams', []));
 });
 
 it('counts only unscheduled open negotiations for management', function () {

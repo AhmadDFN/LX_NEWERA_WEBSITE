@@ -163,7 +163,7 @@ class DashboardController
             ->get(['id', 'title', 'category', 'starts_at'])
             ->map(fn (CalendarEvent $e): array => [
                 'id' => (int) $e->id,
-                'title' => (string) $e->title,
+                'title' => $e->category === 'scrim' ? 'Scrim LX' : (string) $e->title,
                 'category' => (string) $e->category,
                 'calendar_date' => $e->starts_at->setTimezone(CalendarEvent::TIMEZONE)->toDateString(),
                 'when_wib' => $e->starts_at?->copy()->setTimezone('Asia/Jakarta')->format('d M · H:i') ?? '-',
