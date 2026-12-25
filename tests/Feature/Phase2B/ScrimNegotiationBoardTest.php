@@ -105,3 +105,12 @@ it('never serializes private or dynamic attributes into the board projection', f
 
     expect($response->getContent())->not->toContain('private-contact-fixture', 'room-secret-fixture', 'private-media-fixture');
 });
+it('lists all match stages separately from negotiations without private notes', function () {
+    $match = phase2bBoardMatch(['status' => 'COMPLETED', 'negotiation_notes' => 'private']);
+    $url = '/management/scrims/records';
+    $this->actingAs(phase2bBoardManager())->get($url)->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->component('admin/ScrimRecords')
+            ->where('records.data.0.id', $match->id)
+            ->missing('records.data.0.negotiation_notes'));
+    $this->actingAs(User::factory()->create(['role' => 'user']))->get($url)->assertForbidden();
+});

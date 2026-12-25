@@ -62,6 +62,12 @@ Route::middleware('auth')->group(function () {
     Route::post('/view-as', [ViewAsController::class, 'store'])->middleware(EnsurePrivilegedAuthentication::class);
     Route::delete('/view-as', [ViewAsController::class, 'destroy']);
 
+    Route::middleware([EnsureRole::class.':management,superadmin', EnsurePrivilegedAuthentication::class])->group(function () {
+        require __DIR__.'/scrim_media.php';
+        require __DIR__.'/scrim_results.php';
+        require __DIR__.'/scrim_calendar.php';
+    });
+
     foreach (['management' => 'management,superadmin', 'superadmin' => 'superadmin'] as $area => $roles) {
         Route::prefix($area)->name($area.'.')->middleware([EnsureRole::class.':'.$roles, EnsurePrivilegedAuthentication::class])->group(function () use ($area) {
             if ($area === 'management') {
@@ -76,6 +82,7 @@ Route::middleware('auth')->group(function () {
                 Route::get('/calendar', [CalendarController::class, 'index'])->name('calendar.index');
                 Route::post('/calendar', [CalendarController::class, 'store'])->middleware('throttle:30,1')->name('calendar.store');
                 Route::patch('/calendar/{id}', [CalendarController::class, 'update'])->whereNumber('id')->middleware('throttle:30,1')->name('calendar.update');
+                Route::get('/scrims/records', [ScrimNegotiationController::class, 'records'])->name('scrims.records');
                 Route::get('/scrims', [ScrimNegotiationController::class, 'index'])->name('scrims.index');
                 Route::get('/scrims/builder', [ScrimBuilderController::class, 'create'])->name('scrims.builder');
                 Route::get('/scrims/{match}/builder', [ScrimBuilderController::class, 'edit'])->whereNumber('match')->name('scrims.builder.edit');

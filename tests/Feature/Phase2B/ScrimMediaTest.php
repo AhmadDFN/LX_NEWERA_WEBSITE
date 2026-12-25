@@ -6,16 +6,11 @@ use App\Models\ScrimMedia;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
-    if (! Route::has('scrim.media.index')) {
-        Route::middleware(['web', 'auth'])->group(base_path('routes/scrim_media.php'));
-        Route::getRoutes()->refreshNameLookups();
-    }
     Storage::fake('local');
     $this->manager = User::factory()->create(['role' => 'management']);
     $this->attrs = ['division_id' => Division::where('slug', 'warfare')->firstOrFail()->id, 'status' => 'BID', 'version' => 1, 'opponent' => 'Synthetic'];

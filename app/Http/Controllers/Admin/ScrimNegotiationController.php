@@ -55,6 +55,20 @@ class ScrimNegotiationController
         ]);
     }
 
+    public function records(Request $request)
+    {
+        Gate::authorize('create', ScrimMatch::class);
+        abort_unless($this->available(), 503);
+        $filters = $request->validate(['q' => ['nullable', 'string', 'max:100']]);
+        $query = trim($filters['q'] ?? '');
+        $records = ScrimMatch::query()->with('division:id,name')
+            ->when($query !== '', fn ($builder) => $builder->where('opponent', 'like', '%'.$query.'%'))
+            ->orderByDesc('id')->simplePaginate(20, ['id', 'division_id', 'opponent', 'status', 'version'])
+            ->appends(['q' => $query]);
+
+        return Inertia::render('admin/ScrimRecords', ['records' => $records, 'query' => $query]);
+    }
+
     private function available(): bool
     {
         return Schema::hasTable('scrim_matches')

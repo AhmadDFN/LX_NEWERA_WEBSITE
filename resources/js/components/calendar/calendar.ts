@@ -137,9 +137,13 @@ export function onDate(event: CalendarEvent, date: string): boolean {
 }
 export function divisionDot(event: CalendarEvent): string {
     switch (event.division_slug) {
-        case 'warfare': return 'bg-cyan-400';
-        case 'detonation': return 'bg-amber-400';
-        case 'operation': return 'bg-emerald-400';
-        default: return 'bg-zinc-400';
+        case 'warfare':
+            return 'bg-cyan-400';
+        case 'detonation':
+            return 'bg-amber-400';
+        case 'operation':
+            return 'bg-emerald-400';
+        default:
+            return 'bg-zinc-400';
     }
 }

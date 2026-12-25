@@ -1,5 +1,11 @@
 <script lang="ts">
-    import { categories, colors, divisionDot, statuses, statusColors } from './calendar';
+    import {
+        categories,
+        colors,
+        divisionDot,
+        statuses,
+        statusColors,
+    } from './calendar';
     import type { CalendarEvent } from './calendar';
 
     let {
@@ -24,7 +30,10 @@
         : ''} {event.status === 'cancelled' ? 'opacity-60' : ''}"
 >
     <span class="block truncate text-xs">
-        <span aria-hidden="true" class="inline-block size-2 rounded-full {divisionDot(event)}"></span>
+        <span
+            aria-hidden="true"
+            class="inline-block size-2 rounded-full {divisionDot(event)}"
+        ></span>
         {event.division ?? categories[event.category]}
     </span>
     <span class="block text-xs text-muted-foreground">

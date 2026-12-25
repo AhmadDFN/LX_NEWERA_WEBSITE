@@ -385,9 +385,16 @@
                                 {Number(date.slice(8))}
                             </button>
                             {#if entries.length}
-                                <span aria-hidden="true" class="flex justify-center gap-0.5 sm:hidden">
+                                <span
+                                    aria-hidden="true"
+                                    class="flex justify-center gap-0.5 sm:hidden"
+                                >
                                     {#each entries.slice(0, 3) as event (event.id)}
-                                        <span class="size-1.5 rounded-full {divisionDot(event)}"></span>
+                                        <span
+                                            class="size-1.5 rounded-full {divisionDot(
+                                                event,
+                                            )}"
+                                        ></span>
                                     {/each}
                                 </span>
                                 <span
