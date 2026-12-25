@@ -1,0 +1,1 @@
+import{P as e,Q as t,T as n,bt as r,ct as i,j as a,lt as o}from"./app-CaYKSam6.js";function s(s,c){let l=a(c,[`children`,`$$slots`,`$$events`,`$$legacy`]),u=[[`path`,{d:`M20 6 9 17l-5-5`}]];n(s,e({name:`check`},()=>l,{get iconNode(){return u},children:(e,n)=>{var a=o(),s=r(a);t(s,c,`default`,{},null),i(e,a)},$$slots:{default:!0}}))}export{s as t};
