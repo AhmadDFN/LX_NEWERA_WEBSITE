@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { categories, colors, statuses, statusColors } from './calendar';
+    import { categories, colors, divisionDot, statuses, statusColors } from './calendar';
     import type { CalendarEvent } from './calendar';
 
     let {
@@ -16,13 +16,17 @@
 <button
     type="button"
     onclick={select}
-    aria-label={`${event.title}, ${statuses[event.status]}, ${event.starts_at.slice(11, 16)} WIB`}
-    class="min-h-11 w-full min-w-0 rounded-md border p-2 text-left transition hover:border-cyan-400 focus-visible:outline-2 focus-visible:outline-cyan-400 {colors[
+    aria-label={`${event.division ?? categories[event.category]}, ${event.title}, ${statuses[event.status]}, ${event.starts_at.slice(11, 16)} WIB`}
+    class="motion-safe:active:scale-[0.98] min-h-11 w-full min-w-0 rounded-md border p-2 text-left transition hover:border-cyan-400 focus-visible:outline-2 focus-visible:outline-cyan-400 {colors[
         event.category
     ] ?? ''} {event.status === 'confirmed'
         ? 'ring-1 ring-yellow-500/40'
         : ''} {event.status === 'cancelled' ? 'opacity-60' : ''}"
 >
+    <span class="block truncate text-xs">
+        <span aria-hidden="true" class="inline-block size-2 rounded-full {divisionDot(event)}"></span>
+        {event.division ?? categories[event.category]}
+    </span>
     <span class="block text-xs text-muted-foreground">
         {event.starts_at.slice(11, 16)} WIB
         {#if !compact}– {event.ends_at.slice(11, 16)}{/if}

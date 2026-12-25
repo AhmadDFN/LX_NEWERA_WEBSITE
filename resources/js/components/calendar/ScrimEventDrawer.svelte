@@ -12,6 +12,9 @@
     let scheduledEnds = $state(
         untrack(() => event.scrim?.scheduled_ends_at ?? ''),
     );
+    let manual = $state(untrack(() => event.scrim?.start_game_overridden ?? false));
+    let startGame = $state(untrack(() => event.scrim?.start_game_at ?? ''));
+    let reason = $state('');
     let errors = $state<Record<string, string>>({});
     let busy = $state(false);
     let dialog: HTMLDialogElement;
@@ -54,6 +57,8 @@
                 timezone: 'Asia/Jakarta',
                 open_room_at: openRoom,
                 ends_at: scheduledEnds,
+                start_game_at: manual ? startGame : null,
+                override_reason: reason,
             },
             {
                 preserveScroll: true,
@@ -240,8 +245,21 @@
                     aria-describedby="scrim-time-help"
                 />
             </label>
+            <label class="flex min-h-11 items-center gap-2 text-sm">
+                <input type="checkbox" bind:checked={manual} /> Atur Start Game secara manual
+            </label>
+            {#if manual}
+                <label class="grid gap-1 text-sm">Start Game (WIB)
+                    <input class={inputClass} type="datetime-local" bind:value={startGame} min={openRoom} required />
+                </label>
+            {/if}
+            {#if manual !== Boolean(match?.start_game_overridden) || (manual && startGame !== match?.start_game_at)}
+                <label class="grid gap-1 text-sm">Alasan perubahan (tercatat di log, tanpa data pribadi)
+                    <input class={inputClass} bind:value={reason} maxlength="200" required />
+                </label>
+            {/if}
             <p id="scrim-time-help" class="text-xs text-muted-foreground">
-                Start Game otomatis dihitung 15 menit setelah Open Room dan
+                Tanpa pengaturan manual, Start Game dihitung 15 menit setelah Open Room dan
                 dapat berpindah ke tanggal berikutnya.
             </p>
             {#if Object.keys(errors).length}

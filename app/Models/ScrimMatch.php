@@ -22,13 +22,14 @@ class ScrimMatch extends Model
             'series_count' => 'integer',
             'negotiation_notes' => 'encrypted',
             'open_room_at' => 'immutable_datetime',
+            'start_game_override_at' => 'immutable_datetime',
             'scheduled_ends_at' => 'immutable_datetime',
         ];
     }
 
     protected function startGameAt(): Attribute
     {
-        return Attribute::get(fn () => $this->open_room_at?->addMinutes(15));
+        return Attribute::get(fn () => $this->start_game_override_at ?? $this->open_room_at?->addMinutes(15));
     }
 
     public function calendarEvent(): BelongsTo

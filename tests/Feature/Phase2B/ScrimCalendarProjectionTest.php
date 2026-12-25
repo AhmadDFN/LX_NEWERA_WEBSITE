@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\ActivityLog;
 use App\Models\CalendarEvent;
 use App\Models\Division;
 use App\Models\ScrimMatch;
@@ -146,4 +147,32 @@ it('keeps Calendar V1 readable when the Scrim table is unavailable', function ()
             ->where('available', true)
             ->where('events.0.title', 'Synthetic V1 meeting')
             ->missing('events.0.scrim'));
+});
+it('orders same-day events and audits manual Start Game and reset across midnight', function () {
+    [$manager, $event, $match] = scrimCalendarProjectionFixture();
+    $early = $event->replicate();
+    $early->forceFill(['starts_at' => '2026-12-31 14:00:00'])->save();
+    $url = '/management/scrims/'.$match->id.'/schedule';
+    $data = ['version' => 7, 'timezone' => 'Asia/Jakarta', 'open_room_at' => '2026-12-31T23:50', 'ends_at' => '2027-01-01T01:00', 'start_game_at' => '2027-01-01T00:20'];
+    $this->actingAs($manager)->put($url, $data)->assertSessionHasErrors('override_reason');
+    $data['override_reason'] = 'Perubahan jadwal';
+    $this->put($url, ['start_game_at' => $data['ends_at']] + $data)->assertSessionHasErrors('start_game_at');
+    $this->putJson($url, $data)->assertOk();
+    $this->get('/management/calendar?date=2026-12-31')->assertInertia(fn (Assert $page) => $page->where('events.0.id', $early->id)->where('events.1.scrim.start_game_at', '2027-01-01T00:20')->where('events.1.scrim.start_game_overridden', true)->missing('events.1.scrim.override_reason'));
+    $this->put($url, $data)->assertSessionHasErrors('version');
+    $this->putJson($url, ['version' => 8, 'start_game_at' => null] + $data)->assertOk();
+    expect($match->fresh()->start_game_at->format('H:i'))->toBe('17:05');
+    $logs = ActivityLog::where('action', 'scrim.start_game_override')->orderBy('id')->get();
+    expect($logs)->toHaveCount(2)->and($logs[0]->changes['after']['reason'])->toBe('Perubahan jadwal')->and($logs[1]->changes['before']['start_game_at'])->toBe('2026-12-31T17:20:00.000000Z');
+});
+it('protects the standalone start game route and uses the locked room window', function () {
+    if (! Route::has('management.scrims.start-game')) {
+        Route::middleware(['web', 'auth'])->group(base_path('routes/scrim_calendar.php'));
+    }
+    [$manager, $event, $match] = scrimCalendarProjectionFixture();
+    $url = '/management/scrims/'.$match->id.'/start-game';
+    $data = ['version' => 7, 'timezone' => 'Asia/Jakarta', 'start_game_at' => '2027-01-01T00:15', 'override_reason' => 'Penyesuaian'];
+    $this->actingAs(User::factory()->create(['role' => 'user']))->patchJson($url, $data)->assertForbidden();
+    $this->actingAs($manager)->patchJson($url, $data)->assertOk()->assertJsonPath('start_game_at', '2026-12-31T17:15:00.000000Z')->assertJsonPath('version', 8);
+    expect($event->fresh()->starts_at->eq($event->starts_at))->toBeTrue();
 });
