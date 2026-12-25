@@ -3,6 +3,7 @@
     import Workspace from '@/components/dashboard/Workspace.svelte';
     import MediaVault from '@/components/scrims/MediaVault.svelte';
     import Results from '@/components/scrims/Results.svelte';
+    import ScrimAdminTabs from '@/components/scrims/ScrimAdminTabs.svelte';
 
     let statuses = $state<Record<number, string>>({});
     type Match = {
@@ -30,8 +31,9 @@
     title="Pertandingan"
     description="Cari lawan dan buka detail pertandingan untuk mengelola jadwal, hasil, serta bukti."
     eyebrow="LX / SCRIM CENTER"
-    backHref="/management/scrims"
+    backHref="/management"
 >
+    <ScrimAdminTabs active="records" />
     <section
         class="lx-work-panel min-w-0 space-y-4 p-4 sm:p-6"
         data-workspace-enter

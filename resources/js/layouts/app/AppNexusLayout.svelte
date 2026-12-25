@@ -206,19 +206,19 @@
                     },
                     {
                         id: 'ops-scrims',
-                        title: 'Scrim Center',
+                        title: 'Scrim: Hasil & Media',
                         href: '/management/scrims/records',
                         icon: ClipboardList,
                     },
                     {
                         id: 'ops-negotiations',
-                        title: 'Papan Negosiasi',
+                        title: 'Scrim: Negosiasi',
                         href: '/management/scrims',
                         icon: Swords,
                     },
                     {
                         id: 'ops-calendar',
-                        title: 'Jadwal & Scrim',
+                        title: 'Kalender Operasional',
                         href: '/management/calendar',
                         icon: CalendarDays,
                     },
@@ -615,6 +615,17 @@
                 <span>Lobby</span>
             </Link>
             <Link
+                href="/scrims"
+                class="flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-lg text-[11px] font-medium focus-visible:outline-2 focus-visible:outline-[var(--nexus-cyan)] motion-safe:active:scale-[0.97] {isTileActive(
+                    'scrim',
+                )
+                    ? 'text-[var(--nexus-gold)]'
+                    : ''}"
+            >
+                <Swords class="size-4" />
+                <span>Scrim</span>
+            </Link>
+            <Link
                 href="/calendar"
                 class="flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-lg text-[11px] font-medium focus-visible:outline-2 focus-visible:outline-[var(--nexus-cyan)] motion-safe:active:scale-[0.97] {isTileActive(
                     'calendar',
@@ -660,6 +671,14 @@
                         </SheetDescription>
                     </SheetHeader>
                     <div class="mt-4 grid gap-2 pb-4">
+                        <Link
+                            href="/scrims"
+                            onclick={() => (moreOpen = false)}
+                            class="lx-nexus-rail-link"
+                        >
+                            <Swords class="size-4" />
+                            <span>Scrim Center</span>
+                        </Link>
                         <Link
                             href="/"
                             onclick={() => (moreOpen = false)}
