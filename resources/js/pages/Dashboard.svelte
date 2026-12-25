@@ -212,11 +212,26 @@
                 </Link>
                 {#if isManager}
                     <Link
-                        href="/management/scrims/records"
+                        href="/scrims"
                         class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--nexus-border)] bg-[var(--nexus-glass)] px-4 py-2.5 text-sm font-medium text-[var(--nexus-text)] transition-colors hover:border-[var(--nexus-cyan)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nexus-cyan)] motion-safe:active:scale-[0.97]"
                     >
+                        <Swords class="size-4" aria-hidden="true" />
+                        <span>Scrim Center</span>
+                    </Link>
+                    <Link
+                        href="/management/scrims/records"
+                        class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--nexus-border)] bg-[var(--nexus-glass)] px-4 py-2.5 text-sm font-medium text-[var(--nexus-text)] transition-colors hover:border-[var(--nexus-gold)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nexus-cyan)] motion-safe:active:scale-[0.97]"
+                    >
                         <ClipboardList class="size-4" aria-hidden="true" />
-                        <span>Buka Scrim Center</span>
+                        <span>Hasil &amp; Media</span>
+                    </Link>
+                {:else}
+                    <Link
+                        href="/scrims"
+                        class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--nexus-border)] bg-[var(--nexus-glass)] px-4 py-2.5 text-sm font-medium text-[var(--nexus-text)] transition-colors hover:border-[var(--nexus-cyan)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nexus-cyan)] motion-safe:active:scale-[0.97]"
+                    >
+                        <Swords class="size-4" aria-hidden="true" />
+                        <span>Scrim Center</span>
                     </Link>
                 {/if}
             </div>
