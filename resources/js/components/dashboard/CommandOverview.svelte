@@ -69,49 +69,26 @@
         });
     });
 
-    const dailyActions = [
-        {
-            label: 'Scrim: Hasil & Media',
-            hint: 'Catat skor, koreksi & bukti',
-            href: '/management/scrims/records',
+    const pending = $derived(
+        page.props.pendingWork as {
+            negotiations: number | null;
+            unplaced: number;
         },
-        {
-            label: 'Scrim: Negosiasi',
-            hint: 'Bid & negosiasi sebelum jadwal',
-            href: '/management/scrims',
-        },
-        {
-            label: 'Kalender Operasional',
-            hint: 'Kelola agenda & jadwal resmi',
-            href: '/management/calendar',
-        },
-        {
-            label: 'Roster & Tim',
-            hint: 'Pemain, divisi & penempatan',
-            href: '/management/players',
-        },
-        {
-            label: 'Pengurus LX',
-            hint: 'Profil organisasi & consent',
-            href: '/management/staff',
-        },
-        {
-            label: 'Akun Member',
-            hint: 'Kelola akun Level 1',
-            href: '/management/accounts',
-        },
-        {
-            label: 'Impor Roster',
-            hint: 'Unggah XLSX atomik',
-            href: '/management/roster/import',
-        },
-        {
-            label: 'Konten Publik',
-            hint: 'Riwayat, prestasi & sponsor',
-            href: '/management/content',
-        },
-    ];
-
+    );
+    const tasks = $derived(
+        [
+            {
+                count: pending.negotiations,
+                label: 'Tinjau negosiasi scrim',
+                href: '/management/scrims',
+            },
+            {
+                count: pending.unplaced,
+                label: 'Periksa profil aktif tanpa divisi',
+                href: '/management/players',
+            },
+        ].filter((task) => task.count),
+    );
     onMount(() => {
         if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
             return;
@@ -164,8 +141,7 @@
                 Command Overview
             </h1>
             <p class="mt-1 text-sm text-[var(--nexus-text-secondary)]">
-                Pusat operasi harian Luxury Elite — angka berasal langsung dari
-                database aktif.
+                Tinjau tugas dan aktivitas pengurus.
             </p>
         </div>
         <span
@@ -175,7 +151,7 @@
         </span>
     </header>
 
-    <!-- Daily Actions + Recruitment Status -->
+    <!-- Pending work + Recruitment Status -->
     <div class="grid gap-4 lg:grid-cols-12">
         <article
             data-command-card
@@ -186,9 +162,11 @@
                     <p
                         class="font-mono text-xs tracking-widest text-[var(--nexus-gold)] uppercase"
                     >
-                        AKSI CEPAT HARIAN
+                        TINDAK LANJUT
                     </p>
-                    <h2 class="mt-1 text-lg font-semibold">Operasi Pengurus</h2>
+                    <h2 class="mt-1 text-lg font-semibold">
+                        Pekerjaan tertunda
+                    </h2>
                 </div>
                 <Link
                     href="/management/alliance/campaigns"
@@ -198,37 +176,24 @@
                     <ArrowUpRight class="size-4" />
                 </Link>
             </div>
-            <nav
-                aria-label="Aksi cepat harian pengurus"
-                class="mt-4 grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3"
-            >
-                {#each dailyActions as action, index (action.href)}
-                    <Link
-                        href={action.href}
-                        class="group flex min-h-14 items-center justify-between gap-3 rounded-lg border border-[var(--nexus-border)] bg-[var(--nexus-glass)] px-3.5 py-2.5 transition-colors hover:border-[var(--nexus-cyan)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nexus-cyan)] motion-safe:active:scale-[0.98]"
-                    >
-                        <span class="min-w-0">
-                            <span class="flex items-center gap-2">
-                                <span
-                                    class="font-mono text-[11px] text-[var(--nexus-text-muted)]"
-                                    aria-hidden="true">0{index + 1}</span
-                                >
-                                <span
-                                    class="truncate text-sm font-semibold group-hover:text-[var(--nexus-cyan)]"
-                                    >{action.label}</span
-                                >
-                            </span>
-                            <span
-                                class="mt-0.5 block truncate text-xs text-[var(--nexus-text-muted)]"
-                                >{action.hint}</span
-                            >
-                        </span>
-                        <ArrowUpRight
-                            class="size-4 shrink-0 text-[var(--nexus-text-muted)] group-hover:text-[var(--nexus-cyan)]"
-                        />
-                    </Link>
-                {/each}
-            </nav>
+            <ul class="mt-3 divide-y divide-[var(--nexus-border)]">
+                {#each tasks as task (task.href)}<li>
+                        <Link
+                            href={task.href}
+                            class="flex min-h-12 items-center gap-3 py-2 text-sm hover:text-[var(--nexus-cyan)] motion-safe:active:scale-[0.98]"
+                            ><strong
+                                class="font-mono text-lg text-[var(--nexus-gold)]"
+                                >{task.count}</strong
+                            ><span class="flex-1">{task.label}</span
+                            ><ArrowUpRight
+                                aria-hidden="true"
+                                class="size-4"
+                            /></Link
+                        >
+                    </li>{:else}<li class="text-sm">
+                        Tidak ada tugas tertunda di daftar ini.
+                    </li>{/each}
+            </ul>
         </article>
 
         <article

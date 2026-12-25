@@ -3,17 +3,21 @@
 namespace App\Http\Controllers;
 
 use App\Models\CalendarEvent;
+use App\Models\DivisionPlacement;
 use App\Models\PlayerProfile;
 use App\Models\ScrimMatch;
 use App\Models\SiteSetting;
+use App\Support\RolePreview;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class DashboardController
 {
-    public function index(): Response
+    public function index(Request $request): Response
     {
         $now = CarbonImmutable::now('UTC');
 
@@ -21,7 +25,9 @@ class DashboardController
             'nextMatch' => $this->nextMatch($now),
             'briefing' => $this->briefing($now),
             'rosterSummary' => $this->rosterSummary(),
-            'recentActivity' => $this->recentActivity($now),
+            'myTeams' => $this->myTeams($request),
+            'agenda' => $this->events($now, true),
+            'recentActivity' => $this->events($now, false),
         ]);
     }
 
@@ -32,23 +38,19 @@ class DashboardController
             return null;
         }
 
-        $match = ScrimMatch::query()
-            ->whereNotNull('calendar_event_id')
-            ->whereIn('status', ScrimMatch::MEMBER_VISIBLE_STATUSES)
-            ->whereHas('calendarEvent', fn ($q) => $q
-                ->where('category', 'scrim')
-                ->where('status', '!=', 'cancelled')
-                ->where('ends_at', '>=', $now))
-            ->with(['division:id,slug,name', 'team:id,name', 'calendarEvent'])
-            ->get()
-            ->sortBy(fn (ScrimMatch $m) => $m->calendarEvent?->starts_at?->timestamp ?? PHP_INT_MAX)
+        $event = $this->visibleEvents()
+            ->where('category', 'scrim')
+            ->where('status', '!=', 'completed')
+            ->where('ends_at', '>', $now)
+            ->whereHas('scrimMatch', fn ($q) => $q->whereIn('status', ['CONFIRMED', 'LIVE']))
+            ->with(['scrimMatch.division:id,slug,name', 'scrimMatch.team:id,name'])
+            ->orderBy('starts_at')
+            ->orderBy('id')
             ->first();
-
-        if (! $match || ! $match->calendarEvent || ! $match->division) {
+        $match = $event?->scrimMatch;
+        if (! $match || ! $match->division) {
             return null;
         }
-
-        $event = $match->calendarEvent;
         $openRoom = $match->open_room_at ?? $event->starts_at;
         $startGame = $match->start_game_at ?? $openRoom?->addMinutes(15);
 
@@ -64,6 +66,7 @@ class DashboardController
             'date_wib' => $openRoom?->copy()->setTimezone('Asia/Jakarta')->format('d M Y'),
             'open_room_wib' => $openRoom?->copy()->setTimezone('Asia/Jakarta')->format('H:i'),
             'start_game_wib' => $startGame?->copy()->setTimezone('Asia/Jakarta')->format('H:i'),
+            'event_id' => (int) $event->id,
             'calendar_date' => $event->starts_at?->copy()->setTimezone('Asia/Jakarta')->format('Y-m-d'),
         ];
     }
@@ -74,22 +77,22 @@ class DashboardController
         $items = [];
 
         if (Schema::hasTable('calendar_events')) {
-            $upcoming = CalendarEvent::query()
-                ->where('status', '!=', 'cancelled')
+            $upcoming = $this->visibleEvents()->where('status', '!=', 'completed')
                 ->where('starts_at', '>=', $now)
                 ->where('starts_at', '<=', $now->addDays(7))
                 ->count();
             $items[] = [
                 'label' => 'Agenda 7 Hari',
-                'text' => $upcoming > 0 ? "{$upcoming} jadwal aktif terdaftar di kalender LX." : 'Belum ada agenda dalam 7 hari ke depan.',
+                'text' => $upcoming > 0 ? "{$upcoming} jadwal." : 'Belum ada jadwal.',
             ];
         }
 
         if (Schema::hasTable('site_settings')) {
-            $open = SiteSetting::query()->value('recruitment_open');
+            $settings = SiteSetting::find(1);
+            $open = $settings?->recruitment_open && filled($settings->recruitment_url);
             $items[] = [
                 'label' => 'Rekrutmen',
-                'text' => $open ? 'Pendaftaran anggota baru sedang dibuka.' : 'Pendaftaran anggota baru saat ini ditutup.',
+                'text' => $open ? 'Dibuka.' : 'Ditutup.',
             ];
         }
 
@@ -109,23 +112,60 @@ class DashboardController
         return ['active' => $active, 'published' => $published];
     }
 
-    /** @return list<array{id: int, title: string, category: string, when_wib: string}> */
-    private function recentActivity(CarbonImmutable $now): array
+    private function myTeams(Request $request): array
+    {
+        if (RolePreview::current($request) || ! Schema::hasTable('division_placements') || ! Schema::hasTable('teams') || ! Schema::hasTable('player_profiles')) {
+            return [];
+        }
+
+        return DivisionPlacement::whereHas('playerProfile', fn ($q) => $q
+            ->where('user_id', $request->user()->id)
+            ->where('status', 'active'))
+            ->whereNotNull('team_id')
+            ->with(['team:id,name', 'division:id,name'])
+            ->get()
+            ->map(fn ($p) => ['division' => $p->division->name, 'name' => $p->team->name])
+            ->all();
+    }
+
+    private function visibleEvents(): Builder
+    {
+        $query = CalendarEvent::query()->where('status', '!=', 'cancelled');
+        if (Schema::hasTable('scrim_matches')) {
+            // Match the member calendar projection, including nullable team identity.
+            $query
+                ->where(fn ($q) => $q->doesntHave('scrimMatch')
+                    ->orWhereHas('scrimMatch', fn ($m) => $m->whereIn('status', ScrimMatch::MEMBER_VISIBLE_STATUSES)
+                        ->where('calendar_events.category', 'scrim')
+                        ->whereHas('division')
+                        ->whereColumn('calendar_events.division_id', 'scrim_matches.division_id')
+                        ->where(fn ($q) => $q
+                            ->whereColumn('calendar_events.team_id', 'scrim_matches.team_id')
+                            ->orWhere(fn ($q) => $q->whereNull('calendar_events.team_id')->whereNull('scrim_matches.team_id')))));
+        }
+
+        return $query;
+    }
+
+    private function events(CarbonImmutable $now, bool $upcoming): array
     {
         if (! Schema::hasTable('calendar_events')) {
             return [];
         }
+        $query = $this->visibleEvents();
+        if ($upcoming) {
+            $query->where('status', '!=', 'completed')->where('starts_at', '>', $now)->orderBy('starts_at')->limit(5);
+        } else {
+            $query->whereBetween('starts_at', [$now->subDays(7), $now])->orderByDesc('starts_at')->limit(4);
+        }
 
-        return CalendarEvent::query()
-            ->where('status', '!=', 'cancelled')
-            ->where('starts_at', '>=', $now->subDays(7))
-            ->orderByDesc('starts_at')
-            ->limit(4)
+        return $query->orderBy('id')
             ->get(['id', 'title', 'category', 'starts_at'])
             ->map(fn (CalendarEvent $e): array => [
                 'id' => (int) $e->id,
-                'title' => (string) $e->title,
+                'title' => $e->category === 'scrim' ? 'Scrim LX' : (string) $e->title,
                 'category' => (string) $e->category,
+                'calendar_date' => $e->starts_at->setTimezone(CalendarEvent::TIMEZONE)->toDateString(),
                 'when_wib' => $e->starts_at?->copy()->setTimezone('Asia/Jakarta')->format('d M · H:i') ?? '-',
             ])
             ->all();

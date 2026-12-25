@@ -42,7 +42,7 @@ with sync_playwright() as p:
     context, page = open_context()
     login(page, "qa-calendar-manager", "/dashboard")
     page.goto(BASE + "/management/scrims")
-    expect(page.get_by_role("heading", name="SCRIM NEGOTIATION", exact=True)).to_be_visible()
+    expect(page.get_by_role("heading", name="Negosiasi", exact=True)).to_be_visible()
     expect(page.get_by_role("heading", name="Papan negosiasi")).to_be_visible()
     expect(page.locator('[data-state="empty"]')).to_be_visible()
     expect(page.get_by_text("Bid · Negosiasi")).to_be_visible()
@@ -51,8 +51,8 @@ with sync_playwright() as p:
     page.screenshot(path=str(OUT / "scrim-board-empty.png"), full_page=True)
 
     page.get_by_role("link", name="Buat Scrim").click()
-    page.wait_for_url("**/management/scrims/builder")
-    expect(page.get_by_role("heading", name="SCRIM BUILDER", exact=True)).to_be_visible()
+    page.wait_for_url("**/management/scrims/builder?from=negotiation")
+    expect(page.get_by_role("heading", name="Buat Scrim", exact=True)).to_be_visible()
     for step in range(1, 6):
         expect(page.locator(f"#builder-step-{step}")).to_be_visible()
     expect(page.locator("[data-review]")).to_be_visible()
@@ -77,7 +77,7 @@ with sync_playwright() as p:
         else None,
     )
     page.get_by_role("button", name="Simpan").click()
-    page.wait_for_url("**/management/scrims")
+    page.wait_for_url("**/management/scrims?division=detonation")
     assert len(requests) == 1, f"Expected one builder request, got {len(requests)}"
     expect(page.locator('[data-state="empty"]')).to_have_count(0)
     cards = page.locator("[data-match-id]")

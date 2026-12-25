@@ -53,6 +53,7 @@
         options,
         staff = false,
         owner = false,
+        placementFirst = false,
         delegated = false,
         accounts = [],
     }: {
@@ -61,6 +62,7 @@
         options: Options;
         staff?: boolean;
         owner?: boolean;
+        placementFirst?: boolean;
         delegated?: boolean;
         accounts?: { id: number; username: string }[];
     } = $props();
@@ -196,6 +198,7 @@
 </script>
 
 <form onsubmit={submit} class="grid gap-3 sm:grid-cols-2">
+    {#if placementFirst}{@render placementFields()}{/if}
     <label class="grid gap-1 text-sm"
         >IGN<Input
             name="ign"
@@ -336,43 +339,7 @@
             Saya telah memperoleh persetujuan pemilik untuk IGN dan foto ini.
         </label>
     {/if}
-    {#each options.divisions as division (division.id)}
-        {@const current = profile?.placements?.find(
-            (placement) => placement.division_id === division.id,
-        )}
-        <fieldset
-            class="grid gap-2 border p-3 text-sm sm:col-span-2 sm:grid-cols-3"
-        >
-            <legend>{division.name}</legend>
-            <label class="grid gap-1"
-                >Tim<select
-                    class={select}
-                    name={`team_${division.id}`}
-                    value={current?.team_id ?? ''}
-                    ><option value="">Tanpa tim</option
-                    >{#each division.teams as team (team.id)}<option
-                            value={team.id}>{team.name}</option
-                        >{/each}</select
-                ></label
-            >
-            <label class="grid gap-1"
-                >Slot<select
-                    class={select}
-                    name={`slot_${division.id}`}
-                    value={current?.slot ?? 'starter'}
-                    ><option value="starter">Starter</option><option
-                        value="substitute">Substitute</option
-                    ></select
-                ></label
-            >
-            {#if division.slug === 'warfare'}<label class="grid gap-1"
-                    >Kode skuad<Input
-                        name={`squad_${division.id}`}
-                        value={current?.squad_code ?? ''}
-                    /></label
-                >{/if}
-        </fieldset>
-    {/each}
+    {#if !placementFirst}{@render placementFields()}{/if}
     {#if !staff && !profile?.user}<label
             class="grid gap-1 text-sm sm:col-span-2"
             >Akun login<select bind:value={mode} class={select}
@@ -443,3 +410,43 @@
         >{busy ? 'Menyimpan…' : 'Simpan profil'}</Button
     >
 </form>
+
+{#snippet placementFields()}
+    {#each options.divisions as division (division.id)}
+        {@const current = profile?.placements?.find(
+            (placement) => placement.division_id === division.id,
+        )}
+        <fieldset
+            class="grid gap-2 border p-3 text-sm sm:col-span-2 sm:grid-cols-3"
+        >
+            <legend>{division.name}</legend>
+            <label class="grid gap-1"
+                >Tim<select
+                    class={select}
+                    name={`team_${division.id}`}
+                    value={current?.team_id ?? ''}
+                    ><option value="">Tanpa tim</option
+                    >{#each division.teams as team (team.id)}<option
+                            value={team.id}>{team.name}</option
+                        >{/each}</select
+                ></label
+            >
+            <label class="grid gap-1"
+                >Slot<select
+                    class={select}
+                    name={`slot_${division.id}`}
+                    value={current?.slot ?? 'starter'}
+                    ><option value="starter">Starter</option><option
+                        value="substitute">Substitute</option
+                    ></select
+                ></label
+            >
+            {#if division.slug === 'warfare'}<label class="grid gap-1"
+                    >Kode skuad<Input
+                        name={`squad_${division.id}`}
+                        value={current?.squad_code ?? ''}
+                    /></label
+                >{/if}
+        </fieldset>
+    {/each}
+{/snippet}

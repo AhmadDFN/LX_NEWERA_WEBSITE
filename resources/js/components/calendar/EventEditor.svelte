@@ -14,6 +14,7 @@
         people,
         close,
         copy,
+        edit,
     }: {
         event?: CalendarEvent | null;
         duplicate?: boolean;
@@ -23,6 +24,7 @@
         people: Person[];
         close: () => void;
         copy: () => void;
+        edit?: () => void;
     } = $props();
 
     function initial() {
@@ -529,7 +531,7 @@
             </div>
         </form>
     {:else if event}
-        <div class="mt-5 space-y-3">
+        <div class="mt-5 space-y-3 wrap-anywhere">
             <h3 class="text-lg font-semibold break-words">{event.title}</h3>
             <p class="text-sm">
                 {categories[event.category]} · {statuses[event.status]}
@@ -559,6 +561,11 @@
             {#if event.notes}<p class="text-sm break-words whitespace-pre-wrap">
                     {event.notes}
                 </p>{/if}
+            {#if edit}<Button
+                    type="button"
+                    class="min-h-11 w-full motion-safe:active:scale-[0.97] sm:w-auto"
+                    onclick={edit}>Edit jadwal</Button
+                >{/if}
         </div>
     {/if}
 </dialog>

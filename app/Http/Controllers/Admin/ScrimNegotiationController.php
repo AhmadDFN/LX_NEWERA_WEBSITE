@@ -20,7 +20,9 @@ class ScrimNegotiationController
         // mayManage ability (effective-role + privileged-authentication aware).
         Gate::authorize('create', ScrimMatch::class);
 
+        $division = $this->division($request);
         $matches = ScrimMatch::query()
+            ->when($division, fn ($q) => $q->whereHas('division', fn ($d) => $d->where('slug', $division)))
             ->whereNull('calendar_event_id')
             ->whereIn('status', ['BID', 'NEGOTIABLE'])
             ->with(['division:id,slug,name', 'team:id,name'])
@@ -61,12 +63,38 @@ class ScrimNegotiationController
         abort_unless($this->available(), 503);
         $filters = $request->validate(['q' => ['nullable', 'string', 'max:100']]);
         $query = trim($filters['q'] ?? '');
+        $division = $this->division($request);
+        $matches = $request->query('tab') === 'matches';
+        $tab = $matches ? 'matches' : 'records';
+        $match = $request->integer('match') ?: null;
+        $columns = ['id', 'division_id', 'opponent', 'status', 'version'];
+        if ($matches) {
+            abort_unless(Schema::hasColumns('scrim_matches', ['open_room_at', 'scheduled_ends_at']), 503);
+            array_push($columns, 'calendar_event_id', 'open_room_at', 'scheduled_ends_at');
+        }
         $records = ScrimMatch::query()->with('division:id,name')
-            ->when($query !== '', fn ($builder) => $builder->where('opponent', 'like', '%'.$query.'%'))
-            ->orderByDesc('id')->simplePaginate(20, ['id', 'division_id', 'opponent', 'status', 'version'])
-            ->appends(['q' => $query]);
+            ->when($division, fn ($q) => $q->whereHas('division', fn ($d) => $d->where('slug', $division)))
+            ->when($match, fn ($q) => $q->whereKey($match))
+            ->when(! $match && $query !== '', fn ($builder) => $builder->where('opponent', 'like', '%'.$query.'%'))
+            ->orderByDesc('id')->simplePaginate(20, $columns, 'page', $match ? 1 : null)
+            ->appends(['q' => $query, 'division' => $division, 'tab' => $tab, 'match' => $match]);
+        if ($matches) {
+            $records->through(fn (ScrimMatch $row) => [
+                'id' => $row->id, 'division' => $row->division?->only('name'), 'opponent' => $row->opponent,
+                'status' => $row->status, 'version' => $row->version, 'scheduled' => $row->calendar_event_id !== null,
+                'open_room_at' => $row->open_room_at?->setTimezone('Asia/Jakarta')->format('Y-m-d\TH:i'),
+                'ends_at' => $row->scheduled_ends_at?->setTimezone('Asia/Jakarta')->format('Y-m-d\TH:i'),
+            ]);
+        }
 
-        return Inertia::render('admin/ScrimRecords', ['records' => $records, 'query' => $query]);
+        return Inertia::render('admin/ScrimRecords', compact('records', 'query', 'tab', 'division', 'match'));
+    }
+
+    private function division(Request $request): ?string
+    {
+        $slug = $request->query('division');
+
+        return in_array($slug, DiscordDestinations::SLUGS, true) ? $slug : null;
     }
 
     private function available(): bool

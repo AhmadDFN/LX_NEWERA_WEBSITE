@@ -31,7 +31,7 @@ class ScrimBuilderController
 
         return $request->expectsJson()
             ? response()->json($this->payload($saved), 201)
-            : redirect()->route('management.scrims.index');
+            : $this->destination($saved);
     }
 
     public function update(Request $request, int $match, ScrimBuilder $builder)
@@ -40,7 +40,16 @@ class ScrimBuilderController
 
         return $request->expectsJson()
             ? response()->json($this->payload($saved))
-            : redirect()->route('management.scrims.index');
+            : $this->destination($saved);
+    }
+
+    private function destination(ScrimMatch $saved)
+    {
+        $division = $saved->division?->slug;
+
+        return in_array($saved->status, ['PENDING', 'CONFIRMED'], true)
+        ? redirect()->route('management.scrims.records', ['tab' => 'matches', 'match' => $saved->id, 'division' => $division])
+        : redirect()->route('management.scrims.index', compact('division'));
     }
 
     private function payload(ScrimMatch $match): array

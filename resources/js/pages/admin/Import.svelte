@@ -1,6 +1,7 @@
 <script lang="ts">
     import { router } from '@inertiajs/svelte';
     import Workspace from '@/components/dashboard/Workspace.svelte';
+    import RosterTabs from '@/components/RosterTabs.svelte';
     import { Button } from '@/components/ui/button';
     import { Input } from '@/components/ui/input';
     let {
@@ -85,9 +86,10 @@
     title="Impor roster Excel"
     description="Tambahkan profil pemain baru. Untuk mengubah pemain yang sudah terdaftar, kembali ke roster."
     eyebrow="LX / DATA IMPORT"
-    backHref="/management/players"
-    backLabel="Kembali ke roster"
+    backHref="/management"
+    backLabel="Kembali ke ringkasan"
 >
+    <RosterTabs active="import" />
     <ol
         aria-label="Tahapan impor roster"
         class="grid grid-cols-2 gap-2 md:grid-cols-4"

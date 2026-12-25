@@ -1,5 +1,6 @@
 <script lang="ts">
     import { Link, router } from '@inertiajs/svelte';
+    import Globe from 'lucide-svelte/icons/globe';
     import LogOut from 'lucide-svelte/icons/log-out';
     import Settings from 'lucide-svelte/icons/settings';
     import {
@@ -44,8 +45,15 @@
                 onclick={props.onClick}
             >
                 <Settings class="mr-2 h-4 w-4" />
-                Settings
+                Pengaturan Akun
             </Link>
+        {/snippet}
+    </DropdownMenuItem>
+    <DropdownMenuItem asChild>
+        {#snippet children(props)}
+            <Link class={props.class} href="/" onclick={props.onClick}
+                ><Globe class="mr-2 size-4" />Kunjungi Website</Link
+            >
         {/snippet}
     </DropdownMenuItem>
 </DropdownMenuGroup>

@@ -23,12 +23,16 @@ use Throwable;
 
 class RosterController
 {
-    public function index()
+    public function index(Request $request)
     {
+        $tab = $request->query('tab');
+        $tab = in_array($tab, ['teams', 'placement'], true) ? $tab : 'players';
+
         return Inertia::render('admin/Roster', [
+            'activeTab' => $tab,
             'base' => '/management/players',
             'profiles' => PlayerProfile::query()->where(fn ($q) => $q->whereNull('user_id')->when(Schema::hasColumn('player_profiles', 'official_staff_key'), fn ($q) => $q->whereNull('official_staff_key'))->orWhereHas('user', fn ($u) => $u->where('role', 'user')))
-                ->with(['user:id,name,email,username', 'placements', 'gameAccounts' => fn ($q) => $q->where('game_slug', 'delta-force')])->orderBy('ign')->paginate(20),
+                ->with(['user:id,name,email,username', 'placements', 'gameAccounts' => fn ($q) => $q->where('game_slug', 'delta-force')])->orderBy('ign')->paginate(20)->appends(['tab' => $tab]),
             'divisions' => Division::with('teams:id,division_id,name')->get(['id', 'slug', 'name']),
             'accounts' => User::where('role', 'user')->whereDoesntHave('playerProfile')->orderBy('username')->get(['id', 'username']),
             'classes' => RosterData::CLASSES, 'vehicles' => RosterData::VEHICLES,

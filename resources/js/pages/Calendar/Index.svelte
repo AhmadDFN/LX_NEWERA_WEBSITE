@@ -1,5 +1,6 @@
 <script lang="ts">
     import { router } from '@inertiajs/svelte';
+    import { onMount } from 'svelte';
     import AppHead from '@/components/AppHead.svelte';
     import {
         addDays,
@@ -27,6 +28,7 @@
         available,
         canEdit,
         selectedDate,
+        selectedEventId,
         today,
         events,
         divisions,
@@ -35,6 +37,7 @@
         available: boolean;
         canEdit: boolean;
         selectedDate: string;
+        selectedEventId: number | null;
         today: string;
         events: CalendarEvent[];
         divisions: Division[];
@@ -52,7 +55,14 @@
     let scrimDrawerOpen = $state(false);
     let duplicate = $state(false);
     let editorKey = $state(0);
-    const route = $derived(canEdit ? '/management/calendar' : '/calendar');
+    let detailOnly = $state(false);
+    onMount(() => {
+        const target = events.find((event) => event.id === selectedEventId);
+
+        if (target) {
+            selectEvent(target, true);
+        }
+    });
     const first = $derived(selectedDate.slice(0, 7) + '-01');
     const start = $derived(weekStart(view === 'week' ? selectedDate : first));
     const days = $derived(
@@ -106,7 +116,7 @@
         }
 
         router.get(
-            route,
+            '/calendar',
             { date },
             { preserveState: true, preserveScroll: true },
         );
@@ -121,6 +131,7 @@
     }
 
     function openEditor(event: CalendarEvent | null = null, copy = false) {
+        detailOnly = false;
         selected = event;
         scrimDrawerOpen = false;
         duplicate = copy;
@@ -128,7 +139,7 @@
         editorOpen = true;
     }
 
-    function selectEvent(event: CalendarEvent) {
+    function selectEvent(event: CalendarEvent, preview = false) {
         if (canEdit && event.scrim) {
             selectedScrim = event;
             scrimDrawerOpen = true;
@@ -138,6 +149,7 @@
         }
 
         openEditor(event);
+        detailOnly = preview;
     }
 
     function resetFilters() {
@@ -148,9 +160,9 @@
     }
 </script>
 
-<AppHead title="LX Calendar" />
+<AppHead title="Jadwal LX" />
 
-<section class="mx-auto w-full min-w-0 max-w-7xl space-y-5 p-4 sm:p-7">
+<section class="mx-auto w-full min-w-0 max-w-7xl space-y-5 py-4 sm:p-7">
     <header class="flex flex-wrap items-end justify-between gap-3">
         <div>
             <p class="font-mono text-xs tracking-widest text-cyan-500">
@@ -160,7 +172,9 @@
                 LX Calendar
             </h1>
             <p class="mt-1 text-sm text-muted-foreground">
-                Kalender bersama · WIB (UTC+7)
+                Jadwal LX · WIB (UTC+7) · {canEdit
+                    ? 'Kelola jadwal'
+                    : 'Hanya baca'}
             </p>
         </div>
         {#if canEdit}
@@ -347,12 +361,14 @@
                     Tidak ada jadwal yang cocok dengan filter kalender ini.
                 </p>
             {/if}
-            <div class="min-w-0 overflow-hidden rounded-xl border bg-card">
+            <div
+                class="min-w-0 overflow-hidden rounded-xl border bg-card max-[352px]:-mx-4 max-[352px]:rounded-none"
+            >
                 <div
                     class="grid grid-cols-7 border-b text-center text-xs font-medium text-muted-foreground"
                 >
                     {#each ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'] as weekday (weekday)}
-                        <div class="p-2">{weekday}</div>
+                        <div class="py-2">{weekday}</div>
                     {/each}
                 </div>
                 <div class="grid grid-cols-7">
@@ -361,7 +377,7 @@
                             onDate(event, date),
                         )}
                         <div
-                            class="min-h-16 min-w-0 space-y-1 border-r border-b p-1 last:border-r-0 sm:min-h-28 {date ===
+                            class="min-h-16 min-w-0 space-y-1 border-r border-b last:border-r-0 sm:min-h-28 sm:p-1 {date ===
                             selectedDate
                                 ? 'bg-cyan-500/10'
                                 : ''}"
@@ -374,7 +390,7 @@
                                     ' jadwal'}
                                 aria-pressed={date === selectedDate}
                                 onclick={() => navigate(date)}
-                                class="min-h-11 min-w-11 w-full rounded-md px-1 text-left text-xs font-semibold hover:bg-muted sm:p-1 sm:text-sm {date ===
+                                class="min-h-11 w-full rounded-md px-1 text-center motion-safe:active:scale-[0.97] sm:text-left text-xs font-semibold hover:bg-muted sm:p-1 sm:text-sm {date ===
                                 today
                                     ? 'text-cyan-500'
                                     : date.slice(0, 7) !==
@@ -398,8 +414,9 @@
                                     {/each}
                                 </span>
                                 <span
-                                    class="block truncate text-[10px] text-cyan-500 sm:hidden"
-                                    >{entries.length} jadwal</span
+                                    aria-hidden="true"
+                                    class="block text-center text-xs text-cyan-500 sm:hidden"
+                                    >{entries.length}</span
                                 >
                                 <div class="hidden space-y-1 sm:block">
                                     {#each entries.slice(0, 2) as event (event.id)}
@@ -449,11 +466,11 @@
                 {/each}
             </section>
         {/if}
-        <p class="text-xs text-muted-foreground">
-            Jadwal internal LX. Publikasi Discord hanya untuk event tersimpan
-            dengan destinasi per-event yang valid; scrim tidak dialihkan ke
-            kalender umum.
-        </p>
+        {#if canEdit}<p class="text-xs text-muted-foreground">
+                Jadwal internal LX. Publikasi Discord hanya untuk event
+                tersimpan dengan destinasi per-event yang valid; scrim tidak
+                dialihkan ke kalender umum.
+            </p>{/if}
     {/if}
 </section>
 
@@ -463,7 +480,10 @@
             event={selected}
             {duplicate}
             date={selectedDate}
-            {canEdit}
+            canEdit={canEdit && !detailOnly}
+            edit={canEdit && detailOnly
+                ? () => openEditor(selected)
+                : undefined}
             {divisions}
             {people}
             close={() => {
