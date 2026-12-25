@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ScrimGame extends Model
 {
-    protected $fillable = ['scrim_match_id', 'division_id', 'scrim_map_id', 'game_number', 'status', 'version'];
+    protected $fillable = ['scrim_match_id', 'division_id', 'scrim_map_id', 'game_number', 'side', 'status', 'version'];
 
     protected function casts(): array
     {

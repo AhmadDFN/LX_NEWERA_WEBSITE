@@ -13,12 +13,14 @@ class ScrimMatch extends Model
 
     public const MEMBER_VISIBLE_STATUSES = ['CONFIRMED', 'LIVE', 'COMPLETED'];
 
-    protected $fillable = ['calendar_event_id', 'division_id', 'team_id', 'status', 'version', 'opponent', 'open_room_at', 'scheduled_ends_at'];
+    protected $fillable = ['calendar_event_id', 'division_id', 'team_id', 'status', 'version', 'opponent', 'open_room_at', 'scheduled_ends_at', 'series_kind', 'series_count', 'negotiation_notes'];
 
     protected function casts(): array
     {
         return [
             'version' => 'integer',
+            'series_count' => 'integer',
+            'negotiation_notes' => 'encrypted',
             'open_room_at' => 'immutable_datetime',
             'scheduled_ends_at' => 'immutable_datetime',
         ];
@@ -47,5 +49,10 @@ class ScrimMatch extends Model
     public function games(): HasMany
     {
         return $this->hasMany(ScrimGame::class);
+    }
+
+    public function contacts(): HasMany
+    {
+        return $this->hasMany(ScrimContact::class);
     }
 }

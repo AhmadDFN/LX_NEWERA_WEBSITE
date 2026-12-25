@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\CalendarEvent;
 use App\Models\Division;
+use App\Models\ScrimContact;
 use App\Models\ScrimGame;
 use App\Models\ScrimMap;
 use App\Models\ScrimMatch;
@@ -22,8 +23,14 @@ class ScrimBuilder
 
     private const INPUTS = [
         'version', 'division_id', 'team_id', 'opponent', 'status',
-        'open_room_at', 'ends_at', 'series_kind', 'series_count', 'games', '_method',
+        'open_room_at', 'ends_at', 'series_kind', 'series_count', 'games',
+        'negotiation_notes', 'contacts', '_method',
     ];
+
+    /** Management-private contacts; channel is a contact channel, not a Discord surface. */
+    private const CHANNELS = ['whatsapp', 'telegram', 'phone', 'email', 'other'];
+
+    private const SIDES = ['attack', 'defend'];
 
     public function store(Request $request): ScrimMatch
     {
@@ -71,12 +78,23 @@ class ScrimBuilder
                 'division_id' => (int) $match->division_id,
                 'team_id' => $match->team_id === null ? null : (int) $match->team_id,
                 'opponent' => $match->opponent,
+                'series_kind' => (string) ($match->series_kind ?? 'fixed'),
+                'series_count' => (int) ($match->series_count ?? 1),
+                'negotiation_notes' => $match->negotiation_notes,
                 'open_room_at' => $match->open_room_at?->copy()->setTimezone(CalendarEvent::TIMEZONE)->format('Y-m-d\TH:i'),
                 'ends_at' => $match->scheduled_ends_at?->copy()->setTimezone(CalendarEvent::TIMEZONE)->format('Y-m-d\TH:i'),
                 'games' => $match->games()->orderBy('game_number')->get()
                     ->map(fn (ScrimGame $game): array => [
                         'game_number' => (int) $game->game_number,
                         'scrim_map_id' => $game->scrim_map_id === null ? null : (int) $game->scrim_map_id,
+                        'side' => $game->side,
+                    ])->all(),
+                'contacts' => $match->contacts()->orderBy('position')->get()
+                    ->map(fn (ScrimContact $contact): array => [
+                        'position' => (int) $contact->position,
+                        'channel' => (string) $contact->channel,
+                        'label' => $contact->label,
+                        'value' => (string) $contact->value,
                     ])->all(),
             ],
             'boardUrl' => route('management.scrims.index'),
@@ -132,6 +150,9 @@ class ScrimBuilder
                 'team_id' => $teamId === null ? null : (int) $teamId,
                 'status' => $data['status'],
                 'opponent' => $data['opponent'] ?? null,
+                'series_kind' => $data['series_kind'],
+                'series_count' => (int) $data['series_count'],
+                'negotiation_notes' => $data['negotiation_notes'] ?? null,
                 'open_room_at' => $openRoomUtc,
                 'scheduled_ends_at' => $endsAtUtc,
             ];
@@ -145,12 +166,14 @@ class ScrimBuilder
             }
 
             $this->syncGames($match, $division->id, $data['games'] ?? []);
+            $this->syncContacts($match, $division->id, $data['contacts'] ?? []);
 
             ActivityLogger::record($request, 'scrim', $matchId === null ? 'scrim.build' : 'scrim.rebuild',
                 'Scrim disusun', 'scrim_match', (int) $match->id, [],
                 ['division_id' => (int) $division->id, 'team_id' => $teamId === null ? null : (int) $teamId,
                     'status' => $data['status'], 'series_kind' => $data['series_kind'],
-                    'series_count' => (int) $data['series_count'], 'version' => (int) $match->version]);
+                    'series_count' => (int) $data['series_count'], 'version' => (int) $match->version,
+                    'game_count' => count($data['games'] ?? []), 'contact_count' => count($data['contacts'] ?? [])]);
 
             return $match->fresh(['games', 'division', 'team']);
         });
@@ -169,20 +192,40 @@ class ScrimBuilder
                 'division_id' => $divisionId,
                 'scrim_map_id' => $game['scrim_map_id'] ?? null,
                 'game_number' => $number,
+                'side' => $game['side'] ?? null,
                 'status' => 'pending',
                 'version' => 1,
             ];
             $current = $existing->get($number);
             if ($current === null) {
                 ScrimGame::query()->create($attributes);
-            } elseif ((int) $current->scrim_map_id !== (int) ($game['scrim_map_id'] ?? 0)) {
-                $current->forceFill(['scrim_map_id' => $attributes['scrim_map_id']])->save();
+            } elseif ((int) $current->scrim_map_id !== (int) ($game['scrim_map_id'] ?? 0) || $current->side !== ($game['side'] ?? null)) {
+                $current->forceFill(['scrim_map_id' => $attributes['scrim_map_id'], 'side' => $attributes['side']])->save();
             }
         }
         foreach ($existing as $number => $game) {
             if (! isset($sent[$number])) {
                 $game->delete();
             }
+        }
+    }
+
+    /**
+     * Contacts are draft metadata owned by the builder: the submitted list replaces
+     * the stored one, and the encrypted value never leaves the management surface.
+     */
+    private function syncContacts(ScrimMatch $match, int $divisionId, array $contacts): void
+    {
+        $match->contacts()->delete();
+        foreach (array_values($contacts) as $index => $contact) {
+            ScrimContact::query()->create([
+                'scrim_match_id' => $match->id,
+                'division_id' => $divisionId,
+                'position' => $index + 1,
+                'channel' => $contact['channel'],
+                'label' => $contact['label'] ?? null,
+                'value' => $contact['value'],
+            ]);
         }
     }
 
@@ -202,8 +245,14 @@ class ScrimBuilder
                     $fail('Best-of harus ganjil.');
                 }
             }],
+            'negotiation_notes' => ['nullable', 'string', 'max:2000'],
+            'contacts' => ['nullable', 'array', 'max:6'],
+            'contacts.*.channel' => ['required', 'string', 'in:'.implode(',', self::CHANNELS)],
+            'contacts.*.label' => ['nullable', 'string', 'max:80'],
+            'contacts.*.value' => ['required', 'string', 'max:120'],
             'games' => ['nullable', 'array', 'max:9'],
             'games.*.game_number' => ['required', 'integer', 'min:1', 'max:9', 'distinct'],
+            'games.*.side' => ['nullable', 'string', 'in:'.implode(',', self::SIDES)],
             'games.*.scrim_map_id' => ['nullable', 'integer', function (string $attribute, mixed $value, \Closure $fail) {
                 if ($value === null) {
                     return;
@@ -219,8 +268,10 @@ class ScrimBuilder
     private function available(): bool
     {
         return Schema::hasTable('scrim_matches')
-            && Schema::hasColumns('scrim_matches', ['division_id', 'team_id', 'calendar_event_id', 'status', 'version', 'opponent', 'open_room_at', 'scheduled_ends_at'])
+            && Schema::hasColumns('scrim_matches', ['division_id', 'team_id', 'calendar_event_id', 'status', 'version', 'opponent', 'open_room_at', 'scheduled_ends_at', 'series_kind', 'series_count', 'negotiation_notes'])
             && Schema::hasTable('scrim_games')
+            && Schema::hasColumns('scrim_games', ['side'])
+            && Schema::hasTable('scrim_contacts')
             && Schema::hasTable('scrim_maps')
             && Schema::hasTable('divisions');
     }

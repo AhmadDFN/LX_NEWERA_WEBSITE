@@ -15,7 +15,12 @@
     type Game = {
         game_number: number;
         scrim_map_id: number | null;
-        side: string;
+        side: 'attack' | 'defend';
+    };
+    type Contact = {
+        channel: string;
+        label: string;
+        value: string;
     };
     type MatchDraft = {
         id: number;
@@ -24,9 +29,17 @@
         division_id: number;
         team_id: number | null;
         opponent: string | null;
+        series_kind: string;
+        series_count: number;
+        negotiation_notes: string | null;
         open_room_at: string | null;
         ends_at: string | null;
-        games: { game_number: number; scrim_map_id: number | null }[];
+        games: {
+            game_number: number;
+            scrim_map_id: number | null;
+            side: string | null;
+        }[];
+        contacts: { channel: string; label: string | null; value: string }[];
     };
     type BuilderProps = {
         divisions: Division[];
@@ -55,12 +68,30 @@
     let status = $state(initial.draft?.status ?? 'BID');
     let openRoomAt = $state(initial.draft?.open_room_at ?? '');
     let endsAt = $state(initial.draft?.ends_at ?? '');
-    let seriesKind = $state<'fixed' | 'bo'>('fixed');
-    let seriesCount = $state(initial.draft?.games.length || 2);
+    let seriesKind = $state<'fixed' | 'bo'>(
+        initial.draft?.series_kind === 'bo' ? 'bo' : 'fixed',
+    );
+    let seriesCount = $state(
+        initial.draft?.series_count ?? initial.draft?.games.length ?? 2,
+    );
+    let notes = $state(initial.draft?.negotiation_notes ?? '');
+    let contacts = $state<Contact[]>(
+        (initial.draft?.contacts ?? []).map((contact) => ({
+            channel: contact.channel,
+            label: contact.label ?? '',
+            value: contact.value,
+        })),
+    );
     let games = $state<Game[]>(
         (initial.draft?.games ?? []).map((game, index) => ({
-            ...game,
-            side: index % 2 === 0 ? 'LX Attack' : 'LX Defend',
+            game_number: game.game_number,
+            scrim_map_id: game.scrim_map_id,
+            side:
+                game.side === 'attack' || game.side === 'defend'
+                    ? game.side
+                    : index % 2 === 0
+                      ? 'attack'
+                      : 'defend',
         })),
     );
     let busy = $state(false);
@@ -112,15 +143,40 @@
 
         for (let index = 0; index < count; index++) {
             const previous = games[index];
+            const sibling = games[index - 1];
             next.push({
                 game_number: index + 1,
                 scrim_map_id: previous?.scrim_map_id ?? null,
-                side: index % 2 === 0 ? 'LX Attack' : 'LX Defend',
+                side:
+                    previous?.side ??
+                    (sibling === undefined
+                        ? 'attack'
+                        : sibling.side === 'attack'
+                          ? 'defend'
+                          : 'attack'),
             });
         }
 
         games = next;
     };
+
+    const channels = ['whatsapp', 'telegram', 'phone', 'email', 'other'];
+    const maxContacts = 6;
+
+    const addContact = () => {
+        if (contacts.length >= maxContacts) {
+            return;
+        }
+
+        contacts = [...contacts, { channel: 'whatsapp', label: '', value: '' }];
+    };
+
+    const removeContact = (index: number) => {
+        contacts = contacts.filter((_, position) => position !== index);
+    };
+
+    const sideLabel = (side: string) =>
+        side === 'defend' ? 'LX Defend' : 'LX Attack';
 
     const statusLabel = (value: string) =>
         ({
@@ -319,7 +375,9 @@
                                     class="grid gap-2 rounded-md border p-3 sm:grid-cols-3"
                                 >
                                     <span class="text-sm"
-                                        >Game {game.game_number} · {game.side}</span
+                                        >Game {game.game_number} · {sideLabel(
+                                            game.side,
+                                        )}</span
                                     >
                                     <label class="grid gap-1 text-sm">
                                         Map
@@ -340,6 +398,21 @@
                                             {/each}
                                         </select>
                                     </label>
+                                    <label class="grid gap-1 text-sm">
+                                        Sisi LX
+                                        <select
+                                            class="rounded-md border bg-background p-2"
+                                            name={`games[${index}][side]`}
+                                            bind:value={game.side}
+                                        >
+                                            <option value="attack"
+                                                >LX Attack</option
+                                            >
+                                            <option value="defend"
+                                                >LX Defend</option
+                                            >
+                                        </select>
+                                    </label>
                                     <input
                                         type="hidden"
                                         name={`games[${index}][game_number]`}
@@ -349,8 +422,9 @@
                             {/each}
                         </ul>
                         <p class="text-xs text-muted-foreground">
-                            Label sisi hanya tampilan (DEMO); belum disimpan
-                            sampai subfase results disetujui.
+                            Sisi LX disimpan per game. Pasangan map dan
+                            pembalikan sisi tetap mengikuti pool divisi; Start
+                            Game masih diturunkan dari Open Room.
                         </p>
                     {/if}
                 </section>
@@ -358,18 +432,86 @@
                 <section
                     class="lx-work-panel space-y-3 p-5"
                     aria-labelledby="builder-step-4"
+                    data-state="contacts-ready"
                 >
                     <h2 id="builder-step-4" class="text-lg font-semibold">
                         4 · Kontak & catatan privat
                     </h2>
-                    <p
-                        class="text-sm text-muted-foreground"
-                        data-state="contacts-unavailable"
-                    >
-                        Belum tersedia: kolom kontak PIC/notes bersifat
-                        management-private dan membutuhkan subfase lanjutan.
-                        Tidak ada nilai yang dikirim atau disimpan.
+                    <p class="text-sm text-muted-foreground">
+                        Management-private: tersimpan terenkripsi, tidak masuk
+                        audit log, tidak tampil di papan negosiasi maupun
+                        kalender member, dan tidak dikirim ke Discord.
                     </p>
+                    {#if contacts.length > 0}
+                        <ul class="space-y-2" aria-label="Kontak privat">
+                            {#each contacts as contact, index (index)}
+                                <li
+                                    class="grid gap-2 rounded-md border p-3 sm:grid-cols-[140px_170px_minmax(0,1fr)_auto]"
+                                >
+                                    <label class="grid gap-1 text-sm">
+                                        Kanal
+                                        <select
+                                            class="rounded-md border bg-background p-2"
+                                            name={`contacts[${index}][channel]`}
+                                            bind:value={contact.channel}
+                                        >
+                                            {#each channels as channel (channel)}
+                                                <option value={channel}
+                                                    >{channel}</option
+                                                >
+                                            {/each}
+                                        </select>
+                                    </label>
+                                    <label class="grid gap-1 text-sm">
+                                        Label
+                                        <input
+                                            class="rounded-md border bg-background p-2"
+                                            maxlength="80"
+                                            name={`contacts[${index}][label]`}
+                                            bind:value={contact.label}
+                                        />
+                                    </label>
+                                    <label class="grid gap-1 text-sm">
+                                        Kontak
+                                        <input
+                                            class="rounded-md border bg-background p-2"
+                                            maxlength="120"
+                                            autocomplete="off"
+                                            name={`contacts[${index}][value]`}
+                                            bind:value={contact.value}
+                                        />
+                                    </label>
+                                    <button
+                                        type="button"
+                                        class="self-end rounded-md border px-3 py-2 text-sm"
+                                        onclick={() => removeContact(index)}
+                                        >Hapus</button
+                                    >
+                                </li>
+                            {/each}
+                        </ul>
+                    {/if}
+                    <div class="flex flex-wrap items-center gap-3">
+                        <button
+                            type="button"
+                            class="rounded-md border px-3 py-2 text-sm disabled:opacity-50"
+                            onclick={addContact}
+                            disabled={contacts.length >= maxContacts}
+                            >Tambah kontak</button
+                        >
+                        <span class="text-xs text-muted-foreground"
+                            >{contacts.length}/{maxContacts} kontak privat.</span
+                        >
+                    </div>
+                    <label class="grid gap-1 text-sm">
+                        Catatan negosiasi
+                        <textarea
+                            class="min-h-24 rounded-md border bg-background p-2"
+                            maxlength="2000"
+                            name="negotiation_notes"
+                            bind:value={notes}
+                        ></textarea>
+                    </label>
                 </section>
 
                 <section
@@ -446,6 +588,10 @@
                             {seriesKind === 'fixed' ? 'Fixed' : 'Best-of'} · {seriesCount}
                             game
                         </dd>
+                    </div>
+                    <div>
+                        <dt class="text-muted-foreground">Kontak privat</dt>
+                        <dd>{contacts.length} kontak · {games.length} game</dd>
                     </div>
                     <div>
                         <dt class="text-muted-foreground">Versi</dt>

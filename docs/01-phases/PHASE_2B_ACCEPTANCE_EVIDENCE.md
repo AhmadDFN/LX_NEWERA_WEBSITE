@@ -1,6 +1,6 @@
 # Phase 2B — Acceptance evidence (2B.1–2B.4)
 
-Status: 2B.1–2B.3 terverifikasi 24–25 Desember 2026 (WIB). 2B.4 negotiation board + Scrim builder terverifikasi pada integration lane 25 Desember 2026; belum dirilis ke produksi. Dokumen ini mengunci bukti acceptance untuk fondasi domain, Calendar Projection Engine, UI kalender tertaut, dan papan negosiasi/builder. Bukan authorization untuk subfase baru atau perubahan Discord.
+Status: 2B.1–2B.3 terverifikasi 24–25 Desember 2026 (WIB). 2B.4 negotiation board + Scrim builder terverifikasi 25 Desember 2026 dan **dirilis ke produksi 25 Des** (deploy 51717780810, `0b5b5b4`). 2B.5 (builder details) terverifikasi di branch `feat/scrim-v2-builder-details`, belum dirilis. Dokumen ini mengunci bukti acceptance untuk fondasi domain, Calendar Projection Engine, UI kalender tertaut, dan papan negosiasi/builder. Bukan authorization untuk subfase baru atau perubahan Discord.
 
 ## Kandidat dan rilis
 
@@ -76,3 +76,20 @@ Skrip GET-only `~/.lx-secrets/closeout-verify.ps1` dan probe read-only terpisah,
 
 - Results/media, Discord manual, override Start Game +15 menit: butuh persetujuan subfase tersendiri.
 - Header security remediation masih PROPOSAL; restore rehearsal produksi terenkripsi penuh, MFA/enforcement, acceptance manajemen terautentikasi, dan parity aset privat/publik masih terbuka.
+
+## Sub-fase 2B.5 — builder details: series, sisi, kontak privat (26 Des)
+
+| Item | Bukti |
+| --- | --- |
+| Branch | `feat/scrim-v2-builder-details`, worktree `D:/LX-scrim-2b5`, base `origin/main` `0b5b5b4`; belum di-merge, belum dirilis |
+| Migrasi additive | `2026_12_26_000001_add_builder_details_to_scrim_tables.php`: `scrim_matches.series_kind`/`series_count`/`negotiation_notes`, `scrim_games.side`, tabel `scrim_contacts` (unik `scrim_match_id+position`, FK komposit ke `scrim_matches(id, division_id)`) |
+| Privasi | `ScrimContact.value` dan `negotiation_notes` cast `encrypted` + `hidden`; nilai tidak masuk payload audit (hanya `game_count`/`contact_count`), tidak tampil di board/kalender/Discord |
+| Layanan | `ScrimBuilder`: simpan series/notes, sisi per game, ganti kontak per rebuild dalam transaksi yang sama, gagal tertutup 503 bila kolom/tabel belum ada |
+| UI | `ScrimBuilder.svelte`: pilih sisi per game, repeater kontak (maks 6, kanal whatsapp/telegram/phone/email/other), catatan negosiasi, baris ringkasan kontak |
+| Test | `ScrimBuilderTest.php` 13 test/107 assertion; `ScrimDomainSchemaTest.php` diperbarui; full Pest 235 test (232 lulus, 3 dilewati), Pint clean |
+| Frontend | eslint clean, prettier clean, svelte-check 0 error, `vite build` sukses (`LX_RELEASE_BUILD=1` untuk `public/lx-build`) |
+| Browser QA lokal | `tests/Browser/scrim_builder_qa.py` lulus terhadap server lokal + DB QA terisolasi (3 screenshot sintetis); aset resmi `public/lx-build` tetap versi committed, refresh CI tertunda billing |
+| Belum | CI GitHub Actions untuk branch ini (blokir billing sampai 1 Jan 2027); deploy produksi 2B.4 lalu 2B.5; aset resmi 2B.5 |
+
+Catatan: run browser QA lokal sempat memakai aset `public/lx-build` committed (versi 2B.4) dan gagal pada `contacts-ready`; setelah rebuild lokal dengan `LX_RELEASE_BUILD=1` QA lulus. Itu membuktikan aset committed harus di-refresh oleh CI sebelum rilis - jangan rilis dengan aset 2B.4.
+
