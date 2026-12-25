@@ -77,7 +77,7 @@ with sync_playwright() as p:
         else None,
     )
     page.get_by_role("button", name="Simpan").click()
-    page.wait_for_url("**/management/scrims")
+    page.wait_for_url("**/management/scrims?division=detonation")
     assert len(requests) == 1, f"Expected one builder request, got {len(requests)}"
     expect(page.locator('[data-state="empty"]')).to_have_count(0)
     cards = page.locator("[data-match-id]")
