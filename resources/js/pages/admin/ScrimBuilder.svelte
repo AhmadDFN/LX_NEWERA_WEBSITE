@@ -3,6 +3,7 @@
     import { untrack } from 'svelte';
     import { SvelteDate } from 'svelte/reactivity';
     import Workspace from '@/components/dashboard/Workspace.svelte';
+    import ScrimAdminTabs from '@/components/scrims/ScrimAdminTabs.svelte';
 
     type Division = { id: number; slug: string; name: string };
     type Team = { id: number; division_id: number; name: string };
@@ -191,8 +192,9 @@
     title="SCRIM BUILDER"
     description="Susun bid, negosiasi, dan rencana series. Menyimpan di sini tidak membuat agenda kalender dan tidak mengirim notifikasi."
     eyebrow="LX / SCRIM CENTER"
-    backHref={builder.boardUrl}
+    backHref="/management"
 >
+    <ScrimAdminTabs active="builder" />
     <Form
         {action}
         method="post"

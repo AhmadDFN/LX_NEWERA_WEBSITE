@@ -1,6 +1,7 @@
 <script lang="ts">
     import { Link } from '@inertiajs/svelte';
     import Workspace from '@/components/dashboard/Workspace.svelte';
+    import ScrimAdminTabs from '@/components/scrims/ScrimAdminTabs.svelte';
 
     type Division = { slug: string; name: string };
     type Negotiation = {
@@ -48,6 +49,7 @@
     eyebrow="LX / SCRIM CENTER"
     backHref="/management"
 >
+    <ScrimAdminTabs active="negotiation" />
     <section class="lx-work-panel space-y-4 p-5" data-workspace-enter>
         <div class="flex flex-wrap items-center justify-between gap-3">
             <div>

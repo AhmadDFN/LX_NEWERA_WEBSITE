@@ -71,18 +71,18 @@
 
     const dailyActions = [
         {
-            label: 'Scrim Center',
-            hint: 'Hasil pertandingan & Media Vault',
+            label: 'Scrim: Hasil & Media',
+            hint: 'Catat skor, koreksi & bukti',
             href: '/management/scrims/records',
         },
         {
-            label: 'Papan Negosiasi',
+            label: 'Scrim: Negosiasi',
             hint: 'Bid & negosiasi sebelum jadwal',
             href: '/management/scrims',
         },
         {
-            label: 'Jadwal & Scrim',
-            hint: 'Kelola agenda kalender resmi',
+            label: 'Kalender Operasional',
+            hint: 'Kelola agenda & jadwal resmi',
             href: '/management/calendar',
         },
         {
