@@ -51,7 +51,7 @@ with sync_playwright() as p:
     page.screenshot(path=str(OUT / "scrim-board-empty.png"), full_page=True)
 
     page.get_by_role("link", name="Buat Scrim").click()
-    page.wait_for_url("**/management/scrims/builder")
+    page.wait_for_url("**/management/scrims/builder?from=negotiation")
     expect(page.get_by_role("heading", name="Buat Scrim", exact=True)).to_be_visible()
     for step in range(1, 6):
         expect(page.locator(f"#builder-step-{step}")).to_be_visible()
