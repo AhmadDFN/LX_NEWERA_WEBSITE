@@ -1,0 +1,1 @@
+import{Ct as e,D as t,I as n,N as r,dt as i,ft as a,tt as o}from"./app-C1aLUArX.js";function s(s,c){let l=r(c,[`children`,`$$slots`,`$$events`,`$$legacy`]),u=[[`path`,{d:`M7 7h10v10`}],[`path`,{d:`M7 17 17 7`}]];t(s,n({name:`arrow-up-right`},()=>l,{get iconNode(){return u},children:(t,n)=>{var r=a(),s=e(r);o(s,c,`default`,{},null),i(t,r)},$$slots:{default:!0}}))}export{s as t};
