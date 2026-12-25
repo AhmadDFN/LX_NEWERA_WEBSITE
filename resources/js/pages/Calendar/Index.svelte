@@ -162,7 +162,7 @@
 
 <AppHead title="Jadwal LX" />
 
-<section class="mx-auto w-full min-w-0 max-w-7xl space-y-5 p-4 sm:p-7">
+<section class="mx-auto w-full min-w-0 max-w-7xl space-y-5 py-4 sm:p-7">
     <header class="flex flex-wrap items-end justify-between gap-3">
         <div>
             <p class="font-mono text-xs tracking-widest text-cyan-500">
@@ -361,7 +361,9 @@
                     Tidak ada jadwal yang cocok dengan filter kalender ini.
                 </p>
             {/if}
-            <div class="min-w-0 overflow-hidden rounded-xl border bg-card">
+            <div
+                class="min-w-0 overflow-hidden rounded-xl border bg-card max-[352px]:-mx-4 max-[352px]:rounded-none"
+            >
                 <div
                     class="grid grid-cols-7 border-b text-center text-xs font-medium text-muted-foreground"
                 >
