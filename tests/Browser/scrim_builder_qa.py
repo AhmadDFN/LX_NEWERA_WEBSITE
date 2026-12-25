@@ -99,5 +99,12 @@ with sync_playwright() as p:
     page.keyboard.press("Tab")
     page.screenshot(path=str(OUT / "scrim-builder-mobile.png"), full_page=True)
 
+    page.goto(page.url.split('/management/')[0] + '/management/scrims/records')
+    page.get_by_role('button', name=re.compile('QA Builder Opponent')).click()
+    expect(page.get_by_text('Hasil hanya tersedia', exact=False)).to_be_visible()
+    expect(page.get_by_role('region', name='Media Vault')).to_be_visible()
+    assert page.evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth')
+    page.set_viewport_size({'width': 1440, 'height': 960})
+    expect(page.get_by_role('heading', name='Hasil pertandingan')).to_be_visible()
     assert errors == [], f"Browser errors: {errors}"
     browser.close()
