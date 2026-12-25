@@ -74,6 +74,8 @@ with sync_playwright() as p:
         "timezone": "Asia/Jakarta",
         "open_room_at": "2026-12-20T23:50",
         "ends_at": "2026-12-21T01:00",
+        "start_game_at": None,
+        "override_reason": "",
     }, schedule_payload
 
     linked = page.get_by_role("button", name=re.compile(r"Scrim · QA Opponent"))

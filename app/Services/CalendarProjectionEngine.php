@@ -15,7 +15,7 @@ use Illuminate\Validation\ValidationException;
 
 class CalendarProjectionEngine
 {
-    private const INPUTS = ['version', 'timezone', 'open_room_at', 'ends_at'];
+    private const INPUTS = ['version', 'timezone', 'open_room_at', 'ends_at', 'start_game_at', 'override_reason'];
 
     public function schedule(Request $request, int $matchId): ScrimMatch
     {
@@ -26,6 +26,8 @@ class CalendarProjectionEngine
             'version' => ['required', 'integer', 'min:1'],
             'timezone' => ['required', 'string', 'in:Asia/Jakarta'],
             'open_room_at' => ['required', 'date_format:Y-m-d\\TH:i', 'after_or_equal:2000-01-01', 'before:2100-01-01'],
+            'start_game_at' => ['sometimes', 'nullable', 'date_format:Y-m-d\\TH:i', 'after_or_equal:open_room_at', 'before:ends_at'],
+            'override_reason' => ['nullable', 'string', 'max:200'],
             'ends_at' => ['required', 'date_format:Y-m-d\\TH:i', 'after:open_room_at', 'before:2100-01-01'],
         ]);
 
@@ -46,6 +48,18 @@ class CalendarProjectionEngine
                 throw ValidationException::withMessages(['status' => 'Hanya scrim pending atau confirmed yang dapat dijadwalkan.']);
             }
 
+            $previous = $match->start_game_override_at;
+            $override = array_key_exists('start_game_at', $data)
+                ? ($data['start_game_at'] === null ? null : CarbonImmutable::createFromFormat('!Y-m-d\\TH:i', $data['start_game_at'], CalendarEvent::TIMEZONE)->utc())
+                : $previous;
+            if ($override && ($override->lt($openRoom) || $override->gte($endsAt))) {
+                throw ValidationException::withMessages(['start_game_at' => 'Sesuaikan Start Game dengan jadwal baru.']);
+            }
+            $changed = $previous?->getTimestamp() !== $override?->getTimestamp();
+            if ($changed && blank($data['override_reason'] ?? null)) {
+                throw ValidationException::withMessages(['override_reason' => 'Isi alasan perubahan Start Game.']);
+            }
+            $oldStart = $match->start_game_at?->toISOString();
             $division = Division::query()->lockForUpdate()->find($match->division_id);
             if (! $division || ! in_array($division->slug, DiscordDestinations::SLUGS, true)) {
                 throw ValidationException::withMessages(['division_id' => 'Scrim wajib memilih divisi yang didukung.']);
@@ -100,6 +114,7 @@ class CalendarProjectionEngine
                 'calendar_event_id' => $event->id,
                 'open_room_at' => $openRoom,
                 'scheduled_ends_at' => $endsAt,
+                'start_game_override_at' => $override,
                 'version' => $match->version + 1,
             ])->save();
 
@@ -108,7 +123,35 @@ class CalendarProjectionEngine
                 ['calendar_event_id' => $event->id, 'division_id' => $match->division_id, 'team_id' => $match->team_id,
                     'open_room_at' => $openRoom->toISOString(), 'ends_at' => $endsAt->toISOString(), 'status' => $match->status]);
 
+            if ($changed) {
+                ActivityLogger::record($request, 'scrim', 'scrim.start_game_override', 'Start Game diubah', 'scrim_match', $match->id,
+                    ['start_game_at' => $oldStart, 'manual' => $previous !== null],
+                    ['start_game_at' => $match->start_game_at->toISOString(), 'manual' => $override !== null, 'reason' => $data['override_reason']]);
+            }
+
             return $match->fresh(['calendarEvent']);
+        });
+    }
+
+    public function overrideStart(Request $request, int $matchId): ScrimMatch
+    {
+        abort_unless($this->available(), 503);
+        abort_if(array_diff(array_keys($request->all()), ['version', 'timezone', 'start_game_at', 'override_reason']) !== [], 403);
+        $request->validate(['start_game_at' => ['present'], 'override_reason' => ['required', 'string', 'max:200']]);
+
+        return DB::transaction(function () use ($request, $matchId): ScrimMatch {
+            $match = ScrimMatch::query()->lockForUpdate()->findOrFail($matchId);
+            Gate::authorize('update', $match);
+            if (! $match->calendar_event_id || ! $match->open_room_at || ! $match->scheduled_ends_at) {
+                throw ValidationException::withMessages(['status' => 'Jadwalkan scrim terlebih dahulu.']);
+            }
+            $schedule = clone $request;
+            $schedule->merge([
+                'open_room_at' => $match->open_room_at->setTimezone(CalendarEvent::TIMEZONE)->format('Y-m-d\TH:i'),
+                'ends_at' => $match->scheduled_ends_at->setTimezone(CalendarEvent::TIMEZONE)->format('Y-m-d\TH:i'),
+            ]);
+
+            return $this->schedule($schedule, $matchId);
         });
     }
 
@@ -143,7 +186,7 @@ class CalendarProjectionEngine
     private function available(): bool
     {
         return Schema::hasTable('scrim_matches')
-            && Schema::hasColumns('scrim_matches', ['division_id', 'team_id', 'calendar_event_id', 'status', 'version', 'opponent', 'open_room_at', 'scheduled_ends_at'])
+            && Schema::hasColumns('scrim_matches', ['division_id', 'team_id', 'calendar_event_id', 'status', 'version', 'opponent', 'open_room_at', 'scheduled_ends_at', 'start_game_override_at'])
             && Schema::hasTable('calendar_events')
             && Schema::hasColumns('calendar_events', ['title', 'category', 'division_id', 'team_id', 'opponent', 'starts_at', 'ends_at', 'status', 'version', 'created_by']);
     }

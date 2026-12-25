@@ -280,6 +280,7 @@ class CalendarController
             'ends_at' => $event->ends_at->setTimezone(CalendarEvent::TIMEZONE)->format('Y-m-d\TH:i'),
             'division' => $event->division?->name,
             'team' => $event->team?->name,
+            'division_slug' => $event->division?->slug,
             'pic' => $event->pic?->playerProfile?->ign ?? ($manage ? $event->pic?->name : null),
             'pic_user_id' => $manage ? $event->pic_user_id : null,
             'series_key' => $manage ? $event->series_key : null,
@@ -306,6 +307,7 @@ class CalendarController
                 'version' => $match->version,
                 'status' => $match->status,
                 'open_room_at' => $toLocalInput($match->open_room_at),
+                'start_game_overridden' => $match->start_game_override_at !== null,
                 'start_game_at' => $toLocalInput($match->start_game_at),
                 'scheduled_ends_at' => $toLocalInput($match->scheduled_ends_at),
             ];

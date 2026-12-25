@@ -21,6 +21,7 @@ export type CalendarEvent = {
     } | null;
     discord_publishable: boolean;
     discord_publish_reason: string | null;
+    division_slug?: string | null;
     division: string | null;
     team: string | null;
     pic: string | null;
@@ -29,6 +30,7 @@ export type CalendarEvent = {
         version: number;
         status: string;
         open_room_at: string | null;
+        start_game_overridden?: boolean;
         start_game_at: string | null;
         scheduled_ends_at: string | null;
     };
@@ -132,4 +134,16 @@ export function onDate(event: CalendarEvent, date: string): boolean {
         event.starts_at < addDays(date, 1) + 'T00:00' &&
         event.ends_at > date + 'T00:00'
     );
+}
+export function divisionDot(event: CalendarEvent): string {
+    switch (event.division_slug) {
+        case 'warfare':
+            return 'bg-cyan-400';
+        case 'detonation':
+            return 'bg-amber-400';
+        case 'operation':
+            return 'bg-emerald-400';
+        default:
+            return 'bg-zinc-400';
+    }
 }

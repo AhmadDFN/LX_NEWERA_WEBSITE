@@ -57,6 +57,11 @@
                     Management/Superadmin.
                 </p>
             </div>
+            <Link
+                href="/management/scrims/records"
+                class="underline underline-offset-4 motion-safe:active:scale-[0.98]"
+                >Semua pertandingan</Link
+            >
             {#if canBuild}
                 <Link
                     href={builderUrl}

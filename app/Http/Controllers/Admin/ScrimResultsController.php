@@ -1,0 +1,43 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Models\ScrimMatch;
+use App\Services\ScrimResults;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\ValidationException;
+
+class ScrimResultsController
+{
+    public function show(int $match, ScrimResults $results): array
+    {
+        return $results->read($this->resolve($match));
+    }
+
+    public function update(Request $request, int $match, ScrimResults $results): array|JsonResponse
+    {
+        try {
+            $model = $this->resolve($match);
+            $data = $request->validate(['version' => 'required|integer|min:1', 'games' => 'required|array|list|max:9', 'games.*' => 'required|array', 'games.*.game_number' => 'required|integer|between:1,9']);
+
+            return $results->save($model, (int) $data['version'], $request->input('games'), $request->user()->id);
+        } catch (ValidationException $e) {
+            return response()->json(['message' => $e->getMessage(), 'errors' => $e->errors()], 422);
+        }
+    }
+
+    private function resolve(int $id): ScrimMatch
+    {
+        Gate::authorize('create', ScrimMatch::class);
+        foreach (['scrim_matches', 'scrim_games', 'scrim_result_revisions'] as $table) {
+            abort_unless(Schema::hasTable($table), 503);
+        }
+        $match = ScrimMatch::findOrFail($id);
+        Gate::authorize('update', $match);
+
+        return $match;
+    }
+}
