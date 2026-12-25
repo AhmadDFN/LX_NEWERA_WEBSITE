@@ -11,9 +11,7 @@
     import Activity from 'lucide-svelte/icons/activity';
     import ArrowUpRight from 'lucide-svelte/icons/arrow-up-right';
     import CalendarDays from 'lucide-svelte/icons/calendar-days';
-    import ClipboardList from 'lucide-svelte/icons/clipboard-list';
     import RadioTower from 'lucide-svelte/icons/radio-tower';
-    import ShieldCheck from 'lucide-svelte/icons/shield-check';
     import Swords from 'lucide-svelte/icons/swords';
     import Users from 'lucide-svelte/icons/users';
     import AppHead from '@/components/AppHead.svelte';
@@ -56,7 +54,6 @@
     const name = $derived(
         page.props.auth.viewAs ? null : page.props.auth.user?.name,
     );
-    const isManager = $derived(role === 'management' || role === 'superadmin');
     const roleLabel = $derived(
         role === 'superadmin'
             ? 'Superadmin'
@@ -210,30 +207,6 @@
                     >
                     <ArrowUpRight class="size-4" aria-hidden="true" />
                 </Link>
-                {#if isManager}
-                    <Link
-                        href="/scrims"
-                        class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--nexus-border)] bg-[var(--nexus-glass)] px-4 py-2.5 text-sm font-medium text-[var(--nexus-text)] transition-colors hover:border-[var(--nexus-cyan)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nexus-cyan)] motion-safe:active:scale-[0.97]"
-                    >
-                        <Swords class="size-4" aria-hidden="true" />
-                        <span>Scrim Center</span>
-                    </Link>
-                    <Link
-                        href="/management/scrims/records"
-                        class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--nexus-border)] bg-[var(--nexus-glass)] px-4 py-2.5 text-sm font-medium text-[var(--nexus-text)] transition-colors hover:border-[var(--nexus-gold)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nexus-cyan)] motion-safe:active:scale-[0.97]"
-                    >
-                        <ClipboardList class="size-4" aria-hidden="true" />
-                        <span>Hasil &amp; Media</span>
-                    </Link>
-                {:else}
-                    <Link
-                        href="/scrims"
-                        class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--nexus-border)] bg-[var(--nexus-glass)] px-4 py-2.5 text-sm font-medium text-[var(--nexus-text)] transition-colors hover:border-[var(--nexus-cyan)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nexus-cyan)] motion-safe:active:scale-[0.97]"
-                    >
-                        <Swords class="size-4" aria-hidden="true" />
-                        <span>Scrim Center</span>
-                    </Link>
-                {/if}
             </div>
         </article>
 
@@ -375,45 +348,4 @@
             </article>
         </div>
     </div>
-
-    {#if isManager}
-        <article
-            class="lx-nexus-panel flex flex-wrap items-center justify-between gap-4 p-5"
-        >
-            <div class="space-y-1">
-                <p
-                    class="font-mono text-xs tracking-widest text-[var(--nexus-gold)] uppercase"
-                >
-                    COMMAND &amp; SCRIM CENTER
-                </p>
-                <p class="text-sm text-[var(--nexus-text-secondary)]">
-                    Akses papan negosiasi, hasil pertandingan, Media Vault, dan
-                    operasional pengurus.
-                </p>
-            </div>
-            <div class="flex flex-wrap gap-2">
-                <Link
-                    href="/management/scrims"
-                    class="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[var(--nexus-border)] px-4 py-2 text-sm font-medium hover:border-[var(--nexus-cyan)]"
-                >
-                    <span>Papan Negosiasi</span>
-                </Link>
-                <Link
-                    href="/management"
-                    class="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[var(--nexus-border)] px-4 py-2 text-sm font-medium hover:border-[var(--nexus-gold)]"
-                >
-                    <span>Command Center</span>
-                </Link>
-                {#if role === 'superadmin'}
-                    <Link
-                        href="/superadmin/system"
-                        class="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[var(--nexus-cyan)]/50 px-4 py-2 text-sm font-medium text-[var(--nexus-cyan)] hover:bg-[var(--nexus-cyan)]/10"
-                    >
-                        <ShieldCheck class="size-4" aria-hidden="true" />
-                        <span>System</span>
-                    </Link>
-                {/if}
-            </div>
-        </article>
-    {/if}
 </div>
