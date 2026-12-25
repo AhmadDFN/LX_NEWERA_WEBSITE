@@ -16,6 +16,7 @@ use App\Http\Controllers\Admin\StaffProfileController;
 use App\Http\Controllers\Admin\SystemController;
 use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\ScrimOverviewController;
 use App\Http\Controllers\Public\HomeController;
 use App\Http\Controllers\Public\RosterController;
 use App\Http\Controllers\ViewAsController;
@@ -56,6 +57,7 @@ Route::get('/roster-avatars/{file}', function (string $file) {
 
 Route::middleware('auth')->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/scrims', [ScrimOverviewController::class, 'index'])->name('scrims.overview');
     Route::get('/calendar', [CalendarController::class, 'index'])->name('calendar.index');
 });
 

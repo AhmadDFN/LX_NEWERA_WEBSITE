@@ -1,0 +1,113 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Division;
+use App\Models\ScrimMatch;
+use App\Services\DiscordDestinations;
+use Carbon\CarbonImmutable;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Schema;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class ScrimOverviewController
+{
+    public function index(Request $request): Response
+    {
+        $divisionFilter = $request->query('division');
+        $divisionFilter = is_string($divisionFilter) && in_array($divisionFilter, DiscordDestinations::SLUGS, true)
+            ? $divisionFilter
+            : null;
+
+        $canManage = Gate::allows('create', ScrimMatch::class);
+        $divisions = Schema::hasTable('divisions')
+            ? Division::query()->whereIn('slug', DiscordDestinations::SLUGS)->orderBy('id')->get(['id', 'slug', 'name'])
+                ->map(fn (Division $d): array => ['slug' => (string) $d->slug, 'name' => (string) $d->name])
+                ->values()->all()
+            : [];
+
+        $now = CarbonImmutable::now('UTC');
+        $featured = null;
+        $upcoming = [];
+        $recentResults = [];
+        $negotiations = [];
+
+        if (Schema::hasTable('scrim_matches') && Schema::hasTable('calendar_events')) {
+            $base = ScrimMatch::query()
+                ->whereNotNull('calendar_event_id')
+                ->whereIn('status', ScrimMatch::MEMBER_VISIBLE_STATUSES)
+                ->when($divisionFilter, fn ($q) => $q->whereHas('division', fn ($d) => $d->where('slug', $divisionFilter)))
+                ->with(['division:id,slug,name', 'team:id,name', 'calendarEvent']);
+
+            $upcomingRows = (clone $base)
+                ->whereHas('calendarEvent', fn ($q) => $q->where('category', 'scrim')->where('status', '!=', 'cancelled')->where('ends_at', '>=', $now))
+                ->get()
+                ->sortBy(fn (ScrimMatch $m) => $m->calendarEvent?->starts_at?->timestamp ?? PHP_INT_MAX)
+                ->values();
+
+            if ($upcomingRows->isNotEmpty()) {
+                $featured = $this->project($upcomingRows->first());
+                $upcoming = $upcomingRows->take(4)->map(fn (ScrimMatch $m) => $this->project($m))->all();
+            }
+
+            $recentResults = (clone $base)
+                ->where('status', 'COMPLETED')
+                ->orderByDesc('id')
+                ->limit(4)
+                ->get()
+                ->map(fn (ScrimMatch $m) => $this->project($m))
+                ->all();
+        }
+
+        if ($canManage && Schema::hasTable('scrim_matches')) {
+            $negotiations = ScrimMatch::query()
+                ->whereNull('calendar_event_id')
+                ->whereIn('status', ['BID', 'NEGOTIABLE'])
+                ->when($divisionFilter, fn ($q) => $q->whereHas('division', fn ($d) => $d->where('slug', $divisionFilter)))
+                ->with(['division:id,slug,name', 'team:id,name'])
+                ->orderByDesc('id')
+                ->limit(4)
+                ->get()
+                ->map(fn (ScrimMatch $m): array => [
+                    'id' => (int) $m->id,
+                    'status' => (string) $m->status,
+                    'opponent' => $m->opponent ?: 'Opponent',
+                    'division' => $m->division?->name ?? '-',
+                ])
+                ->all();
+        }
+
+        return Inertia::render('Scrim/Overview', [
+            'divisions' => $divisions,
+            'activeDivision' => $divisionFilter,
+            'featured' => $featured,
+            'upcoming' => $upcoming,
+            'recentResults' => $recentResults,
+            'negotiations' => $negotiations,
+            'canManage' => $canManage,
+        ]);
+    }
+
+    /** @return array<string, mixed> */
+    private function project(ScrimMatch $m): array
+    {
+        $event = $m->calendarEvent;
+        $open = $m->open_room_at ?? $event?->starts_at;
+        $start = $m->start_game_at ?? $open?->addMinutes(15);
+
+        return [
+            'id' => (int) $m->id,
+            'status' => (string) $m->status,
+            'opponent' => $m->opponent ?: 'Opponent',
+            'team' => $m->team?->name ?? 'LX',
+            'division' => ['slug' => (string) ($m->division?->slug ?? ''), 'name' => (string) ($m->division?->name ?? '')],
+            'series' => $m->series_kind && $m->series_count ? ($m->series_kind === 'bo' ? "BO{$m->series_count}" : "Fixed {$m->series_count}") : '-',
+            'date_wib' => $open?->copy()->setTimezone('Asia/Jakarta')->format('d M Y') ?? '-',
+            'open_room_wib' => $open?->copy()->setTimezone('Asia/Jakarta')->format('H:i') ?? '-',
+            'start_game_wib' => $start?->copy()->setTimezone('Asia/Jakarta')->format('H:i') ?? '-',
+            'calendar_date' => $event?->starts_at?->copy()->setTimezone('Asia/Jakarta')->format('Y-m-d'),
+        ];
+    }
+}

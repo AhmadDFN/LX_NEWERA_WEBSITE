@@ -94,6 +94,12 @@
                 icon: LayoutGrid,
             },
             {
+                id: 'scrim',
+                title: 'Scrim Center',
+                href: '/scrims',
+                icon: Swords,
+            },
+            {
                 id: 'calendar',
                 title: 'Jadwal LX',
                 href: '/calendar',
@@ -146,6 +152,10 @@
 
         if (id === 'lobby') {
             return path === '/dashboard';
+        }
+
+        if (id === 'scrim') {
+            return path.startsWith('/scrims');
         }
 
         if (id === 'calendar') {
