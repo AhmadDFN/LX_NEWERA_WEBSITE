@@ -34,7 +34,7 @@ with sync_playwright() as p:
     )
     page.set_default_timeout(12000)
     assert page.request.get(BASE + "/calendar", max_redirects=0).status == 302
-    login(page, "qa-calendar-manager", "/dashboard")
+    login(page, "qa-calendar-manager")
     expect(page.get_by_role("link", name="Buka Scrim Center")).to_be_visible()
     page.goto(BASE + "/management/calendar?date=2026-12-20")
     expect(page.get_by_role("heading", name="LX Calendar", exact=True)).to_be_visible()
