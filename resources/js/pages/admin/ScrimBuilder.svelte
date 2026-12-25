@@ -3,6 +3,11 @@
     import { untrack } from 'svelte';
     import { SvelteDate } from 'svelte/reactivity';
     import Workspace from '@/components/dashboard/Workspace.svelte';
+    import {
+        backSection,
+        context,
+        scrimLink,
+    } from '@/components/scrims/navigation';
     import ScrimAdminTabs from '@/components/scrims/ScrimAdminTabs.svelte';
 
     type Division = { id: number; slug: string; name: string };
@@ -58,7 +63,11 @@
 
     const initial = untrack(() => ({
         draft: builder.match,
-        firstDivisionId: builder.divisions[0]?.id ?? null,
+        firstDivisionId:
+            builder.divisions.find((d) => d.slug === context().get('division'))
+                ?.id ??
+            builder.divisions[0]?.id ??
+            null,
     }));
 
     let divisionId = $state<number | null>(
@@ -189,10 +198,11 @@
 </script>
 
 <Workspace
-    title="SCRIM BUILDER"
+    title={builder.match ? 'Ubah Scrim' : 'Buat Scrim'}
     description="Susun bid, negosiasi, dan rencana series. Menyimpan di sini tidak membuat agenda kalender dan tidak mengirim notifikasi."
     eyebrow="LX / SCRIM CENTER"
-    backHref="/management"
+    backHref={scrimLink(backSection())}
+    backLabel="Kembali ke Scrim Center"
 >
     <ScrimAdminTabs active="builder" />
     <Form
@@ -537,13 +547,15 @@
                     <div class="flex flex-wrap items-center gap-3">
                         <button
                             type="submit"
-                            class="rounded-md border border-primary bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                            class="motion-safe:active:scale-[0.97] rounded-md border border-primary bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                             disabled={processing || busy || divisionId === null}
                         >
-                            Simpan
+                            {['PENDING', 'CONFIRMED'].includes(status)
+                                ? 'Simpan dan tinjau jadwal'
+                                : 'Simpan'}
                         </button>
                         <a
-                            href={builder.boardUrl}
+                            href={scrimLink(backSection())}
                             class="text-sm underline underline-offset-2"
                             >Batal</a
                         >

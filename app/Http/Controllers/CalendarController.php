@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\UserRole;
+use App\Http\Middleware\EnsurePrivilegedAuthentication;
 use App\Models\CalendarEvent;
 use App\Models\Division;
 use App\Models\Team;
@@ -28,13 +30,15 @@ class CalendarController
         $data = $request->validate([
             'date' => ['sometimes', 'date_format:Y-m-d', 'after_or_equal:2000-01-01', 'before_or_equal:2099-12-31'],
         ]);
+        $manage = in_array(RolePreview::effective($request), [UserRole::Management, UserRole::Superadmin], true)
+            && EnsurePrivilegedAuthentication::permits($request->user(), $request);
+        $eventId = filter_var($request->query('event'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: null;
         $today = CarbonImmutable::today(CalendarEvent::TIMEZONE);
         $selected = isset($data['date']) ? CarbonImmutable::parse($data['date'], CalendarEvent::TIMEZONE) : $today;
         $start = $selected->startOfMonth()->startOfWeek(CarbonImmutable::MONDAY);
         $end = $start->addDays(42);
         $available = Schema::hasTable('calendar_events');
         $scrimAvailable = Schema::hasTable('scrim_matches');
-        $manage = $request->routeIs('management.calendar.index');
         $events = $available
             ? tap(CalendarEvent::with(['division:id,name,slug', 'team:id,name', 'pic:id,name', 'pic.playerProfile:id,user_id,ign']), function ($query) use ($scrimAvailable): void {
                 if ($scrimAvailable) {
@@ -77,6 +81,9 @@ class CalendarController
             'available' => $available,
             'canEdit' => $manage && $available,
             'discordAvailable' => $discordAvailable,
+            'selectedEventId' => $events->first(fn (array $event) => $event['id'] === $eventId
+                && $event['starts_at'] < $selected->addDay()->format('Y-m-d\TH:i')
+                && $event['ends_at'] > $selected->format('Y-m-d\TH:i'))['id'] ?? null,
             'selectedDate' => $selected->toDateString(),
             'today' => $today->toDateString(),
             'events' => $events,

@@ -3,7 +3,6 @@
     import CalendarDays from 'lucide-svelte/icons/calendar-days';
     import ChevronDown from 'lucide-svelte/icons/chevron-down';
     import ClipboardList from 'lucide-svelte/icons/clipboard-list';
-    import FileSpreadsheet from 'lucide-svelte/icons/file-spreadsheet';
     import Globe from 'lucide-svelte/icons/globe';
     import Handshake from 'lucide-svelte/icons/handshake';
     import History from 'lucide-svelte/icons/history';
@@ -68,15 +67,40 @@
     const user = $derived(page.props.auth.user);
     const role = $derived(page.props.auth.effectiveRole);
     const viewAs = $derived(page.props.auth.viewAs);
-    const isCommandArea = $derived(
-        url.currentUrl.startsWith('/management') ||
-            url.currentUrl.startsWith('/superadmin'),
-    );
-    const isSystemRoute = $derived(
-        url.currentUrl.startsWith('/superadmin/system') ||
-            url.currentUrl.startsWith('/superadmin/discord'),
-    );
+    const path = $derived(url.currentUrl.split(/[?#]/)[0]);
+    const activeModule = $derived.by(() => {
+        if (/^\/(management\/)?scrims(\/|$)/.test(path)) {
+            return 'scrim';
+        }
 
+        if (/^\/(management\/)?calendar(\/|$)/.test(path)) {
+            return 'calendar';
+        }
+
+        if (/^\/(roster|management\/(players|roster|teams))(\/|$)/.test(path)) {
+            return 'roster';
+        }
+
+        if (path.startsWith('/superadmin')) {
+            return 'system';
+        }
+
+        if (path.startsWith('/management')) {
+            return 'command';
+        }
+
+        if (path.startsWith('/settings')) {
+            return 'account';
+        }
+
+        return 'lobby';
+    });
+    const isCommandArea = $derived(
+        activeModule === 'command' || activeModule === 'system',
+    );
+    const railTitle = $derived(
+        activeModule === 'system' ? 'System' : 'Management',
+    );
     const roleLabel = $derived(
         role === 'superadmin'
             ? 'Superadmin'
@@ -111,20 +135,14 @@
                 href: '/roster',
                 icon: Users,
             },
-            {
-                id: 'portal',
-                title: 'Portal LX',
-                href: '/',
-                icon: Globe,
-            },
         ];
 
         if (role === 'management' || role === 'superadmin') {
             items.push({
                 id: 'command',
-                title: 'Command Center',
+                title: 'Management',
                 href: '/management',
-                icon: Swords,
+                icon: ClipboardList,
             });
         }
 
@@ -132,7 +150,7 @@
             items.push({
                 id: 'system',
                 title: 'System',
-                href: '/superadmin/system',
+                href: '/superadmin',
                 icon: ShieldCheck,
             });
         }
@@ -147,48 +165,8 @@
         return items;
     });
 
-    function isTileActive(id: string): boolean {
-        const path = url.currentUrl;
-
-        if (id === 'lobby') {
-            return path === '/dashboard';
-        }
-
-        if (id === 'scrim') {
-            return path.startsWith('/scrims');
-        }
-
-        if (id === 'calendar') {
-            return path === '/calendar';
-        }
-
-        if (id === 'roster') {
-            return path === '/roster';
-        }
-
-        if (id === 'portal') {
-            return path === '/';
-        }
-
-        if (id === 'system') {
-            return isSystemRoute;
-        }
-
-        if (id === 'command') {
-            return (
-                (path.startsWith('/management') ||
-                    path.startsWith('/superadmin')) &&
-                !isSystemRoute
-            );
-        }
-
-        if (id === 'account') {
-            return path.startsWith('/settings');
-        }
-
-        return false;
-    }
-
+    const primary = $derived(globalTiles.slice(0, 4));
+    const secondary = $derived(globalTiles.slice(4));
     const railGroups = $derived.by((): RailGroup[] => {
         if (role !== 'management' && role !== 'superadmin') {
             return [];
@@ -196,7 +174,7 @@
 
         const groups: RailGroup[] = [
             {
-                label: 'Operations',
+                label: 'Management',
                 items: [
                     {
                         id: 'ops-overview',
@@ -204,46 +182,16 @@
                         href: '/management',
                         icon: Swords,
                     },
-                    {
-                        id: 'ops-scrims',
-                        title: 'Scrim: Hasil & Media',
-                        href: '/management/scrims/records',
-                        icon: ClipboardList,
-                    },
-                    {
-                        id: 'ops-negotiations',
-                        title: 'Scrim: Negosiasi',
-                        href: '/management/scrims',
-                        icon: Swords,
-                    },
-                    {
-                        id: 'ops-calendar',
-                        title: 'Kalender Operasional',
-                        href: '/management/calendar',
-                        icon: CalendarDays,
-                    },
+                ],
+            },
+            {
+                label: 'Keanggotaan',
+                items: [
                     {
                         id: 'ops-settings',
                         title: 'Rekrutmen',
                         href: '/management/settings',
                         icon: RadioTower,
-                    },
-                ],
-            },
-            {
-                label: 'People',
-                items: [
-                    {
-                        id: 'ppl-roster',
-                        title: 'Roster & Tim',
-                        href: '/management/players',
-                        icon: ClipboardList,
-                    },
-                    {
-                        id: 'ppl-staff',
-                        title: 'Pengurus LX',
-                        href: '/management/staff',
-                        icon: Users,
                     },
                     {
                         id: 'ppl-accounts',
@@ -251,28 +199,33 @@
                         href: '/management/accounts',
                         icon: Users,
                     },
-                    {
-                        id: 'ppl-import',
-                        title: 'Impor Roster',
-                        href: '/management/roster/import',
-                        icon: FileSpreadsheet,
-                    },
                 ],
             },
             {
-                label: 'Public Content',
+                label: 'Organisasi',
                 items: [
                     {
-                        id: 'cnt-public',
-                        title: 'Konten Publik',
-                        href: '/management/content',
-                        icon: Globe,
+                        id: 'ppl-staff',
+                        title: 'Pengurus LX',
+                        href: '/management/staff',
+                        icon: Users,
                     },
                     {
                         id: 'cnt-alliance',
                         title: 'LX Alliance',
                         href: '/management/alliance/campaigns',
                         icon: Handshake,
+                    },
+                ],
+            },
+            {
+                label: 'Konten & aktivitas',
+                items: [
+                    {
+                        id: 'cnt-public',
+                        title: 'Konten Publik',
+                        href: '/management/content',
+                        icon: Globe,
                     },
                     {
                         id: 'cnt-logs',
@@ -284,65 +237,58 @@
             },
         ];
 
-        if (role === 'superadmin') {
-            groups.push({
-                label: 'Governance',
-                items: [
-                    {
-                        id: 'gov-overview',
-                        title: 'Overview System',
-                        href: '/superadmin',
-                        icon: ShieldCheck,
-                    },
-                    {
-                        id: 'gov-accounts',
-                        title: 'Akun & Hak Akses',
-                        href: '/superadmin/accounts',
-                        icon: Users,
-                    },
-                    {
-                        id: 'gov-discord',
-                        title: 'Discord Center',
-                        href: '/superadmin/discord',
-                        icon: RadioTower,
-                    },
-                    {
-                        id: 'gov-system',
-                        title: 'Diagnostik Sistem',
-                        href: '/superadmin/system',
-                        icon: SlidersHorizontal,
-                    },
-                    {
-                        id: 'gov-content',
-                        title: 'Konten Owner',
-                        href: '/superadmin/content',
-                        icon: Globe,
-                    },
-                    {
-                        id: 'gov-logs',
-                        title: 'Audit Governance',
-                        href: '/superadmin/logs',
-                        icon: History,
-                    },
-                ],
-            });
+        if (activeModule === 'system' && role === 'superadmin') {
+            return [
+                {
+                    label: 'Governance',
+                    items: [
+                        {
+                            id: 'gov-overview',
+                            title: 'Ringkasan Sistem',
+                            href: '/superadmin',
+                            icon: ShieldCheck,
+                        },
+                        {
+                            id: 'gov-accounts',
+                            title: 'Akun & Hak Akses',
+                            href: '/superadmin/accounts',
+                            icon: Users,
+                        },
+                        {
+                            id: 'gov-discord',
+                            title: 'Discord Center',
+                            href: '/superadmin/discord',
+                            icon: RadioTower,
+                        },
+                        {
+                            id: 'gov-system',
+                            title: 'Diagnostik Sistem',
+                            href: '/superadmin/system',
+                            icon: SlidersHorizontal,
+                        },
+                        {
+                            id: 'gov-content',
+                            title: 'Konten Owner',
+                            href: '/superadmin/content',
+                            icon: Globe,
+                        },
+                        {
+                            id: 'gov-logs',
+                            title: 'Audit Governance',
+                            href: '/superadmin/logs',
+                            icon: History,
+                        },
+                    ],
+                },
+            ];
         }
 
         return groups;
     });
 
     function isRailActive(href: string): boolean {
-        const path = url.currentUrl;
-
         if (href === '/management' || href === '/superadmin') {
             return path === href;
-        }
-
-        if (href === '/management/players') {
-            return (
-                path.startsWith('/management/players') ||
-                path.startsWith('/management/roster')
-            );
         }
 
         return path === href || path.startsWith(`${href}/`);
@@ -470,8 +416,9 @@
                 {@const Icon = tile.icon}
                 <Link
                     href={tile.href}
+                    aria-current={activeModule === tile.id ? 'page' : undefined}
                     class="lx-nexus-tile motion-safe:active:scale-[0.97]"
-                    data-active={isTileActive(tile.id) ? 'true' : 'false'}
+                    data-active={activeModule === tile.id ? 'true' : 'false'}
                 >
                     <span class="lx-nexus-tile-inner">
                         <Icon class="size-4 shrink-0" />
@@ -498,19 +445,19 @@
                                 class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--nexus-border)] bg-[var(--nexus-panel)] px-3.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nexus-cyan)] motion-safe:active:scale-[0.97]"
                             >
                                 <Menu class="size-4" />
-                                <span>Menu Command Center</span>
+                                <span>Menu {railTitle}</span>
                             </button>
                         {/snippet}
                     </SheetTrigger>
                     <SheetContent side="left" class="w-72 overflow-y-auto">
                         <SheetHeader>
-                            <SheetTitle>Command Center</SheetTitle>
+                            <SheetTitle>{railTitle}</SheetTitle>
                             <SheetDescription>
                                 Navigasi modul operasional ({roleLabel}).
                             </SheetDescription>
                         </SheetHeader>
                         <nav
-                            aria-label="Menu kontekstual Command Center"
+                            aria-label="Menu kontekstual {railTitle}"
                             class="mt-4 space-y-5"
                         >
                             {#each railGroups as group (group.label)}
@@ -524,6 +471,11 @@
                                         {@const Icon = item.icon}
                                         <Link
                                             href={item.href}
+                                            aria-current={isRailActive(
+                                                item.href,
+                                            )
+                                                ? 'page'
+                                                : undefined}
                                             onclick={() => (railOpen = false)}
                                             class="lx-nexus-rail-link"
                                             data-active={isRailActive(item.href)
@@ -551,7 +503,7 @@
 
             <!-- Desktop contextual XMB rail (232px) -->
             <aside
-                aria-label="Navigasi Command Center"
+                aria-label="Navigasi {railTitle}"
                 class="hidden lg:block lg:w-[232px] lg:shrink-0"
             >
                 <div class="lx-nexus-rail sticky top-20 space-y-4">
@@ -566,6 +518,9 @@
                                 {@const Icon = item.icon}
                                 <Link
                                     href={item.href}
+                                    aria-current={isRailActive(item.href)
+                                        ? 'page'
+                                        : undefined}
                                     class="lx-nexus-rail-link motion-safe:active:scale-[0.98]"
                                     data-active={isRailActive(item.href)
                                         ? 'true'
@@ -602,61 +557,33 @@
         aria-label="Navigasi mobile"
         class="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--nexus-border)] bg-[var(--nexus-base)]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
     >
-        <div class="grid grid-cols-4 gap-1 px-2 py-1.5">
-            <Link
-                href="/dashboard"
-                class="flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-lg text-[11px] font-medium focus-visible:outline-2 focus-visible:outline-[var(--nexus-cyan)] motion-safe:active:scale-[0.97] {isTileActive(
-                    'lobby',
-                )
-                    ? 'text-[var(--nexus-gold)]'
-                    : ''}"
-            >
-                <LayoutGrid class="size-4" />
-                <span>Lobby</span>
-            </Link>
-            <Link
-                href="/scrims"
-                class="flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-lg text-[11px] font-medium focus-visible:outline-2 focus-visible:outline-[var(--nexus-cyan)] motion-safe:active:scale-[0.97] {isTileActive(
-                    'scrim',
-                )
-                    ? 'text-[var(--nexus-gold)]'
-                    : ''}"
-            >
-                <Swords class="size-4" />
-                <span>Scrim</span>
-            </Link>
-            <Link
-                href="/calendar"
-                class="flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-lg text-[11px] font-medium focus-visible:outline-2 focus-visible:outline-[var(--nexus-cyan)] motion-safe:active:scale-[0.97] {isTileActive(
-                    'calendar',
-                )
-                    ? 'text-[var(--nexus-gold)]'
-                    : ''}"
-            >
-                <CalendarDays class="size-4" />
-                <span>Jadwal</span>
-            </Link>
-            <Link
-                href="/roster"
-                class="flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-lg text-[11px] font-medium focus-visible:outline-2 focus-visible:outline-[var(--nexus-cyan)] motion-safe:active:scale-[0.97] {isTileActive(
-                    'roster',
-                )
-                    ? 'text-[var(--nexus-gold)]'
-                    : ''}"
-            >
-                <Users class="size-4" />
-                <span>Roster</span>
-            </Link>
+        <div class="grid grid-cols-5 gap-1 px-2 py-1.5">
+            {#each primary as item (item.id)}
+                {@const Icon = item.icon}
+                <Link
+                    href={item.href}
+                    aria-current={activeModule === item.id ? 'page' : undefined}
+                    class="flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-lg text-xs font-medium focus-visible:outline-2 focus-visible:outline-[var(--nexus-cyan)] motion-safe:active:scale-[0.97] aria-[current=page]:bg-[var(--nexus-cyan)]/10 aria-[current=page]:font-bold aria-[current=page]:text-[var(--nexus-cyan)]"
+                >
+                    <Icon class="size-4" />
+                    <span>{item.title.split(' ')[0]}</span>
+                </Link>
+            {/each}
             <Sheet bind:open={moreOpen}>
                 <SheetTrigger asChild>
                     {#snippet children(props)}
                         <button
                             type="button"
                             {...props}
-                            class="flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-lg text-[11px] font-medium focus-visible:outline-2 focus-visible:outline-[var(--nexus-cyan)] motion-safe:active:scale-[0.97]"
+                            aria-current={secondary.some(
+                                (item) => item.id === activeModule,
+                            )
+                                ? 'page'
+                                : undefined}
+                            class="aria-[current=page]:text-[var(--nexus-cyan)] aria-[current=page]:font-bold flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-lg text-[11px] font-medium focus-visible:outline-2 focus-visible:outline-[var(--nexus-cyan)] motion-safe:active:scale-[0.97]"
                         >
                             <Menu class="size-4" />
-                            <span>More</span>
+                            <span>Menu</span>
                         </button>
                     {/snippet}
                 </SheetTrigger>
@@ -671,50 +598,26 @@
                         </SheetDescription>
                     </SheetHeader>
                     <div class="mt-4 grid gap-2 pb-4">
-                        <Link
-                            href="/scrims"
-                            onclick={() => (moreOpen = false)}
-                            class="lx-nexus-rail-link"
-                        >
-                            <Swords class="size-4" />
-                            <span>Scrim Center</span>
-                        </Link>
+                        {#each secondary as item (item.id)}
+                            {@const Icon = item.icon}
+                            <Link
+                                href={item.href}
+                                onclick={() => (moreOpen = false)}
+                                class="lx-nexus-rail-link min-h-11 motion-safe:active:scale-[0.98]"
+                                data-active={activeModule === item.id
+                                    ? 'true'
+                                    : 'false'}
+                                ><Icon class="size-4" />{item.title}</Link
+                            >
+                        {/each}
                         <Link
                             href="/"
                             onclick={() => (moreOpen = false)}
                             class="lx-nexus-rail-link"
                         >
                             <Globe class="size-4" />
-                            <span>Portal LX</span>
+                            <span>Kunjungi Website</span>
                         </Link>
-                        <Link
-                            href="/settings/profile"
-                            onclick={() => (moreOpen = false)}
-                            class="lx-nexus-rail-link"
-                        >
-                            <Settings class="size-4" />
-                            <span>Pengaturan Akun</span>
-                        </Link>
-                        {#if role === 'management' || role === 'superadmin'}
-                            <Link
-                                href="/management"
-                                onclick={() => (moreOpen = false)}
-                                class="lx-nexus-rail-link"
-                            >
-                                <Swords class="size-4" />
-                                <span>Command Center</span>
-                            </Link>
-                        {/if}
-                        {#if role === 'superadmin'}
-                            <Link
-                                href="/superadmin/system"
-                                onclick={() => (moreOpen = false)}
-                                class="lx-nexus-rail-link"
-                            >
-                                <ShieldCheck class="size-4" />
-                                <span>System Governance</span>
-                            </Link>
-                        {/if}
                     </div>
                 </SheetContent>
             </Sheet>

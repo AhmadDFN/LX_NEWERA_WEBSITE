@@ -43,7 +43,7 @@ class RosterController extends Controller
             }
         }
 
-        return Inertia::render('Roster/Index', [
+        return Inertia::render(auth()->check() ? 'Roster/Workspace' : 'Roster/Index', [
             'categories' => self::CATEGORIES,
             'membersByCategory' => $membersByCategory,
         ]);

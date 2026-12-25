@@ -12,14 +12,15 @@
 <script lang="ts">
     import { Link } from '@inertiajs/svelte';
     import ArrowUpRight from 'lucide-svelte/icons/arrow-up-right';
-    import CalendarDays from 'lucide-svelte/icons/calendar-days';
+
     import Crosshair from 'lucide-svelte/icons/crosshair';
     import Flame from 'lucide-svelte/icons/flame';
-    import Plus from 'lucide-svelte/icons/plus';
+
     import Shield from 'lucide-svelte/icons/shield';
-    import Swords from 'lucide-svelte/icons/swords';
-    import Trophy from 'lucide-svelte/icons/trophy';
+
     import AppHead from '@/components/AppHead.svelte';
+    import { scrimLink } from '@/components/scrims/navigation';
+    import ScrimAdminTabs from '@/components/scrims/ScrimAdminTabs.svelte';
 
     type MatchSummary = {
         id: number;
@@ -81,62 +82,17 @@
 
 <AppHead title="Scrim Center — LX NEXUS" />
 
-<div class="grid gap-6 lg:grid-cols-12">
-    <!-- REF-02 Contextual XMB Rail (232px / 3 cols) -->
-    <aside class="space-y-3 lg:col-span-3" aria-label="Navigasi Scrim Center">
-        <nav class="lx-nexus-panel space-y-1 p-3">
-            {#if canManage}
-                <Link
-                    href="/management/scrims/builder"
-                    class="mb-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[var(--nexus-gold)] px-4 py-2.5 text-sm font-semibold text-slate-950 transition-opacity hover:opacity-90"
-                >
-                    <Plus class="size-4" aria-hidden="true" />
-                    <span>Buat Scrim</span>
-                </Link>
-            {/if}
-            <Link
-                href="/scrims"
-                class="flex min-h-11 items-center gap-2.5 rounded-md border-l-3 border-l-[var(--nexus-gold)] bg-[var(--nexus-glass)] px-3 py-2 text-sm font-semibold text-[var(--nexus-gold)]"
-            >
-                <Swords class="size-4" aria-hidden="true" />
-                <span>Overview</span>
-            </Link>
-            <Link
-                href="/calendar"
-                class="flex min-h-11 items-center gap-2.5 rounded-md px-3 py-2 text-sm text-[var(--nexus-text-secondary)] hover:bg-[var(--nexus-glass)] hover:text-[var(--nexus-text)]"
-            >
-                <CalendarDays class="size-4" aria-hidden="true" />
-                <span>Jadwal</span>
-            </Link>
-            {#if canManage}
-                <Link
-                    href="/management/scrims"
-                    class="flex min-h-11 items-center gap-2.5 rounded-md px-3 py-2 text-sm text-[var(--nexus-text-secondary)] hover:bg-[var(--nexus-glass)] hover:text-[var(--nexus-text)]"
-                >
-                    <span>Negosiasi</span>
-                </Link>
-                <Link
-                    href="/management/scrims/records"
-                    class="flex min-h-11 items-center gap-2.5 rounded-md px-3 py-2 text-sm text-[var(--nexus-text-secondary)] hover:bg-[var(--nexus-glass)] hover:text-[var(--nexus-text)]"
-                >
-                    <Trophy class="size-4" aria-hidden="true" />
-                    <span>Hasil &amp; Media</span>
-                </Link>
-            {/if}
-        </nav>
-    </aside>
-
-    <!-- Main War Room Workspace (9 cols) -->
-    <div class="space-y-6 lg:col-span-9">
-        <!-- Division Selector Strip: All + 3 Division Cards -->
+<div class="min-w-0 space-y-4 [overflow-wrap:anywhere]">
+    {#if canManage}<ScrimAdminTabs active="overview" />{/if}
+    <div class="space-y-6">
         <div
-            class="grid gap-3 sm:grid-cols-4"
+            class="grid grid-cols-2 gap-3 sm:grid-cols-4"
             role="navigation"
             aria-label="Filter divisi scrim"
         >
             <Link
                 href="/scrims"
-                class={`lx-nexus-panel flex min-h-11 items-center justify-center rounded-lg px-4 py-3 text-sm font-semibold transition-colors ${!activeDivision ? 'border-[var(--nexus-gold)] text-[var(--nexus-gold)]' : 'text-[var(--nexus-text-secondary)] hover:text-[var(--nexus-text)]'}`}
+                class={`lx-nexus-panel motion-safe:active:scale-[0.97] flex min-h-11 items-center justify-center rounded-lg px-4 py-3 text-sm font-semibold transition-colors ${!activeDivision ? 'border-[var(--nexus-gold)] text-[var(--nexus-gold)]' : 'text-[var(--nexus-text-secondary)] hover:text-[var(--nexus-text)]'}`}
             >
                 Semua Divisi
             </Link>
@@ -145,7 +101,7 @@
                 {@const Icon = style.icon}
                 <Link
                     href={`/scrims?division=${div.slug}`}
-                    class={`lx-nexus-panel flex min-h-16 items-center gap-3 rounded-lg px-4 py-3 transition-colors ${style.border} ${activeDivision === div.slug ? 'ring-1 ring-[var(--nexus-gold)]' : ''}`}
+                    class={`lx-nexus-panel motion-safe:active:scale-[0.97] flex min-h-16 items-center gap-3 rounded-lg px-4 py-3 transition-colors ${style.border} ${activeDivision === div.slug ? 'ring-1 ring-[var(--nexus-gold)]' : ''}`}
                 >
                     <Icon
                         class={`size-5 shrink-0 ${style.color}`}
@@ -229,19 +185,11 @@
                         href={featured.calendar_date
                             ? `/calendar?date=${featured.calendar_date}`
                             : '/calendar'}
-                        class="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[var(--nexus-gold)] px-5 py-2.5 text-sm font-semibold text-slate-950"
+                        class="motion-safe:active:scale-[0.97] inline-flex min-h-11 items-center gap-2 rounded-lg bg-[var(--nexus-gold)] px-5 py-2.5 text-sm font-semibold text-slate-950"
                     >
                         <span>Detail Jadwal</span>
                         <ArrowUpRight class="size-4" aria-hidden="true" />
                     </Link>
-                    {#if canManage}
-                        <Link
-                            href="/management/scrims/records"
-                            class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--nexus-border)] px-4 py-2.5 text-sm font-medium"
-                        >
-                            Hasil &amp; Media
-                        </Link>
-                    {/if}
                 </div>
             {:else}
                 <div class="space-y-3" data-state="empty">
@@ -256,7 +204,7 @@
                     {#if activeDivision}
                         <Link
                             href="/scrims"
-                            class="inline-flex min-h-11 items-center text-sm font-medium text-[var(--nexus-cyan)] hover:underline"
+                            class="motion-safe:active:scale-[0.97] inline-flex min-h-11 items-center text-sm font-medium text-[var(--nexus-cyan)] hover:underline"
                         >
                             Tampilkan semua divisi
                         </Link>
@@ -273,7 +221,7 @@
                 <h2
                     class="font-mono text-xs font-semibold tracking-widest text-[var(--nexus-cyan)] uppercase"
                 >
-                    UPCOMING
+                    Mendatang
                 </h2>
                 {#if upcoming.length > 0}
                     <ul class="divide-y divide-[var(--nexus-border)] text-sm">
@@ -287,6 +235,15 @@
                                 >
                                     {item.date_wib} · {item.open_room_wib} WIB
                                 </p>
+                                {#if canManage}<Link
+                                        href={scrimLink(
+                                            'matches',
+                                            item.id,
+                                            'overview',
+                                        )}
+                                        class="inline-flex min-h-11 items-center text-sm text-[var(--nexus-cyan)] underline motion-safe:active:scale-[0.97]"
+                                        >Kelola jadwal</Link
+                                    >{/if}
                             </li>
                         {/each}
                     </ul>
@@ -301,7 +258,7 @@
                 <h2
                     class="font-mono text-xs font-semibold tracking-widest text-[var(--nexus-gold)] uppercase"
                 >
-                    RECENT RESULTS
+                    Hasil terbaru
                 </h2>
                 {#if recentResults.length > 0}
                     <ul class="divide-y divide-[var(--nexus-border)] text-sm">
@@ -315,6 +272,15 @@
                                 >
                                     {item.division.name} · {item.date_wib}
                                 </p>
+                                {#if canManage}<Link
+                                        href={scrimLink(
+                                            'records',
+                                            item.id,
+                                            'overview',
+                                        )}
+                                        class="inline-flex min-h-11 items-center text-sm text-[var(--nexus-cyan)] underline motion-safe:active:scale-[0.97]"
+                                        >Buka hasil</Link
+                                    >{/if}
                             </li>
                         {/each}
                     </ul>
@@ -331,14 +297,8 @@
                         <h2
                             class="font-mono text-xs font-semibold tracking-widest text-[var(--nexus-cyan)] uppercase"
                         >
-                            NEGOTIATION
+                            Negosiasi
                         </h2>
-                        <Link
-                            href="/management/scrims"
-                            class="text-xs text-[var(--nexus-cyan)] hover:underline"
-                        >
-                            Semua
-                        </Link>
                     </div>
                     {#if negotiations.length > 0}
                         <ul
@@ -352,6 +312,15 @@
                                     >
                                         {item.division} · {item.status}
                                     </p>
+                                    {#if canManage}<Link
+                                            href={scrimLink(
+                                                'builder',
+                                                item.id,
+                                                'overview',
+                                            )}
+                                            class="inline-flex min-h-11 items-center text-sm text-[var(--nexus-cyan)] underline motion-safe:active:scale-[0.97]"
+                                            >Lanjutkan</Link
+                                        >{/if}
                                 </li>
                             {/each}
                         </ul>

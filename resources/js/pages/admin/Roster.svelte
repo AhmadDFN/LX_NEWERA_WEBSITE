@@ -6,9 +6,11 @@
         Options,
         Profile,
     } from '@/components/RosterProfileForm.svelte';
+    import RosterTabs from '@/components/RosterTabs.svelte';
     import { Button } from '@/components/ui/button';
     import { Input } from '@/components/ui/input';
     let {
+        activeTab,
         base,
         profiles,
         accounts,
@@ -16,6 +18,7 @@
         classes,
         vehicles,
     }: Options & {
+        activeTab: 'players' | 'teams' | 'placement';
         base: string;
         profiles: {
             data: Profile[];
@@ -25,7 +28,7 @@
         accounts: { id: number; username: string }[];
     } = $props();
     let options = $derived({ divisions, classes, vehicles });
-    let activeTab = $state<'players' | 'teams'>('players');
+
     let search = $state('');
     let pathwayFilter = $state('all');
     let statusFilter = $state('all');
@@ -62,6 +65,7 @@
     backHref="/management"
     backLabel="Kembali ke ringkasan"
 >
+    <RosterTabs active={activeTab} />
     <div class="grid gap-3 sm:grid-cols-2">
         <article class="lx-work-panel p-5" data-workspace-enter>
             <p class="text-sm text-muted-foreground">Profil pada halaman ini</p>
@@ -81,48 +85,18 @@
             </p>
         </article>
     </div>
-    <div
-        role="tablist"
-        aria-label="Submenu Roster dan Tim"
-        class="flex flex-wrap gap-2"
-    >
-        <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'players'}
-            onclick={() => (activeTab = 'players')}
-            class="min-h-11 rounded-lg border px-4 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[var(--nexus-cyan)] motion-safe:active:scale-[0.97]"
-            style:border-color={activeTab === 'players'
-                ? 'var(--nexus-gold-edge)'
-                : 'var(--nexus-border)'}
-            style:background={activeTab === 'players'
-                ? 'var(--nexus-gold-bg)'
-                : 'var(--nexus-panel)'}
-        >
-            Pemain ({profiles.data.length})
-        </button>
-        <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'teams'}
-            onclick={() => (activeTab = 'teams')}
-            class="min-h-11 rounded-lg border px-4 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[var(--nexus-cyan)] motion-safe:active:scale-[0.97]"
-            style:border-color={activeTab === 'teams'
-                ? 'var(--nexus-gold-edge)'
-                : 'var(--nexus-border)'}
-            style:background={activeTab === 'teams'
-                ? 'var(--nexus-gold-bg)'
-                : 'var(--nexus-panel)'}
-        >
-            Tim per Divisi ({divisions.reduce((t, d) => t + d.teams.length, 0)})
-        </button>
-    </div>
-
-    {#if activeTab === 'players'}
-        <details class="lx-work-panel space-y-3 p-5">
-            <summary class="cursor-pointer font-semibold">Tambah member</summary
-            ><RosterProfileForm action={base} {options} {accounts} />
-        </details>
+    {#if activeTab !== 'teams'}
+        {#if activeTab === 'players'}
+            <details class="lx-work-panel space-y-3 p-5">
+                <summary
+                    class="cursor-pointer font-semibold [overflow-wrap:anywhere]"
+                    >Tambah member</summary
+                ><RosterProfileForm action={base} {options} {accounts} />
+            </details>
+        {:else}<p>
+                Pilih pemain untuk mengubah tim dan slot per divisi. Simpan
+                perubahan di akhir formulir.
+            </p>{/if}
         <div class="lx-work-panel space-y-3 p-5">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <h2 class="text-lg font-semibold">Filter &amp; Pencarian</h2>
@@ -195,13 +169,17 @@
                 Tidak ada profil yang cocok dengan pencarian.
             </p>
         {/if}
-        <h2 class="text-xl font-semibold">Profil member</h2>
+        <h2 class="text-xl font-semibold">
+            {activeTab === 'placement' ? 'Penempatan pemain' : 'Profil member'}
+        </h2>
         {#each profiles.data as profile (profile.id)}
             <details
                 class="lx-work-panel space-y-3 p-5"
                 hidden={!matches(profile, normalizedSearch)}
             >
-                <summary class="cursor-pointer font-semibold">
+                <summary
+                    class="cursor-pointer font-semibold [overflow-wrap:anywhere]"
+                >
                     <span class="inline-flex flex-wrap items-center gap-2">
                         <span
                             >{profile.ign} · {profile.pathway} · {profile.status ===
@@ -218,33 +196,49 @@
                                 ? 'Consent publik'
                                 : 'Privat'}</span
                         >
+                        {#if activeTab === 'placement'}
+                            {#each profile.placements as placement (placement.division_id)}
+                                {@const division = divisions.find(
+                                    (d) => d.id === placement.division_id,
+                                )}
+                                <span
+                                    class="text-sm font-normal [overflow-wrap:anywhere]"
+                                    >{division?.name}: {division?.teams.find(
+                                        (team) => team.id === placement.team_id,
+                                    )?.name ?? 'Tanpa tim'} · {placement.slot}</span
+                                >
+                            {:else}<span class="text-sm font-normal"
+                                    >Belum ditempatkan</span
+                                >{/each}
+                        {/if}
                     </span>
                 </summary>
                 <RosterProfileForm
                     action={`${base}/${profile.id}`}
+                    placementFirst={activeTab === 'placement'}
                     {profile}
                     {options}
                     {accounts}
                 />
-                <Form
-                    action={`${base}/${profile.id}`}
-                    method="delete"
-                    onBefore={() =>
-                        confirm(
-                            `Hapus ${profile.ign} secara permanen? Profil, penempatan, avatar, dan akun login yang terhubung akan ikut terhapus. Tindakan ini tidak dapat dibatalkan.`,
-                        )}
-                >
-                    {#snippet children({ processing })}<Button
-                            variant="destructive"
-                            size="sm"
-                            type="submit"
-                            class="motion-safe:active:scale-[0.97]"
-                            disabled={processing}
-                            >{processing
-                                ? 'Menghapus…'
-                                : 'Hapus member'}</Button
-                        >{/snippet}
-                </Form>
+                {#if activeTab === 'players'}<Form
+                        action={`${base}/${profile.id}`}
+                        method="delete"
+                        onBefore={() =>
+                            confirm(
+                                `Hapus ${profile.ign} secara permanen? Profil, penempatan, avatar, dan akun login yang terhubung akan ikut terhapus. Tindakan ini tidak dapat dibatalkan.`,
+                            )}
+                    >
+                        {#snippet children({ processing })}<Button
+                                variant="destructive"
+                                size="sm"
+                                type="submit"
+                                class="motion-safe:active:scale-[0.97]"
+                                disabled={processing}
+                                >{processing
+                                    ? 'Menghapus…'
+                                    : 'Hapus member'}</Button
+                            >{/snippet}
+                    </Form>{/if}
             </details>
         {:else}<p class="text-muted-foreground">
                 Belum ada profil member. Tambah satu profil atau impor Excel.

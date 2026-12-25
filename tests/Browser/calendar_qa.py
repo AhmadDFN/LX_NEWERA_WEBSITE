@@ -37,6 +37,28 @@ with sync_playwright() as p:
     login(page, "qa-calendar-manager", "/calendar")
     page.goto(BASE + "/dashboard")
     expect(page.get_by_role("link", name="Scrim Center").first).to_be_visible()
+    original = page.viewport_size
+    for width in (320, 375, 390, 430, 768, 1024, 1366, 1440, 1920):
+        page.set_viewport_size({'width': width, 'height': 850})
+        nav = page.get_by_role('navigation', name='Navigasi mobile' if width < 768 else 'Navigasi utama LX NEXUS', exact=True)
+        expect(nav).to_be_visible()
+        expect(nav.locator('[aria-current="page"]')).to_have_count(1)
+        assert page.evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth')
+        if width < 768:
+            boxes = nav.locator('a,button').evaluate_all('(els) => els.map(el=>el.getBoundingClientRect().toJSON())')
+            assert len(boxes) == 5 and len({box['top'] for box in boxes}) == 1
+            assert all(min(box['height'],box['width']) >= 44 for box in boxes)
+    page.set_viewport_size({'width': 375, 'height': 812})
+    mobile = page.get_by_role('navigation', name='Navigasi mobile')
+    mobile.get_by_role('button', name='Menu', exact=True).click()
+    sheet = page.get_by_role('dialog')
+    expect(sheet.locator('a[href="/scrims"]')).to_have_count(0)
+    sheet.locator('a[href="/management"]').click()
+    page.wait_for_url('**/management')
+    mobile.locator('a[href="/scrims"]').click()
+    page.wait_for_url('**/scrims')
+    expect(mobile.locator('a[href="/scrims"]')).to_have_attribute('aria-current', 'page')
+    page.set_viewport_size(original)
     page.goto(BASE + "/management/calendar?date=2026-12-20")
     expect(page.get_by_role("heading", name="LX Calendar", exact=True)).to_be_visible()
     expect(page.get_by_role("button", name="Hari ini", exact=True)).to_be_visible()
