@@ -40,7 +40,7 @@ LX NEW ERA combines the public esports portal with role-based management, roster
 
 ## Latest engineering checkpoint
 
-Application baseline: [ed50ca8](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/commit/ed50ca84e94752f0ea46365efb8ad3b2b0ea5305) (24 December 2026).
+Application baseline: [0b5b5b4](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/commit/0b5b5b4106e5ca0181135a6c755fbb87d9acce83) (25 December 2026, Phase 2B.4).
 
 - #96: integrated Phase 2B Scrim candidate onto main (source merge + official asset refresh).
 - #95: host-side smoke execution and rollback-safeguard secret fix.
@@ -102,7 +102,7 @@ composer audit --locked
 
 ## Next priorities
 
-1. Rilis 2B.4 ke produksi: merge integration lane ke `main` lalu jalankan `deploy-production.yml` (dry-run lalu deploy) setelah owner GO.
+1. Rilis 2B.5: merge PR #102 ke `main` lalu jalankan `deploy-production.yml` dengan inventory migrasi `2026_12_26_000001_add_builder_details_to_scrim_tables` setelah owner GO (2B.4 sudah live di `0b5b5b4`).
 2. Keep the Fonnte group catalogue and division targets under periodic review; no repeat sends are needed for the accepted test.
 3. Putuskan Discord closeout: verifikasi manual 3 channel target atau buat ulang/perbarui binding webhook (lihat `docs/01-phases/PHASE_2B_ACCEPTANCE_EVIDENCE.md`).
 4. Close outstanding security, recovery and authenticated management acceptance checks.

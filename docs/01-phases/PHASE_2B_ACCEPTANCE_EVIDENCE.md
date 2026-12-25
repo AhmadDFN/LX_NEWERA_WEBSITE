@@ -1,6 +1,6 @@
 # Phase 2B — Acceptance evidence (2B.1–2B.4)
 
-Status: 2B.1–2B.3 terverifikasi 24–25 Desember 2026 (WIB). 2B.4 negotiation board + Scrim builder terverifikasi pada integration lane 25 Desember 2026; belum dirilis ke produksi. Dokumen ini mengunci bukti acceptance untuk fondasi domain, Calendar Projection Engine, UI kalender tertaut, dan papan negosiasi/builder. Bukan authorization untuk subfase baru atau perubahan Discord.
+Status: 2B.1–2B.3 terverifikasi 24–25 Desember 2026 (WIB). 2B.4 negotiation board + Scrim builder terverifikasi 25 Desember 2026 dan **dirilis ke produksi 25 Des** (deploy 51717780810, `0b5b5b4`). 2B.5 (builder details) terverifikasi di branch `feat/scrim-v2-builder-details`, belum dirilis. Dokumen ini mengunci bukti acceptance untuk fondasi domain, Calendar Projection Engine, UI kalender tertaut, dan papan negosiasi/builder. Bukan authorization untuk subfase baru atau perubahan Discord.
 
 ## Kandidat dan rilis
 
