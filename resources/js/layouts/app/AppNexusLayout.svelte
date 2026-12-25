@@ -555,7 +555,7 @@
     <!-- Mobile bottom navigation (<= 767px) -->
     <nav
         aria-label="Navigasi mobile"
-        class="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--nexus-border)] bg-[var(--nexus-base)]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
+        class="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--nexus-border)] bg-[var(--nexus-base)] pb-[env(safe-area-inset-bottom)] md:hidden"
     >
         <div class="grid grid-cols-5 gap-1 px-2 py-1.5">
             {#each primary as item (item.id)}
