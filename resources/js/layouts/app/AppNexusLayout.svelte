@@ -195,6 +195,18 @@
                         icon: Swords,
                     },
                     {
+                        id: 'ops-scrims',
+                        title: 'Scrim Center',
+                        href: '/management/scrims/records',
+                        icon: ClipboardList,
+                    },
+                    {
+                        id: 'ops-negotiations',
+                        title: 'Papan Negosiasi',
+                        href: '/management/scrims',
+                        icon: Swords,
+                    },
+                    {
                         id: 'ops-calendar',
                         title: 'Jadwal & Scrim',
                         href: '/management/calendar',
