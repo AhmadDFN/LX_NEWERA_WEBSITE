@@ -237,6 +237,52 @@
         </div>
     </div>
 
+    <!-- Scrim Center entry for management -->
+    {#if role === 'management' || role === 'superadmin'}
+        <article
+            class="lx-nexus-panel min-w-0 space-y-3 p-5 sm:p-6"
+            aria-labelledby="scrim-center-heading"
+        >
+            <div class="flex flex-wrap items-start justify-between gap-4">
+                <div class="min-w-0 space-y-1">
+                    <p
+                        class="font-mono text-xs tracking-widest text-[var(--nexus-gold)] uppercase"
+                    >
+                        SCRIM CENTER
+                    </p>
+                    <h2
+                        id="scrim-center-heading"
+                        class="text-xl font-semibold sm:text-2xl"
+                    >
+                        Hasil, bukti, dan jadwal pertandingan
+                    </h2>
+                    <p
+                        class="text-sm leading-relaxed text-[var(--nexus-text-secondary)]"
+                    >
+                        Buka daftar pertandingan untuk mencatat hasil dan
+                        mengunggah bukti, atau lanjut ke papan negosiasi untuk
+                        pesaing yang belum terjadwalkan.
+                    </p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <Link
+                        href="/management/scrims/records"
+                        class="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-[var(--nexus-gold)] px-4 py-2.5 text-sm font-semibold text-slate-950 transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nexus-cyan)] motion-safe:active:scale-[0.97]"
+                    >
+                        <span>Buka Scrim Center</span>
+                        <ArrowUpRight class="size-4" />
+                    </Link>
+                    <Link
+                        href="/management/scrims"
+                        class="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[var(--nexus-border)] px-4 py-2.5 text-sm font-medium text-[var(--nexus-text)] transition-colors hover:border-[var(--nexus-cyan)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nexus-cyan)] motion-safe:active:scale-[0.97]"
+                    >
+                        Papan negosiasi
+                    </Link>
+                </div>
+            </div>
+        </article>
+    {/if}
+
     <!-- Quick Navigation Grid -->
     <nav
         aria-label="Menu anggota"
