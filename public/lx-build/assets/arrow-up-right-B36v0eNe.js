@@ -1,1 +1,0 @@
-import{E as e,F as t,M as n,St as r,dt as i,et as a,ut as o}from"./app-DLfR1_sc.js";function s(s,c){let l=n(c,[`children`,`$$slots`,`$$events`,`$$legacy`]),u=[[`path`,{d:`M7 7h10v10`}],[`path`,{d:`M7 17 17 7`}]];e(s,t({name:`arrow-up-right`},()=>l,{get iconNode(){return u},children:(e,t)=>{var n=i(),s=r(n);a(s,c,`default`,{},null),o(e,n)},$$slots:{default:!0}}))}export{s as t};
