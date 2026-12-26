@@ -72,8 +72,8 @@
                 {matchTime(match)}
             </p>
         </div>
-        <div class="grid items-center gap-4 md:grid-cols-11">
-            <div class="flex min-w-0 items-center gap-3.5 md:col-span-4">
+        <div class="grid items-center gap-4 lg:grid-cols-11">
+            <div class="flex min-w-0 items-center gap-3.5 lg:col-span-4">
                 <span
                     class="size-12 shrink-0 overflow-hidden rounded-lg border border-[#d4af37]/60 bg-[#020612]"
                 >
@@ -98,7 +98,7 @@
                 </div>
             </div>
             <div
-                class="border-y border-[var(--nx-hairline)] py-3 text-center md:col-span-3 md:border-x md:border-y-0 md:py-0"
+                class="border-y border-[var(--nx-hairline)] py-3 text-center lg:col-span-3 lg:border-x lg:border-y-0 lg:py-0"
                 data-testid="countdown"
             >
                 {#if countdown.clock}
@@ -122,10 +122,10 @@
                 </p>
             </div>
             <div
-                class="flex min-w-0 items-center gap-3.5 md:col-span-4 md:justify-end md:text-right"
+                class="flex min-w-0 items-center gap-3.5 lg:col-span-4 lg:justify-end lg:text-right"
             >
                 <span
-                    class="flex size-12 shrink-0 items-center justify-center rounded-lg border border-[#22d3ee]/50 bg-[#020612] font-mono text-sm font-bold text-[#22d3ee] md:order-2"
+                    class="flex size-12 shrink-0 items-center justify-center rounded-lg border border-[#22d3ee]/50 bg-[#020612] font-mono text-sm font-bold text-[#22d3ee] lg:order-2"
                     aria-hidden="true">VS</span
                 >
                 <div class="min-w-0">

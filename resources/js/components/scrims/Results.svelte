@@ -252,7 +252,7 @@
                                     <label class="flex items-center gap-2"
                                         ><span class="nx-label">Ronde LX</span
                                         ><input
-                                            class="nx-field w-20 text-center font-mono"
+                                            class="nx-field w-14 px-1 sm:w-20 text-center font-mono"
                                             type="number"
                                             min="0"
                                             max="99999"
@@ -262,7 +262,7 @@
                                     ><span aria-hidden="true">:</span><label
                                         class="flex items-center gap-2"
                                         ><input
-                                            class="nx-field w-20 text-center font-mono"
+                                            class="nx-field w-14 px-1 text-center font-mono sm:w-20"
                                             type="number"
                                             min="0"
                                             max="99999"

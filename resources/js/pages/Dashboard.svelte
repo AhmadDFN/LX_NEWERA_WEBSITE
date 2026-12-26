@@ -232,16 +232,18 @@
                     Win Rate {division ?? 'Warfare & Detonation'}:
                     <strong class="text-[var(--nexus-emerald)]"
                         >{winRate(record)}</strong
-                    >{record.played
-                        ? ` (${record.wins}W - ${record.losses}L - ${record.draws}D)`
-                        : ''}
+                    >{#if record.played}{' '}<span class="whitespace-nowrap"
+                            >({record.wins}W - {record.losses}L - {record.draws}D)</span
+                        >{/if}
                 {/if}
             </p>
             <div class="flex min-w-0 flex-wrap items-center gap-3">
                 {#if nextMatch?.rsvp}
                     <span
                         class="nx-data text-[11px] text-[var(--nexus-text-muted)]"
-                        >RSVP ANDA:</span
+                        >RSVP ANDA{nextMatch.rsvp.mine
+                            ? ''
+                            : ' · BELUM DIJAWAB'}:</span
                     >
                     <LiveRsvp
                         matchId={nextMatch.id}

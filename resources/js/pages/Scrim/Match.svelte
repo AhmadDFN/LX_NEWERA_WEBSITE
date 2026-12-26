@@ -129,9 +129,9 @@
                 class="nx-data mb-3 inline-flex min-h-11 items-center text-[var(--nexus-cyan)] hover:underline md:min-h-0"
                 >← Scrim Center</Link
             >{/key}
-        {#snippet status()}{#if match}<StatusChip
-                    status={match.status}
-                />{/if}{/snippet}
+        {#snippet status()}{#if match}<span class="self-start sm:self-auto"
+                    ><StatusChip status={match.status} /></span
+                >{/if}{/snippet}
         <PageHead
             code="02"
             eyebrow="Scrim Center / Match"
@@ -143,7 +143,11 @@
 
     {#if match?.scheduled && !match.past && !closed && match.status !== 'COMPLETED'}
         {#snippet rsvp()}
-            <span class="nx-eyebrow">Status RSVP Anda</span>
+            <span class="nx-eyebrow"
+                >Status RSVP Anda{match?.rsvp?.mine
+                    ? ''
+                    : ' · belum dijawab'}</span
+            >
             {#if match?.rsvp}<LiveRsvp
                     matchId={match.id}
                     response={match.rsvp}

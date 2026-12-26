@@ -99,3 +99,13 @@ it('returns to the match after saving', function (string $status, string $step) 
         'opponent' => 'Synthetic opponent', 'series_kind' => 'fixed', 'series_count' => 1,
     ])->assertRedirect('/management/scrims/'.ScrimMatch::sole()->id.'?step='.$step);
 })->with([['BID', 'agreement'], ['NEGOTIABLE', 'agreement'], ['PENDING', 'schedule'], ['CONFIRMED', 'schedule']]);
+
+it('fills the schedule of a match that only its calendar event knows', function () {
+    $match = matchPageScrim('CONFIRMED', 'future');
+    $match->calendarEvent->update(['starts_at' => '2027-01-31 17:30:00', 'ends_at' => '2027-01-31 19:30:00']);
+    $match->update(['open_room_at' => null, 'scheduled_ends_at' => null]);
+
+    $this->actingAs(User::factory()->create(['role' => 'management']))->get("/management/scrims/{$match->id}?step=schedule")
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('match.open_room_at', '2027-02-01T00:30')->where('match.ends_at', '2027-02-01T02:30'));
+});

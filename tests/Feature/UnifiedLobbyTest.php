@@ -22,7 +22,7 @@ it('separates visible upcoming events from activity and links to the event in WI
         }
     }
     $this->actingAs(User::factory()->create())->get('/dashboard')->assertInertia(fn (Assert $page) => $page
-        ->where('nextMatch.calendar_event_id', $first)->where('nextMatch.calendar_date', '2026-12-02')->has('agenda', 5)->where('agenda.0.id', $first)->where('agenda.1.title', 'Scrim LX')->has('recentActivity', 1)->where('recentActivity.0.title', 'Scrim LX')->where('pendingWork', null)->where('myTeams', []));
+        ->where('nextMatch.calendar_event_id', $first)->where('nextMatch.calendar_date', '2026-12-02')->has('agenda', 5)->where('agenda.0.id', $first)->where('agenda.0.when_wib', fn ($when) => str_contains($when, ' Des · '))->where('agenda.1.title', 'Scrim LX')->has('recentActivity', 1)->where('recentActivity.0.title', 'Scrim LX')->where('pendingWork', null)->where('myTeams', []));
 });
 
 it('moves pending work and pathways to the lobby for admins only', function () {

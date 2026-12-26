@@ -14,7 +14,7 @@ OUT.mkdir(exist_ok=True)
 SIZES = [(390, 844), (768, 1024), (1024, 768), (1366, 768), (1440, 900)]
 USERS = {"iRzell": 8, "qa-calendar-manager": 8, "qa-calendar-member": 5}
 OLD_PATHS = {
-    "/management/scrims/records?tab=matches": "Scrim Center", "/management/players": "Roster",
+    "/management/scrims/records?tab=matches": "Scrim Center & RSVP", "/management/players": "Roster & Tim",
     "/management/staff": "Akun & Pengurus", "/superadmin/accounts": "Akun & Pengurus",
     "/superadmin/content": "Konten Publik", "/management/settings": "Konten Publik",
     "/management/logs": "Sistem", "/superadmin/system": "Sistem",
@@ -84,14 +84,14 @@ with sync_playwright() as p:
     for username, count in USERS.items():
         for theme in ("dark", "light"):
             page = session(browser, username, theme)
-            expect(page.get_by_role("heading", name="Lobby", exact=True)).to_be_visible()
+            expect(page.get_by_role("heading", name="Luxury Elite Tactical Overview", exact=True)).to_be_visible()
             for width, height in SIZES:
                 label = (username, theme, width)
                 page.set_viewport_size({"width": width, "height": height})
                 no_overflow(page, label)
                 expect(page.get_by_test_id("countdown").get_by_role("timer")).to_be_visible()
                 for name in ("QA Warfare", "QA Lawan"):
-                    lines = page.locator(".lx-match-panel").get_by_text(name, exact=True).evaluate(
+                    lines = page.locator(".nx-hero").get_by_text(name, exact=True).evaluate(
                         "el => Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight))")
                     assert lines == 1, (label, name, lines)
                 if width >= 768:
@@ -103,7 +103,7 @@ with sync_playwright() as p:
                 if width in (390, 768, 1440) and username != "qa-calendar-manager":
                     page.screenshot(path=str(OUT / f"{username}-{theme}-{width}.png"), full_page=True)
             admin = username != "qa-calendar-member"
-            for locator in (page.get_by_role("link", name="Request Scrim"), page.get_by_role("heading", name="Perlu ditindak")):
+            for locator in (page.get_by_role("link", name="+ Request / Buat Scrim"), page.get_by_role("heading", name="Perlu ditindak")):
                 expect(locator).to_have_count(1 if admin else 0)
             operation = page.locator('a[href$="/battle-records?division=operation"]')
             expect(operation).to_contain_text("poin")
@@ -113,22 +113,22 @@ with sync_playwright() as p:
     owner.set_viewport_size({"width": 1366, "height": 768})
     for path, module in OLD_PATHS.items():
         owner.goto(BASE + path)
-        expect(modules(owner).locator('[aria-current="page"]')).to_have_text(module)
+        expect(modules(owner).locator('[aria-current="page"]')).to_have_text(re.compile(r"^\s*\d\d\s*" + re.escape(module) + r"\s*$"))
         no_overflow(owner, path)
     for path in ("/management", "/superadmin"):
         owner.goto(BASE + path)
         assert owner.url == BASE + "/dashboard", owner.url
 
-    owner.goto(BASE + "/management/scrims?page=2")
-    owner.get_by_role("group", name="Filter divisi").get_by_role("button", name="Detonation").click()
-    owner.wait_for_url(BASE + "/management/scrims?division=detonation")
-    records = modules(owner).get_by_role("link", name="Battle Records")
+    owner.goto(BASE + "/scrims?tab=all&page=2")
+    owner.get_by_role("navigation", name="Filter divisi").get_by_role("link", name="DETONATION").click()
+    owner.wait_for_url(BASE + "/scrims?division=detonation&tab=all")
+    records = modules(owner).get_by_role("link", name="Battle Records & WR")
     expect(records).to_have_attribute("href", re.compile("division=detonation$"))
     records.click()
     owner.wait_for_url(BASE + "/battle-records?division=detonation")
 
     owner.goto(BASE + "/dashboard")
-    answer = owner.get_by_role("group", name="Live RSVP").get_by_role("button", name="IN", exact=False).first
+    answer = owner.get_by_role("group", name="RSVP Anda").get_by_role("button", name="IN", exact=False).first
     answer.focus()
     owner.keyboard.press("Enter")
     expect(answer).to_have_attribute("aria-pressed", "true")
@@ -149,14 +149,14 @@ with sync_playwright() as p:
 
     # A closed deadline must remove the controls on the next refresh without a reload.
     tinker("App\\Models\\ScrimMatch::where('opponent', str_repeat('W', 80))->update(['status' => 'LIVE']);")
-    expect(owner.get_by_role("group", name="Live RSVP")).to_have_count(0, timeout=20000)
+    expect(owner.get_by_role("group", name="RSVP Anda")).to_have_count(0, timeout=20000)
 
     owner.set_viewport_size({"width": 1440, "height": 900})
     owner.goto(BASE + "/superadmin/system")
     owner.locator('[aria-label="View As: User"]:visible').click()
     owner.wait_for_url(BASE + "/dashboard")
     expect(modules(owner).get_by_role("link")).to_have_count(5)
-    expect(owner.get_by_role("link", name="Request Scrim")).to_have_count(0)
+    expect(owner.get_by_role("link", name="+ Request / Buat Scrim")).to_have_count(0)
     expect(owner.get_by_role("heading", name="Perlu ditindak")).to_have_count(0)
     browser.close()
 

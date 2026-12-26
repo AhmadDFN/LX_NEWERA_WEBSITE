@@ -33,8 +33,8 @@ class ScrimMatchController
             'builder' => $builder->props($model),
             'step' => in_array($step, self::STEPS, true) ? $step : $this->step($model, $past),
             'match' => ScrimMatchSummary::from($model) + [
-                'open_room_at' => $model->open_room_at?->setTimezone(CalendarEvent::TIMEZONE)->format('Y-m-d\TH:i'),
-                'ends_at' => $model->scheduled_ends_at?->setTimezone(CalendarEvent::TIMEZONE)->format('Y-m-d\TH:i'),
+                'open_room_at' => ($model->open_room_at ?? $model->calendarEvent?->starts_at)?->copy()->setTimezone(CalendarEvent::TIMEZONE)->format('Y-m-d\TH:i'),
+                'ends_at' => ($model->scheduled_ends_at ?? $model->calendarEvent?->ends_at)?->copy()->setTimezone(CalendarEvent::TIMEZONE)->format('Y-m-d\TH:i'),
                 'finalized' => (bool) $model->finalized,
                 'past' => $past,
                 'rsvp' => ScrimRsvpSummary::for($request, collect([$model]), $now)[$model->id] ?? null,

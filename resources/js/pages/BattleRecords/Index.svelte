@@ -257,14 +257,14 @@
                     placeholder="Cari lawan"
                     value={filters.opponent ?? ''}
                 />
-                <button class="nx-btn">Cari</button>
+                <button class="nx-btn shrink-0">Cari</button>
             </form>
         {/key}
     </div>
 
     {#if records.length}
-        <div class="nx-card hidden min-w-0 md:block">
-            <div class="overflow-x-auto">
+        <div class="nx-card hidden min-w-0 lg:block">
+            <div class="relative overflow-x-auto">
                 <table class="w-full text-left text-sm">
                     <caption class="sr-only"
                         >Hasil scrim final, terbaru lebih dulu</caption
@@ -332,7 +332,7 @@
                 </table>
             </div>
         </div>
-        <ul class="space-y-3 md:hidden">
+        <ul class="space-y-3 lg:hidden">
             {#each records as battle (battle.id)}
                 <li class="nx-card min-w-0 space-y-2 p-4">
                     <div class="flex items-center justify-between gap-2">
