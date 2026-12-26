@@ -37,7 +37,17 @@
     </div>
 {/if}
 
-<PasskeyVerify separator="Atau gunakan username atau email" />
+<p class="mb-4 text-sm leading-relaxed text-muted-foreground">
+    <strong class="text-foreground">Management dan Superadmin:</strong>
+    masuk dengan kata sandi dan kode 2FA. Passkey saja tidak cukup untuk akses pengurus.
+    Jika belum siap, verifikasi email di Profil lalu aktifkan 2FA di Keamanan.
+</p>
+
+<PasskeyVerify
+    label="Masuk dengan passkey"
+    loadingLabel="Memverifikasi passkey…"
+    separator="Atau gunakan username atau email"
+/>
 
 <Form
     {...store.form()}

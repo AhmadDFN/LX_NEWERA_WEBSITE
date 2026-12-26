@@ -10,7 +10,7 @@
 </script>
 
 <script lang="ts">
-    import { Link } from '@inertiajs/svelte';
+    import { Link, router } from '@inertiajs/svelte';
     import ArrowUpRight from 'lucide-svelte/icons/arrow-up-right';
 
     import Crosshair from 'lucide-svelte/icons/crosshair';
@@ -19,7 +19,9 @@
     import Shield from 'lucide-svelte/icons/shield';
 
     import AppHead from '@/components/AppHead.svelte';
-    import { scrimLink } from '@/components/scrims/navigation';
+    import LiveRsvp from '@/components/scrims/LiveRsvp.svelte';
+    import type { ResponseSummary } from '@/components/scrims/LiveRsvp.svelte';
+    import { context, scrimLink } from '@/components/scrims/navigation';
     import ScrimAdminTabs from '@/components/scrims/ScrimAdminTabs.svelte';
 
     type MatchSummary = {
@@ -32,6 +34,9 @@
         date_wib: string;
         open_room_wib: string;
         start_game_wib: string;
+        rsvp_deadline_wib: string | null;
+        calendar_event_id: number | null;
+        rsvp?: ResponseSummary | null;
         calendar_date: string | null;
     };
 
@@ -60,23 +65,46 @@
         canManage?: boolean;
     } = $props();
 
+    const polling = $derived(upcoming.some((item) => item.rsvp));
+    $effect(() => {
+        if (!polling) {
+            return;
+        }
+
+        const poll = router.poll(15000, { only: ['featured', 'upcoming'] });
+
+        return () => poll.stop();
+    });
+
+    function filterLink(slug?: string) {
+        const params = context();
+
+        if (slug) {
+            params.set('division', slug);
+        } else {
+            params.delete('division');
+        }
+
+        return params.size ? `/scrims?${params}` : '/scrims';
+    }
+
     const modeStyle = (slug: string) =>
         slug === 'warfare'
             ? {
-                  border: 'border-l-4 border-l-[#22C55E]',
+                  border: 'border-l-4 border-l-[var(--nexus-warfare)]',
                   icon: Crosshair,
-                  color: 'text-[#22C55E]',
+                  color: 'text-[var(--nexus-warfare)]',
               }
             : slug === 'detonation'
               ? {
-                    border: 'border-l-4 border-l-[#EF4444]',
+                    border: 'border-l-4 border-l-[var(--nexus-detonation)]',
                     icon: Flame,
-                    color: 'text-[#EF4444]',
+                    color: 'text-[var(--nexus-detonation)]',
                 }
               : {
-                    border: 'border-l-4 border-l-[#3B82F6]',
+                    border: 'border-l-4 border-l-[var(--nexus-operation)]',
                     icon: Shield,
-                    color: 'text-[#3B82F6]',
+                    color: 'text-[var(--nexus-operation)]',
                 };
 </script>
 
@@ -86,13 +114,14 @@
     {#if canManage}<ScrimAdminTabs active="overview" />{/if}
     <div class="space-y-6">
         <div
-            class="grid grid-cols-2 gap-3 sm:grid-cols-4"
+            class="grid grid-cols-2 gap-3 lg:grid-cols-4"
             role="navigation"
             aria-label="Filter divisi scrim"
         >
             <Link
-                href="/scrims"
-                class={`lx-nexus-panel motion-safe:active:scale-[0.97] flex min-h-11 items-center justify-center rounded-lg px-4 py-3 text-sm font-semibold transition-colors ${!activeDivision ? 'border-[var(--nexus-gold)] text-[var(--nexus-gold)]' : 'text-[var(--nexus-text-secondary)] hover:text-[var(--nexus-text)]'}`}
+                href={filterLink()}
+                aria-current={!activeDivision ? 'page' : undefined}
+                class={`lx-nexus-panel min-w-0 aria-current:underline motion-safe:active:scale-[0.97] flex min-h-11 items-center justify-center rounded-lg px-4 py-3 text-sm font-semibold transition-colors ${!activeDivision ? 'border-[var(--nexus-gold)] text-[var(--nexus-gold)]' : 'text-[var(--nexus-text-secondary)] hover:text-[var(--nexus-text)]'}`}
             >
                 Semua Divisi
             </Link>
@@ -100,8 +129,11 @@
                 {@const style = modeStyle(div.slug)}
                 {@const Icon = style.icon}
                 <Link
-                    href={`/scrims?division=${div.slug}`}
-                    class={`lx-nexus-panel motion-safe:active:scale-[0.97] flex min-h-16 items-center gap-3 rounded-lg px-4 py-3 transition-colors ${style.border} ${activeDivision === div.slug ? 'ring-1 ring-[var(--nexus-gold)]' : ''}`}
+                    href={filterLink(div.slug)}
+                    aria-current={activeDivision === div.slug
+                        ? 'page'
+                        : undefined}
+                    class={`lx-nexus-panel min-w-0 aria-current:underline motion-safe:active:scale-[0.97] flex min-h-16 items-center gap-2 rounded-lg px-2 py-3 transition-colors ${style.border} ${activeDivision === div.slug ? 'ring-1 ring-[var(--nexus-gold)]' : ''}`}
                 >
                     <Icon
                         class={`size-5 shrink-0 ${style.color}`}
@@ -183,9 +215,9 @@
                 <div class="flex flex-wrap gap-3">
                     <Link
                         href={featured.calendar_date
-                            ? `/calendar?date=${featured.calendar_date}`
+                            ? `/calendar?date=${featured.calendar_date}&event=${featured.calendar_event_id}`
                             : '/calendar'}
-                        class="motion-safe:active:scale-[0.97] inline-flex min-h-11 items-center gap-2 rounded-lg bg-[var(--nexus-gold)] px-5 py-2.5 text-sm font-semibold text-slate-950"
+                        class="motion-safe:active:scale-[0.97] inline-flex min-h-11 items-center gap-2 rounded-lg bg-[var(--nexus-gold)] px-5 py-2.5 text-sm font-semibold text-[var(--nexus-canvas)]"
                     >
                         <span>Detail Jadwal</span>
                         <ArrowUpRight class="size-4" aria-hidden="true" />
@@ -203,7 +235,7 @@
                     </h1>
                     {#if activeDivision}
                         <Link
-                            href="/scrims"
+                            href={filterLink()}
                             class="motion-safe:active:scale-[0.97] inline-flex min-h-11 items-center text-sm font-medium text-[var(--nexus-cyan)] hover:underline"
                         >
                             Tampilkan semua divisi
@@ -215,9 +247,9 @@
 
         <!-- Bottom Summary Panels -->
         <div
-            class={`grid gap-4 ${canManage ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}
+            class={`grid gap-4 ${canManage ? 'xl:grid-cols-3' : 'md:grid-cols-2'}`}
         >
-            <article class="lx-nexus-panel space-y-3 p-5">
+            <article class="lx-nexus-panel min-w-0 space-y-3 p-3 sm:p-5">
                 <h2
                     class="font-mono text-xs font-semibold tracking-widest text-[var(--nexus-cyan)] uppercase"
                 >
@@ -233,8 +265,18 @@
                                 <p
                                     class="text-xs text-[var(--nexus-text-secondary)]"
                                 >
-                                    {item.date_wib} · {item.open_room_wib} WIB
+                                    {item.division.name} · {item.date_wib} · {item.open_room_wib}
+                                    WIB
                                 </p>
+                                {#if item.rsvp}
+                                    <p class="text-xs">
+                                        Batas RSVP: {item.rsvp_deadline_wib} WIB
+                                    </p>
+                                    <LiveRsvp
+                                        matchId={item.id}
+                                        response={item.rsvp}
+                                    />
+                                {/if}
                                 {#if canManage}<Link
                                         href={scrimLink(
                                             'matches',
@@ -254,7 +296,7 @@
                 {/if}
             </article>
 
-            <article class="lx-nexus-panel space-y-3 p-5">
+            <article class="lx-nexus-panel min-w-0 space-y-3 p-3 sm:p-5">
                 <h2
                     class="font-mono text-xs font-semibold tracking-widest text-[var(--nexus-gold)] uppercase"
                 >
@@ -292,7 +334,7 @@
             </article>
 
             {#if canManage}
-                <article class="lx-nexus-panel space-y-3 p-5">
+                <article class="lx-nexus-panel min-w-0 space-y-3 p-3 sm:p-5">
                     <div class="flex items-center justify-between gap-2">
                         <h2
                             class="font-mono text-xs font-semibold tracking-widest text-[var(--nexus-cyan)] uppercase"

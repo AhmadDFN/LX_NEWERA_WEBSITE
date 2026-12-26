@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Public;
 
 use App\Http\Controllers\Controller;
-use App\Services\AllianceCampaigns;
 use App\Services\PublicStaff;
+use App\Services\Recruitment;
 use App\Services\RosterAvatar;
 use App\Services\SponsorLogo;
 use Illuminate\Support\Facades\Schema;
@@ -13,17 +13,10 @@ use Inertia\Response;
 
 class HomeController extends Controller
 {
-    public function __invoke(AllianceCampaigns $allianceCampaigns): Response
+    public function __invoke(): Response
     {
-        $settings = Schema::hasTable('site_settings')
-            && Schema::hasColumn('site_settings', 'recruitment_open')
-            ? Schema::getConnection()->table('site_settings')->first()
-            : null;
-        $recruitmentUrl = Schema::hasTable('site_settings')
-            && Schema::hasColumn('site_settings', 'recruitment_url')
-            ? ($settings->recruitment_url ?? null)
-            : null;
-        $recruitmentOpen = (bool) ($settings->recruitment_open ?? false) && filled($recruitmentUrl);
+        $recruitmentOpen = Recruitment::publicUrl() !== null;
+        $recruitmentUrl = $recruitmentOpen ? '/recruitment' : null;
 
         $rosterPreview = [];
 
@@ -58,14 +51,13 @@ class HomeController extends Controller
             'achievements' => $achievements,
             'upcomingEvents' => $this->publicRows('events', ['title', 'starts_at'], 'is_active', ['starts_at' => 'date']),
             'sponsors' => $this->publicRows('sponsors', (Schema::hasColumn('sponsors', 'description') ? ['name', 'logo_path', 'description'] : ['name', 'logo_path']), 'is_active', ['logo_path' => 'logoUrl']),
-            'allianceCampaign' => $allianceCampaigns->publicSelection(),
         ]);
     }
 
     private function publicManagement(): array
     {
         $result = ['leader' => null, 'members' => []];
-        if (! Schema::hasTable('player_profiles') || ! Schema::hasColumns('player_profiles', ['user_id', 'ign', 'title', 'avatar_path', 'status', 'publish_consent']) || ! Schema::hasColumn('users', 'role')) {
+        if (! Schema::hasTable('player_profiles') || ! Schema::hasColumns('player_profiles', ['id', 'user_id', 'ign', 'title', 'avatar_path', 'status', 'publish_consent']) || ! Schema::hasColumns('users', ['id', 'role'])) {
             return $result;
         }
         foreach (PublicStaff::query()->get() as $row) {

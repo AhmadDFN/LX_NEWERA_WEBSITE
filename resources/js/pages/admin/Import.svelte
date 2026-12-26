@@ -218,7 +218,10 @@
                             ><tr
                                 ><th>Baris</th><th>IGN</th><th>Jalur</th><th
                                     >Status</th
-                                ><th>Tim</th><th>Izin publikasi</th></tr
+                                ><th
+                                    >Tim, slot dan skuad · sebelum →
+                                    sesudah/kuota</th
+                                ><th>Izin publikasi</th></tr
                             ></thead
                         ><tbody
                             >{#each preview as row (row.line)}<tr
@@ -226,7 +229,10 @@
                                     ><td>{row.line}</td><td>{row.ign}</td><td
                                         >{row.pathway}</td
                                     ><td>{row.status}</td><td
-                                        >{row.teams.join(', ') || '—'}</td
+                                        >{#each row.teams as team, index (index)}<div
+                                            >
+                                                {team}
+                                            </div>{:else}—{/each}</td
                                     ><td>{row.consent ? 'Ya' : 'Tidak'}</td></tr
                                 >{/each}</tbody
                         >

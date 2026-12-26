@@ -5,8 +5,12 @@ namespace App\Http\Controllers;
 use App\Models\Division;
 use App\Models\ScrimMatch;
 use App\Services\DiscordDestinations;
+use App\Services\ScrimMatchMemberProjection;
+use App\Services\ScrimTiming;
+use App\Support\RolePreview;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
@@ -48,8 +52,15 @@ class ScrimOverviewController
                 ->values();
 
             if ($upcomingRows->isNotEmpty()) {
-                $featured = $this->project($upcomingRows->first());
-                $upcoming = $upcomingRows->take(4)->map(fn (ScrimMatch $m) => $this->project($m))->all();
+                $rows = $upcomingRows->take(4);
+                $responses = $this->responses($request, $rows->filter(fn (ScrimMatch $match) => $match->status === 'CONFIRMED'
+                    && $match->calendarEvent?->status === 'confirmed'
+                    && $match->calendarEvent->ends_at?->gt($now)
+                    && ScrimTiming::deadline($match)?->gt($now)
+                    && ScrimMatchMemberProjection::from($match) !== null
+                    && Gate::allows('view', $match))->modelKeys());
+                $upcoming = $rows->map(fn (ScrimMatch $m) => $this->project($m) + ['rsvp' => $responses[$m->id] ?? null])->all();
+                $featured = $upcoming[0];
             }
 
             $recentResults = (clone $base)
@@ -90,12 +101,38 @@ class ScrimOverviewController
         ]);
     }
 
+    /** @param list<int> $ids */
+    private function responses(Request $request, array $ids): array
+    {
+        if (! $ids || RolePreview::current($request) || ! ScrimRsvpController::schemaReady()) {
+            return [];
+        }
+
+        $responses = array_fill_keys($ids, ['mine' => null, 'counts' => ['IN' => 0, 'TENTATIVE' => 0, 'OUT' => 0]]);
+        $totals = DB::table('scrim_rsvps')->whereIn('scrim_match_id', $ids)
+            ->select('scrim_match_id', 'status')
+            ->selectRaw('COUNT(*) AS total, MAX(CASE WHEN user_id = ? THEN 1 ELSE 0 END) AS mine', [$request->user()->id])
+            ->groupBy('scrim_match_id', 'status')->get();
+
+        foreach ($totals as $row) {
+            if (! isset($responses[$row->scrim_match_id]['counts'][$row->status])) {
+                continue;
+            }
+            $responses[$row->scrim_match_id]['counts'][$row->status] = (int) $row->total;
+            if ($row->mine) {
+                $responses[$row->scrim_match_id]['mine'] = $row->status;
+            }
+        }
+
+        return $responses;
+    }
+
     /** @return array<string, mixed> */
     private function project(ScrimMatch $m): array
     {
         $event = $m->calendarEvent;
         $open = $m->open_room_at ?? $event?->starts_at;
-        $start = $m->start_game_at ?? $open?->addMinutes(15);
+        $start = ScrimTiming::start($m);
 
         return [
             'id' => (int) $m->id,
@@ -107,6 +144,8 @@ class ScrimOverviewController
             'date_wib' => $open?->copy()->setTimezone('Asia/Jakarta')->format('d M Y') ?? '-',
             'open_room_wib' => $open?->copy()->setTimezone('Asia/Jakarta')->format('H:i') ?? '-',
             'start_game_wib' => $start?->copy()->setTimezone('Asia/Jakarta')->format('H:i') ?? '-',
+            'rsvp_deadline_wib' => ScrimTiming::deadline($m)?->setTimezone('Asia/Jakarta')->format('d M Y H:i'),
+            'calendar_event_id' => $event?->id,
             'calendar_date' => $event?->starts_at?->copy()->setTimezone('Asia/Jakarta')->format('Y-m-d'),
         ];
     }

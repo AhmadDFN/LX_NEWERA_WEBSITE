@@ -15,7 +15,7 @@ Definisikan token berikut di `@theme` pada `resources/css/app.css`:
 - **Tipografi:** `Instrument Sans` untuk heading dan body; `JetBrains Mono` / monospace khusus untuk label HUD pendek, kode divisi, dan statistik.
 
 ## 3. Sistem Gerak (Signature Motion: Tactical Impact)
-- **Global Scroll:** Inisialisasi Lenis (`lerp: 0.09`, `smoothWheel: true`) pada `MainLayout.svelte` (Inertia Persistent Layout) yang terhubung ke `ScrollTrigger.update` dan `gsap.ticker`.
+- **Global Scroll:** Inisialisasi Lenis (`lerp: 0.09`, `smoothWheel: !reduced`) pada `MainLayout.svelte` (Inertia Persistent Layout) yang terhubung ke `ScrollTrigger.update` dan `gsap.ticker`.
 - **Signature Entrance (`Tactical Impact`):** Elemen kunci (logo/kartu hero) masuk tegas dari bawah (`y: 44, scale: 0.82, opacity: 0`) dengan sedikit *overshoot* (`back.out(1.4)`) lalu mengunci presisi pada posisi akhir.
 - **Scroll Reveal:** Gunakan `clip-path` visor sweep (`inset(0 100% 0 0)` -> `inset(0 0% 0 0)`) dan `stagger` ringan (`0.06s`) untuk grid roster dan kartu prestasi.
 - **Performa:** Hanya animasikan `transform`, `opacity`, dan `clip-path`. Hormati `prefers-reduced-motion`.

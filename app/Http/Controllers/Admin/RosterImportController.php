@@ -8,6 +8,7 @@ use App\Models\PlayerProfile;
 use App\Models\Team;
 use App\Models\User;
 use App\Services\ActivityLogger;
+use App\Services\GovernanceRules;
 use App\Services\RosterData;
 use App\Services\RosterWorkbook;
 use Illuminate\Database\QueryException;
@@ -61,12 +62,12 @@ class RosterImportController
         if (! $request->boolean('commit')) {
             $batch = $this->prepare($rows, $rules);
             $manifest = $this->resolveTargets($rows);
-            $this->validateCapacity($batch);
+            $impact = $this->validateCapacity($batch);
             $request->session()->put('roster_import_hash', $hash);
             $request->session()->put('roster_import_payload_hash', $payloadHash);
-            $request->session()->put('roster_import_targets', $manifest);
+            $request->session()->put('roster_import_targets', ['targets' => $manifest, 'impact' => $impact]);
             $request->session()->flash('roster_import_preview', collect($batch)->map(fn ($row, $index) => ['line' => $index, 'ign' => $row['ign'], 'pathway' => $row['pathway'], 'status' => $row['status'], 'consent' => (bool) $row['publish_consent'],
-                'teams' => collect($manifest['teams'][$index] ?? [])->map(fn ($team, $mode) => ucfirst($mode).' · '.$team['name'])->values()->all()])->values()->all());
+                'teams' => $impact[$index] ?? []])->values()->all());
 
             return back();
         }
@@ -75,11 +76,13 @@ class RosterImportController
         try {
             DB::transaction(function () use ($batch, $rules, $request, $rows, $approvedManifest, &$line) {
                 $freshManifest = $this->resolveTargets($rows, true);
-                if ($freshManifest !== $approvedManifest) {
+                if ($freshManifest !== ($approvedManifest['targets'] ?? null)) {
                     throw ValidationException::withMessages(['workbook' => 'Akun atau tim tujuan berubah sejak pratinjau. Lakukan pratinjau ulang.']);
                 }
                 $batch = $this->prepare($rows, $rules);
-                $this->validateCapacity($batch, true);
+                if ($this->validateCapacity($batch, true) !== ($approvedManifest['impact'] ?? null)) {
+                    throw ValidationException::withMessages(['workbook' => 'Dampak kapasitas berubah. Lakukan pratinjau ulang.']);
+                }
                 foreach ($batch as $line => $row) {
                     $profile = new PlayerProfile;
                     if ($row['user_id']) {
@@ -100,7 +103,7 @@ class RosterImportController
 
         Inertia::flash('toast', ['type' => 'success', 'message' => count($batch).' profil baru berhasil ditambahkan ke roster.']);
 
-        return redirect('/management/players');
+        return redirect($request->header('X-Inertia') ? '/management/roster' : '/management/players');
     }
 
     private function resolveTargets(array $rows, bool $lock = false): array
@@ -187,7 +190,7 @@ class RosterImportController
                     continue;
                 }
                 $modes[] = $mode;
-                $input['placements'][] = ['division_id' => $team->division_id, 'team_id' => $team->id, 'slot' => $slot, 'squad_code' => $code ?: null];
+                $input['placements'][] = ['division_id' => $team->division_id, 'team_id' => $team->id, 'slot' => $slot, 'squad_code' => $code === '' ? null : $code];
             }
             try {
                 $batch[$line] = $rules->validate($input) + ['user_id' => $account?->id];
@@ -202,23 +205,36 @@ class RosterImportController
         return $batch;
     }
 
-    private function validateCapacity(array $batch, bool $latest = false): void
+    private function validateCapacity(array $batch, bool $latest = false): array
     {
-        $errors = $counts = [];
+        $errors = $teams = $counts = $quotas = $impact = [];
         foreach ($batch as $line => $row) {
             foreach ($row['placements'] as $i => $placement) {
-                $team = Team::with('division')->findOrFail($placement['team_id']);
-                $slot = $placement['slot'];
-                $key = $team->id.':'.$slot;
-                $counts[$key] ??= $team->placements()->where('slot', $slot)->when($latest, fn ($query) => $query->lockForUpdate())->pluck('id')->count();
-                if (++$counts[$key] > RosterData::capacity($team->division->slug, $slot)) {
-                    $errors['rows.'.$line.'.placements.'.$i.'.slot'] = $team->division->slug.'_slot · '.$team->name.' penuh. Pilih tim atau slot lain.';
+                $id = $placement['team_id'];
+                if (! isset($counts[$id])) {
+                    $team = Team::with('division')->findOrFail($id);
+                    $teams[$id] = $team;
+                    $counts[$id] = $team->placements()->when($latest, fn ($query) => $query->lockForUpdate())
+                        ->pluck('slot')->countBy()->all();
                 }
+                $team = $teams[$id];
+                $slug = $team->division->slug;
+                $quota = $quotas[$slug] ??= GovernanceRules::quota($slug);
+                $slot = $placement['slot'];
+                if (RosterData::blocksPlacement($counts[$id], $quota, $slot)) {
+                    $errors['rows.'.$line.'.placements.'.$i.'.slot'] = $slug.'_slot · '.$team->name.' penuh atau melebihi kuota. Pilih tim lain.';
+                }
+                $before = $counts[$id][$slot] ?? 0;
+                $after = $counts[$id][$slot] = $before + 1;
+                $squad = $slug === 'warfare' ? ' · Skuad '.($placement['squad_code'] ?? '—') : '';
+                $impact[$line][] = ucfirst($slug)." · {$team->name} · $slot $before → $after/{$quota[$slot]}".$squad;
             }
         }
         if ($errors) {
             throw ValidationException::withMessages($errors);
         }
+
+        return $impact;
     }
 
     private function rowErrors(?int $line, ValidationException $e, array $modes = []): array

@@ -2,6 +2,7 @@
     import { router } from '@inertiajs/svelte';
     import { onDestroy, onMount, untrack } from 'svelte';
     import { Button } from '@/components/ui/button';
+    import { discordPublicationEnabled } from '@/lib/workspace-policy';
     import { dayLabel, scrimStatuses } from './calendar';
     import type { CalendarEvent } from './calendar';
 
@@ -70,6 +71,33 @@
                 },
                 onFinish: () => (busy = false),
                 onError: (messages: Record<string, string>) => {
+                    errors = messages;
+                },
+                onSuccess: () => dialog.close(),
+            },
+        );
+    }
+
+    let extensionReason = $state('');
+
+    function extendDeadline(submit: SubmitEvent) {
+        submit.preventDefault();
+
+        if (busy || !match?.can_extend) {
+            return;
+        }
+
+        router.put(
+            `/management/scrims/${match.match_id}/rsvp-deadline`,
+            { version: match.version, reason: extensionReason },
+            {
+                preserveScroll: true,
+                onStart: () => {
+                    busy = true;
+                    errors = {};
+                },
+                onFinish: () => (busy = false),
+                onError: (messages) => {
                     errors = messages;
                 },
                 onSuccess: () => dialog.close(),
@@ -224,6 +252,31 @@
         {/if}
     </section>
 
+    {#if match?.deadline}
+        <p class="text-sm">
+            Batas RSVP: {match.deadline.replace('T', ' ')} WIB
+        </p>
+    {/if}
+    {#if match?.can_extend}
+        <form onsubmit={extendDeadline} class="mt-3 space-y-2">
+            <label class="grid gap-1 text-sm"
+                >Alasan perpanjangan RSVP (tercatat di log)
+                <input
+                    class={inputClass}
+                    bind:value={extensionReason}
+                    required
+                    maxlength="200"
+                />
+            </label>
+            <Button
+                type="submit"
+                variant="outline"
+                disabled={busy}
+                class="min-h-11 motion-safe:active:scale-[0.98]"
+                >Perpanjang hingga Start Game</Button
+            >
+        </form>
+    {/if}
     {#if canReschedule}
         <form onsubmit={reschedule} class="mt-5 space-y-4">
             <h3 class="font-semibold">Jadwalkan / ubah jadwal</h3>
@@ -275,8 +328,8 @@
                 </label>
             {/if}
             <p id="scrim-time-help" class="text-xs text-muted-foreground">
-                Tanpa pengaturan manual, Start Game dihitung 15 menit setelah
-                Open Room dan dapat berpindah ke tanggal berikutnya.
+                Tanpa pengaturan manual, Start Game dihitung {match?.interval_minutes}
+                menit setelah Open Room dan dapat berpindah ke tanggal berikutnya.
             </p>
             {#if Object.keys(errors).length}
                 <div
@@ -329,7 +382,7 @@
         </div>
     {/if}
 
-    {#if event.discord_destination}
+    {#if discordPublicationEnabled && event.discord_destination}
         <section class="mt-5 space-y-2 rounded-lg border p-4">
             <h3 class="font-semibold">Publikasi Discord</h3>
             <p class="text-sm">

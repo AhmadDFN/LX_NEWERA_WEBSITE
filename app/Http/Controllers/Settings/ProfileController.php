@@ -30,15 +30,26 @@ class ProfileController extends Controller
      */
     public function edit(Request $request): Response
     {
+        $preview = RolePreview::current($request);
+
         return Inertia::render('settings/Profile', [
-            'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail && $request->user()->email !== null,
-            'profile' => $request->user()->only('name', 'username', 'email', 'email_verified_at', 'role', 'is_active'),
-            'rosterProfile' => PersonalRosterController::projection(Schema::hasTable('player_profiles') ? $request->user()->playerProfile : null),
+            'mustVerifyEmail' => ! $preview && $request->user() instanceof MustVerifyEmail && $request->user()->email !== null,
+            'profile' => $preview ? [
+                'name' => 'View As',
+                'username' => '',
+                'email' => null,
+                'email_verified_at' => null,
+                'role' => $preview->value,
+                'is_active' => true,
+            ] : $request->user()->only('name', 'username', 'email', 'email_verified_at', 'role', 'is_active'),
+            'rosterProfile' => $preview === null && Schema::hasTable('player_profiles')
+                ? PersonalRosterController::projection($request->user()->playerProfile)
+                : null,
             'rosterOptions' => ['classes' => RosterData::CLASSES, 'vehicles' => RosterData::VEHICLES],
-            'canEditRoster' => RolePreview::current($request) === null,
-            'avatarUpload' => Schema::hasTable('feature_flags') && FeatureFlag::enabled('avatar_upload'),
+            'canEditRoster' => $preview === null,
+            'avatarUpload' => ! $preview && Schema::hasTable('feature_flags') && FeatureFlag::enabled('avatar_upload'),
             'canDeleteAccount' => $request->user()->role === UserRole::User,
-            'status' => $request->session()->get('status'),
+            'status' => $preview ? null : $request->session()->get('status'),
         ]);
     }
 

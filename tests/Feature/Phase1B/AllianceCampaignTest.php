@@ -19,7 +19,7 @@ it('adds campaign tables without changing existing sponsor records', function ()
 
 it('safely returns no alliance projection if its additive schema is missing', function () {
     Schema::drop('alliance_settings');
-    $this->get('/')->assertInertia(fn (Assert $page) => $page->where('allianceCampaign', null));
+    $this->getJson('/alliance/featured')->assertOk()->assertExactJson(['campaign' => null]);
 });
 
 it('lets management edit campaign drafts and enforces optimistic versions', function () {
@@ -60,12 +60,12 @@ it('keeps draft, paused, expired, and inactive-partner campaigns out of the publ
     $this->actingAs($manager)->post('/management/alliance/campaigns/'.$campaign->id.'/published', ['version' => 1])->assertSessionHasNoErrors();
     $this->actingAs($manager)->post('/management/alliance/campaigns/'.$campaign->id.'/feature', ['version' => 2, 'settings_version' => 0])->assertSessionHasNoErrors();
     $this->assertDatabaseHas('alliance_settings', ['featured_campaign_id' => $campaign->id]);
-    $this->get('/')->assertInertia(fn (Assert $page) => $page->where('allianceCampaign.postId', '7718034632498761012')->missing('allianceCampaign.version')->missing('allianceCampaign.media_path'));
+    $this->getJson('/alliance/featured')->assertOk()->assertJsonPath('campaign.postId', '7718034632498761012')->assertJsonMissingPath('campaign.version')->assertJsonMissingPath('campaign.media_path');
     $this->post('/management/alliance/campaigns/'.$campaign->id.'/paused', ['version' => 2])->assertSessionHasNoErrors();
-    $this->get('/')->assertInertia(fn (Assert $page) => $page->where('allianceCampaign', null));
+    $this->getJson('/alliance/featured')->assertOk()->assertExactJson(['campaign' => null]);
     $this->post('/management/alliance/campaigns/'.$campaign->id.'/published', ['version' => 3])->assertSessionHasNoErrors();
     DB::table('sponsors')->where('id', $sponsor)->update(['is_active' => false]);
-    $this->get('/')->assertInertia(fn (Assert $page) => $page->where('allianceCampaign', null));
+    $this->getJson('/alliance/featured')->assertOk()->assertExactJson(['campaign' => null]);
 });
 
 it('stores WIB publication windows in UTC and applies inclusive start and exclusive end boundaries', function () {
@@ -79,12 +79,12 @@ it('stores WIB publication windows in UTC and applies inclusive start and exclus
     $this->post('/management/alliance/campaigns/'.$campaign->id.'/published', ['version' => 1])->assertSessionHasNoErrors();
     $this->actingAs($manager)->post('/management/alliance/campaigns/'.$campaign->id.'/feature', ['version' => 2, 'settings_version' => 0])->assertSessionHasNoErrors();
     $this->assertDatabaseHas('alliance_settings', ['featured_campaign_id' => $campaign->id]);
-    $this->get('/')->assertInertia(fn (Assert $page) => $page->where('allianceCampaign', null));
+    $this->getJson('/alliance/featured')->assertOk()->assertExactJson(['campaign' => null]);
 
     Carbon::setTestNow('2026-12-12 17:00:00 UTC');
-    $this->get('/')->assertInertia(fn (Assert $page) => $page->where('allianceCampaign.postId', '7718034632498761012'));
+    $this->getJson('/alliance/featured')->assertOk()->assertJsonPath('campaign.postId', '7718034632498761012');
     Carbon::setTestNow('2026-12-12 18:00:00 UTC');
-    $this->get('/')->assertInertia(fn (Assert $page) => $page->where('allianceCampaign', null));
+    $this->getJson('/alliance/featured')->assertOk()->assertExactJson(['campaign' => null]);
     Carbon::setTestNow();
 });
 

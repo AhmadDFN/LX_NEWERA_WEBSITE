@@ -84,11 +84,6 @@
                 href="/superadmin/system"
             />
             <WorkspaceAction
-                title="Discord Center"
-                description="Periksa kesiapan iZuna dan sinkronisasi jadwal."
-                href="/superadmin/discord"
-            />
-            <WorkspaceAction
                 title="Kelola jadwal"
                 description="Buka kalender operasional untuk mengelola agenda LX."
                 href="/management/calendar"

@@ -216,6 +216,11 @@ XML);
             $zip->addFromString('xl/worksheets/sheet1.xml', $xml.'</sheetData>'.$checks.'</worksheet>');
 
             // Sheet "Petunjuk": arahan pengisian; diabaikan saat impor.
+            $capacityGuide = [];
+            foreach (['warfare', 'detonation', 'operation'] as $division) {
+                $quota = GovernanceRules::quota($division);
+                $capacityGuide[] = ['Kapasitas per tim: '.ucfirst($division)." starter {$quota['starter']} / substitute {$quota['substitute']}."];
+            }
             $guide = [
                 ['TEMPLATE IMPOR ROSTER LUXURY ELITE'],
                 [''],
@@ -249,7 +254,7 @@ XML);
                 ['warfare_slot / detonation_slot / operation_slot — wajib diisi bila tim diisi: starter atau substitute'],
                 ['Contoh Warfare: K2 = nama tim yang terdaftar, L2 = starter. Kosongkan K–M jika belum punya tim.'],
                 ['warfare_squad — kode skuad, hanya untuk Warfare, maksimum 32 karakter.'],
-                ['Kapasitas slot: Warfare starter 20 / substitute 5; Detonation starter 5 / substitute 2; Operation starter 3 / substitute 1.'],
+                ...$capacityGuide,
                 [''],
                 ['GAMBAR / FOTO'],
                 ['Foto avatar TIDAK diisi lewat Excel. Unggah foto melalui halaman roster di dashboard setelah impor selesai.'],

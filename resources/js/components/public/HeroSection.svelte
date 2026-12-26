@@ -3,11 +3,7 @@
     import { onMount } from 'svelte';
     import HeroAlliance from './HeroAlliance.svelte';
 
-    let {
-        recruitmentOpen,
-        recruitmentUrl,
-    }: { recruitmentOpen: boolean; recruitmentUrl: string | null } = $props();
-    const joinUrl = $derived(recruitmentOpen ? recruitmentUrl : null);
+    let { recruitmentOpen }: { recruitmentOpen: boolean } = $props();
 
     function driftDust(canvas: HTMLCanvasElement, count: number) {
         const ctx = canvas.getContext('2d');
@@ -444,20 +440,11 @@
                         ></span>
                         <span class="relative">MEET THE MANAGEMENT</span>
                     </a>
-                    {#if joinUrl}
-                        <a
-                            href={joinUrl}
-                            class="lx-pill-secondary w-full text-center max-sm:px-2 max-sm:text-[10px] max-sm:tracking-wide sm:w-auto"
-                            >JOIN SQUAD</a
-                        >
-                    {:else}
-                        <button
-                            type="button"
-                            disabled
-                            class="lx-pill-secondary w-full cursor-not-allowed text-center opacity-80 max-sm:px-2 max-sm:text-[10px] max-sm:tracking-wide sm:w-auto"
-                            >JOIN SQUAD: COMING SOON</button
-                        >
-                    {/if}
+                    <a
+                        href="/recruitment"
+                        class="lx-pill-secondary w-full text-center motion-safe:active:scale-[0.97] max-sm:px-2 max-sm:text-[10px] max-sm:tracking-wide sm:w-auto"
+                        >{recruitmentOpen ? 'JOIN SQUAD' : 'INFO REKRUTMEN'}</a
+                    >
                 </div>
             </div>
         </HeroAlliance>

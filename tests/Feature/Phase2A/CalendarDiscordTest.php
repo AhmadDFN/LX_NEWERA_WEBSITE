@@ -15,6 +15,7 @@ function calendarDiscordFixture(): array
     $channel = '234567890123456789';
     $message = '345678901234567890';
     config([
+        'services.discord.enabled' => true,
         'services.discord.calendar_enabled' => true,
         'services.discord.calendar_webhook' => $url,
         'services.discord.calendar_channel_id' => $channel,

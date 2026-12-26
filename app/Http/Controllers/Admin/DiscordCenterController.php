@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Services\DiscordDestinations;
+use App\Services\DiscordPolicy;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
@@ -12,6 +13,8 @@ class DiscordCenterController
 {
     public function __invoke(DiscordDestinations $resolver)
     {
+        abort_unless(DiscordPolicy::enabled(), 404);
+
         $snowflake = static fn ($value): bool => is_string($value) && preg_match('/^[0-9]{17,20}$/D', $value) === 1;
         $key = config('izuna.public_key');
         $channel = config('izuna.channel_id');

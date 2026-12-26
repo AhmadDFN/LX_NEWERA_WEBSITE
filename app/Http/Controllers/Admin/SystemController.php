@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Models\ActivityLog;
 use App\Models\FeatureFlag;
 use App\Models\FonnteConfig;
 use App\Services\ActivityLogger;
 use App\Services\FonnteGroupCatalog;
+use App\Services\GovernanceRules;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -31,11 +33,27 @@ class SystemController
             $slug => FonnteConfig::query()->where('key', 'target_'.$slug)->value('value'),
         ])->all() : ['warfare' => null, 'detonation' => null, 'operation' => null];
 
-        return Inertia::render('admin/System', ['diagnostics' => [
-            'database' => $database, 'environment' => app()->environment(), 'debug' => (bool) config('app.debug'),
-            'webp' => function_exists('imagewebp'), 'avatar_directory_exists' => is_dir($avatars),
-            'avatar_storage_writable' => is_writable(is_dir($avatars) ? $avatars : $root),
-        ], 'flags' => $database ? array_map(fn ($key) => ['key' => $key, 'enabled' => FeatureFlag::enabled($key)], FeatureFlag::KEYS) : [],
+        $governance = $database ? GovernanceRules::current() : null;
+        $manifest = public_path('lx-build/release.json');
+        $artifact = is_readable($manifest) ? json_decode(file_get_contents($manifest), true) : [];
+        $revision = static fn ($value) => is_string($value) && preg_match('/\A[a-f0-9]{40}\z/', $value) ? $value : null;
+
+        return Inertia::render('admin/System', [
+            'governance' => $governance,
+            'history' => ($governance['ready'] ?? false) ? DB::table('governance_versions')
+                ->where('version', '<', $governance['version'])->orderByDesc('version')->get(['version', 'created_at']) : [],
+            'recentConfiguration' => $database ? ActivityLog::where('module', 'system')->latest('id')->limit(5)
+                ->get(['id', 'action', 'summary', 'created_at']) : [],
+            'release' => [
+                'source' => $revision(config('app.revision')),
+                'artifact' => $revision($artifact['revision'] ?? null),
+                'deployment' => $revision(config('app.deployment_revision')),
+            ],
+            'diagnostics' => [
+                'database' => $database, 'environment' => app()->environment(), 'debug' => (bool) config('app.debug'),
+                'webp' => function_exists('imagewebp'), 'avatar_directory_exists' => is_dir($avatars),
+                'avatar_storage_writable' => is_writable(is_dir($avatars) ? $avatars : $root),
+            ], 'flags' => $database ? array_map(fn ($key) => ['key' => $key, 'enabled' => FeatureFlag::enabled($key)], FeatureFlag::KEYS) : [],
             'fonnte' => [
                 'enabled' => $database && FonnteConfig::query()->where('key', 'enabled')->value('value') === '1',
                 'groups' => $groups,

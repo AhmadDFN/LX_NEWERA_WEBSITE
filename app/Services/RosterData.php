@@ -55,7 +55,7 @@ class RosterData
             if ((int) $team->division_id !== (int) $row['division_id']) {
                 throw ValidationException::withMessages(["placements.$i.team_id" => 'Tim tidak berada pada divisi ini.']);
             }
-            if (! empty($row['squad_code']) && $team->division->slug !== 'warfare') {
+            if (filled($row['squad_code'] ?? null) && $team->division->slug !== 'warfare') {
                 throw ValidationException::withMessages(["placements.$i.squad_code" => 'Kode skuad hanya untuk Warfare.']);
             }
         }
@@ -78,9 +78,12 @@ class RosterData
                 if (! $team) {
                     throw ValidationException::withMessages(["placements.$i.team_id" => 'Tim sudah tidak tersedia.']);
                 }
-                $cap = self::capacity($team->division->slug, $row['slot']);
-                if ($team->placements()->where('slot', $row['slot'])->where('player_profile_id', '!=', $profile->id)->lockForUpdate()->pluck('id')->count() >= $cap) {
-                    throw ValidationException::withMessages(["placements.$i.slot" => 'Kapasitas slot tim sudah penuh.']);
+                $quota = GovernanceRules::quota($team->division->slug);
+                $members = $team->placements()->lockForUpdate()->get(['player_profile_id', 'slot']);
+                $previous = $members->firstWhere('player_profile_id', $profile->id)?->slot;
+                $counts = $members->countBy('slot')->all();
+                if (self::blocksPlacement($counts, $quota, $row['slot'], $previous)) {
+                    throw ValidationException::withMessages(["placements.$i.slot" => 'Slot penuh atau tim melebihi kuota. Pilih tim lain atau kurangi penempatan.']);
                 }
                 $profile->placements()->updateOrCreate(['division_id' => $row['division_id']], ['squad_code' => $row['squad_code'] ?? null] + $row);
             }
@@ -102,7 +105,24 @@ class RosterData
 
     public static function capacity(string $slug, string $slot): int
     {
-        return ['warfare' => [20, 5], 'detonation' => [5, 2], 'operation' => [3, 1]][$slug][$slot === 'starter' ? 0 : 1];
+        return GovernanceRules::quota($slug)[$slot];
+    }
+
+    public static function blocksPlacement(array $counts, array $quota, string $slot, ?string $previous = null): bool
+    {
+        if ($previous === $slot) {
+            return false;
+        }
+        if (($counts[$slot] ?? 0) >= $quota[$slot]) {
+            return true;
+        }
+        foreach ($quota as $type => $limit) {
+            if ($previous === null && ($counts[$type] ?? 0) > $limit) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public function snapshot(PlayerProfile $profile): array

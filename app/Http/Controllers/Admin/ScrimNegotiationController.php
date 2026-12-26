@@ -6,6 +6,7 @@ use App\Models\Division;
 use App\Models\ScrimMatch;
 use App\Services\DiscordDestinations;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
@@ -72,11 +73,21 @@ class ScrimNegotiationController
             abort_unless(Schema::hasColumns('scrim_matches', ['open_room_at', 'scheduled_ends_at']), 503);
             array_push($columns, 'calendar_event_id', 'open_room_at', 'scheduled_ends_at');
         }
-        $records = ScrimMatch::query()->with('division:id,name')
+        $records = ScrimMatch::query()->select($columns)->with('division:id,name');
+        if (! $matches) {
+            abort_unless(Schema::hasColumns('scrim_result_revisions', ['scrim_match_id', 'version', 'finalized_at']), 503);
+            $records->selectSub(DB::table('scrim_result_revisions')
+                ->selectRaw('CASE WHEN finalized_at IS NULL THEN 0 ELSE 1 END')
+                ->whereColumn('scrim_match_id', 'scrim_matches.id')
+                ->whereColumn('version', '<=', 'scrim_matches.version')
+                ->orderByDesc('version')->limit(1), 'finalized');
+            $records->withCasts(['finalized' => 'boolean']);
+        }
+        $records = $records
             ->when($division, fn ($q) => $q->whereHas('division', fn ($d) => $d->where('slug', $division)))
             ->when($match, fn ($q) => $q->whereKey($match))
             ->when(! $match && $query !== '', fn ($builder) => $builder->where('opponent', 'like', '%'.$query.'%'))
-            ->orderByDesc('id')->simplePaginate(20, $columns, 'page', $match ? 1 : null)
+            ->orderByDesc('id')->simplePaginate(20, ['*'], 'page', $match ? 1 : null)
             ->appends(['q' => $query, 'division' => $division, 'tab' => $tab, 'match' => $match]);
         if ($matches) {
             $records->through(fn (ScrimMatch $row) => [

@@ -22,7 +22,7 @@
     >
         <span class="px-1 font-semibold text-[var(--nexus-gold)]">
             View As{preview
-                ? `: ${preview === 'management' ? 'Management' : 'User'}`
+                ? `: ${preview === 'management' ? 'Management' : 'User'} · Hanya baca`
                 : ''}
         </span>
         {#if role === 'superadmin'}
@@ -36,7 +36,7 @@
                 >Management</Link
             >
         {/if}
-        {#if role === 'superadmin' || role === 'management'}
+        {#if !preview && (role === 'superadmin' || role === 'management')}
             <Link
                 as="button"
                 method="post"
@@ -65,7 +65,7 @@
     >
         <span
             >View As: <strong
-                >{preview === 'management' ? 'Management' : 'User'}</strong
+                >{preview === 'management' ? 'Management' : 'User'} · Hanya baca</strong
             ></span
         >
         <Link

@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\UserRole;
 use App\Support\RolePreview;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Vite;
@@ -17,6 +18,37 @@ class HandleInertiaRequests extends Middleware
      * @var string
      */
     protected $rootView = 'app';
+
+    private const PRIVATE_FIELDS = ['account_uid', 'province', 'city', 'primary_role', 'secondary_roles', 'vehicle_specialties', 'is_ladies', 'pathway'];
+
+    public function resolveValidationErrors(Request $request): object
+    {
+        $errors = parent::resolveValidationErrors($request);
+        if (! (array) $errors || $request->routeIs('profile.edit') && RolePreview::current($request) === null) {
+            return $errors;
+        }
+        if (RolePreview::current($request) !== null) {
+            $this->removeFields($errors, ['name', 'username', 'email']);
+        }
+        if ($request->is('management/*', 'superadmin/*') && in_array(RolePreview::effective($request), [UserRole::Management, UserRole::Superadmin], true)) {
+            return $errors;
+        }
+
+        return $this->removeFields($errors, self::PRIVATE_FIELDS);
+    }
+
+    private function removeFields(object $errors, array $fields): object
+    {
+        foreach ($errors as $key => $value) {
+            if (array_intersect(preg_split('/[.\[\]]/', $key), $fields)) {
+                unset($errors->{$key});
+            } elseif (is_object($value)) {
+                $this->removeFields($value, $fields);
+            }
+        }
+
+        return $errors;
+    }
 
     /**
      * Determines the current asset version.
@@ -38,13 +70,14 @@ class HandleInertiaRequests extends Middleware
     public function share(Request $request): array
     {
         $user = $request->user();
+        $preview = RolePreview::current($request);
 
         return [
             ...parent::share($request),
             'name' => config('app.name'),
             'auth' => [
-                'user' => $user?->only('id', 'name'),
-                'viewAs' => RolePreview::current($request)?->value,
+                'user' => $preview ? ['id' => 0, 'name' => 'View As'] : $user?->only('id', 'name'),
+                'viewAs' => $preview?->value,
                 'effectiveRole' => RolePreview::effective($request)?->value,
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',

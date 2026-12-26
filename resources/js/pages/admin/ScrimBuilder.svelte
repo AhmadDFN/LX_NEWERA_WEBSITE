@@ -1,6 +1,6 @@
 <script lang="ts">
-    import { Form } from '@inertiajs/svelte';
-    import { untrack } from 'svelte';
+    import { Form, router } from '@inertiajs/svelte';
+    import { onMount, untrack } from 'svelte';
     import { SvelteDate } from 'svelte/reactivity';
     import Workspace from '@/components/dashboard/Workspace.svelte';
     import {
@@ -48,6 +48,7 @@
         contacts: { channel: string; label: string | null; value: string }[];
     };
     type BuilderProps = {
+        startIntervalMinutes: number;
         divisions: Division[];
         teams: Team[];
         maps: MapOption[];
@@ -138,7 +139,7 @@
             day: '2-digit',
             hour: '2-digit',
             minute: '2-digit',
-            hour12: false,
+            hourCycle: 'h23',
         }).formatToParts(date);
         const get = (type: string) =>
             parts.find((part) => part.type === type)?.value ?? '';
@@ -146,7 +147,9 @@
         return `${get('year')}-${get('month')}-${get('day')}T${get('hour')}:${get('minute')}`;
     };
 
-    const startGameAt = $derived(addMinutesWib(openRoomAt, 15));
+    const startGameAt = $derived(
+        addMinutesWib(openRoomAt, builder.startIntervalMinutes),
+    );
 
     const syncGames = (count: number) => {
         const next: Game[] = [];
@@ -195,23 +198,33 @@
             PENDING: 'Pending',
             CONFIRMED: 'Confirmed',
         })[value] ?? value;
+
+    let requestDialog = $state<HTMLDialogElement>();
+    function dismiss() {
+        if (!busy) {
+            router.visit(scrimLink(backSection()), {
+                replace: true,
+                preserveScroll: true,
+            });
+        }
+    }
+    onMount(() => {
+        requestDialog?.showModal();
+    });
 </script>
 
-<Workspace
-    title={builder.match ? 'Ubah Scrim' : 'Buat Scrim'}
-    description="Susun bid, negosiasi, dan rencana series. Menyimpan di sini tidak membuat agenda kalender dan tidak mengirim notifikasi."
-    eyebrow="LX / SCRIM CENTER"
-    backHref={scrimLink(backSection())}
-    backLabel="Kembali ke Scrim Center"
+<svelte:head
+    >{#if !builder.match}<title>Request Scrim · LX NEXUS</title
+        >{/if}</svelte:head
 >
-    <ScrimAdminTabs active="builder" />
+{#snippet fields()}
     <Form
         {action}
         method="post"
         errorBag="scrim-builder"
         onStart={() => (busy = true)}
         onFinish={() => (busy = false)}
-        class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]"
+        class="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1fr)_300px] [&_*]:min-w-0 [&_input]:max-w-full [&_select]:max-w-full"
     >
         {#snippet children({ errors, processing })}
             {#if builder.match}
@@ -316,14 +329,15 @@
                     </div>
                     <div class="rounded-md border p-3">
                         <span class="text-sm text-muted-foreground"
-                            >Start Game (Open Room +15 menit)</span
+                            >Start Game (Open Room +{builder.startIntervalMinutes}
+                            menit)</span
                         >
                         <p class="font-medium" data-start-game>
                             {startGameAt || '—'}
                         </p>
                         <p class="text-xs text-muted-foreground">
-                            Read-only, termasuk lewat tengah malam. Override
-                            belum tersedia.
+                            Waktu WIB. Setelah terjadwal, pengurus dapat
+                            mengubah Start Game di Kalender dengan alasan.
                         </p>
                     </div>
                 </section>
@@ -458,7 +472,7 @@
                         <ul class="space-y-2" aria-label="Kontak privat">
                             {#each contacts as contact, index (index)}
                                 <li
-                                    class="grid gap-2 rounded-md border p-3 sm:grid-cols-[140px_170px_minmax(0,1fr)_auto]"
+                                    class="grid gap-2 rounded-md border p-3 md:grid-cols-[120px_140px_minmax(0,1fr)_auto]"
                                 >
                                     <label class="grid gap-1 text-sm">
                                         Kanal
@@ -619,4 +633,61 @@
             </aside>
         {/snippet}
     </Form>
-</Workspace>
+{/snippet}
+{#if builder.match}
+    <Workspace
+        title={builder.match ? 'Ubah Scrim' : 'Buat Scrim'}
+        description="Susun bid, negosiasi, dan rencana series. Menyimpan di sini tidak membuat agenda kalender dan tidak mengirim notifikasi."
+        eyebrow="LX / SCRIM CENTER"
+        backHref={scrimLink(backSection())}
+        backLabel="Kembali ke Scrim Center"
+    >
+        <ScrimAdminTabs active="builder" />
+        {@render fields()}
+    </Workspace>
+{:else}
+    <dialog
+        bind:this={requestDialog}
+        aria-labelledby="request-title"
+        aria-describedby="request-hint"
+        oncancel={(event) => {
+            event.preventDefault();
+            dismiss();
+        }}
+        class="m-auto max-h-[94dvh] w-[min(72rem,96vw)] max-w-[96vw] overflow-y-auto overscroll-contain rounded-xl border border-[var(--nexus-border)] bg-[var(--nexus-panel)] text-[var(--nexus-text)] shadow-2xl backdrop:bg-slate-950/75 backdrop:backdrop-blur-sm"
+    >
+        <header
+            class="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--nexus-border)] bg-[var(--nexus-panel)] px-4 py-2 sm:px-6"
+        >
+            <div>
+                <p
+                    class="font-mono text-xs tracking-widest text-[var(--nexus-cyan)]"
+                >
+                    SCRIM CENTER · WIB
+                </p>
+                <h1 id="request-title" class="text-xl font-bold">
+                    Request Scrim
+                </h1>
+            </div>
+            <button
+                type="button"
+                class="min-h-11 rounded-lg border border-[var(--nexus-border)] px-4 hover:border-[var(--nexus-gold)]"
+                disabled={busy}
+                onclick={dismiss}>Batal</button
+            >
+        </header>
+        <div class="space-y-4 p-4 wrap-anywhere sm:p-6">
+            <p id="request-hint" class="text-sm text-[var(--nexus-text-muted)]">
+                Pilih divisi dan isi detail lawan. Menyimpan permintaan tidak
+                membuat agenda kalender atau mengirim notifikasi.
+            </p>
+            {@render fields()}
+        </div>
+    </dialog>
+{/if}
+
+<style>
+    :global(body:has(dialog[aria-labelledby='request-title'][open])) {
+        overflow: hidden;
+    }
+</style>

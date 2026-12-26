@@ -14,6 +14,7 @@ beforeEach(function () {
         'izuna.guild_id' => '222222222222222222',
         'izuna.channel_id' => '333333333333333333',
         'izuna.allowed_role_ids' => ['444444444444444444', '555555555555555555'],
+        'services.discord.enabled' => true,
         'services.discord.calendar_enabled' => true,
         'services.discord.calendar_channel_id' => '333333333333333333',
         'services.discord.calendar_webhook' => 'https://discord.com/api/webhooks/666666666666666666/'.str_repeat('f', 24),

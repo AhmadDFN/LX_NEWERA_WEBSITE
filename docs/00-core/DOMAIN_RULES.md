@@ -34,7 +34,7 @@
   - Status keanggotaan umum (`active` / `inactive`) berada di `player_profiles.status`; jalur bermain berada di `player_profiles.pathway`.
   - Satu pemain boleh terdaftar di **lebih dari satu mode/divisi** (`warfare`, `detonation`, `operation`), tetapi dalam **satu divisi yang sama hanya boleh berada di satu team aktif** (`unique(['player_profile_id', 'division_id'])` pada penempatan berjalan; perpindahan memperbarui baris, histori masuk audit).
   - Tiap penempatan divisi menyimpan `team_id`, slot (`starter` / `substitute`), dan `squad_code` khusus Warfare.
-  - Panduan kapasitas per team: Detonation (7: 5 inti + 2 cadangan), Operation (4: 3 inti + 1 cadangan), Warfare (25: 20 inti + 5 cadangan).
+  - Kuota awal per tim (LX-DEC-001–008): Detonation 5 inti + 2 cadangan, Operation 3 inti + 2 cadangan, Warfare 20 inti + 5 cadangan dengan squad_code. Target: konfigurasi Superadmin dengan pratinjau dampak; jangan keluarkan pemain otomatis saat kuota berkurang. Lihat [keputusan](../audit/DECISION_REGISTER.md).
 - **Profil & Role dalam Game Delta Force:**
   - Tabel `player_profiles`: `ign` (unik), `title` (jabatan khusus Management), `avatar_path`, `status` (`active`/`inactive`), `pathway` (`competitive`/`trial`/`casual`), `publish_consent` (boolean), `province`, `city` (tanpa alamat lengkap), `primary_role` (`Assault`, `Engineer`, `Medic`, `Recon`), `secondary_roles` (JSON array), `is_vehicle_user` (boolean), `vehicle_specialties` (JSON array: `Lav G`, `Lav AA`, `FSV`, `MBT`, `LT`, `Amfiby`, `Assault Boat`, `Jet`, `Helicopter`), `is_ladies` (boolean internal).
   - Tabel `player_game_accounts`: `player_profile_id`, `game_slug` (default: `delta-force`), `account_uid` (unik per game).

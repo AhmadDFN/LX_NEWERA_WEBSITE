@@ -3,14 +3,19 @@
 namespace App\Http\Controllers;
 
 use App\Models\CalendarEvent;
+use App\Models\Division;
 use App\Models\DivisionPlacement;
 use App\Models\PlayerProfile;
 use App\Models\ScrimMatch;
 use App\Models\SiteSetting;
+use App\Models\Team;
+use App\Services\GovernanceRules;
 use App\Support\RolePreview;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -21,14 +26,153 @@ class DashboardController
     {
         $now = CarbonImmutable::now('UTC');
 
+        $roster = $this->rosterSummary();
+        $stats = $this->battleData(false)['divisionsStats'];
+
         return Inertia::render('Dashboard', [
+            'divisionsStats' => $stats,
+            'summary' => [
+                'members' => $roster['active'] ?? 0,
+                'teams' => Schema::hasTable('teams') ? Team::count() : 0,
+                'matches' => array_sum(array_column($stats, 'played')),
+                'upcoming' => Schema::hasTable('calendar_events') ? $this->visibleEvents()
+                    ->where('status', '!=', 'completed')->where('starts_at', '>', $now)->count() : 0,
+            ],
             'nextMatch' => $this->nextMatch($now),
             'briefing' => $this->briefing($now),
-            'rosterSummary' => $this->rosterSummary(),
+            'rosterSummary' => $roster,
             'myTeams' => $this->myTeams($request),
             'agenda' => $this->events($now, true),
             'recentActivity' => $this->events($now, false),
         ]);
+    }
+
+    public function battleRecords(Request $request): Response
+    {
+        Gate::authorize('viewAny', ScrimMatch::class);
+
+        $filters = $request->validate([
+            'division' => 'nullable|in:warfare,operation,detonation',
+            'opponent' => 'nullable|string|max:100',
+            'result' => 'nullable|in:win,loss,draw,points',
+            'page' => 'nullable|integer|min:1|max:1000000',
+        ]);
+
+        return Inertia::render('BattleRecords/Index', $this->battleData(true, $filters));
+    }
+
+    private function battleData(bool $includeRecords, array $filters = []): array
+    {
+        $stats = $records = [];
+        $page = (int) ($filters['page'] ?? 1);
+        unset($filters['page']);
+        $total = 0;
+        $payload = static function () use (&$stats, &$records, &$total, $page, $filters) {
+            return [
+                'divisionsStats' => array_values($stats), 'records' => $records, 'filters' => $filters,
+                'pagination' => ['page' => $page, 'total' => $total, 'last' => max(1, (int) ceil($total / 20))],
+            ];
+        };
+        if (! Schema::hasTable('divisions')) {
+            return $payload();
+        }
+
+        $divisions = Division::select('id', 'slug', 'name')->whereIn('slug', ['warfare', 'detonation', 'operation'])->orderBy('id');
+        if (Schema::hasTable('division_placements') && Schema::hasTable('player_profiles')) {
+            foreach (['starter', 'substitute'] as $slot) {
+                $divisions->withCount(["placements as {$slot}s" => fn ($q) => $q->where('slot', $slot)
+                    ->whereHas('playerProfile', fn ($profile) => $profile->where('status', 'active'))]);
+            }
+        }
+        if (Schema::hasTable('teams')) {
+            $divisions->withCount('teams');
+        }
+        foreach ($divisions->get() as $division) {
+            $teams = (int) ($division->teams_count ?? 0);
+            $quota = GovernanceRules::quota($division->slug);
+            $stats[$division->id] = [
+                'capacity' => ['teams' => $teams, 'starter' => $teams * $quota['starter'], 'substitute' => $teams * $quota['substitute']],
+                'slug' => $division->slug, 'name' => $division->name,
+                'played' => 0, 'wins' => 0, 'losses' => 0, 'draws' => 0,
+                'starters' => (int) ($division->starters ?? 0), 'substitutes' => (int) ($division->substitutes ?? 0),
+            ];
+        }
+
+        if (Schema::hasTable('scrim_matches') && Schema::hasTable('calendar_events') && Schema::hasColumn('scrim_result_revisions', 'finalized_at')) {
+            // Same revision ceiling as ScrimResults::read, without a query per series.
+            $matches = ScrimMatch::select('scrim_matches.id', 'scrim_matches.division_id', 'scrim_matches.opponent', 'scrim_matches.series_kind', 'scrim_matches.series_count', 'calendar_events.starts_at')
+                ->selectSub(DB::table('scrim_result_revisions')->select('games')
+                    ->whereColumn('scrim_match_id', 'scrim_matches.id')->whereColumn('version', '<=', 'scrim_matches.version')
+                    ->whereNotNull('finalized_at')->orderByDesc('version')->limit(1), 'result_games')
+                ->join('calendar_events', 'calendar_events.id', '=', 'scrim_matches.calendar_event_id')
+                ->whereIn('calendar_event_id', $this->visibleEvents()->select('calendar_events.id')->where('status', 'completed'))
+                ->where('scrim_matches.status', 'COMPLETED')->whereIn('scrim_matches.division_id', array_keys($stats))
+                ->orderByDesc('calendar_events.starts_at')->orderByDesc('scrim_matches.id');
+
+            foreach ($matches->cursor() as $match) {
+                $games = json_decode($match->result_games ?? '[]', true);
+                $id = $match->division_id;
+                $slug = $stats[$id]['slug'];
+                if (! is_array($games) || ! $games || count($games) !== $match->series_count
+                    || (($filters['division'] ?? null) && $filters['division'] !== $slug)
+                    || ! str_contains(mb_strtolower((string) $match->opponent), mb_strtolower($filters['opponent'] ?? ''))) {
+                    continue;
+                }
+                $for = $against = $points = 0;
+                $placements = $played = [];
+                foreach ($games as $game) {
+                    if (($game['status'] ?? null) === 'not_played') {
+                        continue;
+                    }
+                    if (($game['status'] ?? null) !== 'completed') {
+                        continue 2;
+                    }
+                    $played[] = $game['game_number'];
+                    if ($slug === 'operation') {
+                        $points += $game['points'];
+                        $placements[] = $game['placement'];
+                    } elseif (in_array($game['winner'] ?? null, ['lx', 'opponent'], true)) {
+                        $game['winner'] === 'lx' ? $for++ : $against++;
+                    } else {
+                        continue 2;
+                    }
+                }
+                $result = $placements ? 'points' : ($for === $against ? 'draw' : ($for > $against ? 'win' : 'loss'));
+                if (! $played || (($filters['result'] ?? null) && $result !== $filters['result'])) {
+                    continue;
+                }
+                $stats[$id]['played']++;
+                if ($placements) {
+                    $stats[$id]['points'] = ($stats[$id]['points'] ?? 0) + $points;
+                    $stats[$id]['best_placement'] = min($stats[$id]['best_placement'] ?? PHP_INT_MAX, min($placements));
+                } else {
+                    $stats[$id][$result === 'loss' ? 'losses' : $result.'s']++;
+                }
+                $total++;
+                if ($includeRecords && $total > ($page - 1) * 20 && $total <= $page * 20) {
+                    $records[] = [
+                        'id' => (int) $match->id, 'division' => $slug, 'opponent' => $match->opponent,
+                        'date' => $match->starts_at ? CarbonImmutable::parse($match->starts_at, 'UTC')->toISOString() : null,
+                        'score_for' => $placements ? null : $for, 'score_against' => $placements ? null : $against,
+                        'result' => $result, 'points' => $placements ? $points : null, 'placements' => $placements,
+                        'played' => $played, 'format' => $match->series_kind === 'bo' ? "BO{$match->series_count}" : "Fixed {$match->series_count}",
+                    ];
+                }
+            }
+        }
+        if ($records) {
+            $maps = DB::table('scrim_games')->join('scrim_maps', 'scrim_maps.id', '=', 'scrim_games.scrim_map_id')
+                ->whereIn('scrim_match_id', array_column($records, 'id'))->orderBy('game_number')
+                ->get(['scrim_match_id', 'game_number', 'scrim_maps.name'])->groupBy('scrim_match_id');
+            foreach ($records as &$record) {
+                $record['maps'] = $maps->get($record['id'], collect())->whereIn('game_number', $record['played'])
+                    ->pluck('name')->unique()->values()->all();
+                unset($record['played']);
+            }
+            unset($record);
+        }
+
+        return $payload();
     }
 
     /** @return array<string, mixed>|null */
@@ -52,7 +196,7 @@ class DashboardController
             return null;
         }
         $openRoom = $match->open_room_at ?? $event->starts_at;
-        $startGame = $match->start_game_at ?? $openRoom?->addMinutes(15);
+        $startGame = $match->start_game_at;
 
         return [
             'id' => (int) $match->id,
@@ -65,6 +209,7 @@ class DashboardController
                 : null,
             'date_wib' => $openRoom?->copy()->setTimezone('Asia/Jakarta')->format('d M Y'),
             'open_room_wib' => $openRoom?->copy()->setTimezone('Asia/Jakarta')->format('H:i'),
+            'start_iso' => $startGame?->toISOString(),
             'start_game_wib' => $startGame?->copy()->setTimezone('Asia/Jakarta')->format('H:i'),
             'event_id' => (int) $event->id,
             'calendar_date' => $event->starts_at?->copy()->setTimezone('Asia/Jakarta')->format('Y-m-d'),

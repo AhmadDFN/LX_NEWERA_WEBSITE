@@ -1,0 +1,59 @@
+# Keputusan LX NEXUS · 26 Desember 2026
+
+Disetujui pemilik dalam audit tahap 1–4. Ini target, bukan bukti implementasi atau izin rilis. Perubahan kebijakan perlu persetujuan baru. Status operasional hanya di [Project Control](../LX_PROJECT_STATE.md).
+
+- **LX-DEC-001** — Kuota dinamis per tim menurut divisi
+- **LX-DEC-002** — Hanya Superadmin mengubah kuota
+- **LX-DEC-003** — Nilai awal Warfare 20+5 dengan squad_code, Detonation 5+2, Operation 3+2
+- **LX-DEC-004** — Satu sumber untuk validator, UI, impor dan template
+- **LX-DEC-005** — Pratinjau dampak sebelum simpan
+- **LX-DEC-006** — Audit dan rollback tervalidasi
+- **LX-DEC-007** — Jangan ubah riwayat pertandingan
+- **LX-DEC-008** — Over Capacity: pertahankan pemain, blokir penambahan, Management menyesuaikan manual
+- **LX-DEC-009** — Baseline audit origin/main lokal 5bd5a03 + perubahan lokal
+- **LX-DEC-010** — Pisahkan aset development dan rilis dengan pemilihan eksplisit
+- **LX-DEC-011** — Informasi release dan build khusus Superadmin tanpa rahasia
+- **LX-DEC-012** — Satukan referensi desain dalam repo
+- **LX-DEC-013** — Hormati reduced motion
+- **LX-DEC-014** — Register ini menjadi acuan keputusan bisnis
+- **LX-DEC-015** — Detail aktivitas membuka drawer Logs pada entri terpilih
+- **LX-DEC-016** — Interval Start Game diatur Superadmin, awal 15 menit
+- **LX-DEC-017** — Override Management dengan alasan dan audit
+- **LX-DEC-018** — Gunakan waktu efektif yang sama di semua modul
+- **LX-DEC-019** — Arsip VOD dan screenshot dengan filter
+- **LX-DEC-020** — Member hanya melihat media yang disetujui eksplisit
+- **LX-DEC-021** — Map dan Format di Battle Records
+- **LX-DEC-022** — Canonical /management/roster; pertahankan kompatibilitas URL lama
+- **LX-DEC-023** — Preview XLSX: slot, squad, dampak kapasitas
+- **LX-DEC-024** — Akun dan impor terpisah di People
+- **LX-DEC-025** — Kelompokkan konten, rekrutmen dan Alliance secara visual
+- **LX-DEC-026** — Landing /recruitment dengan URL formulir configurable
+- **LX-DEC-027** — Tampilkan lima aktivitas konfigurasi terbaru
+- **LX-DEC-028** — Discord disembunyikan dan diblokir sampai persetujuan owner
+- **LX-DEC-029** — Jelaskan syarat keamanan pengurus tanpa melemahkan 2FA
+- **LX-DEC-030** — Sederhanakan kontrak Alliance setelah verifikasi pemanggil
+- **LX-DEC-031** — Polling RSVP 15 detik
+- **LX-DEC-032** — Navigasi Operations, People, Public Content, Governance, Personal sesuai role
+- **LX-DEC-033** — View As baca-saja global; keluar preview dan logout tetap tersedia
+- **LX-DEC-034** — Samarkan identitas pribadi operator selama preview
+- **LX-DEC-035** — Readiness per tim dan agregat divisi
+- **LX-DEC-036** — Pisahkan kapasitas roster, kesiapan lineup dan konfirmasi RSVP
+- **LX-DEC-037** — Open Room ≤ Start Game efektif < selesai
+- **LX-DEC-038** — Deadline RSVP configurable, awal Open Room
+- **LX-DEC-039** — Management boleh memperpanjang sampai Start Game dengan audit
+- **LX-DEC-040** — Satu seri = satu pertandingan
+- **LX-DEC-041** — Draw masuk penyebut WR
+- **LX-DEC-042** — WR maksimal satu desimal; kosong ditampilkan —
+- **LX-DEC-043** — Overall WR = total kemenangan / total pertandingan valid × 100, bukan rata-rata persentase
+- **LX-DEC-044** — Operation: poin dan placement, tanpa WR
+- **LX-DEC-045** — Sertakan Operation dalam riwayat
+- **LX-DEC-046** — Filter backend sebelum paginasi 20 pertandingan
+- **LX-DEC-047** — Management memfinalisasi hasil secara eksplisit sebelum masuk statistik
+- **LX-DEC-048** — Koreksi wajib beralasan dengan riwayat revisi
+- **LX-DEC-049** — Aktifkan RSVP hanya jika skema siap
+- **LX-DEC-050** — Media PRIVATE secara default, MEMBER_VISIBLE atau ARCHIVED; persetujuan dapat dicabut
+- **LX-DEC-051** — Publikasi hasil tidak memublikasikan media
+- **LX-DEC-052** — Fonnte manual: bedakan queued, review dan delivered berdasarkan bukti
+- **LX-DEC-053** — Tidak ada retry otomatis untuk hasil ambigu
+- **LX-DEC-054** — Blokir Discord pada UI, backend dan scheduler
+- **LX-DEC-055** — Klasifikasi PUBLIC, MEMBER, MANAGEMENT, PRIVATE

@@ -11,6 +11,7 @@
     import { Input } from '@/components/ui/input';
     let {
         activeTab,
+        capacities,
         base,
         profiles,
         accounts,
@@ -20,6 +21,7 @@
     }: Options & {
         activeTab: 'players' | 'teams' | 'placement';
         base: string;
+        capacities: Record<string, { starter: number; substitute: number }>;
         profiles: {
             data: Profile[];
             prev_page_url: string | null;
@@ -259,6 +261,12 @@
         {#each divisions as division (division.id)}
             <section class="lx-work-panel space-y-3 p-5">
                 <h3 class="font-semibold">{division.name}</h3>
+                {#if capacities[division.slug]}<p class="text-sm tabular-nums">
+                        Per tim: {capacities[division.slug].starter} starter + {capacities[
+                            division.slug
+                        ].substitute} cadangan{#if division.slug === 'warfare'}
+                            · Kode skuad di Penempatan{/if}
+                    </p>{/if}
                 <Form
                     action="/management/teams"
                     method="post"
@@ -294,6 +302,21 @@
                     {/snippet}
                 </Form>
                 {#each division.teams as team (team.id)}
+                    {@const quota = capacities[division.slug]}
+                    {#if quota}
+                        <p
+                            class="text-sm tabular-nums [overflow-wrap:anywhere]"
+                        >
+                            {team.name} · Starter {team.starters}/{quota.starter}
+                            · Cadangan {team.substitutes}/{quota.substitute}
+                            {#if (team.starters ?? 0) > quota.starter || (team.substitutes ?? 0) > quota.substitute}
+                                <strong
+                                    >Over Capacity · Pindahkan pemain di
+                                    Penempatan sebelum menambah anggota.</strong
+                                >
+                            {/if}
+                        </p>
+                    {/if}
                     <div class="flex flex-wrap items-end gap-2">
                         <Form
                             action={`/management/teams/${team.id}`}

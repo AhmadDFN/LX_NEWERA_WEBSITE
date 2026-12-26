@@ -52,14 +52,13 @@ class CalendarProjectionEngine
             $override = array_key_exists('start_game_at', $data)
                 ? ($data['start_game_at'] === null ? null : CarbonImmutable::createFromFormat('!Y-m-d\\TH:i', $data['start_game_at'], CalendarEvent::TIMEZONE)->utc())
                 : $previous;
-            if ($override && ($override->lt($openRoom) || $override->gte($endsAt))) {
-                throw ValidationException::withMessages(['start_game_at' => 'Sesuaikan Start Game dengan jadwal baru.']);
-            }
+            $minutes = ScrimTiming::interval($match);
+            ScrimTiming::validate($openRoom, $endsAt, $minutes, $override);
             $changed = $previous?->getTimestamp() !== $override?->getTimestamp();
             if ($changed && blank($data['override_reason'] ?? null)) {
                 throw ValidationException::withMessages(['override_reason' => 'Isi alasan perubahan Start Game.']);
             }
-            $oldStart = $match->start_game_at?->toISOString();
+            $oldStart = ScrimTiming::start($match)?->toISOString();
             $division = Division::query()->lockForUpdate()->find($match->division_id);
             if (! $division || ! in_array($division->slug, DiscordDestinations::SLUGS, true)) {
                 throw ValidationException::withMessages(['division_id' => 'Scrim wajib memilih divisi yang didukung.']);
@@ -115,6 +114,8 @@ class CalendarProjectionEngine
                 'open_room_at' => $openRoom,
                 'scheduled_ends_at' => $endsAt,
                 'start_game_override_at' => $override,
+                'start_interval_minutes' => $minutes,
+                'rsvp_deadline' => $match->rsvp_deadline ?? GovernanceRules::deadline(),
                 'version' => $match->version + 1,
             ])->save();
 
@@ -126,7 +127,7 @@ class CalendarProjectionEngine
             if ($changed) {
                 ActivityLogger::record($request, 'scrim', 'scrim.start_game_override', 'Start Game diubah', 'scrim_match', $match->id,
                     ['start_game_at' => $oldStart, 'manual' => $previous !== null],
-                    ['start_game_at' => $match->start_game_at->toISOString(), 'manual' => $override !== null, 'reason' => $data['override_reason']]);
+                    ['start_game_at' => ScrimTiming::start($match)->toISOString(), 'manual' => $override !== null, 'reason' => $data['override_reason']]);
             }
 
             return $match->fresh(['calendarEvent']);
@@ -183,10 +184,39 @@ class CalendarProjectionEngine
         });
     }
 
+    public function extendDeadline(Request $request, int $matchId): ScrimMatch
+    {
+        abort_unless($this->available(), 503);
+        abort_if(array_diff(array_keys($request->all()), ['version', 'reason']) !== [], 403);
+        $data = $request->validate(['version' => ['required', 'integer', 'min:1'], 'reason' => ['required', 'string', 'max:200']]);
+
+        return DB::transaction(function () use ($request, $matchId, $data) {
+            $match = ScrimMatch::query()->lockForUpdate()->findOrFail($matchId);
+            Gate::authorize('update', $match);
+            if ($match->version !== (int) $data['version']) {
+                throw ValidationException::withMessages(['version' => 'Scrim telah diubah. Muat ulang sebelum menyimpan.']);
+            }
+            $event = $match->calendarEvent()->lockForUpdate()->first();
+            $match->setRelation('calendarEvent', $event);
+            $deadline = ScrimTiming::deadline($match);
+            $start = ScrimTiming::start($match);
+            if ($match->status !== 'CONFIRMED' || $event?->status !== 'confirmed'
+                || ! $deadline || ! $start->gt($deadline) || ! $start->isFuture()
+                || ! ScrimMatchMemberProjection::from($match)) {
+                throw ValidationException::withMessages(['reason' => 'Batas RSVP tidak dapat diperpanjang.']);
+            }
+            $match->forceFill(['rsvp_deadline' => 'start_game', 'version' => $match->version + 1])->save();
+            ActivityLogger::record($request, 'scrim', 'scrim.rsvp_extended', 'Batas RSVP diperpanjang', 'scrim_match', $match->id,
+                ['deadline' => $deadline->toISOString()], ['deadline' => $start->toISOString(), 'reason' => $data['reason']]);
+
+            return $match;
+        });
+    }
+
     private function available(): bool
     {
         return Schema::hasTable('scrim_matches')
-            && Schema::hasColumns('scrim_matches', ['division_id', 'team_id', 'calendar_event_id', 'status', 'version', 'opponent', 'open_room_at', 'scheduled_ends_at', 'start_game_override_at'])
+            && Schema::hasColumns('scrim_matches', ['start_interval_minutes', 'rsvp_deadline', 'division_id', 'team_id', 'calendar_event_id', 'status', 'version', 'opponent', 'open_room_at', 'scheduled_ends_at', 'start_game_override_at'])
             && Schema::hasTable('calendar_events')
             && Schema::hasColumns('calendar_events', ['title', 'category', 'division_id', 'team_id', 'opponent', 'starts_at', 'ends_at', 'status', 'version', 'created_by']);
     }

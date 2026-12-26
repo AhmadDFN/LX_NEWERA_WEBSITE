@@ -31,6 +31,12 @@
                 ? 'Tautan formulir tersedia.'
                 : 'Tautan formulir belum tersedia. Rekrutmen publik memerlukan tautan yang valid.'}
         </p>
+        <a
+            href="/recruitment"
+            class="inline-block py-2 underline underline-offset-4 motion-safe:active:scale-[0.97]"
+        >
+            Lihat status publik
+        </a>
     </article>
     <Form
         method="patch"
@@ -51,6 +57,8 @@
             <label class="grid gap-1 text-sm"
                 >URL formulir eksternal<Input
                     type="url"
+                    maxlength={2048}
+                    placeholder="https://…"
                     name="recruitment_url"
                     value={settings.recruitment_url ?? ''}
                 /></label

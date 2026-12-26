@@ -35,7 +35,7 @@ it('allows management to publish and withdraw landing content with audit attribu
     $this->post('/management/content/sponsors/999999', ['name' => 'Missing sponsor', 'is_active' => true])->assertNotFound();
 });
 
-it('keeps public content mutations behind effective role and records the real owner during preview', function () {
+it('blocks content changes during preview and audits the real owner after exit', function () {
     $owner = User::factory()->create(['username' => 'iRzell', 'role' => 'superadmin']);
     $manager = User::factory()->create(['role' => 'management']);
     $member = User::factory()->create(['role' => 'user']);
@@ -53,7 +53,11 @@ it('keeps public content mutations behind effective role and records the real ow
     $this->post('/superadmin/content/sponsors', $payload)->assertForbidden();
     $this->get('/management/content')->assertInertia(fn (Assert $page) => $page->where('area', 'management'));
     $this->assertDatabaseCount('sponsors', 0);
-    $this->post('/management/content/sponsors', $payload)->assertSessionHasNoErrors();
+    $this->post('/management/content/sponsors', $payload)->assertForbidden();
+    $this->assertDatabaseCount('sponsors', 0);
+    $this->assertDatabaseMissing('activity_logs', ['action' => 'content.save']);
+    $this->delete('/view-as')->assertRedirect('/superadmin');
+    $this->post('/management/content/sponsors', $payload)->assertRedirect()->assertSessionHasNoErrors();
     $this->assertDatabaseHas('activity_logs', ['actor_user_id' => $owner->id, 'actor_role' => 'superadmin', 'action' => 'content.save']);
 
     $this->withSession(['view_as' => null])->get('/superadmin/content')->assertInertia(fn (Assert $page) => $page->where('area', 'superadmin'));

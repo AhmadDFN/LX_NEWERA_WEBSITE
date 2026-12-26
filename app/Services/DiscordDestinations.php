@@ -23,7 +23,7 @@ class DiscordDestinations
      */
     public function forEvent(CalendarEvent $event): ?array
     {
-        if (! config('services.discord.calendar_enabled')) {
+        if (! DiscordPolicy::publicationEnabled()) {
             return null;
         }
         if ($event->category === 'scrim') {
@@ -69,7 +69,7 @@ class DiscordDestinations
     private function validated(): array
     {
         // Master switch for all Discord publication; commands must not read bindings while disabled.
-        if (! config('services.discord.calendar_enabled')) {
+        if (! DiscordPolicy::publicationEnabled()) {
             return [null, []];
         }
 

@@ -13,6 +13,7 @@
             ends_at: string | null;
         };
     } = $props();
+    let manualStart = $state(false);
     let busy = $state(false);
     let errors = $state<string[]>([]);
     const eligible = $derived(['PENDING', 'CONFIRMED'].includes(match.status));
@@ -33,6 +34,12 @@
                 timezone: 'Asia/Jakarta',
                 open_room_at: String(form.get('open_room_at')),
                 ends_at: String(form.get('ends_at')),
+                ...(manualStart
+                    ? {
+                          start_game_at: String(form.get('start_game_at')),
+                          override_reason: String(form.get('override_reason')),
+                      }
+                    : {}),
             },
             {
                 preserveScroll: true,
@@ -83,6 +90,32 @@
                     value={match.ends_at ?? ''}
                 /></label
             >
+            <label
+                class="flex min-h-11 items-center gap-2 text-sm sm:col-span-2"
+            >
+                <input type="checkbox" bind:checked={manualStart} /> Atur Start Game
+                secara manual
+            </label>
+            {#if manualStart}
+                <label class="min-w-0 text-sm"
+                    >Start Game (WIB)
+                    <input
+                        class="block min-h-11 w-full min-w-0 rounded-md border bg-background px-2"
+                        name="start_game_at"
+                        type="datetime-local"
+                        required
+                    />
+                </label>
+                <label class="min-w-0 text-sm"
+                    >Alasan perubahan (tercatat di log)
+                    <input
+                        class="block min-h-11 w-full min-w-0 rounded-md border bg-background px-2"
+                        name="override_reason"
+                        maxlength="200"
+                        required
+                    />
+                </label>
+            {/if}
             {#each errors as error, i (i)}<p
                     class="text-sm text-red-300 sm:col-span-2"
                     role="alert"

@@ -25,7 +25,11 @@ export type CalendarEvent = {
     division: string | null;
     team: string | null;
     pic: string | null;
+    start_game_wib?: string | null;
     scrim?: {
+        interval_minutes: number;
+        deadline: string | null;
+        can_extend: boolean;
         match_id: number;
         version: number;
         status: string;

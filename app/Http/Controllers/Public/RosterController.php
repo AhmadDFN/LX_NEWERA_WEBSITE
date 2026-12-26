@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Public;
 
 use App\Http\Controllers\Controller;
+use App\Services\GovernanceRules;
 use App\Services\PublicStaff;
 use App\Services\RosterAvatar;
 use Illuminate\Support\Facades\Schema;
@@ -24,12 +25,14 @@ class RosterController extends Controller
     {
         $membersByCategory = array_fill_keys(array_column(self::CATEGORIES, 'key'), []);
 
+        $teamQuotas = [];
         if ($this->hasRosterSchema()) {
+            $teamQuotas = $this->teamQuotas();
             $members = $this->publicMembers();
             if (Schema::hasTable('users')
                 && Schema::hasColumn('player_profiles', 'user_id')
                 && Schema::hasColumn('player_profiles', 'title')
-                && Schema::hasColumn('users', 'role')) {
+                && Schema::hasColumns('users', ['id', 'role'])) {
                 $management = $this->managementMembers();
                 $membersByCategory['management'] = $management;
             }
@@ -45,8 +48,48 @@ class RosterController extends Controller
 
         return Inertia::render(auth()->check() ? 'Roster/Workspace' : 'Roster/Index', [
             'categories' => self::CATEGORIES,
+            'teamQuotas' => $teamQuotas,
+            'capacities' => collect(['warfare', 'detonation', 'operation'])
+                ->mapWithKeys(fn ($slug) => [$slug => GovernanceRules::quota($slug)]),
             'membersByCategory' => $membersByCategory,
         ]);
+    }
+
+    private function teamQuotas(): array
+    {
+        if (! Schema::hasColumns('teams', ['id', 'name', 'division_id'])
+            || ! Schema::hasColumns('division_placements', ['team_id', 'slot', 'squad_code'])) {
+            return [];
+        }
+
+        $db = Schema::getConnection();
+        $placements = $db->table('division_placements as p')
+            ->join('player_profiles as profiles', 'profiles.id', '=', 'p.player_profile_id')
+            ->where('profiles.status', 'active')
+            ->where('profiles.publish_consent', true)
+            ->select('p.team_id', 'p.division_id', 'p.slot', 'p.squad_code');
+
+        return $db->table('teams')
+            ->join('divisions', 'divisions.id', '=', 'teams.division_id')
+            ->leftJoinSub($placements, 'visible', fn ($join) => $join
+                ->on('visible.team_id', '=', 'teams.id')->on('visible.division_id', '=', 'teams.division_id'))
+            ->whereIn('divisions.slug', ['warfare', 'detonation', 'operation'])
+            ->orderBy('teams.id')
+            ->get(['teams.id', 'teams.name', 'divisions.slug', 'visible.slot', 'visible.squad_code'])
+            ->groupBy('id')->map(function ($rows) {
+                $team = $rows->first();
+
+                return [
+                    'id' => (int) $team->id,
+                    'name' => $team->name,
+                    'division' => $team->slug,
+                    'starters' => $rows->where('slot', 'starter')->count(),
+                    'substitutes' => $rows->where('slot', 'substitute')->count(),
+                    'squads' => $team->slug === 'warfare'
+                        ? $rows->pluck('squad_code')->filter(fn ($code) => filled($code))->uniqueStrict()->sort()->values()->all()
+                        : [],
+                ];
+            })->values()->all();
     }
 
     private function hasRosterSchema(): bool

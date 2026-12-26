@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { Link } from '@inertiajs/svelte';
+    import { Link, page, router } from '@inertiajs/svelte';
     import Workspace from '@/components/dashboard/Workspace.svelte';
     import { Button } from '@/components/ui/button';
     import { Input } from '@/components/ui/input';
@@ -11,7 +11,6 @@
         module: string;
         action: string;
         summary: string;
-        changes: { before: unknown; after: unknown };
         created_at: string;
     };
     let {
@@ -35,6 +34,91 @@
         base: string;
         filters?: { module?: string; action?: string };
     } = $props();
+    let drawer: HTMLDialogElement;
+    let heading: HTMLElement;
+    let detail = $state<
+        (Entry & { changes: { before: unknown; after: unknown } }) | null
+    >(null);
+    let failed = $state(false);
+    const query = $derived(new URL(page.url, 'https://localhost').searchParams);
+    const selected = $derived(query.get('selected'));
+
+    function select(id: number | null) {
+        const params = new URLSearchParams(query);
+
+        if (id === null) {
+            params.delete('selected');
+        } else {
+            params.set('selected', String(id));
+        }
+
+        router.replace({
+            url: base + (params.size ? `?${params}` : ''),
+            preserveScroll: true,
+            preserveState: true,
+        });
+    }
+
+    function dismiss() {
+        drawer.close();
+
+        if (document.activeElement === document.body) {
+            heading.focus({ preventScroll: true });
+        }
+
+        select(null);
+    }
+
+    $effect(() => {
+        const id = selected;
+
+        if (id === null) {
+            drawer.close();
+
+            return;
+        }
+
+        drawer.showModal();
+        detail = null;
+        failed = false;
+
+        if (!/^[1-9]\d*$/.test(id) || !Number.isSafeInteger(Number(id))) {
+            failed = true;
+
+            return;
+        }
+
+        const params = new URLSearchParams(query);
+        params.delete('selected');
+        const controller = new AbortController();
+        fetch(`${base}/${id}?${params}`, {
+            signal: controller.signal,
+            headers: { Accept: 'application/json' },
+            redirect: 'error',
+        })
+            .then(async (response) => {
+                if (!response.ok) {
+                    throw new Error();
+                }
+
+                const data = await response.json();
+
+                if (data.id !== Number(id) || !data.changes) {
+                    throw new Error();
+                }
+
+                if (!controller.signal.aborted) {
+                    detail = data;
+                }
+            })
+            .catch(() => {
+                if (!controller.signal.aborted) {
+                    failed = true;
+                }
+            });
+
+        return () => controller.abort();
+    });
 </script>
 
 <Workspace
@@ -48,7 +132,7 @@
         <p class="lx-work-eyebrow font-mono text-xs tracking-widest">
             AUDIT SCOPE
         </p>
-        <h2 class="text-xl font-semibold">
+        <h2 bind:this={heading} tabindex="-1" class="text-xl font-semibold">
             {full ? 'Governance' : 'Operasional'}
         </h2>
         <p class="text-sm text-muted-foreground">
@@ -118,38 +202,19 @@
         {/if}
     </form>
     {#each logs.data as entry (entry.id)}
-        <details class="lx-work-panel min-w-0 p-5">
-            <summary class="cursor-pointer"
-                ><strong
-                    >{entry.actor_snapshot.username} · {entry.actor_role}</strong
-                >
-                — {entry.summary}</summary
+        <button
+            type="button"
+            aria-haspopup="dialog"
+            onclick={() => select(entry.id)}
+            class="lx-work-panel w-full min-w-0 p-5 text-left [overflow-wrap:anywhere] focus-visible:outline-2 motion-safe:active:scale-[0.98]"
+        >
+            <strong>{entry.actor_snapshot.username} · {entry.actor_role}</strong
             >
-            <p class="my-2 text-xs text-muted-foreground">
-                {entry.module} / {entry.action} ·
-                <time datetime={entry.created_at}>{entry.created_at}</time>
-            </p>
-            <div class="grid gap-3 sm:grid-cols-2">
-                <div class="min-w-0">
-                    <h2 class="font-semibold">Before</h2>
-                    <pre
-                        class="overflow-auto rounded bg-muted p-2 text-xs">{JSON.stringify(
-                            entry.changes.before,
-                            null,
-                            2,
-                        )}</pre>
-                </div>
-                <div class="min-w-0">
-                    <h2 class="font-semibold">After</h2>
-                    <pre
-                        class="overflow-auto rounded bg-muted p-2 text-xs">{JSON.stringify(
-                            entry.changes.after,
-                            null,
-                            2,
-                        )}</pre>
-                </div>
-            </div>
-        </details>
+            — {entry.summary}
+            <span class="mt-2 block text-xs text-muted-foreground"
+                >{entry.module} / {entry.action} · {entry.created_at}</span
+            >
+        </button>
     {:else}<p>Belum ada entri audit pada filter ini.</p>{/each}
     <nav aria-label="Halaman audit" class="flex gap-4">
         {#if logs.prev_page_url}<Link
@@ -161,4 +226,49 @@
                 class="underline">Berikutnya</Link
             >{/if}
     </nav>
+    <dialog
+        bind:this={drawer}
+        aria-labelledby="audit-detail-title"
+        oncancel={(event) => {
+            event.preventDefault();
+            dismiss();
+        }}
+        class="fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-dvh w-full max-w-lg overflow-y-auto overscroll-contain bg-background p-5 text-foreground shadow-xl backdrop:bg-black/60 [overflow-wrap:anywhere]"
+    >
+        <div class="flex items-center justify-between gap-3">
+            <h2 id="audit-detail-title" class="text-xl font-semibold">
+                Detail aktivitas
+            </h2>
+            <button
+                type="button"
+                onclick={dismiss}
+                class="min-h-11 rounded border px-4 focus-visible:outline-2 motion-safe:active:scale-[0.97]"
+                >Tutup</button
+            >
+        </div>
+        {#if failed}
+            <p role="alert">Entri tidak tersedia atau gagal dimuat.</p>
+        {:else if detail}
+            <p class="my-4">
+                <strong
+                    >{detail.actor_snapshot.username} · {detail.actor_role}</strong
+                >
+                — {detail.summary}
+            </p>
+            <p class="text-sm text-muted-foreground">
+                {detail.module} / {detail.action} · {detail.created_at}
+            </p>
+            {#each [['Sebelum', detail.changes.before], ['Sesudah', detail.changes.after]] as change (change[0])}
+                <h3 class="mt-5 font-semibold">{change[0]}</h3>
+                <pre
+                    class="rounded bg-muted p-3 text-xs whitespace-pre-wrap">{JSON.stringify(
+                        change[1],
+                        null,
+                        2,
+                    )}</pre>
+            {/each}
+        {:else}
+            <p role="status">Memuat detail aktivitas…</p>
+        {/if}
+    </dialog>
 </Workspace>

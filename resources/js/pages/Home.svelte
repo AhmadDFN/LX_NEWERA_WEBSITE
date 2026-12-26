@@ -7,20 +7,8 @@
     import StandbyModules from '@/components/public/StandbyModules.svelte';
 
     type Member = { ign: string; avatarUrl: string | null };
-    type AllianceCampaign = {
-        id: string;
-        partnerName: string;
-        title: string;
-        mediaKind: 'tiktok' | 'image';
-        postId: string | null;
-        sourceUrl: string | null;
-        mediaUrl: string | null;
-        placement: 'featured' | 'standard';
-        endsAt: string | null;
-    };
     type Props = {
         recruitmentOpen: boolean;
-        recruitmentUrl: string | null;
         rosterPreview: Member[];
         management: {
             leader: ManagementProfile | null;
@@ -30,12 +18,10 @@
         achievements: { title: string; source?: string }[];
         upcomingEvents: { title: string; date: string }[];
         sponsors: { name: string; logoUrl?: string }[];
-        allianceCampaign: AllianceCampaign | null;
     };
 
     let {
         recruitmentOpen,
-        recruitmentUrl,
         rosterPreview,
         management,
         legacy,
@@ -54,7 +40,7 @@
 </svelte:head>
 
 <main>
-    <HeroSection {recruitmentOpen} {recruitmentUrl} />
+    <HeroSection {recruitmentOpen} />
     <CommunitySection />
     <ManagementSection
         leader={management.leader}

@@ -244,9 +244,16 @@ it('keeps privileged authentication enforcement and exposes only the protected s
         'management/scrims/{match}',
         'management/scrims/{match}/cancel',
         'management/scrims/{match}/media',
+        'management/scrims/{match}/media/{media}/visibility',
         'management/scrims/{match}/results',
+        'management/scrims/{match}/results/finalize',
+        'management/scrims/{match}/rsvp-deadline',
         'management/scrims/{match}/schedule',
-        'management/scrims/{match}/start-game',
+        'management/scrims/{match}/start-game', // PATCH legacy
+        'management/scrims/{match}/start-game', // PUT
+        'scrims/{match}/rsvp',
+        'superadmin/scrims/{match}/rsvp-deadline',
+        'superadmin/scrims/{match}/start-game',
     ];
 
     expect($scrimMutations->pluck('uri')->sort()->values()->all())->toBe($expected)

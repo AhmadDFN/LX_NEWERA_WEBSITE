@@ -41,6 +41,8 @@ class PersonalRosterController extends Controller
 
     public function avatar(Request $request)
     {
+        abort_if(RolePreview::current($request) !== null, 403);
+
         $path = $request->user()->playerProfile?->avatar_path;
         abort_unless(RosterAvatar::publicUrl($path) && Storage::disk('local')->exists($path), 404);
 

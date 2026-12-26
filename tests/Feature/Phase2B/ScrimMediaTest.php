@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\CalendarEvent;
 use App\Models\Division;
 use App\Models\ScrimMatch;
 use App\Models\ScrimMedia;
@@ -49,4 +50,44 @@ it('stores validated video links without exposing a download', function () {
     $url = 'https://youtu.be/abcdefghijk';
     $this->actingAs($this->manager)->postJson($this->url, ['vod_url' => $url])->assertCreated()->assertJsonPath('data.vod_url', $url)->assertJsonPath('data.download_url', null);
     $this->getJson($this->url.'/'.ScrimMedia::first()->id.'/download')->assertNotFound();
+});
+
+it('filters approved items and rechecks access on every attachment request', function () {
+    $match = ScrimMatch::firstOrFail();
+    $match->update(['status' => 'COMPLETED']);
+    $member = User::factory()->create(['role' => 'user']);
+    $base = "/scrims/{$match->id}/media";
+    $this->getJson($base)->assertRedirect();
+    $this->actingAs($member)->getJson($base)->assertForbidden();
+    $this->assertDatabaseCount('scrim_media', 0);
+    $item = $this->actingAs($this->manager)->postJson($this->url, ['file' => UploadedFile::fake()->image('photo.png')])
+        ->assertCreated()->assertJsonPath('data.visibility', 'PRIVATE')->json('data.id');
+    $vod = $this->postJson($this->url, ['vod_url' => 'https://youtu.be/abcdefghijk'])->assertCreated()->json('data.id');
+    $this->getJson($this->url.'?kind=vod&visibility=PRIVATE')->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $vod);
+    $change = $this->url."/$item/visibility";
+    $download = $base."/$item/download";
+    $this->actingAs($member)->getJson($base)->assertForbidden();
+    $this->getJson($download)->assertForbidden();
+    $this->actingAs($this->manager)->getJson($base)->assertJsonCount(0, 'data');
+    $approve = ['visibility' => 'MEMBER_VISIBLE'];
+    $this->actingAs($this->manager)->patchJson($change, $approve)->assertOk();
+    $this->actingAs($member)->getJson($base)->assertForbidden();
+    $this->getJson($download)->assertForbidden();
+    $event = CalendarEvent::create([
+        'title' => 'Synthetic', 'category' => 'scrim', 'division_id' => $match->division_id,
+        'starts_at' => now()->subHour(), 'ends_at' => now(), 'status' => 'completed',
+        'created_by' => $this->manager->id, 'version' => 1,
+    ]);
+    $match->forceFill(['calendar_event_id' => $event->id])->save();
+    $this->getJson($base)->assertOk()->assertJsonPath('data.0.id', $item);
+    $this->actingAs($this->manager)->getJson($base)->assertJsonCount(1, 'data')->assertJsonPath('data.0.download_url', $download)->assertDontSee('abcdefghijk')->assertDontSee('path');
+    $this->get($download)->assertOk();
+    $this->actingAs($member)->get($download)->assertDownload();
+    $this->actingAs($this->manager)->patchJson($change, ['visibility' => 'PRIVATE'])->assertOk();
+    $this->actingAs($member)->getJson($download)->assertNotFound();
+    $this->actingAs($this->manager)->patchJson($this->url."/$vod/visibility", $approve)->assertOk();
+    $this->actingAs($member)->getJson($base.'?kind=vod')->assertJsonPath('data.0.id', $vod);
+    $this->actingAs($this->manager)->patchJson($this->url."/$vod/visibility", ['visibility' => 'ARCHIVED'])->assertOk();
+    $this->actingAs($member)->getJson($base)->assertJsonCount(0, 'data');
+    $this->assertDatabaseHas('activity_logs', ['action' => 'scrim.media.visibility']);
 });

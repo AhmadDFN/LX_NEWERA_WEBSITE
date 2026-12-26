@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="id" class="dark" data-preset="astra">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LX NEXUS — Luxury Elite Tactical Command Hub</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Instrument Sans"', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+          },
+          colors: {
+            astra: {
+              bg: '#020612',
+              panel: '#071022',
+              elevated: '#0C172E',
+              border: 'rgba(148, 163, 184, 0.16)',
+            },
+            nexus: {
+              bg: '#070D16',
+              panel: '#0D1626',
+              elevated: '#132038',
+            },
+            lx: {
+              gold: '#D4AF37',
+              goldLight: '#F3D272',
+              cyan: '#22D3EE',
+              emerald: '#10B981',
+              amber: '#F59E0B',
+              rose: '#EF4444',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    :root {
+      --bg-canvas: #020612;
+      --bg-panel: rgba(7, 16, 34, 0.88);
+      --bg-elevated: rgba(12, 23, 46, 0.92);
+      --border-subtle: rgba(148, 163, 184, 0.16);
+      --text-main: #F1F5F9;
+      --text-muted: #94A3B8;
+      --accent-gold: #D4AF37;
+      --accent-cyan: #22D3EE;
+    }
+
+    html[data-preset="nexus"] {
+      --bg-canvas: #070D16;
+      --bg-panel: rgba(13, 22, 38, 0.94);
+      --bg-elevated: rgba(19, 32, 56, 0.96);
+    }
+
+    html:not(.dark) {
+      --bg-canvas: #F1F5F9;
+      --bg-panel: rgba(255, 255, 255, 0.95);
+      --bg-elevated: rgba(248, 250, 252, 0.98);
+      --border-subtle: rgba(15, 23, 42, 0.12);
+      --text-main: #0F172A;
+      --text-muted: #475569;
+    }
+
+    body {
+      background-color: var(--bg-canvas);
+      color: var(--text-main);
+      font-family: 'Instrument Sans', system-ui, sans-serif;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    /* Astra-Core HUD Grid Backdrop */
+    html.dark[data-preset="astra"] body {
+      background-image:
+        radial-gradient(circle at 12% 0%, rgba(34, 211, 238, 0.08), transparent 40%),
+        radial-gradient(circle at 88% 12%, rgba(212, 175, 55, 0.08), transparent 38%),
+        linear-gradient(rgba(148, 163, 184, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.03) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+    }
+
+    .lx-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      position: relative;
+      backdrop-filter: blur(10px);
+    }
+
+    /* Astra-Core HUD corner brackets */
+    html[data-preset="astra"] .lx-card::before,
+    html[data-preset="astra"] .lx-card::after {
+      content: '';
+      position: absolute;
+      width: 9px;
+      height: 9px;
+      pointer-events: none;
+      border-color: rgba(34, 211, 238, 0.45);
+    }
+    html[data-preset="astra"] .lx-card::before {
+      top: -1px; left: -1px;
+      border-top: 2px solid rgba(34, 211, 238, 0.55);
+      border-left: 2px solid rgba(34, 211, 238, 0.55);
+    }
+    html[data-preset="astra"] .lx-card::after {
+      bottom: -1px; right: -1px;
+      border-bottom: 2px solid rgba(212, 175, 55, 0.55);
+      border-right: 2px solid rgba(212, 175, 55, 0.55);
+    }
+
+    /* Nexus Classic Chamfered Style */
+    html[data-preset="nexus"] .lx-card {
+      clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+      border-radius: 0 !important;
+    }
+
+    .lx-elevated {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .rail-item.active {
+      background: linear-gradient(90deg, rgba(212, 175, 55, 0.18), rgba(34, 211, 238, 0.04));
+      border-left: 3px solid #D4AF37;
+      color: #F3D272;
+    }
+    html:not(.dark) .rail-item.active {
+      background: linear-gradient(90deg, rgba(212, 175, 55, 0.22), rgba(34, 211, 238, 0.08));
+      color: #92400E;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-lx-gold/30 selection:text-lx-goldLight">
+
+  <!-- VIEW AS AMBER BANNER -->
+  <div id="viewAsBanner" class="hidden bg-amber-500/15 border-b border-amber-500/40 text-amber-300 px-4 py-1.5 text-xs font-mono flex items-center justify-between">
+    <div class="flex items-center gap-2">
+      <span class="inline-block w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+      <span>VIEW AS MODE AKTIF: Meninjau antarmuka sebagai role <strong id="viewAsLabel" class="uppercase">MANAGEMENT</strong> (Privacy &amp; RBAC Guard diterapkan)</span>
+    </div>
+    <button onclick="setRole('superadmin')" class="px-2 py-0.5 border border-amber-400/50 hover:bg-amber-400/20 rounded text-[11px]">Kembali ke Superadmin</button>
+  </div>
+
+  <!-- TOP UTILITY BAR -->
+  <header class="sticky top-0 z-40 border-b border-slate-700/30 backdrop-blur-md" style="background: var(--bg-panel);">
+    <div class="max-w-[1600px] mx-auto px-3 sm:px-5 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <button onclick="toggleMobileDrawer()" class="lg:hidden p-2 rounded border border-slate-700/50 hover:border-lx-cyan text-slate-300" aria-label="Menu">
+          ☰
+        </button>
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded bg-gradient-to-br from-lx-gold to-amber-700 text-slate-950 font-mono font-bold flex items-center justify-center shadow-lg shadow-amber-500/20">
+            LX
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-bold tracking-wider text-sm sm:text-base">LX NEXUS</span>
+              <span id="presetBadge" class="hidden sm:inline-block text-[10px] font-mono px-1.5 py-0.5 rounded bg-cyan-500/15 text-lx-cyan border border-cyan-500/30">ASTRA-CORE</span>
+            </div>
+            <p class="text-[10px] font-mono text-slate-400 tracking-widest uppercase">Luxury Elite · Unified Workspace</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- GLOBAL DIVISION FILTER -->
+      <div class="hidden xl:flex items-center gap-1 p-1 rounded-lg lx-elevated text-xs font-mono">
+        <button onclick="setGlobalDivision('all')" data-div="all" class="div-btn px-2.5 py-1 rounded">ALL</button>
+        <button onclick="setGlobalDivision('warfare')" data-div="warfare" class="div-btn px-2.5 py-1 rounded">WARFARE 20+5</button>
+        <button onclick="setGlobalDivision('detonation')" data-div="detonation" class="div-btn px-2.5 py-1 rounded">DETO 5+2</button>
+        <button onclick="setGlobalDivision('operation')" data-div="operation" class="div-btn px-2.5 py-1 rounded">OPS 3+2</button>
+      </div>
+
+      <!-- UTILITY CONTROLS -->
+      <div class="flex items-center gap-2">
+        <button onclick="togglePreset()" id="btnPreset" class="px-2.5 py-1.5 rounded text-[11px] font-mono border border-cyan-500/40 bg-cyan-500/10 text-lx-cyan hover:bg-cyan-500/20 transition">
+          ASTRA-CORE
+        </button>
+        <button onclick="toggleDataMode()" id="btnDataMode" class="hidden sm:inline-flex px-2.5 py-1.5 rounded text-[11px] font-mono border border-emerald-500/40 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 transition">
+          SIMULASI
+        </button>
+        <button onclick="toggleTheme()" id="btnTheme" class="px-2.5 py-1.5 rounded text-[11px] font-mono border border-slate-600/50 hover:border-lx-gold transition" title="Toggle Dark/Light">
+          ☾ DARK
+        </button>
+
+        <!-- VIEW AS SELECT -->
+        <select id="roleSelect" onchange="setRole(this.value)" class="px-2 py-1.5 rounded text-[11px] font-mono lx-elevated border border-lx-gold/40 text-lx-gold focus:outline-none">
+          <option value="superadmin">View As: Superadmin</option>
+          <option value="management">View As: Management</option>
+          <option value="user">View As: User / Member</option>
+        </select>
+
+        <!-- PROFILE CAPSULE -->
+        <div class="hidden md:flex items-center gap-2 pl-2 border-l border-slate-700/50">
+          <div class="w-8 h-8 rounded-full bg-slate-800 border border-lx-gold/60 flex items-center justify-center text-xs font-mono font-bold text-lx-gold">iR</div>
+          <div class="leading-tight">
+            <div class="text-xs font-semibold">iRzell</div>
+            <div id="profileRoleText" class="text-[10px] font-mono text-lx-cyan uppercase">superadmin</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <div class="max-w-[1600px] mx-auto flex min-h-[calc(100vh-4rem)]">
+
+    <!-- LEFT CONTEXTUAL XMB RAIL -->
+    <aside id="xmbRail" class="fixed lg:sticky top-16 left-0 z-30 w-64 h-[calc(100vh-4rem)] overflow-y-auto border-r border-slate-700/30 p-3 transition-transform -translate-x-full lg:translate-x-0" style="background: var(--bg-panel);">
+      <div class="xl:hidden mb-3">
+        <label class="text-[10px] font-mono uppercase text-slate-400 block mb-1">Divisi Global</label>
+        <select onchange="setGlobalDivision(this.value)" id="mobileDivSelect" class="w-full px-2.5 py-1.5 rounded text-xs font-mono lx-elevated">
+          <option value="all">ALL DIVISIONS</option>
+          <option value="warfare">WARFARE (20+5)</option>
+          <option value="detonation">DETONATION (5+2)</option>
+          <option value="operation">OPERATION (3+2)</option>
+        </select>
+      </div>
+
+      <div class="space-y-5">
+        <div>
+          <div class="px-2.5 mb-1.5 text-[10px] font-mono tracking-widest uppercase text-slate-400">Operations</div>
+          <nav class="space-y-1 text-sm">
+            <button onclick="navigate('lobby')" data-page="lobby" class="rail-item w-full text-left px-3 py-2 rounded flex items-center justify-between hover:bg-slate-800/40">
+              <span>01 Lobby &amp; Hub</span><span class="text-[10px] font-mono text-slate-400">A-01</span>
+            </button>
+            <button onclick="navigate('calendar')" data-page="calendar" class="rail-item w-full text-left px-3 py-2 rounded flex items-center justify-between hover:bg-slate-800/40">
+              <span>02 LX Calendar</span><span class="text-[10px] font-mono text-slate-400">WIB</span>
+            </button>
+            <button onclick="navigate('scrim')" data-page="scrim" class="rail-item w-full text-left px-3 py-2 rounded flex items-center justify-between hover:bg-slate-800/40">
+              <span>03 Scrim Center</span><span class="text-[10px] font-mono text-lx-cyan">A-02</span>
+            </button>
+            <button onclick="navigate('records')" data-page="records" class="rail-item w-full text-left px-3 py-2 rounded flex items-center justify-between hover:bg-slate-800/40">
+              <span>04 Battle Records &amp; WR</span><span class="text-[10px] font-mono text-emerald-400">WR</span>
+            </button>
+            <button onclick="navigate('media')" data-page="media" class="rail-item w-full text-left px-3 py-2 rounded flex items-center justify-between hover:bg-slate-800/40">
+              <span>05 Hasil Media &amp; VOD</span><span class="text-[10px] font-mono text-slate-400">VOD</span>
+            </button>
+          </nav>
+        </div>
+
+        <div>
+          <div class="px-2.5 mb-1.5 text-[10px] font-mono tracking-widest uppercase text-slate-400">People</div>
+          <nav class="space-y-1 text-sm">
+            <button onclick="navigate('roster')" data-page="roster" class="rail-item w-full text-left px-3 py-2 rounded flex items-center justify-between hover:bg-slate-800/40">
+              <span>06 Roster &amp; Teams</span><span class="text-[10px] font-mono text-lx-gold">6 TAB</span>
+            </button>
+            <button onclick="navigate('import')" data-page="import" class="rail-item w-full text-left px-3 py-2 rounded flex items-center justify-between hover:bg-slate-800/40">
+              <span>07 Member &amp; XLSX Import</span><span class="text-[10px] font-mono text-slate-400">2-STEP</span>
+            </button>
+          </nav>
+        </div>
+
+        <div>
+          <div class="px-2.5 mb-1.5 text-[10px] font-mono tracking-widest uppercase text-slate-400">Public Content</div>
+          <nav class="space-y-1 text-sm">
+            <button onclick="navigate('public')" data-page="public" class="rail-item w-full text-left px-3 py-2 rounded flex items-center justify-between hover:bg-slate-800/40">
+              <span>08 Public &amp; Recruitment</span><span class="text-[10px] font-mono text-slate-400">OPEN</span>
+            </button>
+          </nav>
+        </div>
+
+        <div id="superadminMenuGroup">
+          <div class="px-2.5 mb-1.5 text-[10px] font-mono tracking-widest uppercase text-rose-400">Superadmin Only</div>
+          <nav class="space-y-1 text-sm">
+            <button onclick="navigate('system')" data-page="system" class="rail-item w-full text-left px-3 py-2 rounded flex items-center justify-between hover:bg-slate-800/40">
+              <span>09 System Governance</span><span class="text-[10px] font-mono text-rose-400">SYS</span>
+            </button>
+          </nav>
+        </div>
+
+        <div class="pt-3 border-t border-slate-700/30">
+          <button onclick="navigate('components')" data-page="components" class="rail-item w-full text-left px-3 py-2 rounded flex items-center justify-between hover:bg-slate-800/40 text-xs font-mono">
+            <span>A-03 Component Sheet</span><span class="text-[10px] text-lx-cyan">SPEC</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT CANVAS -->
+    <main id="mainContent" class="flex-1 p-4 sm:p-6 lg:p-8 overflow-x-hidden"></main>
+  </div>
+
+  <!-- MODAL: REQUEST SCRIM -->
+  <div id="scrimModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="lx-card rounded-lg max-w-md w-full p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-700/40 pb-3">
+        <h3 class="font-bold text-base">Request Scrim Baru</h3>
+        <button onclick="closeModal('scrimModal')" class="text-slate-400 hover:text-white">✕</button>
+      </div>
+      <form onsubmit="submitScrim(event)" class="space-y-3 text-sm">
+        <div>
+          <label class="text-xs font-mono text-slate-400">Divisi</label>
+          <select id="scrimDivInput" class="w-full mt-1 px-3 py-2 rounded lx-elevated">
+            <option value="warfare">Warfare (20v20 · 20+5)</option>
+            <option value="detonation">Detonation (5v5 · 5+2)</option>
+            <option value="operation">Operation (3v3 · 3+2)</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-xs font-mono text-slate-400">Tim Lawan</label>
+          <input id="scrimOpponentInput" required placeholder="Contoh: VORTEX ESPORTS" class="w-full mt-1 px-3 py-2 rounded lx-elevated" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs font-mono text-slate-400">Tanggal &amp; Jam (WIB)</label>
+            <input id="scrimTimeInput" required value="28 Des · 20:00 WIB" class="w-full mt-1 px-3 py-2 rounded lx-elevated" />
+          </div>
+          <div>
+            <label class="text-xs font-mono text-slate-400">Map / Mode</label>
+            <input id="scrimMapInput" required value="Zero Dam / Ascension" class="w-full mt-1 px-3 py-2 rounded lx-elevated" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('scrimModal')" class="px-3 py-1.5 rounded border border-slate-600 text-xs font-mono">Batal</button>
+          <button type="submit" class="px-4 py-1.5 rounded bg-lx-gold text-slate-950 font-mono font-bold text-xs">Simpan Jadwal</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: CATAT HASIL SCRIM (WR) -->
+  <div id="resultModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="lx-card rounded-lg max-w-md w-full p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-700/40 pb-3">
+        <h3 class="font-bold text-base">Catat Hasil Scrim (Auto-Hitung WR)</h3>
+        <button onclick="closeModal('resultModal')" class="text-slate-400 hover:text-white">✕</button>
+      </div>
+      <form onsubmit="submitResult(event)" class="space-y-3 text-sm">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs font-mono text-slate-400">Divisi</label>
+            <select id="resDivInput" class="w-full mt-1 px-3 py-2 rounded lx-elevated">
+              <option value="warfare">Warfare (20+5)</option>
+              <option value="detonation">Detonation (5+2)</option>
+              <option value="operation">Operation (3+2)</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-xs font-mono text-slate-400">Hasil</label>
+            <select id="resOutcomeInput" class="w-full mt-1 px-3 py-2 rounded lx-elevated">
+              <option value="WIN">WIN</option>
+              <option value="LOSS">LOSS</option>
+              <option value="DRAW">DRAW</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="text-xs font-mono text-slate-400">Lawan</label>
+          <input id="resOppInput" required placeholder="Contoh: APEX PHANTOM" class="w-full mt-1 px-3 py-2 rounded lx-elevated" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs font-mono text-slate-400">Skor</label>
+            <input id="resScoreInput" required value="2 - 0" class="w-full mt-1 px-3 py-2 rounded lx-elevated" />
+          </div>
+          <div>
+            <label class="text-xs font-mono text-slate-400">Map</label>
+            <input id="resMapInput" required value="Cracked" class="w-full mt-1 px-3 py-2 rounded lx-elevated" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('resultModal')" class="px-3 py-1.5 rounded border border-slate-600 text-xs font-mono">Batal</button>
+          <button type="submit" class="px-4 py-1.5 rounded bg-emerald-500 text-slate-950 font-mono font-bold text-xs">Simpan &amp; Update WR</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const DIVISIONS = {
+      warfare: { name: 'Warfare', mode: 'Havoc Warfare 20v20', starter: 20, sub: 5, max: 25, badge: '20+5', color: 'text-lx-cyan' },
+      detonation: { name: 'Detonation', mode: 'Detonation 5v5', starter: 5, sub: 2, max: 7, badge: '5+2', color: 'text-lx-gold' },
+      operation: { name: 'Operation', mode: 'Hazard Operations 3v3', starter: 3, sub: 2, max: 5, badge: '3+2', color: 'text-emerald-400' }
+    };
+
+    const state = {
+      page: 'lobby',
+      role: 'superadmin',
+      preset: 'astra',
+      dark: true,
+      emptyMode: false,
+      globalDivision: 'all',
+      rosterTab: 'all',
+      importStep: 1,
+      recruitmentOpen: true,
+      scrims: [
+        { id: 1, division: 'warfare', opponent: 'SHADOW LEGION', time: '26 Des · 20:00 WIB', map: 'Ascension', status: 'CONFIRMED', rsvp: 'IN', ready: 22, need: 25 },
+        { id: 2, division: 'detonation', opponent: 'NOVA TACTICAL', time: '27 Des · 19:30 WIB', map: 'Cracked', status: 'NEGOTIATING', rsvp: 'TENTATIVE', ready: 6, need: 7 },
+        { id: 3, division: 'operation', opponent: 'IRON VANGUARD', time: '27 Des · 21:00 WIB', map: 'Zero Dam', status: 'CONFIRMED', rsvp: 'IN', ready: 5, need: 5 }
+      ],
+      records: [
+        { id: 101, date: '24 Des 2026', division: 'operation', opponent: 'KRAKEN OPS', map: 'Zero Dam', score: '3 - 1', outcome: 'WIN', vod: true },
+        { id: 102, date: '23 Des 2026', division: 'detonation', opponent: 'VALKYRIE ID', map: 'Cracked', score: '13 - 9', outcome: 'WIN', vod: true },
+        { id: 103, date: '22 Des 2026', division: 'warfare', opponent: 'TITAN FORCE', map: 'Ascension', score: '2 - 1', outcome: 'WIN', vod: true },
+        { id: 104, date: '20 Des 2026', division: 'detonation', opponent: 'DELTA PRIME', map: 'Threshold', score: '10 - 13', outcome: 'LOSS', vod: false },
+        { id: 105, date: '19 Des 2026', division: 'warfare', opponent: 'SPECTRE 20', map: 'Cracked', score: '2 - 0', outcome: 'WIN', vod: true },
+        { id: 106, date: '18 Des 2026', division: 'operation', opponent: 'ZERO SQUAD', map: 'Layali Grove', score: '2 - 1', outcome: 'WIN', vod: true }
+      ],
+      roster: [
+        { ign: 'iRzell', category: 'operation', slot: 'Starter', squad_code: '-', pathway: 'competitive', uid: 'DF-884120', city: 'Madiun, Jatim', role: 'IGL / Recon', consent: true },
+        { ign: 'Zett', category: 'operation', slot: 'Starter', squad_code: '-', pathway: 'competitive', uid: 'DF-884121', city: 'Surabaya, Jatim', role: 'Assault', consent: true },
+        { ign: 'R0mukk', category: 'operation', slot: 'Starter', squad_code: '-', pathway: 'competitive', uid: 'DF-884122', city: 'Malang, Jatim', role: 'Support', consent: true },
+        { ign: 'Beru', category: 'operation', slot: 'Substitute', squad_code: '-', pathway: 'trial', uid: 'DF-884123', city: 'Solo, Jateng', role: 'Engineer', consent: true },
+        { ign: 'Kael&#96;LX', category: 'warfare', slot: 'Starter', squad_code: 'ALPHA-1', pathway: 'competitive', uid: 'DF-771002', city: 'Jakarta', role: 'Armor Commander', consent: true },
+        { ign: 'Vex&#96;LX', category: 'warfare', slot: 'Starter', squad_code: 'ALPHA-2', pathway: 'competitive', uid: 'DF-771003', city: 'Bandung', role: 'Medic', consent: true },
+        { ign: 'Nox&#96;LX', category: 'detonation', slot: 'Starter', squad_code: '-', pathway: 'competitive', uid: 'DF-662011', city: 'Semarang', role: 'Entry Fragger', consent: true },
+        { ign: 'Sora&#96;LX', category: 'detonation', slot: 'Substitute', squad_code: '-', pathway: 'trial', uid: 'DF-662012', city: 'Yogyakarta', role: 'Controller', consent: false },
+        { ign: 'Cmdr.LX', category: 'management', slot: 'Staff', squad_code: '-', pathway: 'competitive', uid: 'DF-100001', city: 'Madiun, Jatim', role: 'Head Manager', consent: true },
+        { ign: 'RakaPlay', category: 'casual', slot: 'Member', squad_code: '-', pathway: 'casual', uid: 'DF-991044', city: 'Kediri', role: 'Flex', consent: true }
+      ]
+    };
+
+    function calcWR(div = 'all') {
+      if (state.emptyMode) return { total: 0, wins: 0, losses: 0, wr: 0 };
+      const list = div === 'all' ? state.records : state.records.filter(r => r.division === div);
+      const total = list.length;
+      const wins = list.filter(r => r.outcome === 'WIN').length;
+      const losses = list.filter(r => r.outcome === 'LOSS').length;
+      const wr = total ? Math.round((wins / total) * 100) : 0;
+      return { total, wins, losses, wr };
+    }
+
+    function setRole(role) {
+      state.role = role;
+      document.getElementById('roleSelect').value = role;
+      document.getElementById('profileRoleText').textContent = role;
+      const banner = document.getElementById('viewAsBanner');
+      const sysGroup = document.getElementById('superadminMenuGroup');
+      if (role !== 'superadmin') {
+        banner.classList.remove('hidden');
+        document.getElementById('viewAsLabel').textContent = role.toUpperCase();
+        sysGroup.classList.add('hidden');
+        if (state.page === 'system') state.page = 'lobby';
+      } else {
+        banner.classList.add('hidden');
+        sysGroup.classList.remove('hidden');
+      }
+      render();
+    }
+
+    function togglePreset() {
+      state.preset = state.preset === 'astra' ? 'nexus' : 'astra';
+      document.documentElement.setAttribute('data-preset', state.preset);
+      const label = state.preset === 'astra' ? 'ASTRA-CORE' : 'NEXUS CLASSIC';
+      document.getElementById('btnPreset').textContent = label;
+      document.getElementById('presetBadge').textContent = label;
+    }
+
+    function toggleTheme() {
+      state.dark = !state.dark;
+      document.documentElement.classList.toggle('dark', state.dark);
+      document.getElementById('btnTheme').textContent = state.dark ? '☾ DARK' : '☀ LIGHT';
+    }
+
+    function toggleDataMode() {
+      state.emptyMode = !state.emptyMode;
+      const btn = document.getElementById('btnDataMode');
+      btn.textContent = state.emptyMode ? 'EMPTY STATE' : 'SIMULASI';
+      btn.className = state.emptyMode
+        ? 'hidden sm:inline-flex px-2.5 py-1.5 rounded text-[11px] font-mono border border-amber-500/40 bg-amber-500/10 text-amber-400 hover:bg-amber-500/20 transition'
+        : 'hidden sm:inline-flex px-2.5 py-1.5 rounded text-[11px] font-mono border border-emerald-500/40 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 transition';
+      render();
+    }
+
+    function setGlobalDivision(div) {
+      state.globalDivision = div;
+      document.getElementById('mobileDivSelect').value = div;
+      document.querySelectorAll('.div-btn').forEach(b => {
+        const active = b.dataset.div === div;
+        b.className = active
+          ? 'div-btn px-2.5 py-1 rounded bg-lx-gold text-slate-950 font-bold'
+          : 'div-btn px-2.5 py-1 rounded text-slate-400 hover:text-white';
+      });
+      render();
+    }
+
+    function navigate(page) {
+      state.page = page;
+      document.getElementById('xmbRail').classList.add('-translate-x-full');
+      render();
+    }
+
+    function toggleMobileDrawer() {
+      document.getElementById('xmbRail').classList.toggle('-translate-x-full');
+    }
+
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    function setRsvp(id, status) {
+      const s = state.scrims.find(x => x.id === id);
+      if (s) s.rsvp = status;
+      render();
+    }
+
+    function submitScrim(e) {
+      e.preventDefault();
+      const div = document.getElementById('scrimDivInput').value;
+      state.scrims.unshift({
+        id: Date.now(),
+        division: div,
+        opponent: document.getElementById('scrimOpponentInput').value.toUpperCase(),
+        time: document.getElementById('scrimTimeInput').value,
+        map: document.getElementById('scrimMapInput').value,
+        status: 'NEGOTIATING',
+        rsvp: 'IN',
+        ready: DIVISIONS[div].starter,
+        need: DIVISIONS[div].max
+      });
+      state.emptyMode = false;
+      closeModal('scrimModal');
+      render();
+    }
+
+    function submitResult(e) {
+      e.preventDefault();
+      state.records.unshift({
+        id: Date.now(),
+        date: '26 Des 2026',
+        division: document.getElementById('resDivInput').value,
+        opponent: document.getElementById('resOppInput').value.toUpperCase(),
+        map: document.getElementById('resMapInput').value,
+        score: document.getElementById('resScoreInput').value,
+        outcome: document.getElementById('resOutcomeInput').value,
+        vod: false
+      });
+      state.emptyMode = false;
+      closeModal('resultModal');
+      render();
+    }
+
+    function filterByDiv(arr) {
+      if (state.emptyMode) return [];
+      if (state.globalDivision === 'all') return arr;
+      return arr.filter(x => x.division === state.globalDivision);
+    }
+
+    function emptyBox(title, desc) {
+      return `
+        <div class="lx-card rounded-lg p-10 text-center space-y-2">
+          <div class="font-mono text-xs text-lx-cyan uppercase tracking-widest">EMPTY STATE · ZERO DUMMY DATA</div>
+          <h3 class="text-lg font-bold">${title}</h3>
+          <p class="text-sm text-slate-400 max-w-md mx-auto">${desc}</p>
+        </div>`;
+    }
+
+    function renderLobby() {
+      const overall = calcWR('all');
+      const wf = calcWR('warfare');
+      const dt = calcWR('detonation');
+      const op = calcWR('operation');
+      const nextScrim = filterByDiv(state.scrims)[0];
+
+      return `
+        <div class="space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span class="text-[11px] font-mono text-lx-cyan uppercase tracking-widest">FRAME A-01 · COMMAND HUB</span>
+              <h1 class="text-2xl font-bold tracking-tight">Luxury Elite Operations Center</h1>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="openModal('scrimModal')" class="px-3.5 py-2 rounded bg-lx-gold text-slate-950 font-mono font-bold text-xs">+ Request Scrim</button>
+              <button onclick="openModal('resultModal')" class="px-3.5 py-2 rounded border border-emerald-500/50 bg-emerald-500/10 text-emerald-400 font-mono font-bold text-xs">+ Catat WR</button>
+            </div>
+          </div>
+
+          <!-- HERO VERSUS BANNER -->
+          <div class="lx-card rounded-lg p-6 overflow-hidden">
+            ${nextScrim ? `
+              <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                <div class="space-y-2">
+                  <div class="flex items-center gap-2 text-xs font-mono">
+                    <span class="px-2 py-0.5 rounded bg-lx-gold/20 text-lx-gold border border-lx-gold/40 uppercase">${DIVISIONS[nextScrim.division].name} (${DIVISIONS[nextScrim.division].badge})</span>
+                    <span class="text-slate-400">${nextScrim.time}</span>
+                    <span class="text-lx-cyan">· ${nextScrim.map}</span>
+                  </div>
+                  <div class="text-2xl sm:text-3xl font-bold tracking-wide">
+                    LUXURY ELITE <span class="text-lx-gold mx-2">VS</span> ${nextScrim.opponent}
+                  </div>
+                  <p class="text-xs font-mono text-slate-400">Readiness Slot: <span class="text-emerald-400 font-bold tabular">${nextScrim.ready}/${nextScrim.need}</span> · Status: ${nextScrim.status}</p>
+                </div>
+                <div class="flex items-center gap-4">
+                  <div class="lx-elevated rounded px-4 py-3 text-center">
+                    <div class="text-[10px] font-mono text-slate-400 uppercase">Countdown WIB</div>
+                    <div id="heroCountdown" class="text-xl font-mono font-bold text-lx-cyan tabular">02:14:38</div>
+                  </div>
+                  <button onclick="navigate('scrim')" class="px-4 py-3 rounded bg-cyan-500/15 border border-cyan-500/40 text-lx-cyan font-mono text-xs font-bold hover:bg-cyan-500/25">Buka Lobby Scrim →</button>
+                </div>
+              </div>
+            ` : emptyBox('Belum Ada Jadwal Scrim Aktif', 'Tambahkan jadwal scrim baru melalui tombol Request Scrim untuk menampilkan Hero Versus Banner.')}
+          </div>
+
+          <!-- DIVISION WR & READINESS STRIP -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div class="lx-card rounded-lg p-4">
+              <div class="text-[11px] font-mono text-slate-400 uppercase">Overall Win Rate</div>
+              <div class="mt-1 flex items-baseline justify-between">
+                <span class="text-3xl font-mono font-bold text-emerald-400 tabular">${overall.wr}%</span>
+                <span class="text-xs font-mono text-slate-400 tabular">${overall.wins}W - ${overall.losses}L</span>
+              </div>
+            </div>
+            <div class="lx-card rounded-lg p-4">
+              <div class="flex justify-between text-[11px] font-mono"><span class="text-lx-cyan">WARFARE</span><span class="text-slate-400">KUOTA 20+5</span></div>
+              <div class="mt-1 flex items-baseline justify-between">
+                <span class="text-2xl font-mono font-bold tabular">${wf.wr}% WR</span>
+                <span class="text-xs font-mono text-slate-400 tabular">${wf.wins}W/${wf.total}M</span>
+              </div>
+            </div>
+            <div class="lx-card rounded-lg p-4">
+              <div class="flex justify-between text-[11px] font-mono"><span class="text-lx-gold">DETONATION</span><span class="text-slate-400">KUOTA 5+2</span></div>
+              <div class="mt-1 flex items-baseline justify-between">
+                <span class="text-2xl font-mono font-bold tabular">${dt.wr}% WR</span>
+                <span class="text-xs font-mono text-slate-400 tabular">${dt.wins}W/${dt.total}M</span>
+              </div>
+            </div>
+            <div class="lx-card rounded-lg p-4">
+              <div class="flex justify-between text-[11px] font-mono"><span class="text-emerald-400">OPERATION</span><span class="text-slate-400">KUOTA 3+2</span></div>
+              <div class="mt-1 flex items-baseline justify-between">
+                <span class="text-2xl font-mono font-bold tabular">${op.wr}% WR</span>
+                <span class="text-xs font-mono text-slate-400 tabular">${op.wins}W/${op.total}M</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 6 DAILY QUICK ACTIONS -->
+          <div>
+            <h2 class="text-xs font-mono uppercase tracking-widest text-slate-400 mb-3">Command Center Quick Actions</h2>
+            <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
+              ${[
+                ['Schedules & Scrims', 'calendar', 'WIB'],
+                ['Roster & Teams', 'roster', '3 DIV'],
+                ['Battle Records', 'records', 'WR%'],
+                ['Member Accounts', 'import', 'RBAC'],
+                ['Roster Import', 'import', 'XLSX'],
+                ['Public Content', 'public', 'RECRUIT']
+              ].map(([label, target, tag]) => `
+                <button onclick="navigate('${target}')" class="lx-card rounded-lg p-3.5 text-left hover:border-lx-gold/60 transition group">
+                  <div class="text-[10px] font-mono text-lx-cyan mb-1">${tag}</div>
+                  <div class="text-sm font-semibold group-hover:text-lx-gold transition">${label}</div>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function renderCalendar() {
+      const list = filterByDiv(state.scrims);
+      return `
+        <div class="space-y-5">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-[11px] font-mono text-lx-cyan uppercase">MODULE 02 · /management/calendar</span>
+              <h1 class="text-2xl font-bold">LX Calendar (WIB · UTC+7)</h1>
+            </div>
+            <button onclick="openModal('scrimModal')" class="px-3.5 py-2 rounded bg-lx-gold text-slate-950 font-mono font-bold text-xs">+ Tambah Jadwal WIB</button>
+          </div>
+          ${list.length ? `
+            <div class="grid gap-3">
+              ${list.map(s => `
+                <div class="lx-card rounded-lg p-4 flex flex-wrap items-center justify-between gap-4">
+                  <div>
+                    <div class="text-xs font-mono text-lx-gold">${s.time} · ${DIVISIONS[s.division].mode}</div>
+                    <div class="font-bold text-base">LX vs ${s.opponent}</div>
+                    <div class="text-xs text-slate-400">Map: ${s.map} · Status: ${s.status}</div>
+                  </div>
+                  <div class="font-mono text-xs px-3 py-1.5 rounded lx-elevated tabular">
+                    Slot Terisi: ${s.ready} / ${s.need}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          ` : emptyBox('Kalender WIB Kosong', 'Belum ada agenda scrim atau latihan untuk filter divisi ini.')}
+        </div>`;
+    }
+
+    function renderScrim() {
+      const list = filterByDiv(state.scrims);
+      const isMgr = state.role !== 'user';
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span class="text-[11px] font-mono text-lx-cyan uppercase">FRAME A-02 · SCRIM CENTER &amp; LIVE RSVP</span>
+              <h1 class="text-2xl font-bold">Scrim Center &amp; Negotiation Board</h1>
+            </div>
+            <button onclick="openModal('scrimModal')" class="px-3.5 py-2 rounded bg-lx-gold text-slate-950 font-mono font-bold text-xs">+ Request Scrim</button>
+          </div>
+
+          ${list.length ? `
+            <div class="grid gap-4">
+              ${list.map(s => `
+                <div class="lx-card rounded-lg p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                  <div class="space-y-1">
+                    <div class="flex items-center gap-2 text-xs font-mono">
+                      <span class="px-2 py-0.5 rounded bg-slate-800 text-lx-cyan">${DIVISIONS[s.division].name.toUpperCase()} ${DIVISIONS[s.division].badge}</span>
+                      <span class="text-slate-400">${s.time}</span>
+                      <span class="px-2 py-0.5 rounded ${s.status === 'CONFIRMED' ? 'bg-emerald-500/15 text-emerald-400' : 'bg-amber-500/15 text-amber-400'}">${s.status}</span>
+                    </div>
+                    <div class="text-lg font-bold">LUXURY ELITE vs ${s.opponent}</div>
+                    <div class="text-xs text-slate-400 font-mono">Map: ${s.map} · RSVP Anda: <strong class="text-white">${s.rsvp}</strong></div>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    ${['IN', 'TENTATIVE', 'OUT'].map(st => `
+                      <button onclick="setRsvp(${s.id}, '${st}')" class="px-3 py-1.5 rounded text-xs font-mono border ${s.rsvp === st ? 'bg-lx-cyan text-slate-950 border-lx-cyan font-bold' : 'border-slate-600 text-slate-300 hover:border-lx-cyan'}">${st}</button>
+                    `).join('')}
+                    ${isMgr ? `<span class="text-[10px] font-mono px-2 py-1 rounded border border-lx-gold/40 text-lx-gold">Negotiation Active</span>` : ''}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          ` : emptyBox('Tidak Ada Scrim Aktif', 'Gunakan tombol Request Scrim untuk menjadwalkan scrim baru.')}
+        </div>`;
+    }
+
+    function renderRecords() {
+      const list = filterByDiv(state.records);
+      const stats = calcWR(state.globalDivision);
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span class="text-[11px] font-mono text-emerald-400 uppercase">MODULE 04 · BATTLE RECORDS &amp; WIN RATE</span>
+              <h1 class="text-2xl font-bold">Hasil Scrim &amp; Kalkulasi WR</h1>
+            </div>
+            <button onclick="openModal('resultModal')" class="px-3.5 py-2 rounded bg-emerald-500 text-slate-950 font-mono font-bold text-xs">+ Catat Hasil Scrim</button>
+          </div>
+
+          <div class="grid grid-cols-3 gap-4">
+            <div class="lx-card rounded-lg p-4">
+              <div class="text-[11px] font-mono text-slate-400">WIN RATE (${state.globalDivision.toUpperCase()})</div>
+              <div class="text-3xl font-mono font-bold text-emerald-400 tabular">${stats.wr}%</div>
+            </div>
+            <div class="lx-card rounded-lg p-4">
+              <div class="text-[11px] font-mono text-slate-400">TOTAL MATCH</div>
+              <div class="text-3xl font-mono font-bold tabular">${stats.total}</div>
+            </div>
+            <div class="lx-card rounded-lg p-4">
+              <div class="text-[11px] font-mono text-slate-400">RECORD (W - L)</div>
+              <div class="text-3xl font-mono font-bold text-lx-gold tabular">${stats.wins} - ${stats.losses}</div>
+            </div>
+          </div>
+
+          ${list.length ? `
+            <div class="lx-card rounded-lg overflow-x-auto">
+              <table class="w-full text-sm text-left">
+                <thead class="text-[11px] font-mono uppercase text-slate-400 border-b border-slate-700/40">
+                  <tr>
+                    <th class="p-3">Tanggal</th><th class="p-3">Divisi</th><th class="p-3">Lawan</th><th class="p-3">Map</th><th class="p-3">Skor</th><th class="p-3">Hasil</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-700/30 font-mono text-xs">
+                  ${list.map(r => `
+                    <tr class="hover:bg-slate-800/30">
+                      <td class="p-3 text-slate-400">${r.date}</td>
+                      <td class="p-3">${DIVISIONS[r.division].name} (${DIVISIONS[r.division].badge})</td>
+                      <td class="p-3 font-sans font-semibold text-sm">${r.opponent}</td>
+                      <td class="p-3">${r.map}</td>
+                      <td class="p-3 tabular font-bold">${r.score}</td>
+                      <td class="p-3"><span class="px-2 py-0.5 rounded ${r.outcome === 'WIN' ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400'}">${r.outcome}</span></td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          ` : emptyBox('Belum Ada Catatan Pertandingan', 'Klik + Catat Hasil Scrim untuk mulai merekam hasil dan menghitung Win Rate.')}
+        </div>`;
+    }
+
+    function renderMedia() {
+      const vods = filterByDiv(state.records).filter(r => r.vod);
+      return `
+        <div class="space-y-5">
+          <div>
+            <span class="text-[11px] font-mono text-lx-cyan uppercase">MODULE 05 · HASIL MEDIA &amp; VOD</span>
+            <h1 class="text-2xl font-bold">Arsip VOD &amp; Evaluasi Taktikal</h1>
+          </div>
+          ${vods.length ? `
+            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+              ${vods.map(v => `
+                <div class="lx-card rounded-lg p-4 space-y-2">
+                  <div class="h-32 rounded bg-slate-900/90 border border-slate-700/40 flex flex-col items-center justify-center font-mono text-xs text-lx-cyan">
+                    <span>▶ VOD REPLAY</span>
+                    <span class="text-[10px] text-slate-400 mt-1">${v.map} · ${v.score}</span>
+                  </div>
+                  <div class="flex justify-between items-center text-xs font-mono">
+                    <span class="text-lx-gold">${DIVISIONS[v.division].name.toUpperCase()}</span>
+                    <span class="text-emerald-400">${v.outcome}</span>
+                  </div>
+                  <div class="font-bold">LX vs ${v.opponent}</div>
+                  <p class="text-xs text-slate-400">Tactical review &amp; post-match media screenshot (${v.date}).</p>
+                </div>
+              `).join('')}
+            </div>
+          ` : emptyBox('Arsip VOD Kosong', 'Belum ada rekaman VOD atau dokumentasi media yang diunggah untuk divisi ini.')}
+        </div>`;
+    }
+
+    function renderRoster() {
+      const tabs = [
+        ['all', 'All Members'],
+        ['management', 'Management'],
+        ['warfare', 'Warfare (20+5)'],
+        ['detonation', 'Detonation (5+2)'],
+        ['operation', 'Operation (3+2)'],
+        ['casual', 'Casual']
+      ];
+      const showPrivate = state.role !== 'user';
+      const rows = state.emptyMode ? [] : state.roster.filter(p => state.rosterTab === 'all' || p.category === state.rosterTab);
+
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span class="text-[11px] font-mono text-lx-gold uppercase">MODULE 06 · ROSTER &amp; TEAMS (6 KATEGORI)</span>
+              <h1 class="text-2xl font-bold">Struktur Roster Luxury Elite</h1>
+            </div>
+            <div class="text-xs font-mono px-3 py-1.5 rounded ${showPrivate ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' : 'bg-amber-500/15 text-amber-300 border border-amber-500/30'}">
+              ${showPrivate ? 'INTERNAL VIEW: Full Fields Visible' : 'PRIVACY GUARD AKTIF: Internal Fields Disembunyikan'}
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            ${tabs.map(([id, label]) => `
+              <button onclick="state.rosterTab='${id}'; render();" class="px-3 py-1.5 rounded text-xs font-mono border ${state.rosterTab === id ? 'bg-lx-gold text-slate-950 border-lx-gold font-bold' : 'border-slate-700 text-slate-300 hover:border-lx-gold'}">${label}</button>
+            `).join('')}
+          </div>
+
+          ${rows.length ? `
+            <div class="lx-card rounded-lg overflow-x-auto">
+              <table class="w-full text-sm text-left">
+                <thead class="text-[11px] font-mono uppercase text-slate-400 border-b border-slate-700/40">
+                  <tr>
+                    <th class="p-3">IGN</th>
+                    <th class="p-3">Kategori</th>
+                    <th class="p-3">Slot</th>
+                    <th class="p-3">Squad Code</th>
+                    ${showPrivate ? '<th class="p-3">Pathway</th><th class="p-3">Account UID</th><th class="p-3">Domisili</th><th class="p-3">Primary Role</th>' : '<th class="p-3">Public Consent</th>'}
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-700/30 text-xs font-mono">
+                  ${rows.map(p => `
+                    <tr class="hover:bg-slate-800/30">
+                      <td class="p-3 font-sans font-bold text-sm">${p.ign}</td>
+                      <td class="p-3 uppercase text-lx-cyan">${p.category}</td>
+                      <td class="p-3">${p.slot}</td>
+                      <td class="p-3 text-lx-gold">${p.squad_code}</td>
+                      ${showPrivate ? `
+                        <td class="p-3 uppercase">${p.pathway}</td>
+                        <td class="p-3 text-slate-400">${p.uid}</td>
+                        <td class="p-3 text-slate-400">${p.city}</td>
+                        <td class="p-3">${p.role}</td>
+                      ` : `<td class="p-3">${p.consent ? '<span class="text-emerald-400">Public OK</span>' : '<span class="text-slate-500">Hidden</span>'}</td>`}
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          ` : emptyBox('Roster Kosong', 'Belum ada data pemain pada kategori yang dipilih.')}
+        </div>`;
+    }
+
+    function renderImportOps() {
+      const canManage = state.role !== 'user';
+      return `
+        <div class="space-y-5">
+          <div>
+            <span class="text-[11px] font-mono text-lx-cyan uppercase">MODULE 07 · PEOPLE &amp; TOCTOU-SAFE IMPORT</span>
+            <h1 class="text-2xl font-bold">Member Accounts &amp; 2-Step XLSX Import</h1>
+          </div>
+          ${!canManage ? emptyBox('Akses Terbatas', 'Fitur manajemen akun member dan import XLSX hanya tersedia untuk role Management dan Superadmin.') : `
+            <div class="lx-card rounded-lg p-5 space-y-4">
+              <div class="flex items-center gap-3 font-mono text-xs">
+                <span class="px-2.5 py-1 rounded ${state.importStep === 1 ? 'bg-lx-gold text-slate-950 font-bold' : 'bg-slate-800 text-slate-400'}">STEP 1: Upload &amp; Dry-Run Validate</span>
+                <span class="text-slate-500">→</span>
+                <span class="px-2.5 py-1 rounded ${state.importStep === 2 ? 'bg-emerald-500 text-slate-950 font-bold' : 'bg-slate-800 text-slate-400'}">STEP 2: Lock &amp; Commit Transaction</span>
+              </div>
+              <div class="lx-elevated rounded p-4 text-xs font-mono space-y-2">
+                <div class="text-lx-cyan">Preview Validasi Batch (roster_desember_2026.xlsx):</div>
+                <div>• IronFist&#96;LX → Warfare (Starter · ALPHA-3) — <span class="text-emerald-400">VALID</span></div>
+                <div>• Ghost&#96;LX → Operation (Substitute · Slot 5/5) — <span class="text-emerald-400">VALID (Aturan 3+2)</span></div>
+              </div>
+              <div class="flex gap-2">
+                <button onclick="state.importStep=1; render();" class="px-3 py-1.5 rounded border border-slate-600 text-xs font-mono">Ulangi Validasi</button>
+                <button onclick="state.importStep=2; render();" class="px-4 py-1.5 rounded bg-emerald-500 text-slate-950 font-mono font-bold text-xs">Commit Batch Import</button>
+              </div>
+            </div>
+          `}
+        </div>`;
+    }
+
+    function renderPublic() {
+      return `
+        <div class="space-y-5">
+          <div>
+            <span class="text-[11px] font-mono text-lx-cyan uppercase">MODULE 08 · /management/settings</span>
+            <h1 class="text-2xl font-bold">Public Content &amp; Recruitment</h1>
+          </div>
+          <div class="lx-card rounded-lg p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="font-bold">Status Rekrutmen Terbuka</div>
+                <div class="text-xs text-slate-400">Mengatur banner pendaftaran di landing page luxuryelite.web.id</div>
+              </div>
+              <button onclick="state.recruitmentOpen=!state.recruitmentOpen; render();" class="px-4 py-2 rounded font-mono text-xs font-bold ${state.recruitmentOpen ? 'bg-emerald-500 text-slate-950' : 'bg-rose-500/20 text-rose-400 border border-rose-500/40'}">
+                ${state.recruitmentOpen ? 'RECRUITMENT: OPEN' : 'RECRUITMENT: CLOSED'}
+              </button>
+            </div>
+            <div class="text-xs font-mono text-slate-400">Official Registration URL: <span class="text-lx-cyan">https://luxuryelite.web.id/recruitment</span></div>
+          </div>
+        </div>`;
+    }
+
+    function renderSystem() {
+      return `
+        <div class="space-y-5">
+          <div>
+            <span class="text-[11px] font-mono text-rose-400 uppercase">MODULE 09 · /superadmin/system</span>
+            <h1 class="text-2xl font-bold">System Governance &amp; Audit Log</h1>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 font-mono text-xs">
+            <div class="lx-card rounded-lg p-4"><div class="text-slate-400">APP STACK</div><div class="text-base font-bold text-lx-gold mt-1">Laravel 13 · PHP 8.4</div></div>
+            <div class="lx-card rounded-lg p-4"><div class="text-slate-400">FRONTEND</div><div class="text-base font-bold text-lx-cyan mt-1">Inertia.js · Svelte 5</div></div>
+            <div class="lx-card rounded-lg p-4"><div class="text-slate-400">PRIVACY GUARD</div><div class="text-base font-bold text-emerald-400 mt-1">STRICT ENFORCED</div></div>
+          </div>
+          <div class="lx-card rounded-lg p-4 font-mono text-xs space-y-2">
+            <div class="text-slate-400 uppercase">Recent Governance Audit (JSON Diff)</div>
+            <pre class="p-3 rounded lx-elevated overflow-x-auto text-emerald-300">{
+  "actor": "iRzell (superadmin)",
+  "action": "division.quota.updated",
+  "target": "operation",
+  "diff": { "substitute_slots": { "old": 1, "new": 2 } }
+}</pre>
+          </div>
+        </div>`;
+    }
+
+    function renderComponents() {
+      return `
+        <div class="space-y-5">
+          <div>
+            <span class="text-[11px] font-mono text-lx-cyan uppercase">FRAME A-03 · SHARED COMPONENT SHEET</span>
+            <h1 class="text-2xl font-bold">Design Tokens &amp; UI Primitives</h1>
+          </div>
+          <div class="grid grid-cols-2 md:grid-cols-5 gap-3 font-mono text-xs">
+            <div class="lx-card rounded p-3"><div class="h-10 rounded bg-[#020612] border border-slate-700 mb-2"></div>Astra BG #020612</div>
+            <div class="lx-card rounded p-3"><div class="h-10 rounded bg-[#070D16] border border-slate-700 mb-2"></div>Nexus BG #070D16</div>
+            <div class="lx-card rounded p-3"><div class="h-10 rounded bg-[#D4AF37] mb-2"></div>LX Gold #D4AF37</div>
+            <div class="lx-card rounded p-3"><div class="h-10 rounded bg-[#22D3EE] mb-2"></div>Tactical Cyan #22D3EE</div>
+            <div class="lx-card rounded p-3"><div class="h-10 rounded bg-[#10B981] mb-2"></div>Win Emerald #10B981</div>
+          </div>
+        </div>`;
+    }
+
+    function render() {
+      document.querySelectorAll('.rail-item').forEach(el => {
+        el.classList.toggle('active', el.dataset.page === state.page);
+      });
+      const views = {
+        lobby: renderLobby,
+        calendar: renderCalendar,
+        scrim: renderScrim,
+        records: renderRecords,
+        media: renderMedia,
+        roster: renderRoster,
+        import: renderImportOps,
+        public: renderPublic,
+        system: renderSystem,
+        components: renderComponents
+      };
+      document.getElementById('mainContent').innerHTML = (views[state.page] || renderLobby)();
+    }
+
+    // Live countdown ticker
+    let secondsLeft = 8078;
+    setInterval(() => {
+      if (secondsLeft > 0) secondsLeft--;
+      const el = document.getElementById('heroCountdown');
+      if (el) {
+        const h = String(Math.floor(secondsLeft / 3600)).padStart(2, '0');
+        const m = String(Math.floor((secondsLeft % 3600) / 60)).padStart(2, '0');
+        const s = String(secondsLeft % 60).padStart(2, '0');
+        el.textContent = `${h}:${m}:${s}`;
+      }
+    }, 1000);
+
+    setGlobalDivision('all');
+  </script>
+</body>
+</html>

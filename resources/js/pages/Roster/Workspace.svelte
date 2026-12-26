@@ -1,10 +1,14 @@
 <script lang="ts">
     import { Link, page } from '@inertiajs/svelte';
     import Workspace from '@/components/dashboard/Workspace.svelte';
+    import RosterCategories from '@/components/RosterCategories.svelte';
+    import type { TeamQuota } from '@/components/RosterCategories.svelte';
     let {
         categories,
+        teamQuotas = [],
         membersByCategory,
     }: {
+        teamQuotas?: TeamQuota[];
         categories: { key: string; label: string }[];
         membersByCategory: Record<
             string,
@@ -27,7 +31,7 @@
 </script>
 
 <Workspace
-    title="Roster"
+    title="Roster &amp; Teams"
     eyebrow="LX / PERSONNEL"
     description="Hanya anggota aktif yang menyetujui publikasi profil yang tampil di sini."
     backHref="/dashboard"
@@ -42,23 +46,18 @@
             class="min-h-11 w-full rounded-lg border bg-transparent px-3 sm:w-72"
         />
         {#if role === 'management' || role === 'superadmin'}<Link
-                href="/management/players"
+                href="/management/roster"
                 class="rounded-lg bg-cyan-300 px-4 py-3 font-semibold text-slate-950 motion-safe:active:scale-[0.97]"
                 >Kelola roster</Link
             >{/if}
     </div>
-    <div class="flex flex-wrap gap-2" role="group" aria-label="Kategori roster">
-        {#each categories as category (category.key)}
-            <button
-                type="button"
-                aria-pressed={selected === category.key}
-                onclick={() => (selected = category.key)}
-                class="min-h-11 rounded-lg border px-3 text-sm hover:border-cyan-300 aria-pressed:border-cyan-300 aria-pressed:bg-cyan-300/10 aria-pressed:font-bold motion-safe:active:scale-[0.97]"
-                >{category.label} ({membersByCategory[category.key]?.length ??
-                    0})</button
-            >
-        {/each}
-    </div>
+    <RosterCategories
+        {categories}
+        {selected}
+        {teamQuotas}
+        counts={membersByCategory}
+        choose={(key) => (selected = key)}
+    />
     <p aria-live="polite" class="text-sm text-muted-foreground">
         {results.length} anggota
     </p>
