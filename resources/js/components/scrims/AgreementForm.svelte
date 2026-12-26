@@ -58,7 +58,12 @@
     let {
         builder,
         editable = true,
-    }: { builder: BuilderProps; editable?: boolean } = $props();
+        saved,
+    }: {
+        builder: BuilderProps;
+        editable?: boolean;
+        saved: () => void;
+    } = $props();
 
     const initial = untrack(() => ({
         draft: builder.match,
@@ -201,12 +206,17 @@
     errorBag="scrim-builder"
     onStart={() => (busy = true)}
     onFinish={() => (busy = false)}
+    onSuccess={() => saved()}
     class="min-w-0"
 >
     {#snippet children({ errors, processing })}
         {#if builder.match}
             <input type="hidden" name="_method" value="PUT" />
-            <input type="hidden" name="version" value={builder.match.version} />
+            <input
+                type="hidden"
+                name="version"
+                value={initial.draft?.version}
+            />
         {/if}
         <input type="hidden" name="division_id" value={divisionId ?? ''} />
         <input type="hidden" name="team_id" value={teamId ?? ''} />

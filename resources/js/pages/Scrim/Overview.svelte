@@ -84,6 +84,14 @@
         `/calendar?date=${match.calendar_date}&event=${match.calendar_event_id}`;
 
     let closing = $state<number | null>(null);
+    // Kept here because a match that someone else closed takes its card along.
+    let refused = $state<{ id: number; name: string; messages: string[] }>();
+    const orphaned = $derived(
+        refused?.messages.length &&
+            !matches.data.some((match) => match.id === refused?.id)
+            ? refused
+            : undefined,
+    );
 
     const polling = $derived(matches.data.some((match) => match.rsvp));
     $effect(() => {
@@ -187,6 +195,13 @@
                 <button class="nx-btn">Cari</button>
             </form>
         {/key}
+    {/if}
+
+    {#if orphaned}
+        <p role="alert" class="nx-raised border-[var(--nexus-red)] p-4 text-sm">
+            <strong>{orphaned.name}</strong> sudah diubah pengurus lain, jadi
+            alasan Anda tidak tersimpan. {orphaned.messages.join(' ')}
+        </p>
     {/if}
 
     {#if !matches.data.length}
@@ -316,6 +331,12 @@
                             <CloseMatch
                                 {match}
                                 mode="decline"
+                                failed={(messages) =>
+                                    (refused = {
+                                        id: match.id,
+                                        name: matchName(match),
+                                        messages,
+                                    })}
                                 bind:open={
                                     () => closing === match.id,
                                     (open) => (closing = open ? match.id : null)

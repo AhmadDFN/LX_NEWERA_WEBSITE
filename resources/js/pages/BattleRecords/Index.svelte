@@ -168,7 +168,7 @@
     </span>
 {/snippet}
 {#snippet chip(battle: Battle)}<span
-        class="nx-chip"
+        class="nx-chip max-w-48 whitespace-normal"
         data-tone={outcomeTones[battle.result]}>{outcome(battle)}</span
     >{/snippet}
 

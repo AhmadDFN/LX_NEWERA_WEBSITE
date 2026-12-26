@@ -6,10 +6,15 @@
         match,
         mode,
         open = $bindable(false),
+        failed,
+        saved,
     }: {
         match: { id: number; version: number };
         mode: 'decline' | 'cancel';
         open?: boolean;
+        /** Reports errors to the page, because this form may be gone by then. */
+        failed?: (messages: string[]) => void;
+        saved?: () => void;
     } = $props();
 
     const copy = $derived(
@@ -24,6 +29,8 @@
               },
     );
     let reason = $state('');
+    // The version the admin saw when they decided, not one a refresh brought in.
+    let version = 0;
     let busy = $state(false);
     let errors = $state<string[]>([]);
     let panel = $state<HTMLFormElement>();
@@ -31,6 +38,7 @@
 
     async function show() {
         open = true;
+        version = match.version;
         errors = [];
         await tick();
         panel?.querySelector<HTMLElement>('input, button')?.focus();
@@ -47,21 +55,27 @@
             return;
         }
 
+        // Props of an unmounted component are not readable later.
+        const report = failed;
+        const done = saved;
         router.post(
             `/management/scrims/${match.id}/${mode}`,
-            mode === 'decline'
-                ? { version: match.version, reason }
-                : { version: match.version },
+            mode === 'decline' ? { version, reason } : { version },
             {
                 preserveScroll: true,
                 onStart: () => {
                     busy = true;
                     errors = [];
+                    report?.([]);
                 },
                 onError: (values) => {
                     errors = Object.values(values).map(String);
+                    report?.(errors);
                 },
-                onSuccess: () => (open = false),
+                onSuccess: () => {
+                    open = false;
+                    done?.();
+                },
                 onFinish: () => (busy = false),
             },
         );

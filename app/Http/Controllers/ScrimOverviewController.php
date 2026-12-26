@@ -68,13 +68,18 @@ class ScrimOverviewController
             return new LengthAwarePaginator([], 0, 20);
         }
         $now = CarbonImmutable::now('UTC');
-        $page = ScrimQueues::query($tab, $division, $canManage)
+        $query = ScrimQueues::query($tab, $division, $canManage)
             ->with(['division:id,slug,name', 'team:id,name', 'calendarEvent'])
             ->when($filters['q'] !== '', fn ($q) => $q->whereRaw("LOWER(opponent) LIKE ? ESCAPE '!'", [
                 '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], mb_strtolower($filters['q'])).'%',
             ]))
-            ->when($filters['status'], fn ($q, $status) => $q->where('status', $status))
-            ->paginate(20)->withQueryString();
+            ->when($filters['status'], fn ($q, $status) => $q->where('status', $status));
+        $page = (clone $query)->paginate(20);
+        // Finishing the only match on the last page must not leave an empty list behind.
+        if ($page->currentPage() > $page->lastPage()) {
+            $page = $query->paginate(20, page: $page->lastPage());
+        }
+        $page->withQueryString();
         $responses = $tab === 'next' ? ScrimRsvpSummary::for($request, $page->getCollection(), $now) : [];
 
         return $page->through(fn (ScrimMatch $match): array => ScrimMatchSummary::from($match)

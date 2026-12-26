@@ -139,6 +139,24 @@ with sync_playwright() as p:
     # The open match page picks the answer up by polling, without a reload.
     expect(page.locator(".nx-hero")).to_contain_text("1/25 siap hadir", timeout=20000)
 
+    # Two admins on one match: the slower one is told, and keeps what they typed.
+    other = session(browser, "iRzell")
+    later = f"{NEXT}T02:00"
+    page.get_by_label("Open Room (WIB)").fill(f"{NEXT}T00:30")
+    other.goto(match_url + "?step=schedule")
+    other.get_by_label("Selesai (WIB)").fill(later)
+    other.get_by_role("button", name="Perbarui jadwal").click()
+    changed = page.get_by_role("alert").filter(has=page.get_by_role("button", name="Muat ulang"))
+    expect(changed).to_be_visible(timeout=20000)
+    expect(page.get_by_label("Open Room (WIB)")).to_have_value(f"{NEXT}T00:30")
+    page.get_by_role("button", name="Perbarui jadwal").click()
+    expect(changed).to_contain_text("Scrim telah diubah")
+    expect(page.get_by_label("Open Room (WIB)")).to_have_value(f"{NEXT}T00:30")
+    changed.get_by_role("button", name="Muat ulang").click()
+    expect(changed).to_have_count(0)
+    expect(page.get_by_label("Open Room (WIB)")).to_have_value(OPEN)
+    expect(page.get_by_label("Selesai (WIB)")).to_have_value(later)
+
     # Every page while the match is live in the queue, for each role, theme and size.
     admin_pages = ["/dashboard", "/scrims", "/scrims?tab=plan", "/scrims?tab=result", "/scrims?tab=all",
                    *(f"{path}?step={step}" for step in ("agreement", "schedule", "result", "media")), "/battle-records"]
@@ -211,6 +229,46 @@ with sync_playwright() as p:
     expect(closing).to_have_count(0)
     tab(page, "Semua Match")
     expect(card(page, CLOSED)).to_contain_text("Ditutup")
+
+    # The same promise for the agreement, and for a match someone else just closed.
+    shared = "QA Dua Pengurus"
+    new_match(page, shared)
+    page.get_by_role("button", name="Simpan kesepakatan").click()
+    page.wait_for_url(re.compile(r"step=agreement"))
+    shared_url = page.url
+    other.goto(shared_url)
+    other.get_by_label("Catatan negosiasi").fill("Catatan pengurus lain")
+    other.get_by_role("button", name="Simpan kesepakatan").click()
+    expect(other.get_by_role("button", name="Simpan kesepakatan")).to_be_enabled()
+    page.get_by_label("Catatan negosiasi").fill("Catatan saya")
+    page.get_by_role("button", name="Simpan kesepakatan").click()
+    expect(changed).to_be_visible()
+    expect(page.get_by_label("Catatan negosiasi")).to_have_value("Catatan saya")
+    changed.get_by_role("button", name="Muat ulang").click()
+    expect(page.get_by_label("Catatan negosiasi")).to_have_value("Catatan pengurus lain")
+    page.get_by_role("button", name="Simpan kesepakatan").click()
+    expect(page.get_by_role("button", name="Simpan kesepakatan")).to_be_enabled()
+    expect(changed).to_have_count(0)
+
+    page.goto(BASE + "/scrims?tab=plan")
+    other.goto(BASE + "/scrims?tab=plan")
+    for admin in (page, other):
+        card(admin, shared).get_by_role("button", name="Tutup negosiasi").click()
+        card(admin, shared).get_by_label("Alasan (wajib)").fill("Dibatalkan")
+    detail = session(browser, "iRzell")
+    detail.goto(shared_url)
+    detail.get_by_role("button", name="Tutup negosiasi").click()
+    detail.get_by_label("Alasan (wajib)").fill("Dibatalkan")
+    card(other, shared).get_by_role("button", name="Tutup negosiasi").click()
+    expect(card(other, shared)).to_have_count(0)
+    card(page, shared).get_by_role("button", name="Tutup negosiasi").click()
+    expect(card(page, shared)).to_have_count(0)
+    expect(page.get_by_role("alert").filter(has_text=shared)).to_contain_text("Muat ulang")
+    detail.get_by_role("button", name="Tutup negosiasi").click()
+    expect(detail.get_by_role("alert")).to_contain_text("Muat ulang")
+    detail.goto(shared_url.split("?")[0] + "?step=media")
+    expect(detail.get_by_role("region", name="Media Vault")).to_be_visible()
+    expect(detail.get_by_role("button", name="Simpan media")).to_have_count(0)
 
     browser.close()
 

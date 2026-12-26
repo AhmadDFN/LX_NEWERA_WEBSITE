@@ -12,8 +12,11 @@
         vod_url: string | null;
     };
 
-    let { matchId, member = false }: { matchId: number; member?: boolean } =
-        $props();
+    let {
+        matchId,
+        member = false,
+        closed = false,
+    }: { matchId: number; member?: boolean; closed?: boolean } = $props();
     const states = {
         PRIVATE: 'Privat',
         MEMBER_VISIBLE: 'Disetujui untuk anggota',
@@ -281,11 +284,14 @@
     <header>
         <h3 class="font-semibold">Media Vault</h3>
         <p class="text-[var(--nexus-text-muted)]">
-            {member ? 'Media yang disetujui' : 'Unggahan baru selalu privat'} · Scrim
-            #{matchId}
+            {member
+                ? 'Media yang disetujui'
+                : closed
+                  ? 'Match ditutup, unggahan baru tidak diterima'
+                  : 'Unggahan baru selalu privat'} · Scrim #{matchId}
         </p>
     </header>
-    {#if !member}
+    {#if !member && !closed}
         {#key matchId}
             <form
                 onsubmit={save}

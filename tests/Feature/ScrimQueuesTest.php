@@ -145,3 +145,13 @@ it('stays open without the Scrim tables', function () {
     Schema::partialMock()->shouldReceive('hasTable')->andReturnUsing(fn (string $table) => ! str_starts_with($table, 'scrim_'));
     $this->get('/scrims')->assertOk()->assertInertia(fn (Assert $page) => $page->has('matches.data', 0)->where('counts', ['next' => 0, 'plan' => 0, 'result' => 0]));
 });
+
+it('falls back to the last page once the requested one is empty', function () {
+    $division = Division::where('slug', 'warfare')->sole();
+    foreach (range(1, 20) as $i) {
+        ScrimMatch::create(['division_id' => $division->id, 'version' => 1, 'status' => 'BID', 'opponent' => "Synthetic $i"]);
+    }
+
+    $this->actingAs(User::factory()->create(['role' => 'management']))->get('/scrims?tab=plan&page=2')
+        ->assertInertia(fn (Assert $page) => $page->has('matches.data', 20)->where('matches.current_page', 1));
+});

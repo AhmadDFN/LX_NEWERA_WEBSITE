@@ -1,5 +1,6 @@
 <script lang="ts">
     import { Link, router } from '@inertiajs/svelte';
+    import { untrack } from 'svelte';
     import Readiness from '@/components/nexus/Readiness.svelte';
     import CloseMatch from './CloseMatch.svelte';
     import type { MatchSummary } from './match';
@@ -7,6 +8,8 @@
     let {
         match,
         interval,
+        failed,
+        saved,
     }: {
         match: MatchSummary & {
             open_room_at: string | null;
@@ -14,20 +17,28 @@
             can: Record<string, boolean>;
         };
         interval: number;
+        failed: (messages: string[]) => void;
+        saved: () => void;
     } = $props();
     let manualStart = $state(false);
     let cancelling = $state(false);
     let busy = $state(false);
-    let errors = $state<string[]>([]);
+    // Polling refreshes the match; the form keeps what it was opened with.
+    const opened = untrack(() => ({
+        version: match.version,
+        open_room_at: match.open_room_at ?? '',
+        ends_at: match.ends_at ?? '',
+    }));
     const visit = {
         preserveScroll: true,
         onStart: () => {
             busy = true;
-            errors = [];
+            failed([]);
         },
         onError: (values: Record<string, string>) => {
-            errors = Object.values(values).map(String);
+            failed(Object.values(values).map(String));
         },
+        onSuccess: () => saved(),
         onFinish: () => {
             busy = false;
         },
@@ -44,7 +55,7 @@
         router.put(
             `/management/scrims/${match.id}/schedule`,
             {
-                version: match.version,
+                version: opened.version,
                 timezone: 'Asia/Jakarta',
                 open_room_at: String(form.get('open_room_at')),
                 ends_at: String(form.get('ends_at')),
@@ -62,7 +73,7 @@
         if (!busy) {
             router.post(
                 `/management/scrims/${match.id}/confirm`,
-                { version: match.version },
+                { version: opened.version },
                 visit,
             );
         }
@@ -114,7 +125,7 @@
                         name="open_room_at"
                         type="datetime-local"
                         required
-                        value={match.open_room_at ?? ''}
+                        value={opened.open_room_at}
                     /></label
                 >
                 <label class="min-w-0"
@@ -123,7 +134,7 @@
                         name="ends_at"
                         type="datetime-local"
                         required
-                        value={match.ends_at ?? ''}
+                        value={opened.ends_at}
                     /></label
                 >
             </div>
@@ -157,12 +168,6 @@
                     >
                 </div>
             {/if}
-            {#each errors as error, i (i)}<p
-                    class="text-sm text-[var(--nexus-red)]"
-                    role="alert"
-                >
-                    {error}
-                </p>{/each}
             <div
                 class="flex justify-end border-t border-[var(--nx-hairline)] pt-4"
             >
@@ -187,7 +192,13 @@
     {/if}
     {#if match.can.cancel}
         <div class="border-t border-[var(--nx-hairline)] pt-4">
-            <CloseMatch {match} mode="cancel" bind:open={cancelling} />
+            <CloseMatch
+                {match}
+                mode="cancel"
+                bind:open={cancelling}
+                {failed}
+                {saved}
+            />
         </div>
     {/if}
 </div>

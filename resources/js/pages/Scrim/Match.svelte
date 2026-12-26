@@ -11,6 +11,7 @@
 
 <script lang="ts">
     import { Link, router } from '@inertiajs/svelte';
+    import { untrack } from 'svelte';
     import AppHead from '@/components/AppHead.svelte';
     import MatchHero from '@/components/nexus/MatchHero.svelte';
     import PageHead from '@/components/nexus/PageHead.svelte';
@@ -103,6 +104,18 @@
             : '/scrims';
     });
     let declining = $state(false);
+
+    // The version this page's forms were opened with. Our own saves move it;
+    // a version that arrives any other way belongs to another admin.
+    let seen = $state(untrack(() => match?.version));
+    let problems = $state<string[]>([]);
+    const editing = $derived(step === 'agreement' || step === 'schedule');
+    const stale = $derived(editing && match !== null && match.version !== seen);
+    const saved = () => {
+        seen = match?.version;
+        problems = [];
+    };
+    const failed = (messages: string[]) => (problems = messages);
 
     const polling = $derived(Boolean(match?.rsvp));
     $effect(() => {
@@ -204,21 +217,40 @@
                         : 'Match sudah berjalan atau dijadwalkan. Kesepakatan hanya bisa dibaca.'}
                 </p>
             {/if}
-            {#key `${builder.match?.id}-${builder.match?.version}`}
-                <AgreementForm {builder} editable={!match || match.can.edit} />
+            {#key `${match?.id}-${seen}`}
+                <AgreementForm
+                    {builder}
+                    editable={!match || match.can.edit}
+                    {saved}
+                />
             {/key}
             {#if match?.can.decline}
                 <div class="border-t border-[var(--nx-hairline)] pt-4">
-                    <CloseMatch {match} mode="decline" bind:open={declining} />
+                    <CloseMatch
+                        {match}
+                        mode="decline"
+                        bind:open={declining}
+                        {failed}
+                        {saved}
+                    />
                 </div>
             {/if}
         {:else if match && step === 'schedule'}
-            <Schedule {match} interval={builder.startIntervalMinutes} />
+            {#key `${match.id}-${seen}`}<Schedule
+                    {match}
+                    interval={builder.startIntervalMinutes}
+                    {failed}
+                    {saved}
+                />{/key}
         {:else if match && step === 'result'}
             {#if match.can.result}
                 {#key match.id}<Results
                         matchId={match.id}
-                        changed={() => router.reload({ only: ['match'] })}
+                        changed={() =>
+                            router.reload({
+                                only: ['match'],
+                                onSuccess: saved,
+                            })}
                     />{/key}
             {:else}
                 <div class="py-6 text-center">
@@ -235,7 +267,32 @@
                 </div>
             {/if}
         {:else if match}
-            <MediaVault matchId={match.id} />
+            <MediaVault matchId={match.id} {closed} />
+        {/if}
+        {#if stale || problems.length}
+            <div
+                role="alert"
+                class="nx-raised flex flex-wrap items-center justify-between gap-3 border-[var(--nexus-red)] p-4 text-sm"
+            >
+                <div class="min-w-0 flex-1 basis-60 space-y-1">
+                    {#each problems as problem, index (index)}<p
+                            class="text-[var(--nexus-red)]"
+                        >
+                            {problem}
+                        </p>{/each}
+                    {#if stale}<p>
+                            Match ini baru saja diubah pengurus lain. Isian Anda
+                            belum tersimpan. Muat ulang untuk melihat versi
+                            terbaru.
+                        </p>{/if}
+                </div>
+                {#if stale}<button
+                        type="button"
+                        class="nx-btn"
+                        onclick={() => router.reload({ onSuccess: saved })}
+                        >Muat ulang</button
+                    >{/if}
+            </div>
         {/if}
     </section>
 </div>
