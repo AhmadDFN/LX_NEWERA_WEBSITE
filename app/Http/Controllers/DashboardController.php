@@ -9,9 +9,11 @@ use App\Models\PlayerProfile;
 use App\Models\ScrimMatch;
 use App\Models\SiteSetting;
 use App\Models\Team;
+use App\Services\DiscordDestinations;
 use App\Services\GovernanceRules;
+use App\Services\ScrimMatchSummary;
+use App\Services\ScrimQueues;
 use App\Services\ScrimRsvpSummary;
-use App\Services\ScrimTiming;
 use App\Support\RolePreview;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -28,28 +30,32 @@ class DashboardController
     {
         $now = CarbonImmutable::now('UTC');
         $battle = null;
-        $battleData = function () use (&$battle): array {
-            return $battle ??= $this->battleData();
+        $division = $request->query('division');
+        $division = in_array($division, DiscordDestinations::SLUGS, true) ? $division : null;
+        $battleData = function () use (&$battle, $division): array {
+            return $battle ??= $this->battleData(array_filter(['division' => $division]));
         };
 
         // Closures keep the 15 second RSVP refresh from rescanning every result.
         return Inertia::render('Dashboard', [
-            'divisionsStats' => fn () => $battleData()['divisionsStats'],
+            'division' => $division,
+            'divisionsStats' => fn () => array_values(array_filter($battleData()['divisionsStats'],
+                fn (array $stats): bool => ! $division || $stats['slug'] === $division)),
             'recentResults' => fn () => array_slice($battleData()['records'], 0, 3),
             'summary' => fn () => [
                 'members' => $this->rosterSummary()['active'] ?? 0,
                 'teams' => Schema::hasTable('teams') ? Team::count() : 0,
                 'matches' => array_sum(array_column($battleData()['divisionsStats'], 'played')),
-                'upcoming' => Schema::hasTable('calendar_events') ? $this->visibleEvents()
+                'upcoming' => Schema::hasTable('calendar_events') ? $this->visibleEvents($division)
                     ->where('status', '!=', 'completed')->where('starts_at', '>', $now)->count() : 0,
             ],
-            'nextMatch' => fn () => $this->nextMatch($request, $now),
-            'briefing' => fn () => $this->briefing($now),
+            'nextMatch' => fn () => $this->nextMatch($request, $now, $division),
+            'briefing' => fn () => $this->briefing($now, $division),
             'rosterSummary' => fn () => $this->rosterSummary(),
             'myTeams' => fn () => $this->myTeams($request),
-            'agenda' => fn () => $this->events($now, true),
-            'recentActivity' => fn () => $this->events($now, false),
-            'pendingWork' => fn () => $this->pendingWork(),
+            'agenda' => fn () => $this->events($now, true, $division),
+            'recentActivity' => fn () => $this->events($now, false, $division),
+            'pendingWork' => fn () => $this->pendingWork($division),
             'pathways' => fn () => $this->pathways(),
         ]);
     }
@@ -183,13 +189,13 @@ class DashboardController
     }
 
     /** @return array<string, mixed>|null */
-    private function nextMatch(Request $request, CarbonImmutable $now): ?array
+    private function nextMatch(Request $request, CarbonImmutable $now, ?string $division): ?array
     {
         if (! Schema::hasTable('scrim_matches') || ! Schema::hasTable('calendar_events')) {
             return null;
         }
 
-        $event = $this->visibleEvents()
+        $event = $this->visibleEvents($division)
             ->where('category', 'scrim')
             ->where('status', '!=', 'completed')
             ->where('ends_at', '>', $now)
@@ -203,36 +209,18 @@ class DashboardController
             return null;
         }
         $match->setRelation('calendarEvent', $event);
-        $openRoom = $match->open_room_at ?? $event->starts_at;
-        $startGame = $match->start_game_at;
 
-        return [
-            'id' => (int) $match->id,
-            'status' => (string) $match->status,
-            'opponent' => $match->opponent ?: 'Lawan terjadwal',
-            'team' => $match->team?->name,
-            'division' => ['slug' => $match->division->slug, 'name' => $match->division->name],
-            'series' => $match->series_kind && $match->series_count
-                ? ($match->series_kind === 'bo' ? "BO{$match->series_count}" : "Fixed {$match->series_count}")
-                : null,
-            'date_wib' => $openRoom?->copy()->setTimezone('Asia/Jakarta')->format('d M Y'),
-            'open_room_wib' => $openRoom?->copy()->setTimezone('Asia/Jakarta')->format('H:i'),
-            'start_iso' => $startGame?->toISOString(),
-            'start_game_wib' => $startGame?->copy()->setTimezone('Asia/Jakarta')->format('H:i'),
-            'rsvp' => ScrimRsvpSummary::for($request, collect([$match]), $now)[$match->id] ?? null,
-            'rsvp_deadline_wib' => ScrimTiming::deadline($match)?->setTimezone('Asia/Jakarta')->format('d M Y H:i'),
-            'event_id' => (int) $event->id,
-            'calendar_date' => $event->starts_at?->copy()->setTimezone('Asia/Jakarta')->format('Y-m-d'),
-        ];
+        return ScrimMatchSummary::from($match)
+            + ['rsvp' => ScrimRsvpSummary::for($request, collect([$match]), $now)[$match->id] ?? null];
     }
 
     /** @return list<array{label: string, text: string}> */
-    private function briefing(CarbonImmutable $now): array
+    private function briefing(CarbonImmutable $now, ?string $division): array
     {
         $items = [];
 
         if (Schema::hasTable('calendar_events')) {
-            $upcoming = $this->visibleEvents()->where('status', '!=', 'completed')
+            $upcoming = $this->visibleEvents($division)->where('status', '!=', 'completed')
                 ->where('starts_at', '>=', $now)
                 ->where('starts_at', '<=', $now->addDays(7))
                 ->count();
@@ -267,15 +255,18 @@ class DashboardController
         return ['active' => $active, 'published' => $published];
     }
 
-    /** @return array{negotiations: int, unplaced: int}|null */
-    private function pendingWork(): ?array
+    /** @return array{plan: int, result: int, unplaced: int}|null */
+    private function pendingWork(?string $division): ?array
     {
         if (! Schema::hasTable('scrim_matches') || ! Schema::hasTable('player_profiles') || ! Gate::allows('create', ScrimMatch::class)) {
             return null;
         }
 
+        ['plan' => $plan, 'result' => $result] = ScrimQueues::counts($division);
+
         return [
-            'negotiations' => ScrimMatch::whereNull('calendar_event_id')->whereIn('status', ['BID', 'NEGOTIABLE'])->count(),
+            'plan' => $plan,
+            'result' => $result,
             'unplaced' => PlayerProfile::rosterMembers()->where('status', 'active')->where('pathway', '!=', 'casual')->doesntHave('placements')->count(),
         ];
     }
@@ -311,9 +302,12 @@ class DashboardController
             ->all();
     }
 
-    private function visibleEvents(): Builder
+    private function visibleEvents(?string $division = null): Builder
     {
-        $query = CalendarEvent::query()->where('status', '!=', 'cancelled');
+        // General events have no division and stay visible in every scope.
+        $query = CalendarEvent::query()->where('status', '!=', 'cancelled')
+            ->when($division, fn ($q) => $q->where(fn ($scope) => $scope->whereNull('calendar_events.division_id')
+                ->orWhereHas('division', fn ($d) => $d->where('slug', $division))));
         if (Schema::hasTable('scrim_matches')) {
             // Match the member calendar projection, including nullable team identity.
             $query
@@ -330,12 +324,12 @@ class DashboardController
         return $query;
     }
 
-    private function events(CarbonImmutable $now, bool $upcoming): array
+    private function events(CarbonImmutable $now, bool $upcoming, ?string $division): array
     {
         if (! Schema::hasTable('calendar_events')) {
             return [];
         }
-        $query = $this->visibleEvents();
+        $query = $this->visibleEvents($division);
         if ($upcoming) {
             $query->where('status', '!=', 'completed')->where('starts_at', '>', $now)->orderBy('starts_at')->limit(5);
         } else {

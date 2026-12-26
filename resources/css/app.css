@@ -1083,34 +1083,3 @@ html:not(.dark) .lx-dashboard-shell {
     background: #fbbf24;
     color: #020612;
 }
-
-/* The one framed surface in the workspace: the upcoming match. */
-.lx-match-panel {
-    position: relative;
-    border: 1px solid var(--nx-hairline);
-    background: var(--nexus-raised);
-    padding: 1.5rem;
-}
-
-.lx-match-panel::before,
-.lx-match-panel::after {
-    content: '';
-    position: absolute;
-    width: 1rem;
-    height: 1rem;
-    pointer-events: none;
-}
-
-.lx-match-panel::before {
-    top: -1px;
-    left: -1px;
-    border-top: 2px solid var(--nexus-gold);
-    border-left: 2px solid var(--nexus-gold);
-}
-
-.lx-match-panel::after {
-    right: -1px;
-    bottom: -1px;
-    border-right: 2px solid var(--nexus-gold);
-    border-bottom: 2px solid var(--nexus-gold);
-}

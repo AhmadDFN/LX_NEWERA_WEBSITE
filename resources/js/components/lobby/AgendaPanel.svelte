@@ -11,11 +11,7 @@
 <script lang="ts">
     import { Link } from '@inertiajs/svelte';
 
-    let {
-        upcoming,
-        recent,
-        week,
-    }: { upcoming: AgendaItem[]; recent: AgendaItem[]; week?: string } =
+    let { upcoming, recent }: { upcoming: AgendaItem[]; recent: AgendaItem[] } =
         $props();
 
     const tabs = $derived([
@@ -47,15 +43,10 @@
     }
 </script>
 
-<section class="lx-nexus-panel min-w-0 p-5" aria-labelledby="agenda-heading">
+<section class="nx-card min-w-0 p-4" aria-labelledby="agenda-heading">
     <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-            <h2 id="agenda-heading" class="font-medium">Agenda</h2>
-            {#if week}<p class="text-sm text-[var(--nexus-text-secondary)]">
-                    7 hari ke depan: {week}
-                </p>{/if}
-        </div>
-        <div role="tablist" aria-label="Rentang agenda" class="flex gap-1">
+        <h2 id="agenda-heading" class="nx-label">Agenda</h2>
+        <div role="tablist" aria-label="Rentang agenda" class="flex gap-1.5">
             {#each tabs as tab, index (tab.id)}
                 <button
                     bind:this={buttons[index]}
@@ -67,7 +58,7 @@
                     tabindex={selected === index ? 0 : -1}
                     onclick={() => (selected = index)}
                     onkeydown={move}
-                    class="lx-module-tab px-3">{tab.label}</button
+                    class="nx-pill">{tab.label}</button
                 >
             {/each}
         </div>
@@ -86,9 +77,10 @@
                             href={`/calendar?date=${event.calendar_date}&event=${event.id}`}
                             class="flex min-h-11 flex-wrap items-center justify-between gap-2 py-2 hover:text-[var(--nexus-cyan)] focus-visible:outline-2 focus-visible:outline-[var(--nexus-cyan)]"
                         >
-                            <span class="min-w-0">{event.title}</span>
-                            <span
-                                class="text-[var(--nexus-text-secondary)] tabular-nums"
+                            <span class="min-w-0 font-semibold"
+                                >{event.title}</span
+                            >
+                            <span class="nx-data text-[var(--nexus-text-muted)]"
                                 >{event.when_wib} WIB</span
                             >
                         </Link>
