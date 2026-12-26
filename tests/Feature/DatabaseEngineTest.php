@@ -9,6 +9,7 @@ use App\Models\ScrimMap;
 use App\Models\ScrimMatch;
 use App\Models\Team;
 use App\Models\User;
+use App\Services\GovernanceRules;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\Process\Process;
@@ -35,6 +36,13 @@ it('upgrades legacy accounts and serializes concurrent roster writes', function 
 
     $division = Division::where('slug', 'operation')->sole();
     $team = Team::create(['division_id' => $division->id, 'name' => 'Concurrency fixture']);
+    // Leave exactly one substitute slot for the two concurrent writers.
+    $capacity = GovernanceRules::quota($division->slug)['substitute'];
+    expect($capacity)->toBeGreaterThan(0);
+    for ($i = 1; $i < $capacity; $i++) {
+        $existing = PlayerProfile::create(['ign' => "existing-$i", 'pathway' => 'casual']);
+        $existing->placements()->create(['division_id' => $division->id, 'team_id' => $team->id, 'slot' => 'substitute']);
+    }
     $trace = tempnam(sys_get_temp_dir(), 'lx-race-');
     $worker = <<<'PHP'
         require 'vendor/autoload.php';
@@ -97,8 +105,8 @@ it('upgrades legacy accounts and serializes concurrent roster writes', function 
             }
         }
 
-        expect(PlayerProfile::count())->toBe(2)
-            ->and($team->placements()->count())->toBe(1)
+        expect(PlayerProfile::count())->toBe($capacity + 1)
+            ->and($team->placements()->count())->toBe($capacity)
             ->and(ActivityLog::where('action', 'test.race')->count())->toBe(2);
     } finally {
         unlink($trace);

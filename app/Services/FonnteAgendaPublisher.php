@@ -75,7 +75,12 @@ class FonnteAgendaPublisher
             $response = Http::asForm()->withHeaders(['Authorization' => $claim['token']])
                 ->connectTimeout(5)->timeout(12)->withoutRedirecting()
                 ->post(self::ENDPOINT, ['target' => $claim['target'], 'message' => $claim['message']]);
-            $queued = $response->successful() && $response->json('status') === true;
+            $id = $response->json('id');
+            if (is_array($id)) {
+                $id = count($id) === 1 ? ($id[0] ?? null) : null;
+            }
+            $queued = $response->successful() && $response->json('status') === true
+                && ((is_string($id) && trim($id) !== '') || (is_int($id) && $id > 0));
         } catch (Throwable) {
             $queued = false;
         }

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Models\SiteSetting;
 use App\Services\ActivityLogger;
+use App\Services\Recruitment;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -18,7 +19,10 @@ class SettingsController
 
     public function update(Request $request)
     {
-        $data = $request->validate(['recruitment_open' => ['required', 'boolean'], 'recruitment_url' => [Rule::requiredIf($request->boolean('recruitment_open')), 'nullable', 'url:http,https', 'max:2048']]);
+        $data = $request->validate([
+            'recruitment_open' => ['required', 'boolean'],
+            'recruitment_url' => [Rule::requiredIf($request->boolean('recruitment_open')), 'nullable', ...Recruitment::urlRules()],
+        ]);
         DB::transaction(function () use ($request, $data) {
             $settings = SiteSetting::query()->lockForUpdate()->find(1) ?? (new SiteSetting)->forceFill(['id' => 1]);
             $before = $settings->only('recruitment_open', 'recruitment_url');

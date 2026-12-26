@@ -17,8 +17,10 @@ use App\Http\Controllers\Admin\SystemController;
 use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Public\HomeController;
+use App\Http\Controllers\Public\RecruitmentController;
 use App\Http\Controllers\Public\RosterController;
 use App\Http\Controllers\ScrimOverviewController;
+use App\Http\Controllers\ScrimRsvpController;
 use App\Http\Controllers\ViewAsController;
 use App\Http\Middleware\EnsurePrivilegedAuthentication;
 use App\Http\Middleware\EnsureRole;
@@ -32,6 +34,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 
 Route::get('/', HomeController::class)->name('home');
+Route::get('/recruitment', RecruitmentController::class)->name('recruitment.index');
 Route::get('/roster', RosterController::class)->name('roster.index');
 
 Route::get('/sponsor-logos/{file}', function (string $file) {
@@ -57,7 +60,9 @@ Route::get('/roster-avatars/{file}', function (string $file) {
 
 Route::middleware('auth')->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('battle-records', [DashboardController::class, 'battleRecords'])->name('battle-records.index');
     Route::get('/scrims', [ScrimOverviewController::class, 'index'])->name('scrims.overview');
+    Route::post('/scrims/{match}/rsvp', ScrimRsvpController::class)->middleware([EnsurePrivilegedAuthentication::class, 'throttle:30,1'])->whereNumber('match')->name('scrims.rsvp');
     Route::get('/calendar', [CalendarController::class, 'index'])->name('calendar.index');
 });
 
@@ -130,3 +135,8 @@ Route::middleware('auth')->group(function () {
 });
 
 require __DIR__.'/settings.php';
+
+require __DIR__.'/imp02.php';
+require __DIR__.'/imp04.php';
+require __DIR__.'/imp05.php';
+require __DIR__.'/imp06.php';

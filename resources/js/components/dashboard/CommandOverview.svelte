@@ -379,7 +379,7 @@
             <div class="mt-2 divide-y divide-[var(--nexus-border)]/50">
                 {#each recent as entry (entry.id)}
                     <Link
-                        href={`/management/logs/${entry.id}`}
+                        href={`/management/logs?selected=${entry.id}`}
                         class="block py-3 text-sm transition-colors hover:text-[var(--nexus-cyan)]"
                     >
                         <p class="break-words">{entry.summary}</p>

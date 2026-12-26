@@ -537,15 +537,15 @@ html:not(.dark) .lx-dashboard-shell {
    LX NEXUS Shell & Visual System (Dark primary, Light supported)
    ========================================================================== */
 :root {
-    --nexus-canvas: #edf2f6;
-    --nexus-base: #e5ebf1;
+    --nexus-canvas: #f1f5f9;
+    --nexus-base: #f1f5f9;
     --nexus-slate: #ffffff;
     --nexus-panel: #ffffff;
     --nexus-raised: #f4f7fa;
     --nexus-border: #a5b4c2;
-    --nexus-text: #142335;
+    --nexus-text: #0f172a;
     --nexus-text-secondary: #40566a;
-    --nexus-text-muted: #536779;
+    --nexus-text-muted: #475569;
     --nexus-gold: #76500f;
     --nexus-gold-edge: #9e7222;
     --nexus-gold-bg: rgb(118 80 15 / 12%);
@@ -557,31 +557,35 @@ html:not(.dark) .lx-dashboard-shell {
 }
 
 .dark {
-    --nexus-canvas: #060c14;
-    --nexus-base: #070e18;
-    --nexus-slate: #0d1b2a;
-    --nexus-panel: #111f30;
-    --nexus-raised: #192b3c;
+    --nexus-canvas: #020612;
+    --nexus-base: #020612;
+    --nexus-slate: #071022;
+    --nexus-panel: #071022;
+    --nexus-raised: #0c172e;
     --nexus-border: #34485a;
-    --nexus-text: #f3f6fa;
+    --nexus-text: #f1f5f9;
     --nexus-text-secondary: #b7c5d3;
-    --nexus-text-muted: #91a2b5;
-    --nexus-gold: #e9ba59;
-    --nexus-gold-edge: #ffe6a3;
+    --nexus-text-muted: #94a3b8;
+    --nexus-gold: #d4af37;
+    --nexus-gold-edge: #f3d272;
     --nexus-gold-bg: linear-gradient(
         145deg,
-        rgb(233 186 89 / 28%),
+        rgb(212 175 55 / 28%),
         rgb(158 114 34 / 18%) 55%,
-        rgb(233 186 89 / 45%)
+        rgb(212 175 55 / 45%)
     );
-    --nexus-cyan: #44d9f2;
+    --nexus-cyan: #22d3ee;
     --nexus-warfare: #22c55e;
     --nexus-detonation: #ef4444;
     --nexus-operation: #3b82f6;
-    --nexus-glass: rgb(13 24 38 / 82%);
+    --nexus-glass: rgb(7 16 34 / 88%);
 }
 
 .lx-nexus-shell {
+    font-family: 'Instrument Sans', Inter, system-ui, sans-serif;
+    --nexus-success: #10b981;
+    --nexus-warning: #f59e0b;
+    --nexus-danger: #ef4444;
     min-height: 100svh;
     background: var(--nexus-canvas);
     color: var(--nexus-text);
@@ -591,12 +595,12 @@ html:not(.dark) .lx-dashboard-shell {
     background:
         radial-gradient(
             ellipse at 14% 0%,
-            rgb(68 217 242 / 9%),
+            rgb(34 211 238 / 9%),
             transparent 44%
         ),
         radial-gradient(
             ellipse at 88% 4%,
-            rgb(233 186 89 / 11%),
+            rgb(212 175 55 / 11%),
             transparent 38%
         ),
         var(--nexus-canvas);
@@ -681,7 +685,8 @@ html:not(.dark) .lx-dashboard-shell {
 
 /* Contextual XMB rail */
 .lx-nexus-rail {
-    width: 14.5rem;
+    width: 100%;
+
     flex-shrink: 0;
     border: 1px solid var(--nexus-border);
     border-radius: 0.875rem;
@@ -758,4 +763,34 @@ html:not(.dark) .lx-dashboard-shell {
         transition-duration: 0s !important;
         animation-duration: 0s !important;
     }
+}
+.lx-nexus-shell .font-mono {
+    font-variant-numeric: tabular-nums;
+}
+.lx-nexus-rail {
+    background:
+        linear-gradient(var(--nexus-gold) 0 0) top left / 18px 1px no-repeat,
+        linear-gradient(var(--nexus-gold) 0 0) top left / 1px 18px no-repeat,
+        linear-gradient(var(--nexus-cyan) 0 0) bottom right / 18px 1px no-repeat,
+        linear-gradient(var(--nexus-cyan) 0 0) bottom right / 1px 18px no-repeat,
+        var(--nexus-glass);
+    border-radius: 2px;
+}
+.lx-view-as aside {
+    justify-content: center;
+    border-radius: 0;
+    border-color: #d97706;
+    background: #fef3c7;
+    color: #78350f;
+}
+.dark .lx-view-as aside {
+    background: #422006;
+    color: #fde68a;
+}
+.lx-view-as aside span {
+    color: inherit;
+}
+.lx-view-as aside button:last-child {
+    background: #fbbf24;
+    color: #020612;
 }

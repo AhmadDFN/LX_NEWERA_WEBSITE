@@ -108,6 +108,19 @@
     </Form>
 </div>
 
+<section class="space-y-2 text-sm leading-relaxed">
+    <h2 class="font-semibold">Akses Management dan Superadmin</h2>
+    <p class="text-muted-foreground">
+        Passkey saja tidak cukup untuk akses pengurus. Verifikasi email melalui
+        tautan yang dikirim dari pengaturan Profil.
+    </p>
+    <p class="text-muted-foreground">
+        Aktifkan dan konfirmasi 2FA dengan kode dari aplikasi autentikator.
+        Setelah 2FA aktif, keluar lalu masuk kembali dengan kata sandi dan kode
+        2FA.
+    </p>
+</section>
+
 <ManageTwoFactor
     {canManageTwoFactor}
     {requiresConfirmation}

@@ -29,6 +29,8 @@ return [
     ],
 
     'discord' => [
+        // Release hold: provider environment settings cannot enable Discord.
+        'enabled' => false,
         'calendar_enabled' => env('DISCORD_CALENDAR_ENABLED', false),
         'calendar_webhook' => env('DISCORD_CALENDAR_WEBHOOK_URL'),
         'calendar_channel_id' => env('DISCORD_CALENDAR_CHANNEL_ID'),

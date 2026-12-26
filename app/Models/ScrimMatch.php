@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\ScrimTiming;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -29,7 +30,7 @@ class ScrimMatch extends Model
 
     protected function startGameAt(): Attribute
     {
-        return Attribute::get(fn () => $this->start_game_override_at ?? $this->open_room_at?->addMinutes(15));
+        return Attribute::get(fn () => ScrimTiming::start($this));
     }
 
     public function calendarEvent(): BelongsTo

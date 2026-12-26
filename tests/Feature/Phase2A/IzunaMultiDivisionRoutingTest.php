@@ -37,6 +37,7 @@ function routingDestinations(array $slugs = ['detonation', 'warfare', 'operation
         'izuna.guild_id' => '222222222222222222',
         'izuna.channel_id' => GENERAL_CHANNEL,
         'izuna.allowed_role_ids' => ['444444444444444444'],
+        'services.discord.enabled' => true,
         'services.discord.calendar_enabled' => true,
         'services.discord.calendar_channel_id' => GENERAL_CHANNEL,
         'services.discord.calendar_webhook' => 'https://discord.com/api/webhooks/801000000000000000/general-calendar-fixture-token-xxxxxxxxxxxx',

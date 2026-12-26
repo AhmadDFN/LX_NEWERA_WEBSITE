@@ -35,7 +35,12 @@
             id: number;
             name: string;
             slug: string;
-            teams: { id: number; name: string }[];
+            teams: {
+                id: number;
+                name: string;
+                starters?: number;
+                substitutes?: number;
+            }[];
         }[];
         classes: string[];
         vehicles: string[];
@@ -168,6 +173,10 @@
                         value instanceof File ? value : String(value),
                     );
                 }
+            }
+
+            if (profile && action.startsWith('/management/roster/')) {
+                multipart.set('_method', 'PATCH');
             }
 
             router.post(action, multipart, requestOptions());
@@ -427,7 +436,10 @@
                     value={current?.team_id ?? ''}
                     ><option value="">Tanpa tim</option
                     >{#each division.teams as team (team.id)}<option
-                            value={team.id}>{team.name}</option
+                            value={team.id}
+                            >{team.name}{team.starters !== undefined
+                                ? ` · ${team.starters} starter + ${team.substitutes} cadangan`
+                                : ''}</option
                         >{/each}</select
                 ></label
             >

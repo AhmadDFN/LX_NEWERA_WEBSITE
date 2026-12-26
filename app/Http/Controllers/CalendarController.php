@@ -11,8 +11,10 @@ use App\Models\User;
 use App\Services\ActivityLogger;
 use App\Services\CalendarDiscordSync;
 use App\Services\DiscordDestinations;
+use App\Services\DiscordPolicy;
 use App\Services\FonnteAgendaPublisher;
 use App\Services\ScrimMatchMemberProjection;
+use App\Services\ScrimTiming;
 use App\Support\RolePreview;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
@@ -174,6 +176,8 @@ class CalendarController
 
     public function publishDiscord(Request $request, int $id, CalendarDiscordSync $sync)
     {
+        abort_unless(DiscordPolicy::enabled(), 404);
+
         abort_if(RolePreview::current($request) !== null, 403);
         abort_if(array_diff(array_keys($request->all()), ['version']) !== [], 403);
         $data = $request->validate(['version' => ['required', 'integer', 'min:1']]);
@@ -253,10 +257,15 @@ class CalendarController
 
     private function projection(CalendarEvent $event, bool $manage, DiscordDestinations $destinations, bool $previewing, bool $scrimAvailable): array
     {
-        if (! $manage && $scrimAvailable && $event->scrimMatch) {
+        $linked = $scrimAvailable ? $event->scrimMatch : null;
+        $linked?->setRelation('calendarEvent', $event);
+        $start = $linked ? ScrimTiming::start($linked) : null;
+        $startWib = $start?->setTimezone(CalendarEvent::TIMEZONE)->format('Y-m-d\TH:i');
+        if (! $manage && $linked) {
             return [
                 'id' => $event->id,
                 'title' => 'Scrim',
+                'start_game_wib' => $startWib,
                 'category' => 'scrim',
                 'division_id' => $event->division_id,
                 'team_id' => $event->team_id,
@@ -315,7 +324,11 @@ class CalendarController
                 'status' => $match->status,
                 'open_room_at' => $toLocalInput($match->open_room_at),
                 'start_game_overridden' => $match->start_game_override_at !== null,
-                'start_game_at' => $toLocalInput($match->start_game_at),
+                'start_game_at' => $startWib,
+                'interval_minutes' => ScrimTiming::interval($match),
+                'deadline' => $toLocalInput(ScrimTiming::deadline($match)),
+                'can_extend' => ! $previewing && $match->status === 'CONFIRMED' && $event->status === 'confirmed'
+                    && $start?->isFuture() && ScrimTiming::deadline($match)?->lt($start),
                 'scheduled_ends_at' => $toLocalInput($match->scheduled_ends_at),
             ];
         }
@@ -328,7 +341,7 @@ class CalendarController
         if ($syncAvailable) {
             return null;
         }
-        if (! config('services.discord.calendar_enabled')) {
+        if (! DiscordPolicy::publicationEnabled()) {
             return 'Integrasi Discord kalender belum diaktifkan.';
         }
         if ($target !== null) {

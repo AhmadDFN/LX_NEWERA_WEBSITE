@@ -20,6 +20,7 @@ it('limits Discord diagnostics to the effective owner and exposes booleans only'
         'izuna.guild_id' => '222222222222222222',
         'izuna.channel_id' => '333333333333333333',
         'izuna.allowed_role_ids' => ['444444444444444444'],
+        'services.discord.enabled' => true,
         'services.discord.calendar_enabled' => false,
         'services.discord.calendar_webhook' => 'https://discord.com/api/webhooks/555555555555555555/'.$secret,
         'services.discord.calendar_channel_id' => '333333333333333333',
@@ -59,6 +60,7 @@ it('reports per-division stored states without exposing destinations or making n
     config([
         'izuna.allowed_role_ids' => ['444444444444444444', 'invalid'],
         'izuna.channel_id' => '333333333333333333',
+        'services.discord.enabled' => true,
         'services.discord.calendar_enabled' => true,
         'services.discord.calendar_channel_id' => null,
         'services.discord.calendar_webhook' => null,

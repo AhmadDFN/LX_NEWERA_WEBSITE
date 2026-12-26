@@ -114,3 +114,26 @@ it('lists all match stages separately from negotiations without private notes', 
             ->missing('records.data.0.negotiation_notes'));
     $this->actingAs(User::factory()->create(['role' => 'user']))->get($url)->assertForbidden();
 });
+
+it('tracks the latest saved revision without exposing draft scores in the list', function () {
+    $match = phase2bBoardMatch(['status' => 'CONFIRMED', 'series_kind' => 'bo', 'series_count' => 3]);
+    $this->actingAs(phase2bBoardManager());
+    $url = "/management/scrims/{$match->id}/results";
+    $list = '/management/scrims/records';
+    $check = fn (int $version, ?bool $finalized) => $this->get($list)->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->has('records.data', 1)
+            ->where('records.data.0.version', $version)
+            ->where('records.data.0.finalized', $finalized)
+            ->missing('records.data.0.games')->missing('records.data.0.reason'));
+    $check(1, null);
+    $games = [['game_number' => 1, 'winner' => 'lx'], ['game_number' => 2, 'winner' => 'lx']];
+    $this->putJson($url, ['version' => 1, 'games' => $games])->assertOk();
+    $check(2, false);
+    $this->postJson($url.'/finalize', ['version' => 2])->assertOk();
+    $check(3, true);
+    $games[0]['winner'] = 'opponent';
+    $games[] = ['game_number' => 3, 'winner' => 'opponent'];
+    $this->putJson($url, ['version' => 3, 'games' => $games, 'reason' => 'Koreksi'])->assertOk();
+    $check(4, false);
+    $this->get($list.'?q=absent')->assertInertia(fn (Assert $page) => $page->has('records.data', 0));
+});

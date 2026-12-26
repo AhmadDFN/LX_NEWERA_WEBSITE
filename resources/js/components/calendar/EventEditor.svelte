@@ -2,6 +2,7 @@
     import { router } from '@inertiajs/svelte';
     import { onMount } from 'svelte';
     import { Button } from '@/components/ui/button';
+    import { discordPublicationEnabled } from '@/lib/workspace-policy';
     import { addDays, categories, dayLabel, statuses } from './calendar';
     import type { CalendarEvent, Division, Person } from './calendar';
 
@@ -438,7 +439,7 @@
                         </p>{/if}
                 </div>
             {/if}
-            {#if editing && event}
+            {#if discordPublicationEnabled && editing && event}
                 <div class="space-y-2 rounded-lg border p-3">
                     <p class="text-sm font-semibold">Discord</p>
                     <p class="text-sm">

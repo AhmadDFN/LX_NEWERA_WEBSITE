@@ -9,7 +9,15 @@
         lx_rounds?: number;
         opponent_rounds?: number;
     };
+    type Revision = {
+        version: number;
+        created_at: string;
+        finalized_at: string | null;
+        reason: string | null;
+        games: Game[];
+    };
     type Result = {
+        finalized: boolean;
         status: string;
         version: number;
         mode: string;
@@ -25,8 +33,30 @@
     let busy = $state(false);
     let note = $state('');
     let played = $state(1);
-    async function load(save = false) {
+    let reason = $state('');
+    let dirty = $state(false);
+    let history = $state<{ page: number; last: number; data: Revision[] }>();
+    async function load(save = false, finalize = false, historyPage = 0) {
         if (busy) {
+            return;
+        }
+
+        if (
+            finalize &&
+            (dirty ||
+                !window.confirm(
+                    'Finalisasi hasil tersimpan untuk statistik anggota? Media tidak ikut dipublikasikan.',
+                ))
+        ) {
+            return;
+        }
+
+        if (
+            !save &&
+            !historyPage &&
+            dirty &&
+            !window.confirm('Buang perubahan hasil yang belum disimpan?')
+        ) {
             return;
         }
 
@@ -55,19 +85,33 @@
                               ? { game_number, placement, points }
                               : { game_number, lx_rounds, opponent_rounds },
                 );
-            const res = await fetch(`/management/scrims/${matchId}/results`, {
-                method: save ? 'PUT' : 'GET',
-                headers: {
-                    Accept: 'application/json',
-                    'Content-Type': 'application/json',
-                    'X-XSRF-TOKEN': decodeURIComponent(csrf ?? ''),
+            const suffix = historyPage
+                ? `/history?page=${historyPage}`
+                : finalize
+                  ? '/finalize'
+                  : '';
+            const res = await fetch(
+                `/management/scrims/${matchId}/results${suffix}`,
+                {
+                    method: finalize ? 'POST' : save ? 'PUT' : 'GET',
+                    headers: {
+                        Accept: 'application/json',
+                        'Content-Type': 'application/json',
+                        'X-XSRF-TOKEN': decodeURIComponent(csrf ?? ''),
+                    },
+                    body: finalize
+                        ? JSON.stringify({ version: data?.version })
+                        : save
+                          ? JSON.stringify({
+                                version: data?.version,
+                                games,
+                                reason,
+                            })
+                          : undefined,
+                    cache: 'no-store',
+                    redirect: 'error',
                 },
-                body: save
-                    ? JSON.stringify({ version: data?.version, games })
-                    : undefined,
-                cache: 'no-store',
-                redirect: 'error',
-            });
+            );
 
             if (res.status === 409) {
                 note = 'Hasil sudah berubah. Muat ulang sebelum menyunting.';
@@ -84,16 +128,27 @@
                 return;
             }
 
+            if (historyPage) {
+                history = await res.json();
+
+                return;
+            }
+
             const result: Result = await res.json();
             data = result;
+            history = undefined;
+            dirty = false;
+            reason = '';
             changed(result.status);
             played = Math.max(
                 1,
                 result.games.filter((g) => g.status === 'completed').length,
             );
 
-            if (save) {
-                note = 'Hasil tersimpan.';
+            if (save || finalize) {
+                note = finalize
+                    ? 'Hasil difinalisasi.'
+                    : 'Hasil tersimpan. Belum difinalisasi.';
             }
         } catch {
             note = 'Tidak dapat mengakses hasil. Periksa koneksi dan sesi.';
@@ -134,6 +189,8 @@
             </p>
             <form
                 class="space-y-3"
+                oninput={() => (dirty = true)}
+                onchange={() => (dirty = true)}
                 onsubmit={(event) => {
                     event.preventDefault();
                     void load(true);
@@ -205,6 +262,16 @@
                                     /></label
                                 >{/if}
                         </fieldset>{/if}{/each}
+                {#if data.status === 'COMPLETED'}
+                    <label
+                        >Alasan koreksi<input
+                            required
+                            maxlength="500"
+                            disabled={busy}
+                            bind:value={reason}
+                        /></label
+                    >
+                {/if}
                 <button
                     disabled={busy}
                     class="rounded bg-primary px-4 py-3 text-primary-foreground motion-safe:active:scale-[0.98]"
@@ -212,7 +279,87 @@
                         ? 'Simpan koreksi'
                         : 'Simpan hasil'}</button
                 >
-            </form>{/if}{/if}
+            </form>
+            {#if data.status === 'COMPLETED'}
+                {#if data.finalized}
+                    <p>
+                        Hasil sudah final. Simpan dan finalisasi ulang untuk
+                        mengganti hasil di statistik.
+                    </p>
+                {:else}
+                    <p>
+                        Belum final. Statistik tetap menggunakan hasil final
+                        terakhir, jika ada.
+                    </p>
+                    <button
+                        type="button"
+                        disabled={busy || dirty}
+                        class="rounded border p-3 motion-safe:active:scale-[0.98] disabled:opacity-60"
+                        onclick={() => load(false, true)}
+                    >
+                        {dirty
+                            ? 'Simpan koreksi sebelum finalisasi'
+                            : 'Finalisasi hasil tersimpan'}
+                    </button>
+                {/if}
+            {/if}
+            <button
+                type="button"
+                disabled={busy}
+                class="block underline motion-safe:active:scale-[0.98]"
+                onclick={() => load(false, false, 1)}>Riwayat revisi</button
+            >
+            {#if history}
+                <ol class="space-y-3 text-sm wrap-anywhere">
+                    {#each history.data as revision (revision.version)}
+                        <li>
+                            <strong
+                                >Versi {revision.version} · {revision.finalized_at
+                                    ? 'Final'
+                                    : 'Draf'}</strong
+                            >
+                            · {revision.created_at}
+                            {#if revision.reason}<p>
+                                    Alasan: {revision.reason}
+                                </p>{/if}
+                            {#each revision.games as game (game.game_number)}
+                                <p>
+                                    Gim {game.game_number}: {game.status !==
+                                    'completed'
+                                        ? game.status === 'pending'
+                                            ? 'Menunggu'
+                                            : 'Tidak dimainkan'
+                                        : game.placement
+                                          ? `#${game.placement} · ${game.points} poin`
+                                          : game.lx_rounds !== undefined
+                                            ? `${game.lx_rounds} : ${game.opponent_rounds}`
+                                            : game.winner === 'lx'
+                                              ? 'LX'
+                                              : 'Lawan'}
+                                </p>
+                            {/each}
+                        </li>
+                    {:else}<li>Belum ada revisi.</li>{/each}
+                </ol>
+                {#if history.page > 1}<button
+                        type="button"
+                        disabled={busy}
+                        class="p-2 underline motion-safe:active:scale-[0.98]"
+                        onclick={() =>
+                            history && load(false, false, history.page - 1)}
+                        >Sebelumnya</button
+                    >{/if}
+                {#if history.page < history.last}<button
+                        type="button"
+                        disabled={busy}
+                        class="p-2 underline motion-safe:active:scale-[0.98]"
+                        onclick={() =>
+                            history && load(false, false, history.page + 1)}
+                        >Berikutnya</button
+                    >{/if}
+            {/if}
+        {/if}
+    {/if}
     <p role="status">{busy ? 'Memproses hasil…' : note}</p>
 </section>
 

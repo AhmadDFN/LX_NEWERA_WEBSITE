@@ -17,12 +17,12 @@ class CalendarDiscordSync
 
     public function available(): bool
     {
-        return $this->destinations->any() && Schema::hasTable(self::TABLE) && Schema::hasTable('calendar_events');
+        return DiscordPolicy::publicationEnabled() && $this->destinations->any() && Schema::hasTable(self::TABLE) && Schema::hasTable('calendar_events');
     }
 
     public function statuses(array $ids): array
     {
-        if (! Schema::hasTable(self::TABLE)) {
+        if (! DiscordPolicy::enabled() || ! Schema::hasTable(self::TABLE)) {
             return [];
         }
 
@@ -40,7 +40,7 @@ class CalendarDiscordSync
      */
     public function sync(int $id, ?int $expectedVersion = null): string
     {
-        if (! config('services.discord.calendar_enabled') || ! $this->available()) {
+        if (! $this->available()) {
             return 'disabled';
         }
         $attempt = (string) Str::uuid();

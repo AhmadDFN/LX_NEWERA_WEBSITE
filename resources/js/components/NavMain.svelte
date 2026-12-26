@@ -7,7 +7,6 @@
         SidebarMenuButton,
         SidebarMenuItem,
     } from '@/components/ui/sidebar';
-    import { currentUrlState } from '@/lib/currentUrl.svelte';
     import { toUrl } from '@/lib/utils';
     import type { NavItem } from '@/types';
 
@@ -18,20 +17,6 @@
         items: NavItem[];
         label?: string;
     } = $props();
-
-    const url = currentUrlState();
-
-    function active(href: NavItem['href']) {
-        const target = toUrl(href);
-        const current = url.currentUrl;
-
-        return (
-            current === target ||
-            (typeof target === 'string' &&
-                target.split('/').filter(Boolean).length > 1 &&
-                current.startsWith(`${target}/`))
-        );
-    }
 </script>
 
 <SidebarGroup class="px-2 py-0">
@@ -41,17 +26,15 @@
             <SidebarMenuItem>
                 <SidebarMenuButton
                     asChild
-                    isActive={active(item.href)}
+                    isActive={item.isActive}
                     tooltip={item.title}
                 >
                     {#snippet children(props)}
                         <Link
                             {...props}
                             href={toUrl(item.href)}
-                            class={props.class}
-                            aria-current={active(item.href)
-                                ? 'page'
-                                : undefined}
+                            class="{props.class} motion-reduce:transition-none motion-safe:active:scale-[0.98] aria-[current=page]:underline"
+                            aria-current={item.isActive ? 'page' : undefined}
                         >
                             {#if item.icon}
                                 <item.icon class="size-4 shrink-0" />

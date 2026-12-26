@@ -4,10 +4,13 @@ namespace App\Http\Controllers\Admin;
 
 use App\Models\ScrimMatch;
 use App\Models\ScrimMedia;
+use App\Services\ActivityLogger;
 use App\Services\ScrimMediaVault;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
@@ -17,23 +20,76 @@ class ScrimMediaController
 {
     private const HEADERS = ['Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff'];
 
-    private function check(ScrimMatch $match): void
+    private const STATES = 'in:PRIVATE,MEMBER_VISIBLE,ARCHIVED';
+
+    private function scoped(Request $request, ScrimMatch $match, bool $published = false): Builder
     {
-        Gate::authorize('update', $match);
-        abort_unless(Schema::hasTable('scrim_media'), 503);
+        if ($published) {
+            abort_unless(in_array($match->status, ScrimMatch::MEMBER_VISIBLE_STATUSES, true), 404);
+            Gate::authorize('view', $match);
+        } else {
+            Gate::authorize('update', $match);
+        }
+        abort_unless(Schema::hasColumns('scrim_media', ['visibility', 'approved_by', 'approved_at']), 503);
+        $query = ScrimMedia::where('scrim_match_id', $match->id);
+
+        return $published ? $query->where('visibility', 'MEMBER_VISIBLE')->whereNotNull('approved_at') : $query;
     }
 
-    public function index(ScrimMatch $match): JsonResponse
+    public function visibility(Request $request, ScrimMatch $match, int $media): JsonResponse
     {
-        $this->check($match);
-        $items = ScrimMedia::where('scrim_match_id', $match->id)->latest('id')->simplePaginate(50);
+        $query = $this->scoped($request, $match);
+        $state = $request->validate(['visibility' => ['required', 'string', self::STATES]])['visibility'];
 
-        return response()->json(['data' => $items->getCollection()->map($this->project(...)), 'has_more' => $items->hasMorePages()], 200, self::HEADERS);
+        return DB::transaction(function () use ($request, $query, $media, $state) {
+            $item = $query->lockForUpdate()->findOrFail($media);
+            $before = $item->only('visibility', 'approved_by', 'approved_at');
+            $item->visibility = $state;
+            $item->approved_by = $state === 'MEMBER_VISIBLE' ? $request->user()->id : null;
+            $item->approved_at = $state === 'MEMBER_VISIBLE' ? now() : null;
+            $item->saveOrFail();
+            ActivityLogger::record($request, 'scrim', 'scrim.media.visibility', 'Akses media scrim', 'scrim_media', $media,
+                $before, $item->only('scrim_match_id', 'kind', 'visibility', 'approved_by', 'approved_at'));
+
+            return response()->json(['data' => $this->project($item)], 200, self::HEADERS);
+        });
+    }
+
+    public function index(Request $request, ScrimMatch $match): JsonResponse
+    {
+        return $this->listing($request, $match, false);
+    }
+
+    public function published(Request $request, ScrimMatch $match): JsonResponse
+    {
+        return $this->listing($request, $match, true);
+    }
+
+    private function listing(Request $request, ScrimMatch $match, bool $published): JsonResponse
+    {
+        $query = $this->scoped($request, $match, $published);
+        $filters = $request->validate([
+            'kind' => ['sometimes', 'string', 'in:vod,screenshot,evidence'],
+            'visibility' => $published ? ['prohibited'] : ['sometimes', 'string', self::STATES],
+            'game_id' => ['sometimes', 'integer', 'min:1'],
+            'page' => ['sometimes', 'integer', 'between:1,100000'],
+        ]);
+        foreach (['kind', 'visibility', 'game_id'] as $key) {
+            if (isset($filters[$key])) {
+                $query->where($key === 'game_id' ? 'scrim_game_id' : $key, $filters[$key]);
+            }
+        }
+        $items = $query->latest('id')->simplePaginate(50);
+
+        return response()->json([
+            'data' => $items->getCollection()->map(fn ($item) => $this->project($item, $published)),
+            'has_more' => $items->hasMorePages(),
+        ], 200, self::HEADERS);
     }
 
     public function store(Request $request, ScrimMatch $match, ScrimMediaVault $vault): JsonResponse
     {
-        $this->check($match);
+        $this->scoped($request, $match);
         $validator = validator($request->all(), [
             'game_id' => ['nullable', 'integer', 'min:1'],
             'kind' => ['sometimes', 'in:screenshot,evidence', 'prohibits:vod_url'],
@@ -52,8 +108,17 @@ class ScrimMediaController
 
     public function download(Request $request, ScrimMatch $match, int $media, ScrimMediaVault $vault): Response
     {
-        $this->check($match);
-        $item = ScrimMedia::where('scrim_match_id', $match->id)->whereNotNull('path')->findOrFail($media);
+        return $this->file($request, $this->scoped($request, $match), $media, $vault);
+    }
+
+    public function attachment(Request $request, ScrimMatch $match, int $media, ScrimMediaVault $vault): Response
+    {
+        return $this->file($request, $this->scoped($request, $match, true), $media, $vault);
+    }
+
+    private function file(Request $request, Builder $query, int $media, ScrimMediaVault $vault): Response
+    {
+        $item = $query->whereNotNull('path')->findOrFail($media);
         $bytes = Storage::disk('local')->get($item->path);
         abort_unless($bytes, 404);
         $vault->audit($request, $item, 'download');
@@ -64,11 +129,11 @@ class ScrimMediaController
         ]);
     }
 
-    private function project(ScrimMedia $item): array
+    private function project(ScrimMedia $item, bool $published = false): array
     {
-        return $item->only('id', 'kind', 'width', 'height', 'bytes', 'vod_url', 'created_at') + [
+        return $item->only('id', 'kind', 'visibility', 'width', 'height', 'bytes', 'vod_url', 'created_at') + [
             'game_id' => $item->scrim_game_id,
-            'download_url' => $item->path ? route('scrim.media.download', [$item->scrim_match_id, $item->id], false) : null,
+            'download_url' => $item->path ? route($published ? 'scrim.media.attachment' : 'scrim.media.download', [$item->scrim_match_id, $item->id], false) : null,
         ];
     }
 }

@@ -10,6 +10,7 @@ use App\Models\Team;
 use App\Models\User;
 use App\Services\ActivityLogger;
 use App\Services\CredentialSecurity;
+use App\Services\GovernanceRules;
 use App\Services\RosterAvatar;
 use App\Services\RosterData;
 use Illuminate\Http\Request;
@@ -30,10 +31,14 @@ class RosterController
 
         return Inertia::render('admin/Roster', [
             'activeTab' => $tab,
-            'base' => '/management/players',
+            'base' => '/management/roster',
+            'capacities' => collect(['warfare', 'detonation', 'operation'])->mapWithKeys(fn ($slug) => [$slug => GovernanceRules::quota($slug)]),
             'profiles' => PlayerProfile::query()->where(fn ($q) => $q->whereNull('user_id')->when(Schema::hasColumn('player_profiles', 'official_staff_key'), fn ($q) => $q->whereNull('official_staff_key'))->orWhereHas('user', fn ($u) => $u->where('role', 'user')))
                 ->with(['user:id,name,email,username', 'placements', 'gameAccounts' => fn ($q) => $q->where('game_slug', 'delta-force')])->orderBy('ign')->paginate(20)->appends(['tab' => $tab]),
-            'divisions' => Division::with('teams:id,division_id,name')->get(['id', 'slug', 'name']),
+            'divisions' => Division::with(['teams' => fn ($query) => $query->select('id', 'division_id', 'name')->withCount([
+                'placements as starters' => fn ($q) => $q->where('slot', 'starter'),
+                'placements as substitutes' => fn ($q) => $q->where('slot', 'substitute'),
+            ])])->get(['id', 'slug', 'name']),
             'accounts' => User::where('role', 'user')->whereDoesntHave('playerProfile')->orderBy('username')->get(['id', 'username']),
             'classes' => RosterData::CLASSES, 'vehicles' => RosterData::VEHICLES,
         ]);

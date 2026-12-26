@@ -1,21 +1,10 @@
 <script lang="ts">
-    import { Link, page } from '@inertiajs/svelte';
-    import CalendarDays from 'lucide-svelte/icons/calendar-days';
+    import { Link, page, router } from '@inertiajs/svelte';
     import ChevronDown from 'lucide-svelte/icons/chevron-down';
-    import ClipboardList from 'lucide-svelte/icons/clipboard-list';
-    import Globe from 'lucide-svelte/icons/globe';
-    import Handshake from 'lucide-svelte/icons/handshake';
-    import History from 'lucide-svelte/icons/history';
-    import LayoutGrid from 'lucide-svelte/icons/layout-grid';
     import Menu from 'lucide-svelte/icons/menu';
     import Moon from 'lucide-svelte/icons/moon';
-    import RadioTower from 'lucide-svelte/icons/radio-tower';
-    import Settings from 'lucide-svelte/icons/settings';
-    import ShieldCheck from 'lucide-svelte/icons/shield-check';
-    import SlidersHorizontal from 'lucide-svelte/icons/sliders-horizontal';
+
     import Sun from 'lucide-svelte/icons/sun';
-    import Swords from 'lucide-svelte/icons/swords';
-    import Users from 'lucide-svelte/icons/users';
     import type { Snippet } from 'svelte';
     import { Avatar, AvatarFallback } from '@/components/ui/avatar';
     import {
@@ -23,21 +12,14 @@
         DropdownMenuContent,
         DropdownMenuTrigger,
     } from '@/components/ui/dropdown-menu';
-    import {
-        Sheet,
-        SheetContent,
-        SheetDescription,
-        SheetHeader,
-        SheetTitle,
-        SheetTrigger,
-    } from '@/components/ui/sheet';
     import { Toaster } from '@/components/ui/sonner';
     import UserMenuContent from '@/components/UserMenuContent.svelte';
     import ViewAsBanner from '@/components/ViewAsBanner.svelte';
-    import { currentUrlState } from '@/lib/currentUrl.svelte';
     import { getInitials } from '@/lib/initials';
     import { themeState } from '@/lib/theme.svelte';
-    import type { BreadcrumbItem, NavItem } from '@/types';
+    import { workspaceIcons } from '@/lib/workspaceIcons';
+    import { workspaceNavigation } from '@/lib/workspaceNavigation';
+    import type { BreadcrumbItem } from '@/types';
 
     let {
         breadcrumbs = [],
@@ -47,60 +29,21 @@
         children?: Snippet;
     } = $props();
 
-    type NavEntry = {
-        id: string;
-        title: string;
-        href: string;
-        icon: NonNullable<NavItem['icon']>;
-    };
-
-    type RailGroup = {
-        label: string;
-        items: NavEntry[];
-    };
-
-    const url = currentUrlState();
     const theme = themeState();
-    let moreOpen = $state(false);
+
+    let drawer: HTMLDialogElement;
     let railOpen = $state(false);
 
     const user = $derived(page.props.auth.user);
     const role = $derived(page.props.auth.effectiveRole);
     const viewAs = $derived(page.props.auth.viewAs);
-    const path = $derived(url.currentUrl.split(/[?#]/)[0]);
-    const activeModule = $derived.by(() => {
-        if (/^\/(management\/)?scrims(\/|$)/.test(path)) {
-            return 'scrim';
-        }
-
-        if (/^\/(management\/)?calendar(\/|$)/.test(path)) {
-            return 'calendar';
-        }
-
-        if (/^\/(roster|management\/(players|roster|teams))(\/|$)/.test(path)) {
-            return 'roster';
-        }
-
-        if (path.startsWith('/superadmin')) {
-            return 'system';
-        }
-
-        if (path.startsWith('/management')) {
-            return 'command';
-        }
-
-        if (path.startsWith('/settings')) {
-            return 'account';
-        }
-
-        return 'lobby';
-    });
-    const isCommandArea = $derived(
-        activeModule === 'command' || activeModule === 'system',
-    );
-    const railTitle = $derived(
-        activeModule === 'system' ? 'System' : 'Management',
-    );
+    const navigation = $derived(workspaceNavigation(role, page.url));
+    const {
+        groups: railGroups,
+        primary,
+        active: activeModule,
+        path,
+    } = $derived(navigation);
     const roleLabel = $derived(
         role === 'superadmin'
             ? 'Superadmin'
@@ -109,207 +52,131 @@
               : 'Member',
     );
 
-    const globalTiles = $derived.by((): NavEntry[] => {
-        const items: NavEntry[] = [
-            {
-                id: 'lobby',
-                title: 'Lobby',
-                href: '/dashboard',
-                icon: LayoutGrid,
-            },
-            {
-                id: 'scrim',
-                title: 'Scrim Center',
-                href: '/scrims',
-                icon: Swords,
-            },
-            {
-                id: 'calendar',
-                title: 'Jadwal LX',
-                href: '/calendar',
-                icon: CalendarDays,
-            },
-            {
-                id: 'roster',
-                title: 'Roster',
-                href: '/roster',
-                icon: Users,
-            },
-        ];
-
-        if (role === 'management' || role === 'superadmin') {
-            items.push({
-                id: 'command',
-                title: 'Management',
-                href: '/management',
-                icon: ClipboardList,
-            });
+    const divisions = ['Warfare', 'Detonation', 'Operation'];
+    const query = $derived(new URLSearchParams(page.url.split('?')[1]));
+    const divisionPaths = [
+        '/scrims',
+        '/management/scrims',
+        '/management/scrims/records',
+        '/battle-records',
+    ];
+    const scoped = $derived(divisionPaths.includes(path));
+    let preference = $state('');
+    const selected = $derived(
+        scoped ? (query.get('division') ?? '') : preference,
+    );
+    function destination(href: string) {
+        if (!selected || !divisionPaths.includes(href.split('?')[0])) {
+            return href;
         }
 
-        if (role === 'superadmin') {
-            items.push({
-                id: 'system',
-                title: 'System',
-                href: '/superadmin',
-                icon: ShieldCheck,
-            });
-        }
-
-        items.push({
-            id: 'account',
-            title: 'Akun',
-            href: '/settings/profile',
-            icon: Settings,
-        });
-
-        return items;
-    });
-
-    const primary = $derived(globalTiles.slice(0, 4));
-    const secondary = $derived(globalTiles.slice(4));
-    const railGroups = $derived.by((): RailGroup[] => {
-        if (role !== 'management' && role !== 'superadmin') {
-            return [];
-        }
-
-        const groups: RailGroup[] = [
-            {
-                label: 'Management',
-                items: [
-                    {
-                        id: 'ops-overview',
-                        title: 'Ringkasan',
-                        href: '/management',
-                        icon: Swords,
-                    },
-                ],
-            },
-            {
-                label: 'Keanggotaan',
-                items: [
-                    {
-                        id: 'ops-settings',
-                        title: 'Rekrutmen',
-                        href: '/management/settings',
-                        icon: RadioTower,
-                    },
-                    {
-                        id: 'ppl-accounts',
-                        title: 'Akun Member',
-                        href: '/management/accounts',
-                        icon: Users,
-                    },
-                ],
-            },
-            {
-                label: 'Organisasi',
-                items: [
-                    {
-                        id: 'ppl-staff',
-                        title: 'Pengurus LX',
-                        href: '/management/staff',
-                        icon: Users,
-                    },
-                    {
-                        id: 'cnt-alliance',
-                        title: 'LX Alliance',
-                        href: '/management/alliance/campaigns',
-                        icon: Handshake,
-                    },
-                ],
-            },
-            {
-                label: 'Konten & aktivitas',
-                items: [
-                    {
-                        id: 'cnt-public',
-                        title: 'Konten Publik',
-                        href: '/management/content',
-                        icon: Globe,
-                    },
-                    {
-                        id: 'cnt-logs',
-                        title: 'Audit Operasional',
-                        href: '/management/logs',
-                        icon: History,
-                    },
-                ],
-            },
-        ];
-
-        if (activeModule === 'system' && role === 'superadmin') {
-            return [
-                {
-                    label: 'Governance',
-                    items: [
-                        {
-                            id: 'gov-overview',
-                            title: 'Ringkasan Sistem',
-                            href: '/superadmin',
-                            icon: ShieldCheck,
-                        },
-                        {
-                            id: 'gov-accounts',
-                            title: 'Akun & Hak Akses',
-                            href: '/superadmin/accounts',
-                            icon: Users,
-                        },
-                        {
-                            id: 'gov-discord',
-                            title: 'Discord Center',
-                            href: '/superadmin/discord',
-                            icon: RadioTower,
-                        },
-                        {
-                            id: 'gov-system',
-                            title: 'Diagnostik Sistem',
-                            href: '/superadmin/system',
-                            icon: SlidersHorizontal,
-                        },
-                        {
-                            id: 'gov-content',
-                            title: 'Konten Owner',
-                            href: '/superadmin/content',
-                            icon: Globe,
-                        },
-                        {
-                            id: 'gov-logs',
-                            title: 'Audit Governance',
-                            href: '/superadmin/logs',
-                            icon: History,
-                        },
-                    ],
-                },
-            ];
-        }
-
-        return groups;
-    });
-
-    function isRailActive(href: string): boolean {
-        if (href === '/management' || href === '/superadmin') {
-            return path === href;
-        }
-
-        return path === href || path.startsWith(`${href}/`);
+        return (
+            href +
+            (href.includes('?') ? '&' : '?') +
+            'division=' +
+            encodeURIComponent(selected)
+        );
     }
+    $effect(() => {
+        if (viewAs && drawer?.open) {
+            drawer.close();
+        }
+    });
 
+    function selectDivision(value: string) {
+        drawer?.close();
+        preference = value;
+
+        if (scoped) {
+            const params = new URLSearchParams(query);
+
+            for (const key of ['page', 'match', 'division']) {
+                params.delete(key);
+            }
+
+            if (value) {
+                params.set('division', value);
+            }
+
+            router.get(path, Object.fromEntries(params), {
+                preserveScroll: true,
+            });
+        }
+    }
+    $effect(() => {
+        if (scoped) {
+            preference = query.get('division') ?? '';
+        }
+    });
     function toggleTheme(): void {
         const next = theme.resolvedAppearance() === 'dark' ? 'light' : 'dark';
         theme.updateAppearance(next);
     }
 </script>
 
+<svelte:window
+    onresize={() => {
+        if (window.innerWidth >= 768 && drawer?.open) {
+            drawer.close();
+        }
+    }}
+/>
+{#snippet filter()}
+    <label
+        class="flex min-h-11 items-center gap-2 rounded-lg border border-[var(--nexus-border)] px-3 font-mono text-xs"
+    >
+        <span class="text-[var(--nexus-text-muted)]">Divisi</span>
+        <select
+            aria-label="Divisi Scrim dan Battle Records"
+            title="Filter Scrim Center dan Battle Records"
+            class="min-h-11 bg-[var(--nexus-panel)] font-semibold text-[var(--nexus-cyan)]"
+            value={selected}
+            onchange={(event) => selectDivision(event.currentTarget.value)}
+            ><option value="">ALL</option
+            >{#each divisions as name (name)}<option value={name.toLowerCase()}
+                    >{name}</option
+                >{/each}</select
+        ></label
+    >
+{/snippet}
+{#snippet rail(mobile: boolean)}
+    {#each railGroups.filter((g) => !mobile || g.items.some((entry) => !primary.includes(entry))) as group (group.label)}
+        <div class="space-y-1">
+            <p
+                class="px-2.5 font-mono text-[11px] font-semibold tracking-wider text-[var(--nexus-text-muted)] uppercase"
+            >
+                {group.label}
+            </p>
+            {#each group.items.filter((entry) => !mobile || !primary.includes(entry)) as item (item.id)}
+                {@const Icon = workspaceIcons[item.icon]}
+                <Link
+                    href={destination(item.href)}
+                    onclick={() => {
+                        if (mobile) {
+                            drawer.close();
+                        }
+                    }}
+                    aria-current={activeModule === item.id ? 'page' : undefined}
+                    class="lx-nexus-rail-link motion-safe:active:scale-[0.98]"
+                    data-active={activeModule === item.id ? 'true' : 'false'}
+                >
+                    <Icon class="size-4 shrink-0" />
+                    <span class="truncate">{item.title}</span>
+                </Link>
+            {/each}
+        </div>
+    {/each}
+{/snippet}
 <div class="lx-nexus-shell flex min-h-svh flex-col">
     <!-- Top utility header (64px) -->
     <header class="lx-nexus-header sticky top-0 z-40">
         <div
-            class="mx-auto flex h-full w-full max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8"
+            class="mx-auto flex h-full w-full max-w-[1680px] items-center justify-between gap-1 px-2 sm:px-6 lg:px-8"
         >
             <div class="flex min-w-0 items-center gap-3">
                 <Link
                     href="/dashboard"
-                    class="flex min-h-11 items-center gap-2.5 rounded-lg px-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nexus-cyan)]"
+                    class="flex motion-safe:active:scale-[0.97] min-h-11 min-w-0 items-center gap-2.5 rounded-lg px-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nexus-cyan)]"
                 >
                     <img
                         src="/images/logo-lx.png"
@@ -334,10 +201,16 @@
                 </Link>
             </div>
 
-            <div class="flex items-center gap-2">
-                <div class="hidden lg:block">
-                    <ViewAsBanner dashboard inline />
-                </div>
+            <div class="hidden items-center gap-4 md:flex">
+                {@render filter()}<span
+                    class="hidden font-mono text-xs tracking-widest text-[var(--nexus-gold)] xl:inline"
+                    >ASTRA-CORE</span
+                >
+            </div>
+            <div class="flex shrink-0 items-center gap-2">
+                {#if !viewAs}<div class="hidden lg:block">
+                        <ViewAsBanner dashboard inline />
+                    </div>{/if}
 
                 <button
                     type="button"
@@ -345,7 +218,7 @@
                     aria-label={theme.resolvedAppearance() === 'dark'
                         ? 'Aktifkan mode terang'
                         : 'Aktifkan mode gelap'}
-                    class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-[var(--nexus-border)] bg-[var(--nexus-glass)] text-[var(--nexus-text-secondary)] transition-colors hover:border-[var(--nexus-cyan)] hover:text-[var(--nexus-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nexus-cyan)] motion-safe:active:scale-[0.97]"
+                    class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-[var(--nexus-border)] bg-[var(--nexus-glass)] text-[var(--nexus-text-secondary)] motion-safe:transition-colors hover:border-[var(--nexus-cyan)] hover:text-[var(--nexus-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nexus-cyan)] motion-safe:active:scale-[0.97]"
                 >
                     {#if theme.resolvedAppearance() === 'dark'}
                         <Sun class="size-4" />
@@ -362,7 +235,7 @@
                                     type="button"
                                     {...props}
                                     aria-label="Menu akun"
-                                    class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--nexus-border)] bg-[var(--nexus-glass)] px-2.5 py-1.5 text-left transition-colors hover:border-[var(--nexus-gold-edge)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nexus-cyan)] motion-safe:active:scale-[0.97]"
+                                    class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--nexus-border)] bg-[var(--nexus-glass)] px-2.5 py-1.5 text-left motion-safe:transition-colors hover:border-[var(--nexus-gold-edge)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nexus-cyan)] motion-safe:active:scale-[0.97]"
                                 >
                                     <Avatar
                                         class="size-8 rounded-md border border-[var(--nexus-gold-edge)]"
@@ -396,148 +269,30 @@
             </div>
         </div>
     </header>
-
-    <!-- View As banner for <lg screens so it stays visible without crowding header -->
+    {#if !viewAs}<div class="hidden md:block lg:hidden">
+            <ViewAsBanner dashboard inline />
+        </div>{/if}{#if viewAs}<div class="lx-view-as">
+            <ViewAsBanner dashboard inline />
+        </div>{/if}
     <div
-        class="mx-auto w-full max-w-[1440px] px-4 pt-3 sm:px-6 lg:hidden lg:px-8"
+        class="mx-auto flex w-full max-w-[1680px] flex-1 gap-5 px-4 pt-5 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-6 lg:px-8 md:pb-10"
     >
-        <ViewAsBanner dashboard inline />
-    </div>
-
-    <!-- Global parallelogram tile strip (tablet/desktop) -->
-    <nav
-        aria-label="Navigasi utama LX NEXUS"
-        class="hidden border-b border-[var(--nexus-border)]/60 bg-[var(--nexus-base)]/75 md:block"
-    >
-        <div
-            class="mx-auto flex w-full max-w-[1440px] items-center gap-2 overflow-x-auto px-4 py-2.5 sm:px-6 lg:px-8"
+        <nav
+            aria-label="Navigasi utama LX NEXUS"
+            class="hidden w-48 shrink-0 md:block lg:w-64"
         >
-            {#each globalTiles as tile (tile.id)}
-                {@const Icon = tile.icon}
-                <Link
-                    href={tile.href}
-                    aria-current={activeModule === tile.id ? 'page' : undefined}
-                    class="lx-nexus-tile motion-safe:active:scale-[0.97]"
-                    data-active={activeModule === tile.id ? 'true' : 'false'}
-                >
-                    <span class="lx-nexus-tile-inner">
-                        <Icon class="size-4 shrink-0" />
-                        <span>{tile.title}</span>
-                    </span>
-                </Link>
-            {/each}
-        </div>
-    </nav>
-
-    <!-- Main body: optional contextual XMB rail + page content -->
-    <div
-        class="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-5 px-4 pt-5 pb-24 sm:px-6 md:pb-10 lg:flex-row lg:px-8"
-    >
-        {#if isCommandArea && railGroups.length > 0}
-            <!-- Mobile/tablet contextual drawer trigger -->
-            <div class="flex items-center justify-between gap-3 lg:hidden">
-                <Sheet bind:open={railOpen}>
-                    <SheetTrigger asChild>
-                        {#snippet children(props)}
-                            <button
-                                type="button"
-                                {...props}
-                                class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--nexus-border)] bg-[var(--nexus-panel)] px-3.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nexus-cyan)] motion-safe:active:scale-[0.97]"
-                            >
-                                <Menu class="size-4" />
-                                <span>Menu {railTitle}</span>
-                            </button>
-                        {/snippet}
-                    </SheetTrigger>
-                    <SheetContent side="left" class="w-72 overflow-y-auto">
-                        <SheetHeader>
-                            <SheetTitle>{railTitle}</SheetTitle>
-                            <SheetDescription>
-                                Navigasi modul operasional ({roleLabel}).
-                            </SheetDescription>
-                        </SheetHeader>
-                        <nav
-                            aria-label="Menu kontekstual {railTitle}"
-                            class="mt-4 space-y-5"
-                        >
-                            {#each railGroups as group (group.label)}
-                                <div class="space-y-1">
-                                    <p
-                                        class="px-2 font-mono text-xs tracking-wider text-[var(--nexus-text-muted)] uppercase"
-                                    >
-                                        {group.label}
-                                    </p>
-                                    {#each group.items as item (item.id)}
-                                        {@const Icon = item.icon}
-                                        <Link
-                                            href={item.href}
-                                            aria-current={isRailActive(
-                                                item.href,
-                                            )
-                                                ? 'page'
-                                                : undefined}
-                                            onclick={() => (railOpen = false)}
-                                            class="lx-nexus-rail-link"
-                                            data-active={isRailActive(item.href)
-                                                ? 'true'
-                                                : 'false'}
-                                        >
-                                            <Icon class="size-4 shrink-0" />
-                                            <span>{item.title}</span>
-                                        </Link>
-                                    {/each}
-                                </div>
-                            {/each}
-                        </nav>
-                    </SheetContent>
-                </Sheet>
-
-                {#if breadcrumbs.length > 0}
-                    <p
-                        class="truncate font-mono text-xs text-[var(--nexus-text-muted)]"
-                    >
-                        {breadcrumbs.map((b) => b.title).join(' / ')}
-                    </p>
-                {/if}
-            </div>
-
-            <!-- Desktop contextual XMB rail (232px) -->
-            <aside
-                aria-label="Navigasi {railTitle}"
-                class="hidden lg:block lg:w-[232px] lg:shrink-0"
+            <div
+                class="lx-nexus-rail sticky top-20 max-h-[calc(100svh-6rem)] space-y-4 overflow-y-auto"
             >
-                <div class="lx-nexus-rail sticky top-20 space-y-4">
-                    {#each railGroups as group (group.label)}
-                        <div class="space-y-1">
-                            <p
-                                class="px-2.5 font-mono text-[11px] font-semibold tracking-wider text-[var(--nexus-text-muted)] uppercase"
-                            >
-                                {group.label}
-                            </p>
-                            {#each group.items as item (item.id)}
-                                {@const Icon = item.icon}
-                                <Link
-                                    href={item.href}
-                                    aria-current={isRailActive(item.href)
-                                        ? 'page'
-                                        : undefined}
-                                    class="lx-nexus-rail-link motion-safe:active:scale-[0.98]"
-                                    data-active={isRailActive(item.href)
-                                        ? 'true'
-                                        : 'false'}
-                                >
-                                    <Icon class="size-4 shrink-0" />
-                                    <span class="truncate">{item.title}</span>
-                                </Link>
-                            {/each}
-                        </div>
-                    {/each}
-                </div>
-            </aside>
-        {/if}
-
+                {@render rail(false)}
+            </div>
+        </nav>
         <main class="min-w-0 flex-1">
-            {@render children?.()}
+            {#if breadcrumbs.length}<p
+                    class="mb-3 truncate font-mono text-xs text-[var(--nexus-text-muted)]"
+                >
+                    {breadcrumbs.map((b) => b.title).join(' / ')}
+                </p>{/if}{@render children?.()}
         </main>
     </div>
 
@@ -559,9 +314,9 @@
     >
         <div class="grid grid-cols-5 gap-1 px-2 py-1.5">
             {#each primary as item (item.id)}
-                {@const Icon = item.icon}
+                {@const Icon = workspaceIcons[item.icon]}
                 <Link
-                    href={item.href}
+                    href={destination(item.href)}
                     aria-current={activeModule === item.id ? 'page' : undefined}
                     class="flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-lg text-xs font-medium focus-visible:outline-2 focus-visible:outline-[var(--nexus-cyan)] motion-safe:active:scale-[0.97] aria-[current=page]:bg-[var(--nexus-cyan)]/10 aria-[current=page]:font-bold aria-[current=page]:text-[var(--nexus-cyan)]"
                 >
@@ -569,60 +324,67 @@
                     <span>{item.title.split(' ')[0]}</span>
                 </Link>
             {/each}
-            <Sheet bind:open={moreOpen}>
-                <SheetTrigger asChild>
-                    {#snippet children(props)}
-                        <button
-                            type="button"
-                            {...props}
-                            aria-current={secondary.some(
-                                (item) => item.id === activeModule,
-                            )
-                                ? 'page'
-                                : undefined}
-                            class="aria-[current=page]:text-[var(--nexus-cyan)] aria-[current=page]:font-bold flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-lg text-[11px] font-medium focus-visible:outline-2 focus-visible:outline-[var(--nexus-cyan)] motion-safe:active:scale-[0.97]"
+
+            <button
+                type="button"
+                aria-expanded={railOpen}
+                aria-controls="lx-mobile-menu"
+                aria-haspopup="dialog"
+                aria-current={activeModule &&
+                !primary.some((item) => item.id === activeModule)
+                    ? 'page'
+                    : undefined}
+                onclick={() => {
+                    drawer.showModal();
+                    railOpen = true;
+                }}
+                class="flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-lg text-xs font-medium motion-safe:active:scale-[0.97] aria-[current=page]:font-bold aria-[current=page]:text-[var(--nexus-cyan)]"
+                ><Menu class="size-4" />Menu</button
+            >
+            <dialog
+                id="lx-mobile-menu"
+                bind:this={drawer}
+                aria-label="Menu LX NEXUS"
+                onclose={() => (railOpen = false)}
+                class="fixed inset-y-0 left-0 m-0 h-dvh max-h-dvh w-72 max-w-[92vw] space-y-4 overflow-y-auto border-r border-[var(--nexus-border)] bg-[var(--nexus-panel)] p-4 pb-16 text-[var(--nexus-text)] backdrop:bg-black/60"
+            >
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="font-semibold">Menu LX NEXUS</h2>
+                        <p
+                            class="font-mono text-xs text-[var(--nexus-text-muted)]"
                         >
-                            <Menu class="size-4" />
-                            <span>Menu</span>
-                        </button>
-                    {/snippet}
-                </SheetTrigger>
-                <SheetContent
-                    side="bottom"
-                    class="max-h-[80svh] overflow-y-auto"
-                >
-                    <SheetHeader>
-                        <SheetTitle>Menu LX NEXUS</SheetTitle>
-                        <SheetDescription>
-                            Akses cepat sesuai peran ({roleLabel}).
-                        </SheetDescription>
-                    </SheetHeader>
-                    <div class="mt-4 grid gap-2 pb-4">
-                        {#each secondary as item (item.id)}
-                            {@const Icon = item.icon}
-                            <Link
-                                href={item.href}
-                                onclick={() => (moreOpen = false)}
-                                class="lx-nexus-rail-link min-h-11 motion-safe:active:scale-[0.98]"
-                                data-active={activeModule === item.id
-                                    ? 'true'
-                                    : 'false'}
-                                ><Icon class="size-4" />{item.title}</Link
-                            >
-                        {/each}
-                        <Link
-                            href="/"
-                            onclick={() => (moreOpen = false)}
-                            class="lx-nexus-rail-link"
-                        >
-                            <Globe class="size-4" />
-                            <span>Kunjungi Website</span>
-                        </Link>
+                            {roleLabel} · Astra-Core
+                        </p>
                     </div>
-                </SheetContent>
-            </Sheet>
+                    <button
+                        class="min-h-11 px-2 text-sm motion-safe:active:scale-[0.97]"
+                        type="button"
+                        onclick={() => drawer.close()}>Tutup</button
+                    >
+                </div>
+                {@render filter()}
+                {#if !viewAs}<ViewAsBanner dashboard inline />{/if}
+                {@render rail(true)}
+            </dialog>
         </div>
     </nav>
-
     <Toaster />
 </div>
+
+<style>
+    nav :global(:focus-visible) {
+        outline: 2px solid var(--nexus-cyan);
+        outline-offset: -2px;
+    }
+    nav :global([aria-current='page']) {
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        nav :global(.lx-nexus-rail-link) {
+            transition: none;
+            transform: none;
+        }
+    }
+</style>

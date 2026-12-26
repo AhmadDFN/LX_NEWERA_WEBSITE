@@ -7,7 +7,7 @@
         { id: 'overview', label: 'Ringkasan' },
         { id: 'negotiation', label: 'Negosiasi' },
         { id: 'matches', label: 'Pertandingan' },
-        { id: 'records', label: 'Hasil & Media' },
+        { id: 'records', label: 'Hasil Media & VOD' },
     ] as const;
 </script>
 
@@ -22,7 +22,7 @@
             <Link
                 href={scrimLink(tab.id)}
                 aria-current={active === tab.id ? 'page' : undefined}
-                class={`inline-flex motion-safe:active:scale-[0.97] min-h-11 justify-center items-center rounded-md px-3.5 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nexus-cyan)] ${
+                class={`inline-flex motion-safe:active:scale-[0.97] min-h-11 justify-center items-center rounded-md min-w-0 text-center px-2 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nexus-cyan)] ${
                     active === tab.id
                         ? 'border border-[var(--nexus-gold)] bg-[var(--nexus-gold)]/15 text-[var(--nexus-gold)]'
                         : 'border border-[var(--nexus-border)] text-[var(--nexus-text-secondary)] hover:border-[var(--nexus-cyan)] hover:text-[var(--nexus-text)]'
@@ -35,6 +35,6 @@
     {#if active !== 'builder'}<Link
             href={scrimLink('builder', undefined, active)}
             class="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-[var(--nexus-gold)] px-4 text-sm font-semibold text-slate-950 motion-safe:active:scale-[0.97] sm:ml-auto sm:w-auto"
-            >Buat Scrim</Link
+            >Request Scrim</Link
         >{/if}
 </div>

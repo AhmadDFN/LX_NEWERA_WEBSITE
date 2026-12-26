@@ -1,0 +1,5 @@
+# Hak akses dan privasi
+
+Saat audit: akun aktif dan kelayakan profil (app/Models/User.php:61-65); pemeriksaan sesi (app/Http/Middleware/EnsureActiveUser.php:16-47); pengurus mengikuti enforcement email, 2FA dan bukti sesi (app/Http/Middleware/EnsurePrivilegedAuthentication.php:15-57). Role efektif mengatur area (routes/web.php:67-78). Preview turun role dan diaudit, bukan larangan global saat audit (app/Http/Controllers/ViewAsController.php:14-32).
+
+Target DEC-033–034: blokir seluruh mutasi bisnis selama preview termasuk unggah dan notifikasi, pertahankan logout dan keluar. DEC-055: PUBLIC = IGN/avatar berizin; MEMBER = agenda internal dan media disetujui; MANAGEMENT = operasional sesuai kewenangan; PRIVATE = data pemilik atau akses terbatas sesuai kebutuhan. Jangan kirim account_uid, province, city, primary_role, secondary_roles, vehicle_specialties, is_ladies, pathway dalam roster publik/anggota termasuk error. Periksa payload, bukan hanya CSS (app/Http/Controllers/Public/RosterController.php:109-156; app/Http/Middleware/HandleInertiaRequests.php:22-37).

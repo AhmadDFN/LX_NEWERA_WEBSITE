@@ -27,9 +27,22 @@ it('closes at majority and preserves revisions on correction', function () {
     $body['games'][0]['winner'] = 'opponent';
     $this->putJson($this->url, $body)->assertUnprocessable();
     $body['games'][] = ['game_number' => 3, 'winner' => 'opponent'];
+    $this->putJson($this->url, $body)->assertUnprocessable()->assertJsonValidationErrors('reason');
+    $body['reason'] = 'Koreksi bukti';
     $this->putJson($this->url, $body)->assertOk()->assertJsonPath('record.losses', 2);
     $this->getJson($this->url)->assertJsonPath('version', 3)->assertJsonPath('games.2.winner', 'opponent');
     $this->assertDatabaseCount('scrim_result_revisions', 2);
+});
+
+it('publishes a saved version once and keeps an audit trail', function () {
+    $this->putJson($this->url, $this->body)->assertOk()->assertJsonPath('finalized', false);
+    $url = $this->url.'/finalize';
+    $this->postJson($url, ['version' => 1])->assertConflict();
+    $this->postJson($url, ['version' => 2])->assertOk()->assertJsonPath('finalized', true);
+    $this->postJson($url, ['version' => 2])->assertConflict();
+    $this->getJson($this->url.'/history')->assertOk()->assertJsonPath('data.0.version', 2);
+    $this->actingAs(User::factory()->create(['role' => 'user']))->postJson($url, ['version' => 2])->assertForbidden();
+    $this->getJson($this->url.'/history')->assertForbidden();
 });
 
 it('rejects extra games and unauthorized requests', function () {

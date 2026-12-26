@@ -30,7 +30,10 @@ class AppServiceProvider extends ServiceProvider
         $this->configureDefaults();
         Gate::policy(ScrimMatch::class, ScrimMatchPolicy::class);
 
-        if (is_file(public_path('lx-build/release.json')) && (! app()->isLocal() || ! Vite::isRunningHot())) {
+        $releaseOnly = app()->isLocal() && ! Vite::isRunningHot()
+            && ! is_file(public_path('build/manifest.json'))
+            && is_file(public_path('lx-build/manifest.json'));
+        if (($releaseOnly || ! app()->environment(['local', 'testing'])) && is_file(public_path('lx-build/release.json'))) {
             Vite::useBuildDirectory('lx-build')->useHotFile(public_path('lx-build/.hot'));
         }
     }

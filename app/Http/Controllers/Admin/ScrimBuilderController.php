@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Models\ScrimMatch;
 use App\Services\ScrimBuilder;
+use App\Services\ScrimTiming;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
@@ -59,7 +60,7 @@ class ScrimBuilderController
             'version' => (int) $match->version,
             'status' => (string) $match->status,
             'calendar_event_id' => null,
-            'start_game_at' => $match->start_game_at?->toISOString(),
+            'start_game_at' => ScrimTiming::start($match)?->toISOString(),
         ];
     }
 }

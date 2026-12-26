@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Discord;
 
 use App\Services\DiscordDestinations;
+use App\Services\DiscordPolicy;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
@@ -19,6 +20,8 @@ class InteractionController
 
     public function __invoke(Request $request): JsonResponse
     {
+        abort_unless(DiscordPolicy::enabled(), 404);
+
         $key = config('izuna.public_key');
         $application = config('izuna.application_id');
         if (! config('izuna.enabled') || ! function_exists('sodium_crypto_sign_verify_detached')

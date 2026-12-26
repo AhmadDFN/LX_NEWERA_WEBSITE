@@ -3,6 +3,8 @@
     import Flip from 'gsap/Flip';
     import { onMount, tick } from 'svelte';
     import TiltCard from '@/components/public/TiltCard.svelte';
+    import RosterCategories from '@/components/RosterCategories.svelte';
+    import type { TeamQuota } from '@/components/RosterCategories.svelte';
     gsap.registerPlugin(Flip);
 
     type Category = { key: string; label: string };
@@ -14,9 +16,13 @@
     };
     let {
         categories,
+        teamQuotas = [],
         membersByCategory,
-    }: { categories: Category[]; membersByCategory: Record<string, Member[]> } =
-        $props();
+    }: {
+        teamQuotas?: TeamQuota[];
+        categories: Category[];
+        membersByCategory: Record<string, Member[]>;
+    } = $props();
     let selected = $state('all');
     let members = $derived(membersByCategory[selected] ?? []);
     let grid: HTMLElement;
@@ -73,19 +79,15 @@
         <p class="font-mono text-sm tracking-[0.2em] text-cyan-400">
             LX / PERSONNEL
         </p>
-        <h1 class="mt-2 text-4xl font-black sm:text-6xl">ROSTER</h1>
+        <h1 class="mt-2 text-4xl font-black sm:text-6xl">ROSTER &amp; TEAMS</h1>
     </header>
-    <div aria-label="Kategori roster" class="mb-8 flex flex-wrap gap-2">
-        {#each categories as category (category.key)}<button
-                type="button"
-                aria-pressed={selected === category.key}
-                class="rounded border px-4 py-2 transition-colors focus-visible:outline-2 focus-visible:outline-cyan-300 {selected ===
-                category.key
-                    ? 'border-cyan-300 bg-cyan-300/10 text-cyan-200'
-                    : 'border-white/15 text-slate-300 hover:border-white/40'}"
-                onclick={() => selectCategory(category.key)}
-                >{category.label}</button
-            >{/each}
+    <div class="mb-8">
+        <RosterCategories
+            {categories}
+            {selected}
+            {teamQuotas}
+            choose={selectCategory}
+        />
     </div>
     <div
         bind:this={grid}

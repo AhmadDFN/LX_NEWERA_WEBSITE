@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\ScrimMatch;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
@@ -11,20 +12,73 @@ class ScrimResults
 {
     public function read(ScrimMatch $match): array
     {
-        $json = DB::table('scrim_result_revisions')->where('scrim_match_id', $match->id)->where('version', '<=', $match->version)->orderByDesc('version')->value('games');
+        $revision = $this->revisions($match)->first();
+        $json = $revision?->games;
         $games = $json === null ? array_map(fn ($n) => ['game_number' => $n, 'status' => 'pending'], range(1, $match->series_count ?: 1)) : json_decode($json, true, 512, JSON_THROW_ON_ERROR);
         $counts = array_count_values(array_column($games, 'winner'));
 
-        return ['match_id' => $match->id, 'version' => $match->version, 'status' => $match->status, 'mode' => $match->division->slug, 'series_kind' => $match->series_kind, 'series_count' => $match->series_count, 'games' => $games, 'record' => ['wins' => $counts['lx'] ?? 0, 'losses' => $counts['opponent'] ?? 0, 'points' => array_sum(array_column($games, 'points'))]];
+        return ['finalized' => $revision?->finalized_at !== null, 'match_id' => $match->id, 'version' => $match->version, 'status' => $match->status, 'mode' => $match->division->slug, 'series_kind' => $match->series_kind, 'series_count' => $match->series_count, 'games' => $games, 'record' => ['wins' => $counts['lx'] ?? 0, 'losses' => $counts['opponent'] ?? 0, 'points' => array_sum(array_column($games, 'points'))]];
     }
 
-    public function save(ScrimMatch $model, int $version, array $input, int $actor): array
+    private function revisions(ScrimMatch $match): Builder
     {
-        return DB::transaction(function () use ($model, $version, $input, $actor) {
+        return DB::table('scrim_result_revisions')->where('scrim_match_id', $match->id)
+            ->where('version', '<=', $match->version)->orderByDesc('version');
+    }
+
+    public function history(ScrimMatch $match): array
+    {
+        $page = $this->revisions($match)->paginate(10, ['version', 'created_at', 'reason', 'finalized_at', 'games']);
+
+        return ['page' => $page->currentPage(), 'last' => $page->lastPage(), 'data' => $page->getCollection()->map(function ($row) {
+            $row->games = json_decode($row->games, true, 512, JSON_THROW_ON_ERROR);
+
+            return $row;
+        })];
+    }
+
+    public function finalize(ScrimMatch $model, int $version, int $actor): array
+    {
+        return DB::transaction(function () use ($model, $version, $actor) {
+            $match = ScrimMatch::lockForUpdate()->findOrFail($model->id);
+            abort_if($match->version !== $version || $match->status !== 'COMPLETED', 409);
+            $revision = $this->revisions($match)->lockForUpdate()->first();
+            abort_if(! $revision || $revision->finalized_at, 409);
+            $games = json_decode($revision->games, true, 512, JSON_THROW_ON_ERROR);
+            $input = [];
+            foreach ($games as $game) {
+                if (($game['status'] ?? null) !== 'completed') {
+                    continue;
+                }
+                unset($game['status']);
+                if ($match->division->slug === 'detonation') {
+                    unset($game['winner']);
+                }
+                $input[] = $game;
+            }
+            $scored = $this->score($match, $input);
+            if (! ($scored == $games) || end($scored)['status'] === 'pending') {
+                throw ValidationException::withMessages(['games' => 'Periksa kembali hasil seri sebelum finalisasi.']);
+            }
+            DB::table('scrim_result_revisions')->where('id', $revision->id)
+                ->update(['finalized_at' => now(), 'finalized_by' => $actor]);
+            $match->update(['version' => $version + 1]);
+
+            return $this->read($match);
+        });
+    }
+
+    public function save(ScrimMatch $model, int $version, array $input, int $actor, ?string $reason = null): array
+    {
+        return DB::transaction(function () use ($model, $version, $input, $actor, $reason) {
             $match = ScrimMatch::lockForUpdate()->findOrFail($model->id);
             abort_if($match->version !== $version, 409, 'Muat ulang hasil scrim.');
             if (! in_array($match->status, ['CONFIRMED', 'LIVE', 'COMPLETED'], true)) {
                 throw ValidationException::withMessages(['status' => 'Scrim belum dikonfirmasi atau dibatalkan.']);
+            }
+            if ($match->status === 'COMPLETED') {
+                Validator::make(['reason' => trim($reason ?? '')], ['reason' => 'required|string|max:500'],
+                    ['reason.required' => 'Alasan koreksi wajib diisi.'])->validate();
             }
             $games = $this->score($match, $input);
             $complete = end($games)['status'] !== 'pending';
@@ -51,7 +105,7 @@ class ScrimResults
                 }
             }
             $match->update(['status' => $complete ? 'COMPLETED' : 'LIVE', 'version' => $version + 1]);
-            DB::table('scrim_result_revisions')->insert(['scrim_match_id' => $match->id, 'version' => $match->version, 'actor_id' => $actor, 'games' => json_encode($games, JSON_THROW_ON_ERROR), 'created_at' => now()]);
+            DB::table('scrim_result_revisions')->insert(['scrim_match_id' => $match->id, 'version' => $match->version, 'actor_id' => $actor, 'reason' => $reason, 'games' => json_encode($games, JSON_THROW_ON_ERROR), 'created_at' => now()]);
 
             return $this->read($match);
         });

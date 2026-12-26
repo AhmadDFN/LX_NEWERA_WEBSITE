@@ -45,8 +45,8 @@ with sync_playwright() as p:
         expect(nav.locator('[aria-current="page"]')).to_have_count(1)
         assert page.evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth')
         if width < 768:
-            boxes = nav.locator('a,button').evaluate_all('(els) => els.map(el=>el.getBoundingClientRect().toJSON())')
-            assert len(boxes) == 5 and len({box['top'] for box in boxes}) == 1
+            boxes = nav.locator('a:visible, button:visible').evaluate_all('(els) => els.map(el=>el.getBoundingClientRect().toJSON())')
+            assert len(boxes) == 5 and len({box['top'] for box in boxes}) == 1, (width, boxes)
             assert all(min(box['height'],box['width']) >= 44 for box in boxes)
     page.set_viewport_size({'width': 375, 'height': 812})
     mobile = page.get_by_role('navigation', name='Navigasi mobile')
@@ -77,8 +77,8 @@ with sync_playwright() as p:
     expect(scheduled_end).to_contain_text("01:00 WIB")
     expect(drawer.get_by_role("button", name="Duplikasi", exact=True)).to_have_count(0)
     expect(drawer.get_by_label("Nama kegiatan", exact=True)).to_have_count(0)
-    expect(drawer.get_by_role("button", name="Kirim ke Discord", exact=True)).to_be_disabled()
-    expect(drawer.get_by_text("Integrasi Discord kalender belum diaktifkan.", exact=True)).to_be_visible()
+    expect(drawer.get_by_role("heading", name="Publikasi Discord", exact=True)).to_have_count(0)
+    expect(drawer.get_by_role("button", name="Kirim ke Discord", exact=True)).to_have_count(0)
     page.screenshot(path=str(OUT / "scrim-drawer-desktop.png"), full_page=True)
     schedule_requests = []
     page.on(
@@ -169,7 +169,7 @@ with sync_playwright() as p:
 
     page.locator("label").filter(has_text=re.compile(r"^\s*Kategori")).locator("select").select_option("scrim")
     page.locator("label").filter(has_text=re.compile(r"^\s*Status")).locator("select").select_option("confirmed")
-    page.locator("label").filter(has_text=re.compile(r"^\s*Divisi")).locator("select").select_option(label="Havoc Warfare")
+    page.locator("label").filter(has_text=re.compile(r"^\s*Divisi")).locator("select:not([aria-label])").select_option(label="Havoc Warfare")
     page.locator("label").filter(has_text=re.compile(r"^\s*Tim")).locator("select").select_option(label="QA Team")
     expect(card).to_have_count(1)
     page.locator("label").filter(has_text=re.compile(r"^\s*Status")).locator("select").select_option("tentative")
@@ -180,11 +180,9 @@ with sync_playwright() as p:
     card.click()
     expect(editor.locator("label").filter(has_text=re.compile(r"^\s*Tim")).locator("select").locator("option:checked")).to_have_text("QA Team")
     publish_button = editor.get_by_role("button", name="Kirim ke Discord", exact=True)
-    expect(publish_button).to_be_disabled()
-    expect(editor.get_by_text("Integrasi Discord kalender belum diaktifkan.", exact=True)).to_be_visible()
+    expect(publish_button).to_have_count(0)
     editor.get_by_label("Nama kegiatan").fill("Unsaved QA edit")
-    expect(publish_button).to_be_disabled()
-    expect(editor.get_by_text("Simpan atau batalkan perubahan sebelum mempublikasikan.", exact=True)).to_be_visible()
+    expect(publish_button).to_have_count(0)
     editor.get_by_label("Nama kegiatan").fill("QA Scrim Sunday")
     editor.locator("label").filter(has_text=re.compile(r"^\s*Status")).locator("select").select_option("cancelled")
     editor.get_by_role("button", name="Simpan jadwal").click()

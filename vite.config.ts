@@ -6,7 +6,9 @@ import laravel from 'laravel-vite-plugin';
 import { bunny } from 'laravel-vite-plugin/fonts';
 import { defineConfig } from 'vite';
 
-const isSvelteCheck = process.argv.some((argument) => argument.includes('svelte-check'));
+const isSvelteCheck = process.argv.some((argument) =>
+    argument.includes('svelte-check'),
+);
 
 if (isSvelteCheck) {
     process.env.LARAVEL_BYPASS_ENV_CHECK ??= '1';
@@ -16,11 +18,15 @@ export default defineConfig({
     plugins: [
         laravel({
             input: ['resources/css/app.css', 'resources/js/app.ts'],
-            buildDirectory: process.env.LX_RELEASE_BUILD === '1' ? 'lx-build' : 'build',
+            buildDirectory:
+                process.env.LX_RELEASE_BUILD === '1' ? 'lx-build' : 'build',
             refresh: true,
             fonts: [
                 bunny('Instrument Sans', {
-                    weights: [400, 500, 600],
+                    weights: [400, 500, 600, 700],
+                }),
+                bunny('JetBrains Mono', {
+                    weights: [400, 500, 600, 700],
                 }),
             ],
         }),

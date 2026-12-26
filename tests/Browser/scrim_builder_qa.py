@@ -45,14 +45,24 @@ with sync_playwright() as p:
     expect(page.get_by_role("heading", name="Negosiasi", exact=True)).to_be_visible()
     expect(page.get_by_role("heading", name="Papan negosiasi")).to_be_visible()
     expect(page.locator('[data-state="empty"]')).to_be_visible()
-    expect(page.get_by_text("Bid · Negosiasi")).to_be_visible()
+    expect(page.get_by_text("Bid: 0", exact=True)).to_be_visible()
+    expect(page.get_by_text("Negosiasi: 0", exact=True)).to_be_visible()
     assert "private_contact" not in page.content()
     assert "room_password" not in page.content()
     page.screenshot(path=str(OUT / "scrim-board-empty.png"), full_page=True)
 
-    page.get_by_role("link", name="Buat Scrim").click()
+    page.get_by_role("link", name="Request Scrim").click()
     page.wait_for_url("**/management/scrims/builder?from=negotiation")
-    expect(page.get_by_role("heading", name="Buat Scrim", exact=True)).to_be_visible()
+    modal = page.get_by_role("dialog", name="Request Scrim")
+    expect(modal).to_be_visible()
+    for width in (375, 768, 1440):
+        page.set_viewport_size({"width": width, "height": 900})
+        assert modal.evaluate("el => el.scrollWidth <= el.clientWidth + 1"), width
+    page.keyboard.press("Escape")
+    page.wait_for_url("**/management/scrims")
+    page.get_by_role("link", name="Request Scrim").click()
+    expect(modal).to_be_visible()
+    expect(page.get_by_role("heading", name="Request Scrim", exact=True)).to_be_visible()
     for step in range(1, 6):
         expect(page.locator(f"#builder-step-{step}")).to_be_visible()
     expect(page.locator("[data-review]")).to_be_visible()

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Services\CalendarProjectionEngine;
+use App\Services\ScrimTiming;
 use Illuminate\Http\Request;
 
 class ScrimScheduleController
@@ -21,7 +22,16 @@ class ScrimScheduleController
         $scheduled = $engine->overrideStart($request, $match);
 
         return $request->expectsJson()
-            ? response()->json(['match_id' => $scheduled->id, 'version' => $scheduled->version, 'start_game_at' => $scheduled->start_game_at->toISOString(), 'start_game_overridden' => $scheduled->start_game_override_at !== null])
+            ? response()->json(['match_id' => $scheduled->id, 'version' => $scheduled->version, 'start_game_at' => ScrimTiming::start($scheduled)->toISOString(), 'start_game_overridden' => $scheduled->start_game_override_at !== null])
+            : back();
+    }
+
+    public function extend(Request $request, int $match, CalendarProjectionEngine $engine)
+    {
+        $scheduled = $engine->extendDeadline($request, $match);
+
+        return $request->expectsJson()
+            ? response()->json(['match_id' => $scheduled->id, 'version' => $scheduled->version, 'deadline' => ScrimTiming::deadline($scheduled)->toISOString()])
             : back();
     }
 

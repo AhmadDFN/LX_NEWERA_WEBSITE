@@ -1,114 +1,132 @@
 {
-  "_Heading-B1N472P8.js": {
-    "file": "assets/Heading-B1N472P8.js",
+  "_Heading-DVCs5unc.js": {
+    "file": "assets/Heading-DVCs5unc.js",
     "name": "Heading",
     "imports": [
       "resources/js/app.ts"
     ]
   },
-  "_InputError-C8ENV4p2.js": {
-    "file": "assets/InputError-C8ENV4p2.js",
+  "_InputError-DtRS5W6K.js": {
+    "file": "assets/InputError-DtRS5W6K.js",
     "name": "InputError",
     "imports": [
       "resources/js/app.ts"
     ]
   },
-  "_PasskeyVerify-Bzibz15U.js": {
-    "file": "assets/PasskeyVerify-Bzibz15U.js",
+  "_MediaVault-CL9tSE3W.js": {
+    "file": "assets/MediaVault-CL9tSE3W.js",
+    "name": "MediaVault",
+    "imports": [
+      "resources/js/app.ts"
+    ]
+  },
+  "_PasskeyVerify-BKwh5zOi.js": {
+    "file": "assets/PasskeyVerify-BKwh5zOi.js",
     "name": "PasskeyVerify",
     "imports": [
       "resources/js/app.ts",
-      "_svelte-Cg1JOmXj.js",
-      "_InputError-C8ENV4p2.js",
-      "_spinner-Hp64RJsv.js"
+      "_svelte-puARbT10.js",
+      "_InputError-DtRS5W6K.js",
+      "_spinner-CNwwdh-i.js"
     ]
   },
-  "_PasswordInput-0nLuHiyG.js": {
-    "file": "assets/PasswordInput-0nLuHiyG.js",
+  "_PasswordInput-Bz1cdQbg.js": {
+    "file": "assets/PasswordInput-Bz1cdQbg.js",
     "name": "PasswordInput",
     "imports": [
       "resources/js/app.ts",
-      "_input-CaAbYyrV.js"
+      "_input-BywMYWtc.js"
     ]
   },
-  "_PhotoEditor-D_HkzTTA.js": {
-    "file": "assets/PhotoEditor-D_HkzTTA.js",
+  "_PhotoEditor-DG22Rk4a.js": {
+    "file": "assets/PhotoEditor-DG22Rk4a.js",
     "name": "PhotoEditor",
     "imports": [
       "resources/js/app.ts"
     ]
   },
-  "_RosterProfileForm-ZfpYsRe4.js": {
-    "file": "assets/RosterProfileForm-ZfpYsRe4.js",
+  "_RosterCategories-CCVNrPyZ.js": {
+    "file": "assets/RosterCategories-CCVNrPyZ.js",
+    "name": "RosterCategories",
+    "imports": [
+      "resources/js/app.ts"
+    ]
+  },
+  "_RosterProfileForm-Cf2YHWjI.js": {
+    "file": "assets/RosterProfileForm-Cf2YHWjI.js",
     "name": "RosterProfileForm",
     "imports": [
       "resources/js/app.ts",
-      "_PhotoEditor-D_HkzTTA.js",
-      "_input-CaAbYyrV.js"
+      "_PhotoEditor-DG22Rk4a.js",
+      "_input-BywMYWtc.js"
     ]
   },
-  "_RosterTabs-BSSf27oN.js": {
-    "file": "assets/RosterTabs-BSSf27oN.js",
+  "_RosterTabs-DWYdZX08.js": {
+    "file": "assets/RosterTabs-DWYdZX08.js",
     "name": "RosterTabs",
     "imports": [
       "resources/js/app.ts"
     ]
   },
-  "_ScrimAdminTabs-BtWQKkfz.js": {
-    "file": "assets/ScrimAdminTabs-BtWQKkfz.js",
+  "_ScrimAdminTabs-CsLVoIzg.js": {
+    "file": "assets/ScrimAdminTabs-CsLVoIzg.js",
     "name": "ScrimAdminTabs",
     "imports": [
       "resources/js/app.ts"
     ]
   },
-  "_TextLink-DyksA_u-.js": {
-    "file": "assets/TextLink-DyksA_u-.js",
+  "_TextLink-Ds2V78qn.js": {
+    "file": "assets/TextLink-Ds2V78qn.js",
     "name": "TextLink",
     "imports": [
       "resources/js/app.ts"
     ]
   },
-  "_arrow-up-right-np5o-prF.js": {
-    "file": "assets/arrow-up-right-np5o-prF.js",
+  "_arrow-up-right-CwOMgqpo.js": {
+    "file": "assets/arrow-up-right-CwOMgqpo.js",
     "name": "arrow-up-right",
     "imports": [
       "resources/js/app.ts"
     ]
   },
-  "_check-DOUEnr05.js": {
-    "file": "assets/check-DOUEnr05.js",
+  "_battlePerformance-DZq8i1qV.js": {
+    "file": "assets/battlePerformance-DZq8i1qV.js",
+    "name": "battlePerformance"
+  },
+  "_check-DamXrPqb.js": {
+    "file": "assets/check-DamXrPqb.js",
     "name": "check",
     "imports": [
       "resources/js/app.ts"
     ]
   },
-  "_confirm-pFeHfthY.js": {
-    "file": "assets/confirm-pFeHfthY.js",
+  "_confirm-Bx_n6ugZ.js": {
+    "file": "assets/confirm-Bx_n6ugZ.js",
     "name": "confirm",
     "imports": [
       "resources/js/app.ts"
     ]
   },
-  "_dialog-BjB6mJ9q.js": {
-    "file": "assets/dialog-BjB6mJ9q.js",
+  "_dialog-Cw4Cpb8B.js": {
+    "file": "assets/dialog-Cw4Cpb8B.js",
     "name": "dialog",
     "imports": [
       "resources/js/app.ts"
     ]
   },
-  "_fonts-m8hQeW86.css": {
-    "file": "assets/fonts-m8hQeW86.css",
-    "src": "_fonts-m8hQeW86.css"
+  "_fonts-B8KZq2Z5.css": {
+    "file": "assets/fonts-B8KZq2Z5.css",
+    "src": "_fonts-B8KZq2Z5.css"
   },
-  "_index-client-DXKPdRtD.js": {
-    "file": "assets/index-client-DXKPdRtD.js",
+  "_index-client-ByCS1rAt.js": {
+    "file": "assets/index-client-ByCS1rAt.js",
     "name": "index-client",
     "imports": [
       "resources/js/app.ts"
     ]
   },
-  "_input-CaAbYyrV.js": {
-    "file": "assets/input-CaAbYyrV.js",
+  "_input-BywMYWtc.js": {
+    "file": "assets/input-BywMYWtc.js",
     "name": "input",
     "imports": [
       "resources/js/app.ts"
@@ -138,51 +156,91 @@
     "file": "assets/instrument-sans-600-normal-B9e8oLYv.woff",
     "src": "_instrument-sans-600-normal-B9e8oLYv.woff"
   },
-  "_label-Cge7Te4g.js": {
-    "file": "assets/label-Cge7Te4g.js",
+  "_instrument-sans-700-normal-CYfAanHo.woff2": {
+    "file": "assets/instrument-sans-700-normal-CYfAanHo.woff2",
+    "src": "_instrument-sans-700-normal-CYfAanHo.woff2"
+  },
+  "_instrument-sans-700-normal-DfAjL1vF.woff": {
+    "file": "assets/instrument-sans-700-normal-DfAjL1vF.woff",
+    "src": "_instrument-sans-700-normal-DfAjL1vF.woff"
+  },
+  "_jetbrains-mono-400-normal-6-qcROiO.woff": {
+    "file": "assets/jetbrains-mono-400-normal-6-qcROiO.woff",
+    "src": "_jetbrains-mono-400-normal-6-qcROiO.woff"
+  },
+  "_jetbrains-mono-400-normal-V6pRDFza.woff2": {
+    "file": "assets/jetbrains-mono-400-normal-V6pRDFza.woff2",
+    "src": "_jetbrains-mono-400-normal-V6pRDFza.woff2"
+  },
+  "_jetbrains-mono-500-normal-BWZEU5yA.woff2": {
+    "file": "assets/jetbrains-mono-500-normal-BWZEU5yA.woff2",
+    "src": "_jetbrains-mono-500-normal-BWZEU5yA.woff2"
+  },
+  "_jetbrains-mono-500-normal-CJOVTJB7.woff": {
+    "file": "assets/jetbrains-mono-500-normal-CJOVTJB7.woff",
+    "src": "_jetbrains-mono-500-normal-CJOVTJB7.woff"
+  },
+  "_jetbrains-mono-600-normal-BfsvjouI.woff": {
+    "file": "assets/jetbrains-mono-600-normal-BfsvjouI.woff",
+    "src": "_jetbrains-mono-600-normal-BfsvjouI.woff"
+  },
+  "_jetbrains-mono-600-normal-C8RAYTDA.woff2": {
+    "file": "assets/jetbrains-mono-600-normal-C8RAYTDA.woff2",
+    "src": "_jetbrains-mono-600-normal-C8RAYTDA.woff2"
+  },
+  "_jetbrains-mono-700-normal-BYuf6tUa.woff2": {
+    "file": "assets/jetbrains-mono-700-normal-BYuf6tUa.woff2",
+    "src": "_jetbrains-mono-700-normal-BYuf6tUa.woff2"
+  },
+  "_jetbrains-mono-700-normal-D3wTyLJW.woff": {
+    "file": "assets/jetbrains-mono-700-normal-D3wTyLJW.woff",
+    "src": "_jetbrains-mono-700-normal-D3wTyLJW.woff"
+  },
+  "_label-Bo1bkWRa.js": {
+    "file": "assets/label-Bo1bkWRa.js",
     "name": "label",
     "imports": [
       "resources/js/app.ts"
     ]
   },
-  "_login-dey9bsX8.js": {
-    "file": "assets/login-dey9bsX8.js",
+  "_login-D2CywxoZ.js": {
+    "file": "assets/login-D2CywxoZ.js",
     "name": "login",
     "imports": [
       "resources/js/app.ts"
     ]
   },
-  "_password-CYzyjuVB.js": {
-    "file": "assets/password-CYzyjuVB.js",
+  "_password-117m_y_U.js": {
+    "file": "assets/password-117m_y_U.js",
     "name": "password",
     "imports": [
       "resources/js/app.ts",
-      "_confirm-pFeHfthY.js"
+      "_confirm-Bx_n6ugZ.js"
     ]
   },
-  "_spinner-Hp64RJsv.js": {
-    "file": "assets/spinner-Hp64RJsv.js",
+  "_spinner-CNwwdh-i.js": {
+    "file": "assets/spinner-CNwwdh-i.js",
     "name": "spinner",
     "imports": [
       "resources/js/app.ts"
     ]
   },
-  "_svelte-Cg1JOmXj.js": {
-    "file": "assets/svelte-Cg1JOmXj.js",
+  "_svelte-puARbT10.js": {
+    "file": "assets/svelte-puARbT10.js",
     "name": "svelte",
     "imports": [
       "resources/js/app.ts"
     ]
   },
-  "_verification-W7Ey6nQH.js": {
-    "file": "assets/verification-W7Ey6nQH.js",
+  "_verification-BK81VD6B.js": {
+    "file": "assets/verification-BK81VD6B.js",
     "name": "verification",
     "imports": [
       "resources/js/app.ts"
     ]
   },
   "resources/css/app.css": {
-    "file": "assets/app-Bn_eAqK6.css",
+    "file": "assets/app-DMWBBZtY.css",
     "name": "app",
     "names": [
       "app.css"
@@ -191,14 +249,16 @@
     "isEntry": true
   },
   "resources/js/app.ts": {
-    "file": "assets/app-CQW2vUsj.js",
+    "file": "assets/app-CLJa4oba.js",
     "name": "app",
     "src": "resources/js/app.ts",
     "isEntry": true,
     "dynamicImports": [
+      "resources/js/pages/BattleRecords/Index.svelte",
       "resources/js/pages/Calendar/Index.svelte",
       "resources/js/pages/Dashboard.svelte",
       "resources/js/pages/Home.svelte",
+      "resources/js/pages/Recruitment.svelte",
       "resources/js/pages/Roster/Index.svelte",
       "resources/js/pages/Roster/Workspace.svelte",
       "resources/js/pages/Scrim/Overview.svelte",
@@ -208,6 +268,7 @@
       "resources/js/pages/admin/AllianceCampaigns.svelte",
       "resources/js/pages/admin/Content.svelte",
       "resources/js/pages/admin/DiscordCenter.svelte",
+      "resources/js/pages/admin/Governance.svelte",
       "resources/js/pages/admin/Import.svelte",
       "resources/js/pages/admin/Logs.svelte",
       "resources/js/pages/admin/Overview.svelte",
@@ -229,11 +290,25 @@
       "resources/js/pages/settings/Security.svelte"
     ],
     "css": [
-      "assets/app-BN3hOpLa.css"
+      "assets/app-B8h9nMig.css"
+    ]
+  },
+  "resources/js/pages/BattleRecords/Index.svelte": {
+    "file": "assets/Index-Cmq007RQ.js",
+    "name": "Index",
+    "src": "resources/js/pages/BattleRecords/Index.svelte",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.ts",
+      "_MediaVault-CL9tSE3W.js",
+      "_battlePerformance-DZq8i1qV.js"
+    ],
+    "css": [
+      "assets/Index-PHlUnP3T.css"
     ]
   },
   "resources/js/pages/Calendar/Index.svelte": {
-    "file": "assets/Index-D605Uya2.js",
+    "file": "assets/Index-Ce3Ucewq.js",
     "name": "Index",
     "src": "resources/js/pages/Calendar/Index.svelte",
     "isDynamicEntry": true,
@@ -242,59 +317,71 @@
     ]
   },
   "resources/js/pages/Dashboard.svelte": {
-    "file": "assets/Dashboard-BROh_iR3.js",
+    "file": "assets/Dashboard-D3_lpf2R.js",
     "name": "Dashboard",
     "src": "resources/js/pages/Dashboard.svelte",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.ts",
-      "_arrow-up-right-np5o-prF.js"
+      "_arrow-up-right-CwOMgqpo.js",
+      "_battlePerformance-DZq8i1qV.js"
     ]
   },
   "resources/js/pages/Home.svelte": {
-    "file": "assets/Home-COk53AnJ.js",
+    "file": "assets/Home-Dp8yIpk7.js",
     "name": "Home",
     "src": "resources/js/pages/Home.svelte",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.ts",
-      "_index-client-DXKPdRtD.js"
+      "_index-client-ByCS1rAt.js"
     ],
     "css": [
       "assets/Home-CE1a9kT6.css"
     ]
   },
+  "resources/js/pages/Recruitment.svelte": {
+    "file": "assets/Recruitment-CrGotvYb.js",
+    "name": "Recruitment",
+    "src": "resources/js/pages/Recruitment.svelte",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.ts"
+    ]
+  },
   "resources/js/pages/Roster/Index.svelte": {
-    "file": "assets/Index-GjuESC1I.js",
+    "file": "assets/Index-1jqLKZ2g.js",
     "name": "Index",
     "src": "resources/js/pages/Roster/Index.svelte",
     "isDynamicEntry": true,
     "imports": [
-      "resources/js/app.ts"
+      "resources/js/app.ts",
+      "_RosterCategories-CCVNrPyZ.js"
     ]
   },
   "resources/js/pages/Roster/Workspace.svelte": {
-    "file": "assets/Workspace-RTvvS0U-.js",
+    "file": "assets/Workspace-wt8gNBP8.js",
     "name": "Workspace",
     "src": "resources/js/pages/Roster/Workspace.svelte",
     "isDynamicEntry": true,
     "imports": [
-      "resources/js/app.ts"
+      "resources/js/app.ts",
+      "_RosterCategories-CCVNrPyZ.js"
     ]
   },
   "resources/js/pages/Scrim/Overview.svelte": {
-    "file": "assets/Overview-DvOKFypW.js",
+    "file": "assets/Overview-Bzk5prut.js",
     "name": "Overview",
     "src": "resources/js/pages/Scrim/Overview.svelte",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.ts",
-      "_arrow-up-right-np5o-prF.js",
-      "_ScrimAdminTabs-BtWQKkfz.js"
+      "_arrow-up-right-CwOMgqpo.js",
+      "_ScrimAdminTabs-CsLVoIzg.js"
     ]
   },
   "resources/js/pages/Welcome.svelte": {
-    "file": "assets/Welcome-DNhiiySo.js",
+    "file": "assets/Welcome-CGDNIB9x.js",
     "name": "Welcome",
     "src": "resources/js/pages/Welcome.svelte",
     "isDynamicEntry": true,
@@ -303,18 +390,18 @@
     ]
   },
   "resources/js/pages/admin/Accounts.svelte": {
-    "file": "assets/Accounts-L7exZABV.js",
+    "file": "assets/Accounts-Di-m-Lmb.js",
     "name": "Accounts",
     "src": "resources/js/pages/admin/Accounts.svelte",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.ts",
-      "_RosterProfileForm-ZfpYsRe4.js",
-      "_input-CaAbYyrV.js"
+      "_RosterProfileForm-Cf2YHWjI.js",
+      "_input-BywMYWtc.js"
     ]
   },
   "resources/js/pages/admin/AllianceCampaignPreview.svelte": {
-    "file": "assets/AllianceCampaignPreview-L25-aAiP.js",
+    "file": "assets/AllianceCampaignPreview-Dj3PY94g.js",
     "name": "AllianceCampaignPreview",
     "src": "resources/js/pages/admin/AllianceCampaignPreview.svelte",
     "isDynamicEntry": true,
@@ -323,27 +410,27 @@
     ]
   },
   "resources/js/pages/admin/AllianceCampaigns.svelte": {
-    "file": "assets/AllianceCampaigns-L_ylzXMJ.js",
+    "file": "assets/AllianceCampaigns-bM2-VXCv.js",
     "name": "AllianceCampaigns",
     "src": "resources/js/pages/admin/AllianceCampaigns.svelte",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.ts",
-      "_input-CaAbYyrV.js"
+      "_input-BywMYWtc.js"
     ]
   },
   "resources/js/pages/admin/Content.svelte": {
-    "file": "assets/Content-BtgD856T.js",
+    "file": "assets/Content-BYdRf5Bu.js",
     "name": "Content",
     "src": "resources/js/pages/admin/Content.svelte",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.ts",
-      "_input-CaAbYyrV.js"
+      "_input-BywMYWtc.js"
     ]
   },
   "resources/js/pages/admin/DiscordCenter.svelte": {
-    "file": "assets/DiscordCenter-D97FGq1D.js",
+    "file": "assets/DiscordCenter-BpNPD_D0.js",
     "name": "DiscordCenter",
     "src": "resources/js/pages/admin/DiscordCenter.svelte",
     "isDynamicEntry": true,
@@ -351,245 +438,259 @@
       "resources/js/app.ts"
     ]
   },
+  "resources/js/pages/admin/Governance.svelte": {
+    "file": "assets/Governance-BeR-EhSg.js",
+    "name": "Governance",
+    "src": "resources/js/pages/admin/Governance.svelte",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.ts"
+    ]
+  },
   "resources/js/pages/admin/Import.svelte": {
-    "file": "assets/Import-DPGLc4Un.js",
+    "file": "assets/Import-BcURbrCk.js",
     "name": "Import",
     "src": "resources/js/pages/admin/Import.svelte",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.ts",
-      "_RosterTabs-BSSf27oN.js",
-      "_input-CaAbYyrV.js"
+      "_RosterTabs-DWYdZX08.js",
+      "_input-BywMYWtc.js"
     ]
   },
   "resources/js/pages/admin/Logs.svelte": {
-    "file": "assets/Logs-DQnbVIWE.js",
+    "file": "assets/Logs-Gc7hHo9u.js",
     "name": "Logs",
     "src": "resources/js/pages/admin/Logs.svelte",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.ts",
-      "_input-CaAbYyrV.js"
+      "_input-BywMYWtc.js"
     ]
   },
   "resources/js/pages/admin/Overview.svelte": {
-    "file": "assets/Overview-D1_IIkh5.js",
+    "file": "assets/Overview-DK2UljqP.js",
     "name": "Overview",
     "src": "resources/js/pages/admin/Overview.svelte",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.ts",
-      "_arrow-up-right-np5o-prF.js"
+      "_arrow-up-right-CwOMgqpo.js"
     ]
   },
   "resources/js/pages/admin/Roster.svelte": {
-    "file": "assets/Roster-K2ngcQjC.js",
+    "file": "assets/Roster-BhljGdjj.js",
     "name": "Roster",
     "src": "resources/js/pages/admin/Roster.svelte",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.ts",
-      "_RosterProfileForm-ZfpYsRe4.js",
-      "_RosterTabs-BSSf27oN.js",
-      "_input-CaAbYyrV.js"
+      "_RosterProfileForm-Cf2YHWjI.js",
+      "_RosterTabs-DWYdZX08.js",
+      "_input-BywMYWtc.js"
     ]
   },
   "resources/js/pages/admin/ScrimBuilder.svelte": {
-    "file": "assets/ScrimBuilder-CirCvuWP.js",
+    "file": "assets/ScrimBuilder-DU16evq3.js",
     "name": "ScrimBuilder",
     "src": "resources/js/pages/admin/ScrimBuilder.svelte",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.ts",
-      "_index-client-DXKPdRtD.js",
-      "_ScrimAdminTabs-BtWQKkfz.js"
+      "_index-client-ByCS1rAt.js",
+      "_ScrimAdminTabs-CsLVoIzg.js"
+    ],
+    "css": [
+      "assets/ScrimBuilder-CI0cqOUS.css"
     ]
   },
   "resources/js/pages/admin/ScrimNegotiationBoard.svelte": {
-    "file": "assets/ScrimNegotiationBoard-CXAoxEPf.js",
+    "file": "assets/ScrimNegotiationBoard-BByxW0cW.js",
     "name": "ScrimNegotiationBoard",
     "src": "resources/js/pages/admin/ScrimNegotiationBoard.svelte",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.ts",
-      "_ScrimAdminTabs-BtWQKkfz.js"
+      "_ScrimAdminTabs-CsLVoIzg.js"
     ]
   },
   "resources/js/pages/admin/ScrimRecords.svelte": {
-    "file": "assets/ScrimRecords-B6BTYtQA.js",
+    "file": "assets/ScrimRecords-BTEqG3A-.js",
     "name": "ScrimRecords",
     "src": "resources/js/pages/admin/ScrimRecords.svelte",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.ts",
-      "_ScrimAdminTabs-BtWQKkfz.js"
+      "_MediaVault-CL9tSE3W.js",
+      "_ScrimAdminTabs-CsLVoIzg.js"
     ],
     "css": [
       "assets/ScrimRecords-RMPeizfD.css"
     ]
   },
   "resources/js/pages/admin/Settings.svelte": {
-    "file": "assets/Settings-BOUyXWVD.js",
+    "file": "assets/Settings-6V-Hj9xG.js",
     "name": "Settings",
     "src": "resources/js/pages/admin/Settings.svelte",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.ts",
-      "_input-CaAbYyrV.js"
+      "_input-BywMYWtc.js"
     ]
   },
   "resources/js/pages/admin/StaffProfiles.svelte": {
-    "file": "assets/StaffProfiles-LjK1dEzL.js",
+    "file": "assets/StaffProfiles-QGrYKJKc.js",
     "name": "StaffProfiles",
     "src": "resources/js/pages/admin/StaffProfiles.svelte",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.ts",
-      "_RosterProfileForm-ZfpYsRe4.js",
-      "_input-CaAbYyrV.js"
+      "_RosterProfileForm-Cf2YHWjI.js",
+      "_input-BywMYWtc.js"
     ]
   },
   "resources/js/pages/admin/System.svelte": {
-    "file": "assets/System-CHXxgLp2.js",
+    "file": "assets/System-DrJ4o3Rk.js",
     "name": "System",
     "src": "resources/js/pages/admin/System.svelte",
     "isDynamicEntry": true,
     "imports": [
-      "resources/js/app.ts"
+      "resources/js/app.ts",
+      "resources/js/pages/admin/Governance.svelte"
     ]
   },
   "resources/js/pages/auth/ConfirmPassword.svelte": {
-    "file": "assets/ConfirmPassword-C4V1e7Fb.js",
+    "file": "assets/ConfirmPassword-BFBbgpU0.js",
     "name": "ConfirmPassword",
     "src": "resources/js/pages/auth/ConfirmPassword.svelte",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.ts",
-      "_InputError-C8ENV4p2.js",
-      "_PasskeyVerify-Bzibz15U.js",
-      "_PasswordInput-0nLuHiyG.js",
-      "_label-Cge7Te4g.js",
-      "_spinner-Hp64RJsv.js",
-      "_confirm-pFeHfthY.js"
+      "_InputError-DtRS5W6K.js",
+      "_PasskeyVerify-BKwh5zOi.js",
+      "_PasswordInput-Bz1cdQbg.js",
+      "_label-Bo1bkWRa.js",
+      "_spinner-CNwwdh-i.js",
+      "_confirm-Bx_n6ugZ.js"
     ]
   },
   "resources/js/pages/auth/ForgotPassword.svelte": {
-    "file": "assets/ForgotPassword-htU6PM6u.js",
+    "file": "assets/ForgotPassword-CMdMEa3Z.js",
     "name": "ForgotPassword",
     "src": "resources/js/pages/auth/ForgotPassword.svelte",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.ts",
-      "_InputError-C8ENV4p2.js",
-      "_TextLink-DyksA_u-.js",
-      "_input-CaAbYyrV.js",
-      "_label-Cge7Te4g.js",
-      "_spinner-Hp64RJsv.js",
-      "_password-CYzyjuVB.js"
+      "_InputError-DtRS5W6K.js",
+      "_TextLink-Ds2V78qn.js",
+      "_input-BywMYWtc.js",
+      "_label-Bo1bkWRa.js",
+      "_spinner-CNwwdh-i.js",
+      "_password-117m_y_U.js"
     ]
   },
   "resources/js/pages/auth/Login.svelte": {
-    "file": "assets/Login-BALRFomC.js",
+    "file": "assets/Login-BbBttnY9.js",
     "name": "Login",
     "src": "resources/js/pages/auth/Login.svelte",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.ts",
-      "_InputError-C8ENV4p2.js",
-      "_PasskeyVerify-Bzibz15U.js",
-      "_PasswordInput-0nLuHiyG.js",
-      "_TextLink-DyksA_u-.js",
-      "_check-DOUEnr05.js",
-      "_input-CaAbYyrV.js",
-      "_label-Cge7Te4g.js",
-      "_spinner-Hp64RJsv.js",
-      "_password-CYzyjuVB.js"
+      "_InputError-DtRS5W6K.js",
+      "_PasskeyVerify-BKwh5zOi.js",
+      "_PasswordInput-Bz1cdQbg.js",
+      "_TextLink-Ds2V78qn.js",
+      "_check-DamXrPqb.js",
+      "_input-BywMYWtc.js",
+      "_label-Bo1bkWRa.js",
+      "_spinner-CNwwdh-i.js",
+      "_password-117m_y_U.js"
     ]
   },
   "resources/js/pages/auth/ResetPassword.svelte": {
-    "file": "assets/ResetPassword-BciPdppr.js",
+    "file": "assets/ResetPassword-DcvlChh1.js",
     "name": "ResetPassword",
     "src": "resources/js/pages/auth/ResetPassword.svelte",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.ts",
-      "_InputError-C8ENV4p2.js",
-      "_PasswordInput-0nLuHiyG.js",
-      "_input-CaAbYyrV.js",
-      "_label-Cge7Te4g.js",
-      "_spinner-Hp64RJsv.js",
-      "_password-CYzyjuVB.js"
+      "_InputError-DtRS5W6K.js",
+      "_PasswordInput-Bz1cdQbg.js",
+      "_input-BywMYWtc.js",
+      "_label-Bo1bkWRa.js",
+      "_spinner-CNwwdh-i.js",
+      "_password-117m_y_U.js"
     ]
   },
   "resources/js/pages/auth/TwoFactorChallenge.svelte": {
-    "file": "assets/TwoFactorChallenge-CeL6jfwS.js",
+    "file": "assets/TwoFactorChallenge-CPj0Nqpo.js",
     "name": "TwoFactorChallenge",
     "src": "resources/js/pages/auth/TwoFactorChallenge.svelte",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.ts",
-      "_InputError-C8ENV4p2.js",
-      "_input-CaAbYyrV.js",
-      "_login-dey9bsX8.js"
+      "_InputError-DtRS5W6K.js",
+      "_input-BywMYWtc.js",
+      "_login-D2CywxoZ.js"
     ]
   },
   "resources/js/pages/auth/VerifyEmail.svelte": {
-    "file": "assets/VerifyEmail-DAFi04QS.js",
+    "file": "assets/VerifyEmail-C9Swkxzg.js",
     "name": "VerifyEmail",
     "src": "resources/js/pages/auth/VerifyEmail.svelte",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.ts",
-      "_TextLink-DyksA_u-.js",
-      "_spinner-Hp64RJsv.js",
-      "_verification-W7Ey6nQH.js"
+      "_TextLink-Ds2V78qn.js",
+      "_spinner-CNwwdh-i.js",
+      "_verification-BK81VD6B.js"
     ]
   },
   "resources/js/pages/settings/Appearance.svelte": {
-    "file": "assets/Appearance-CdYJtE54.js",
+    "file": "assets/Appearance-CiflLo8j.js",
     "name": "Appearance",
     "src": "resources/js/pages/settings/Appearance.svelte",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.ts",
-      "_Heading-B1N472P8.js"
+      "_Heading-DVCs5unc.js"
     ]
   },
   "resources/js/pages/settings/Profile.svelte": {
-    "file": "assets/Profile-D9e34fbf.js",
+    "file": "assets/Profile-t9LRy5BG.js",
     "name": "Profile",
     "src": "resources/js/pages/settings/Profile.svelte",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.ts",
-      "_Heading-B1N472P8.js",
-      "_InputError-C8ENV4p2.js",
-      "_PasswordInput-0nLuHiyG.js",
-      "_dialog-BjB6mJ9q.js",
-      "_label-Cge7Te4g.js",
-      "_PhotoEditor-D_HkzTTA.js",
-      "_input-CaAbYyrV.js",
-      "_TextLink-DyksA_u-.js",
-      "_verification-W7Ey6nQH.js"
+      "_Heading-DVCs5unc.js",
+      "_InputError-DtRS5W6K.js",
+      "_PasswordInput-Bz1cdQbg.js",
+      "_dialog-Cw4Cpb8B.js",
+      "_label-Bo1bkWRa.js",
+      "_PhotoEditor-DG22Rk4a.js",
+      "_input-BywMYWtc.js",
+      "_TextLink-Ds2V78qn.js",
+      "_verification-BK81VD6B.js"
     ]
   },
   "resources/js/pages/settings/Security.svelte": {
-    "file": "assets/Security-cwtf8MRf.js",
+    "file": "assets/Security--l7K55NQ.js",
     "name": "Security",
     "src": "resources/js/pages/settings/Security.svelte",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.ts",
-      "_Heading-B1N472P8.js",
-      "_InputError-C8ENV4p2.js",
-      "_svelte-Cg1JOmXj.js",
-      "_dialog-BjB6mJ9q.js",
-      "_input-CaAbYyrV.js",
-      "_label-Cge7Te4g.js",
-      "_PasswordInput-0nLuHiyG.js",
-      "_login-dey9bsX8.js",
-      "_check-DOUEnr05.js",
-      "_spinner-Hp64RJsv.js"
+      "_Heading-DVCs5unc.js",
+      "_InputError-DtRS5W6K.js",
+      "_svelte-puARbT10.js",
+      "_dialog-Cw4Cpb8B.js",
+      "_input-BywMYWtc.js",
+      "_label-Bo1bkWRa.js",
+      "_PasswordInput-Bz1cdQbg.js",
+      "_login-D2CywxoZ.js",
+      "_check-DamXrPqb.js",
+      "_spinner-CNwwdh-i.js"
     ]
   }
 }

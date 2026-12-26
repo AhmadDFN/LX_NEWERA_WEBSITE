@@ -69,6 +69,7 @@ class ScrimBuilder
                     'slug' => (string) $map->slug,
                     'name' => (string) $map->name,
                 ])->all(),
+            'startIntervalMinutes' => ScrimTiming::interval($match),
             'statuses' => self::STATUSES,
             'series' => ['fixed', 'bo'],
             'match' => $match === null ? null : [
@@ -145,7 +146,13 @@ class ScrimBuilder
                 }
             }
 
+            $minutes = ScrimTiming::interval($match);
+            if ($openRoomUtc && $endsAtUtc) {
+                ScrimTiming::validate($openRoomUtc, $endsAtUtc, $minutes, $match?->start_game_override_at);
+            }
             $attributes = [
+                'start_interval_minutes' => $openRoomUtc ? $minutes : null,
+                'rsvp_deadline' => $openRoomUtc ? ($match?->rsvp_deadline ?? GovernanceRules::deadline()) : null,
                 'division_id' => $division->id,
                 'team_id' => $teamId === null ? null : (int) $teamId,
                 'status' => $data['status'],
@@ -159,7 +166,8 @@ class ScrimBuilder
 
             if ($match === null) {
                 $attributes['version'] = 1;
-                $match = ScrimMatch::query()->create($attributes);
+                $match = new ScrimMatch;
+                $match->forceFill($attributes)->save();
             } else {
                 $attributes['version'] = $match->version + 1;
                 $match->forceFill($attributes)->save();
@@ -268,7 +276,7 @@ class ScrimBuilder
     private function available(): bool
     {
         return Schema::hasTable('scrim_matches')
-            && Schema::hasColumns('scrim_matches', ['division_id', 'team_id', 'calendar_event_id', 'status', 'version', 'opponent', 'open_room_at', 'scheduled_ends_at', 'series_kind', 'series_count', 'negotiation_notes'])
+            && Schema::hasColumns('scrim_matches', ['start_interval_minutes', 'rsvp_deadline', 'division_id', 'team_id', 'calendar_event_id', 'status', 'version', 'opponent', 'open_room_at', 'scheduled_ends_at', 'series_kind', 'series_count', 'negotiation_notes'])
             && Schema::hasTable('scrim_games')
             && Schema::hasColumns('scrim_games', ['side'])
             && Schema::hasTable('scrim_contacts')

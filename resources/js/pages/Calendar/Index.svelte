@@ -160,17 +160,64 @@
     }
 </script>
 
+{#snippet scheduleRow(event: CalendarEvent)}
+    <button
+        type="button"
+        aria-label={`${event.division ?? categories[event.category]}, ${event.title}, ${statuses[event.status]}, ${event.starts_at.slice(11, 16)} WIB`}
+        onclick={() => selectEvent(event)}
+        class="lx-work-panel flex w-full flex-wrap items-center justify-between gap-3 p-4 text-left [overflow-wrap:anywhere] hover:outline hover:outline-lx-cyan focus-visible:outline-2 focus-visible:outline-lx-cyan motion-safe:active:scale-[0.98]"
+    >
+        <span class="min-w-0 flex-1 basis-56 space-y-1">
+            <span
+                class="block font-mono text-xs text-yellow-800 dark:text-lx-gold"
+                >{dayLabel(event.starts_at)} · {event.starts_at.slice(11, 16)} – {#if event.ends_at.slice(0, 10) !== event.starts_at.slice(0, 10)}{dayLabel(
+                        event.ends_at,
+                    )} ·
+                {/if}{event.ends_at.slice(11, 16)} WIB</span
+            >
+            {#if event.start_game_wib || event.scrim?.start_game_at}
+                <span class="block text-xs tabular-nums"
+                    >Start Game: {(
+                        event.start_game_wib ?? event.scrim?.start_game_at
+                    )?.replace('T', ' ')} WIB</span
+                >
+            {/if}
+            <span
+                class="block font-bold"
+                class:line-through={event.status === 'cancelled'}
+                >{event.title}</span
+            >
+            <span class="block text-sm text-muted-foreground"
+                >{[
+                    categories[event.category] ?? event.category,
+                    event.division,
+                    event.team,
+                    event.format,
+                ]
+                    .filter(Boolean)
+                    .join(' · ')}</span
+            >
+        </span>
+        <span
+            class="rounded-md border bg-muted px-3 py-1.5 font-mono text-xs dark:bg-lx-elevated"
+            >{statuses[event.status] ?? event.status}</span
+        >
+    </button>
+{/snippet}
+
 <AppHead title="Jadwal LX" />
 
-<section class="mx-auto w-full min-w-0 max-w-7xl space-y-5 py-4 sm:p-7">
+<section
+    class="mx-auto w-full min-w-0 max-w-7xl tabular-nums space-y-5 py-4 sm:p-7"
+>
     <header class="flex flex-wrap items-end justify-between gap-3">
         <div>
-            <p class="font-mono text-xs tracking-widest text-cyan-500">
-                LX / OPERATIONS
+            <p
+                class="font-mono text-xs tracking-widest text-cyan-800 dark:text-lx-cyan"
+            >
+                MODULE 02 · /calendar
             </p>
-            <h1 class="mt-2 text-3xl font-semibold tracking-tight">
-                LX Calendar
-            </h1>
+            <h1 class="mt-1 text-2xl font-bold tracking-tight">LX Calendar</h1>
             <p class="mt-1 text-sm text-muted-foreground">
                 Jadwal LX · WIB (UTC+7) · {canEdit
                     ? 'Kelola jadwal'
@@ -178,8 +225,10 @@
             </p>
         </div>
         {#if canEdit}
-            <Button type="button" class="min-h-11" onclick={() => openEditor()}
-                >+ Buat jadwal</Button
+            <Button
+                type="button"
+                class="min-h-11 bg-lx-gold font-mono text-xs font-bold text-lx-canvas hover:bg-lx-gold/90"
+                onclick={() => openEditor()}>+ Buat jadwal</Button
             >
         {/if}
     </header>
@@ -232,7 +281,7 @@
                     <Button
                         type="button"
                         variant={view === mode ? 'default' : 'ghost'}
-                        class="min-h-11 px-2"
+                        class="min-h-11 px-2 aria-pressed:bg-lx-cyan aria-pressed:text-lx-canvas aria-pressed:font-bold"
                         aria-pressed={view === mode}
                         onclick={() => {
                             view = mode as typeof view;
@@ -247,9 +296,7 @@
                 {/each}
             </div>
         </div>
-        <div
-            class="grid min-w-0 gap-3 rounded-xl border bg-card p-3 sm:grid-cols-2 lg:grid-cols-4"
-        >
+        <div class="lx-work-panel grid gap-3 p-3 sm:grid-cols-2 lg:grid-cols-4">
             <label class="grid min-w-0 gap-1 text-sm"
                 >Kategori
                 <select
@@ -326,15 +373,7 @@
             {#if agenda.length}
                 <div class="grid min-w-0 gap-3">
                     {#each agenda as event (event.id)}
-                        <div class="min-w-0 space-y-1">
-                            <p class="text-xs text-muted-foreground">
-                                {dayLabel(event.starts_at)}
-                            </p>
-                            <EventCard
-                                {event}
-                                select={() => selectEvent(event)}
-                            />
-                        </div>
+                        {@render scheduleRow(event)}
                     {/each}
                 </div>
             {:else}
@@ -361,9 +400,7 @@
                     Tidak ada jadwal yang cocok dengan filter kalender ini.
                 </p>
             {/if}
-            <div
-                class="min-w-0 overflow-hidden rounded-xl border bg-card max-[352px]:-mx-4 max-[352px]:rounded-none"
-            >
+            <div class="lx-work-panel overflow-hidden max-[400px]:-mx-2">
                 <div
                     class="grid grid-cols-7 border-b text-center text-xs font-medium text-muted-foreground"
                 >
@@ -377,9 +414,9 @@
                             onDate(event, date),
                         )}
                         <div
-                            class="min-h-16 min-w-0 space-y-1 border-r border-b last:border-r-0 sm:min-h-28 sm:p-1 {date ===
+                            class="min-h-16 min-w-0 space-y-1 border-b shadow-[inset_-1px_0_var(--border)] sm:min-h-28 sm:p-1 {date ===
                             selectedDate
-                                ? 'bg-cyan-500/10'
+                                ? 'bg-lx-cyan/10 ring-1 ring-inset ring-cyan-700 dark:ring-lx-cyan'
                                 : ''}"
                         >
                             <button
@@ -388,11 +425,14 @@
                                     ', ' +
                                     entries.length +
                                     ' jadwal'}
+                                aria-current={date === today
+                                    ? 'date'
+                                    : undefined}
                                 aria-pressed={date === selectedDate}
                                 onclick={() => navigate(date)}
-                                class="min-h-11 w-full rounded-md px-1 text-center motion-safe:active:scale-[0.97] sm:text-left text-xs font-semibold hover:bg-muted sm:p-1 sm:text-sm {date ===
+                                class="min-h-11 w-full rounded-md px-1 aria-current:underline underline-offset-4 focus-visible:outline-offset-[-3px] text-center motion-safe:active:scale-[0.97] sm:text-left text-xs font-semibold hover:bg-muted sm:p-1 sm:text-sm {date ===
                                 today
-                                    ? 'text-cyan-500'
+                                    ? 'text-cyan-800 dark:text-lx-cyan'
                                     : date.slice(0, 7) !==
                                         selectedDate.slice(0, 7)
                                       ? 'text-muted-foreground'
@@ -415,7 +455,7 @@
                                 </span>
                                 <span
                                     aria-hidden="true"
-                                    class="block text-center text-xs text-cyan-500 sm:hidden"
+                                    class="block text-center text-xs text-cyan-800 dark:text-lx-cyan sm:hidden"
                                     >{entries.length}</span
                                 >
                                 <div class="hidden space-y-1 sm:block">
@@ -429,7 +469,7 @@
                                     {#if entries.length > 2}
                                         <button
                                             type="button"
-                                            class="text-xs text-muted-foreground underline"
+                                            class="min-h-11 w-full text-xs text-muted-foreground underline motion-safe:active:scale-[0.97]"
                                             onclick={() => navigate(date)}
                                             >+{entries.length - 2} lainnya</button
                                         >
@@ -442,7 +482,9 @@
             </div>
             <section class="space-y-3">
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                    <h2 class="font-semibold capitalize">
+                    <h2
+                        class="font-semibold capitalize text-cyan-800 dark:text-lx-cyan"
+                    >
                         {dayLabel(selectedDate)}
                     </h2>
                     {#if canEdit}<Button
@@ -454,7 +496,7 @@
                         >{/if}
                 </div>
                 {#each dayEvents as event (event.id)}
-                    <EventCard {event} select={() => selectEvent(event)} />
+                    {@render scheduleRow(event)}
                 {:else}
                     <p
                         class="rounded-lg border border-dashed p-5 text-sm text-muted-foreground"
@@ -466,11 +508,6 @@
                 {/each}
             </section>
         {/if}
-        {#if canEdit}<p class="text-xs text-muted-foreground">
-                Jadwal internal LX. Publikasi Discord hanya untuk event
-                tersimpan dengan destinasi per-event yang valid; scrim tidak
-                dialihkan ke kalender umum.
-            </p>{/if}
     {/if}
 </section>
 

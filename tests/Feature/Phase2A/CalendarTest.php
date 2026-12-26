@@ -107,6 +107,7 @@ it('projects safe readiness for each event destination without exposing Discord 
     $detonation = Division::firstOrCreate(['slug' => 'detonation'], ['name' => 'Detonation 5v5']);
     $operation = Division::firstOrCreate(['slug' => 'operation'], ['name' => 'Hazard Operations 3v3']);
     config([
+        'services.discord.enabled' => true,
         'services.discord.calendar_enabled' => true,
         'services.discord.calendar_channel_id' => '770000000000000000',
         'services.discord.calendar_webhook' => 'https://discord.com/api/webhooks/880000000000000000/fixture-calendar-token-xxxxxxxxxxxx',
@@ -156,6 +157,7 @@ it('projects safe readiness for each event destination without exposing Discord 
 it('disables event publication during role preview even when its destination is ready', function () {
     $owner = User::factory()->create(['username' => 'iRzell', 'role' => 'superadmin']);
     config([
+        'services.discord.enabled' => true,
         'services.discord.calendar_enabled' => true,
         'services.discord.calendar_channel_id' => '770000000000000000',
         'services.discord.calendar_webhook' => 'https://discord.com/api/webhooks/880000000000000000/fixture-calendar-token-xxxxxxxxxxxx',
