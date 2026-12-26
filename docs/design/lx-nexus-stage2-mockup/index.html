@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="id" class="dark" data-preset="astra-core">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>LX NEXUS — Mockup desain ulang</title>
+        <script src="https://cdn.tailwindcss.com"></script>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link
+            href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+            rel="stylesheet"
+        />
+
+        <script>
+            tailwind.config = {
+                darkMode: 'class',
+                theme: {
+                    extend: {
+                        fontFamily: {
+                            sans: ['"Instrument Sans"', 'sans-serif'],
+                            mono: ['"JetBrains Mono"', 'monospace'],
+                        },
+                        colors: {
+                            astra: {
+                                bg: '#020612',
+                                surface: '#090b10',
+                                elevated: '#111625',
+                                cyan: '#22d3ee',
+                                gold: '#D4AF37',
+                                emerald: '#10B981',
+                                crimson: '#EF4444',
+                                amber: '#F59E0B',
+                            },
+                        },
+                    },
+                },
+            };
+        </script>
+
+        <style>
+            /* =========================================================================
+       DESIGN TOKENS: ASTRA-CORE (DEFAULT) vs NEXUS CLASSIC + DARK / LIGHT MODE
+       ========================================================================= */
+            :root {
+                --bg-canvas: #f1f5f9;
+                --bg-surface: #ffffff;
+                --bg-elevated: #f8fafc;
+                --border-hairline: rgba(15, 23, 42, 0.12);
+                --border-cyan: rgba(8, 145, 178, 0.3);
+                --border-gold: rgba(180, 140, 20, 0.35);
+                --text-primary: #090b10;
+                --text-muted: #475569;
+                --accent-cyan: #0891b2;
+                --accent-gold: #b48a14;
+                --radius-card: 10px;
+                --radius-btn: 8px;
+            }
+
+            html.dark[data-preset='astra-core'] {
+                --bg-canvas: #020612;
+                --bg-surface: #090b10;
+                --bg-elevated: #111625;
+                --border-hairline: rgba(148, 163, 184, 0.14);
+                --border-cyan: rgba(34, 211, 238, 0.24);
+                --border-gold: rgba(212, 175, 55, 0.28);
+                --text-primary: #f8fafc;
+                --text-muted: #94a3b8;
+                --accent-cyan: #22d3ee;
+                --accent-gold: #d4af37;
+                --radius-card: 10px;
+                --radius-btn: 8px;
+            }
+
+            html.dark[data-preset='nexus-classic'] {
+                --bg-canvas: #070d16;
+                --bg-surface: #0b1422;
+                --bg-elevated: #101c2e;
+                --border-hairline: rgba(148, 163, 184, 0.16);
+                --border-cyan: rgba(0, 229, 255, 0.3);
+                --border-gold: rgba(212, 175, 55, 0.34);
+                --text-primary: #f8fafc;
+                --text-muted: #94a3b8;
+                --accent-cyan: #00e5ff;
+                --accent-gold: #d4af37;
+                --radius-card: 0px;
+                --radius-btn: 0px;
+            }
+
+            body {
+                background-color: var(--bg-canvas);
+                color: var(--text-primary);
+                font-family: 'Instrument Sans', sans-serif;
+                transition:
+                    background-color 0.25s ease,
+                    color 0.25s ease;
+            }
+
+            /* Tactical Coordinate Grid */
+            .astra-grid {
+                background-image:
+                    linear-gradient(
+                        to right,
+                        rgba(34, 211, 238, 0.038) 1px,
+                        transparent 1px
+                    ),
+                    linear-gradient(
+                        to bottom,
+                        rgba(34, 211, 238, 0.038) 1px,
+                        transparent 1px
+                    );
+                background-size: 40px 40px;
+            }
+
+            /* Ambient Radial Glows */
+            .ambient-glow {
+                position: fixed;
+                inset: 0;
+                pointer-events: none;
+                z-index: 0;
+                opacity: 0;
+                transition: opacity 0.3s ease;
+                background:
+                    radial-gradient(
+                        640px circle at 14% 8%,
+                        rgba(34, 211, 238, 0.075),
+                        transparent 60%
+                    ),
+                    radial-gradient(
+                        560px circle at 88% 16%,
+                        rgba(212, 175, 55, 0.06),
+                        transparent 60%
+                    );
+            }
+            html.dark .ambient-glow {
+                opacity: 1;
+            }
+
+            /* Surface & Button Primitives */
+            .nx-surface {
+                background-color: var(--bg-surface);
+                border: 1px solid var(--border-hairline);
+                border-radius: var(--radius-card);
+                transition:
+                    border-color 0.2s ease,
+                    background-color 0.25s ease,
+                    box-shadow 0.2s ease;
+            }
+            .nx-elevated {
+                background-color: var(--bg-elevated);
+                border: 1px solid var(--border-hairline);
+                border-radius: var(--radius-card);
+            }
+            .nx-surface-hover:hover {
+                border-color: var(--border-cyan);
+                box-shadow: 0 0 28px -12px rgba(34, 211, 238, 0.28);
+            }
+            .nx-surface-gold:hover {
+                border-color: var(--border-gold);
+                box-shadow: 0 0 28px -12px rgba(212, 175, 55, 0.28);
+            }
+            .nx-btn {
+                border-radius: var(--radius-btn);
+                transition: all 0.2s ease;
+            }
+
+            /* HUD Corner Brackets (Astra-Core) */
+            [data-preset='astra-core'] .hud-card {
+                position: relative;
+            }
+            [data-preset='astra-core'] .hud-card::before,
+            [data-preset='astra-core'] .hud-card::after {
+                content: '';
+                position: absolute;
+                width: 10px;
+                height: 10px;
+                pointer-events: none;
+                opacity: 0.75;
+            }
+            [data-preset='astra-core'] .hud-card::before {
+                top: -1px;
+                left: -1px;
+                border-top: 2px solid var(--accent-cyan);
+                border-left: 2px solid var(--accent-cyan);
+                border-top-left-radius: 4px;
+            }
+            [data-preset='astra-core'] .hud-card::after {
+                bottom: -1px;
+                right: -1px;
+                border-bottom: 2px solid var(--accent-gold);
+                border-right: 2px solid var(--accent-gold);
+                border-bottom-right-radius: 4px;
+            }
+
+            /* Chamfered Tactical Corners (Nexus Classic) */
+            [data-preset='nexus-classic'] .nx-surface,
+            [data-preset='nexus-classic'] .nx-elevated,
+            [data-preset='nexus-classic'] .hud-card {
+                clip-path: polygon(
+                    0 11px,
+                    11px 0,
+                    calc(100% - 11px) 0,
+                    100% 11px,
+                    100% calc(100% - 11px),
+                    calc(100% - 11px) 100%,
+                    11px 100%,
+                    0 calc(100% - 11px)
+                );
+            }
+            [data-preset='nexus-classic'] .nx-btn {
+                clip-path: polygon(
+                    0 6px,
+                    6px 0,
+                    calc(100% - 6px) 0,
+                    100% 6px,
+                    100% calc(100% - 6px),
+                    calc(100% - 6px) 100%,
+                    6px 100%,
+                    0 calc(100% - 6px)
+                );
+            }
+
+            .nx-muted {
+                color: var(--text-muted);
+            }
+            .nx-border {
+                border-color: var(--border-hairline);
+            }
+            .nx-cyan {
+                color: var(--accent-cyan);
+            }
+            .nx-gold {
+                color: var(--accent-gold);
+            }
+
+            /* XMB Nav Active */
+            .xmb-item.active {
+                background: linear-gradient(
+                    90deg,
+                    rgba(34, 211, 238, 0.14) 0%,
+                    rgba(212, 175, 55, 0.04) 100%
+                );
+                border-left: 2px solid var(--accent-cyan);
+                color: var(--text-primary);
+            }
+
+            .view-panel {
+                display: none;
+                animation: fadeIn 0.2s ease;
+            }
+            .view-panel.active {
+                display: block;
+            }
+            @keyframes fadeIn {
+                from {
+                    opacity: 0;
+                    transform: translateY(5px);
+                }
+                to {
+                    opacity: 1;
+                    transform: translateY(0);
+                }
+            }
+
+            ::-webkit-scrollbar {
+                width: 6px;
+                height: 6px;
+            }
+            ::-webkit-scrollbar-track {
+                background: transparent;
+            }
+            ::-webkit-scrollbar-thumb {
+                background: rgba(148, 163, 184, 0.24);
+                border-radius: 999px;
+            }
+            ::-webkit-scrollbar-thumb:hover {
+                background: rgba(34, 211, 238, 0.45);
+            }
+        
+.hero{background:linear-gradient(135deg,#fff,#eef6fb 55%,#f8fafc);border-color:rgba(8,145,178,.3)}
+html.dark .hero{background:linear-gradient(135deg,#090b10,#0e1526 55%,#060d1c);border-color:rgba(34,211,238,.25)}
+.nx-div>*+*{border-color:var(--border-hairline)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent-cyan);outline-offset:2px}
+@media(max-width:767px){.tap{min-height:40px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+    </head>
+    <body
+        class="astra-grid relative flex min-h-screen flex-col overflow-x-hidden"
+    >
+        <div class="ambient-glow"></div>
+
+        <!-- =========================================================================
+       TOP UTILITY BAR
+       ========================================================================= -->
+<header class="nx-border sticky top-0 z-40 border-b bg-white/90 backdrop-blur-xl dark:bg-[#020612]/90">
+<div class="flex h-14 items-center justify-between gap-2 px-3 sm:px-5"><div class="flex min-w-0 items-center gap-2.5"><button
+                        onclick="rail(1)"
+                        type="button"
+                        aria-label="Open Navigation"
+                        class="nx-btn nx-border border p-2 hover:border-[#22d3ee] lg:hidden"
+                    >
+                        <svg
+                            class="h-4 w-4"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            viewBox="0 0 24 24"
+                        >
+                            <path
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                d="M4 6h16M4 12h16M4 18h12"
+                            />
+                        </svg>
+                    </button>
+<button onclick="go('lobby')" class="flex shrink-0 items-center gap-2 text-left"><div class="nx-btn relative h-8 w-8 overflow-hidden border border-[#D4AF37]/55 bg-[#090b10]"><img src="logo-lx.png" alt="" class="h-full w-full scale-125 object-cover"><div class="absolute inset-x-0 bottom-0 h-[2px] bg-gradient-to-r from-[#22d3ee] to-[#D4AF37]"></div></div><div class="leading-tight"><div class="flex items-center gap-1 font-mono text-xs font-bold tracking-wider sm:text-sm"><span>LX</span><span class="nx-cyan">//</span><span class="nx-gold">NEXUS</span></div><div class="nx-muted hidden font-mono text-[9px] tracking-[0.18em] uppercase sm:block">Luxury Elite Ops</div></div></button>
+<nav id="tiles" class="nx-border ml-2 hidden items-center gap-1 border-l pl-3 md:flex"></nav></div>
+<div class="flex shrink-0 items-center gap-1.5"><span class="nx-btn nx-gold hidden border border-[#D4AF37]/40 bg-[#D4AF37]/10 px-2 py-1.5 font-mono text-[10px] font-semibold sm:block">MOCKUP · DATA CONTOH</span><button
+                        onclick="document.documentElement.classList.toggle('dark')"
+                        type="button"
+                        title="Toggle Dark / Light"
+                        class="nx-btn nx-border border p-1.5 hover:border-[#D4AF37]"
+                    >
+                        <svg
+                            class="hidden h-4 w-4 text-[#D4AF37] dark:block"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            viewBox="0 0 24 24"
+                        >
+                            <circle cx="12" cy="12" r="4" />
+                            <path
+                                stroke-linecap="round"
+                                d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"
+                            />
+                        </svg>
+                        <svg
+                            class="block h-4 w-4 text-slate-700 dark:hidden"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            viewBox="0 0 24 24"
+                        >
+                            <path
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"
+                            />
+                        </svg>
+                    </button>
+<div class="nx-btn nx-border flex items-center gap-1 border bg-slate-100/80 px-2 py-1 dark:bg-[#090b10]"><span class="nx-muted hidden font-mono text-[10px] uppercase xl:inline">View As:</span><select id="rs" onchange="S.role=this.value;go('lobby')" aria-label="View As" class="cursor-pointer bg-transparent font-mono text-[11px] font-semibold outline-none"><option class="bg-[#090b10] text-white">superadmin</option><option class="bg-[#090b10] text-white">management</option><option class="bg-[#090b10] text-white">user</option></select></div>
+<div class="nx-btn nx-border hidden items-center gap-2 border bg-white py-1 pr-2.5 pl-1.5 sm:flex dark:bg-[#090b10]"><div class="h-6 w-6 rounded bg-gradient-to-br from-[#22d3ee] to-[#D4AF37] p-[1px]"><div class="flex h-full w-full items-center justify-center rounded-[3px] bg-[#020612] font-mono text-[9px] font-bold text-[#D4AF37]">iR</div></div><div class="leading-none"><div class="text-[11px] font-semibold">iRzell</div><div id="role" class="nx-cyan mt-0.5 font-mono text-[9px]"></div></div></div></div></div>
+<div id="strip" class="nx-border flex items-center justify-between gap-2 overflow-x-auto border-t bg-slate-50/70 px-3 py-1.5 sm:px-5 dark:bg-[#090b10]/70"><div id="pills" class="flex shrink-0 items-center gap-1.5"></div><div class="nx-muted hidden shrink-0 items-center gap-2 font-mono text-[10px] lg:flex"><span>TZ: WIB (UTC+7)</span><span>·</span><span class="text-emerald-600 dark:text-emerald-400">● DELTA FORCE PORTAL</span></div></div></header>
+<div id="banner" class="z-30 hidden border-b border-amber-500/40 bg-amber-500/15 px-4 py-2 font-mono text-xs text-amber-700 dark:text-amber-400"><div class="flex flex-wrap items-center justify-between gap-2"><span>VIEW AS AKTIF — dilihat sebagai <strong id="asrole"></strong></span><button onclick="S.role='superadmin';go('lobby')" class="nx-btn bg-amber-500 px-2.5 py-1 text-[11px] font-bold text-[#020612]">Kembali ke Superadmin</button></div></div>
+<div class="relative z-10 flex flex-1"><div id="back" onclick="rail(0)" class="fixed inset-0 z-30 hidden bg-black/65 lg:hidden"></div>
+<aside id="side" class="nx-border fixed top-[97px] left-0 z-30 flex h-[calc(100vh-97px)] w-64 shrink-0 -translate-x-full flex-col justify-between border-r bg-white/95 backdrop-blur-xl transition-transform duration-300 lg:sticky lg:translate-x-0 dark:bg-[#090b10]/95"><div id="rail" class="space-y-4 overflow-y-auto p-3.5"></div><div class="nx-border nx-muted border-t p-3 font-mono text-[10px]"><div class="flex justify-between"><span>LX NEXUS</span><span id="role2" class="nx-cyan font-bold"></span></div><div class="mt-1">Developed by iRzell</div></div></aside>
+<main id="page" class="mx-auto w-full max-w-[1440px] min-w-0 flex-1 space-y-6 p-4 sm:p-6 lg:p-7"></main></div>
+<script>const $=s=>document.querySelector(s), DIV={warfare:['Warfare','20+5','nx-cyan'],detonation:['Detonation','5+2','nx-cyan'],operation:['Operation','3+2','nx-gold']};
+const S={view:'lobby',div:'all',role:'superadmin',tab:'next',step:2,agenda:0,match:1,rsvp:{1:null,2:'TENTATIVE',3:'IN'}};
+const adm=()=>S.role!=='user', inDiv=a=>S.div==='all'?a:a.filter(x=>x.d===S.div);
+const M=[
+ {id:1,d:'warfare',team:'Tim LX A',opp:'Lawan A',fmt:'BO1',map:'Map 1',when:'Sabtu, 27 Des · 20:30 WIB',room:'20:00',st:'CONFIRMED',in:18,t:3,o:1,cap:25,open:1},
+ {id:2,d:'detonation',team:'Tim LX B',opp:'Lawan B',fmt:'BO3',map:'Map 2',when:'Minggu, 28 Des · 20:00 WIB',room:'19:30',st:'PENDING',in:5,t:1,o:0,cap:7,open:1},
+ {id:3,d:'operation',team:'Tim LX C',opp:'Lawan C',fmt:'3 GIM',map:'Map 3',when:'Sabtu, 27 Des · 21:30 WIB',room:'21:00',st:'CONFIRMED',in:5,t:0,o:0,cap:5,open:0}];
+const N=[{id:4,d:'warfare',opp:'Lawan D',st:'BID',when:'Belum ada tanggal',by:'Dibuat 24 Des · 19:10 WIB'},{id:5,d:'detonation',opp:'Lawan E',st:'NEGOTIABLE',when:'Usulan 30 Des · 20:00 WIB',by:'Dibuat 23 Des · 21:40 WIB'},{id:6,d:'operation',opp:'Lawan F',st:'CONFIRMED',when:'Sepakat, belum dijadwalkan',by:'Dibuat 22 Des · 18:05 WIB'}];
+const H=[{id:7,d:'warfare',opp:'Lawan G',when:'25 Des · 20:30 WIB',why:'Skor belum diisi',step:2},{id:8,d:'detonation',opp:'Lawan H',when:'24 Des · 21:00 WIB',why:'Skor tersimpan, belum final',step:2}];
+const R=[['24 Des','warfare','Tim LX A','Lawan I','Map 1','2 – 0','WIN',2],['23 Des','detonation','Tim LX B','Lawan J','Map 2','2 – 1','WIN',1],['22 Des','operation','Tim LX C','Lawan K','Map 3','48 poin','#2',3],['20 Des','detonation','Tim LX B','Lawan L','Map 4','0 – 2','LOSS',0],['19 Des','warfare','Tim LX A','Lawan M','Map 1','1 – 1','DRAW',1],['18 Des','operation','Tim LX C','Lawan N','Map 3','61 poin','#1',2]].map(r=>({date:r[0],d:r[1],team:r[2],opp:r[3],map:r[4],score:r[5],res:r[6],media:r[7]}));
+const ST={BID:['BID MASUK','bg-[#22d3ee]/15 nx-cyan'],NEGOTIABLE:['NEGOSIASI','bg-amber-500/20 text-amber-600 dark:text-amber-400'],PENDING:['PENDING','bg-amber-500/20 text-amber-600 dark:text-amber-400'],CONFIRMED:['CONFIRMED','bg-emerald-500/20 text-emerald-700 dark:text-emerald-400'],LIVE:['LIVE','bg-red-500/20 text-red-600 dark:text-red-400'],COMPLETED:['COMPLETED','bg-slate-500/20 nx-muted']};
+const chip=s=>`<span class="px-2 py-0.5 rounded font-mono text-[10px] font-bold ${ST[s][1]}">${ST[s][0]}</span>`;
+const dchip=(d,x)=>`<span class="px-2 py-0.5 nx-btn ${d==='operation'?'bg-[#D4AF37]/15 nx-gold':'bg-[#22d3ee]/15 nx-cyan'} font-mono text-[10px] font-bold uppercase">${d}${x?' · '+x:''}</span>`;
+const rc=r=>r==='WIN'?'bg-emerald-500/20 text-emerald-700 dark:text-emerald-400':r==='LOSS'?'bg-red-500/20 text-red-600 dark:text-red-400':r==='DRAW'?'bg-amber-500/20 text-amber-700 dark:text-amber-400':'bg-[#D4AF37]/20 nx-gold';
+const bar=(p,to='to-[#D4AF37]')=>`<div class="h-1.5 w-full bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden"><div class="h-full bg-gradient-to-r from-[#22d3ee] ${to}" style="width:${p}%"></div></div>`;
+const head=(n,t,h,c,act='')=>`<div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3"><div><div class="font-mono text-[11px] ${c} tracking-[0.16em] uppercase mb-1">[${n}] // ${t}</div><h1 class="text-2xl sm:text-3xl font-bold tracking-tight">${h}</h1></div>${act}</div>`;
+const gold='px-4 py-2 tap nx-btn bg-[#D4AF37] text-[#020612] font-mono font-bold text-xs uppercase self-start sm:self-auto hover:brightness-110', cyan='px-3.5 py-1.5 tap nx-btn bg-[#22d3ee] text-[#020612] font-mono font-bold text-xs uppercase hover:brightness-110', line='px-3.5 py-1.5 tap nx-btn border nx-border hover:border-[#D4AF37] font-mono text-xs uppercase';
+const label=t=>`<h2 class="font-mono text-xs uppercase tracking-widest nx-muted">${t}</h2>`;
+const rsvp=(m,big)=>`<div class="flex items-center gap-1.5">${[['IN','bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 border-emerald-500/50',m.in],['TENTATIVE','bg-amber-500/20 text-amber-700 dark:text-amber-400 border-amber-500/50',m.t],['OUT','bg-red-500/20 text-red-600 dark:text-red-400 border-red-500/50',m.o]].map(([v,c,n])=>`<button ${m.open?'':'disabled'} onclick="S.rsvp[${m.id}]='${v}';draw()" class="px-2.5 py-1 tap nx-btn font-mono text-[11px] font-semibold border disabled:opacity-60 ${S.rsvp[m.id]===v?c:big&&v==='IN'&&!S.rsvp[m.id]?'bg-[#22d3ee] text-[#020612] border-[#22d3ee] font-bold':'nx-border nx-muted hover:text-current'}">${v} <span class="opacity-70">${n}</span></button>`).join('')}</div>`;
+const go=(v,x={})=>{Object.assign(S,{view:v},x);draw();scrollTo(0,0)};
+const openM=(id,step)=>go('match',{match:id,step});
+
+const hero=(m,foot)=>`<div class="nx-surface hud-card hero overflow-hidden"><div class="h-[2px] w-full bg-gradient-to-r from-[#22d3ee] via-[#D4AF37] to-transparent"></div><div class="p-5 sm:p-6">
+<div class="flex flex-wrap items-center justify-between gap-2 mb-4"><div class="flex items-center gap-2"><span class="px-2.5 py-0.5 nx-btn bg-[#22d3ee]/20 border border-[#22d3ee]/45 nx-cyan font-mono text-[10px] font-bold uppercase">${S.view==='lobby'?'Upcoming Scrim · ':''}${m.d} ${m.fmt}</span>${chip(m.st)}</div><span class="font-mono text-xs nx-muted">${m.map} · ${m.when}</span></div>
+<div class="grid grid-cols-1 md:grid-cols-11 items-center gap-4"><div class="md:col-span-4 flex items-center gap-3.5"><div class="w-12 h-12 shrink-0 nx-btn bg-[#020612] border border-[#D4AF37]/60 overflow-hidden"><img src="logo-lx.png" alt="" class="w-full h-full object-cover scale-125"></div><div><div class="font-mono text-[10px] nx-gold">TIM LX</div><div class="text-lg font-bold uppercase">${m.team}</div><div class="text-xs nx-muted font-mono">${m.in}/${m.cap} siap hadir</div></div></div>
+<div class="md:col-span-3 text-center py-2 md:py-0 border-y md:border-y-0 md:border-x nx-border"><div class="font-mono text-[10px] nx-muted tracking-widest">T-MINUS</div><div class="cd font-mono font-bold text-2xl sm:text-3xl nx-cyan">02:14:35</div><div class="font-mono text-[10px] ${m.open?'text-emerald-600 dark:text-emerald-400':'nx-gold'}">${m.open?'RSVP DIBUKA':'RSVP DITUTUP'}</div></div>
+<div class="md:col-span-4 flex items-center md:justify-end gap-3.5 md:text-right"><div class="order-2 md:order-1"><div class="font-mono text-[10px] nx-cyan">LAWAN</div><div class="text-lg font-bold uppercase">${m.opp}</div><div class="text-xs nx-muted font-mono">Open Room ${m.room} WIB</div></div><div class="order-1 md:order-2 w-12 h-12 shrink-0 nx-btn bg-[#020612] border border-[#22d3ee]/50 flex items-center justify-center font-mono font-bold text-sm text-[#22d3ee]">VS</div></div></div>
+<div class="mt-4 pt-4 border-t nx-border flex flex-wrap items-center justify-between gap-3">${foot}</div></div></div>`;
+
+const wr=d=>d==='warfare'?['50%','1W - 0L - 1D',2,21,25]:d==='detonation'?['50%','1W - 1L - 0D',2,6,7]:['109','Terbaik #1',2,5,5];
+function lobby(){
+ const m=inDiv(M)[0], ds=Object.keys(DIV).filter(d=>S.div==='all'||d===S.div);
+ const tiles=adm()?[['01 // NEGOSIASI','nx-gold',3,'Negosiasi terbuka','Tinjau bid dan jadwalkan',"go('scrim',{tab:'plan'})"],['02 // HASIL','text-emerald-600 dark:text-emerald-400',2,'Hasil belum final','Isi skor lalu finalisasi',"go('scrim',{tab:'result'})"],['03 // ROSTER','nx-cyan',4,'Pemain belum berdivisi','Tempatkan ke tim',"go('roster')"]]:[['01 // TIM','nx-cyan','','Tim LX A','Warfare · Starter',"go('roster')"],['02 // RSVP','nx-gold',1,'RSVP belum dijawab','Jawab sebelum ditutup',"go('scrim',{tab:'next'})"],['03 // JADWAL','text-emerald-600 dark:text-emerald-400',3,'Agenda 7 hari ke depan','Buka Jadwal LX',"go('calendar')"]];
+ return head('01','LOBBY &amp; COMMAND HUB','Luxury Elite Tactical Overview','nx-cyan',adm()?`<button onclick="openM(0,0)" class="${gold}">+ Request / Buat Scrim</button>`:'')+
+ hero(m,`<div class="font-mono text-xs nx-muted">Win Rate Warfare &amp; Detonation: <strong class="text-emerald-600 dark:text-emerald-400">50%</strong> (2W - 1L - 1D)</div><div class="flex flex-wrap items-center gap-3"><span class="font-mono text-[10px] nx-muted">RSVP ANDA:</span>${rsvp(m,1)}<button onclick="${adm()?`openM(${m.id},1)`:`go('calendar')`}" class="${line}">${adm()?'Kelola Match':'Lihat Jadwal'}</button></div>`)+
+ `<div class="grid grid-cols-1 ${ds.length>1?'md:grid-cols-3':''} gap-4">${ds.map(d=>{const [a,b,n,f,c]=wr(d),k=DIV[d];return `<button onclick="S.div='${d}';go('records')" class="nx-surface hud-card nx-surface-hover p-4 text-left space-y-3"><div class="flex items-center justify-between font-mono text-[11px]"><span class="font-bold ${k[2]} uppercase">${k[0]} (${k[1]})</span><span class="px-2 py-0.5 rounded font-bold ${d==='operation'?'bg-[#D4AF37]/15 nx-gold':'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'}">${d==='operation'?a+' POIN':'WR '+a}</span></div><div class="flex items-baseline justify-between"><div class="font-mono text-xs nx-muted">${b}</div><div class="font-mono text-xs">Roster <strong class="${k[2]}">${f}/${c}</strong></div></div>${bar(f/c*100)}<div class="font-mono text-[10px] nx-muted flex items-center justify-between"><span>Buka Battle Records →</span><span>${n} Match</span></div></button>`}).join('')}</div>
+ <div class="grid grid-cols-1 lg:grid-cols-3 gap-5"><div class="lg:col-span-2 space-y-5"><div class="space-y-3"><div class="flex items-center justify-between">${label(adm()?'// PERLU DITINDAK':'// UNTUK ANDA')}<span class="font-mono text-[10px] nx-cyan">64 MEMBER · 9 TIM · 6 MATCH</span></div><div class="grid grid-cols-1 sm:grid-cols-3 gap-3">${tiles.map(t=>`<button onclick="${t[5]}" class="nx-surface nx-surface-hover p-3.5 text-left"><div class="flex justify-between items-start"><div class="font-mono text-[10px] ${t[1]}">${t[0]}</div><div class="font-mono font-bold text-xl leading-none ${t[1]}">${t[2]}</div></div><div class="text-sm font-semibold mt-1">${t[3]}</div><div class="text-[11px] nx-muted mt-0.5">${t[4]}</div></button>`).join('')}</div></div>
+ <div class="nx-surface hud-card p-4 space-y-3"><div class="flex flex-wrap items-center justify-between gap-2">${label('AGENDA')}<div class="flex gap-1.5">${['Mendatang','7 hari terakhir'].map((t,i)=>`<button onclick="S.agenda=${i};draw()" class="px-2.5 py-1 tap nx-btn font-mono text-[10px] border ${S.agenda===i?'bg-[#22d3ee]/15 nx-cyan border-[#22d3ee]/45':'nx-border nx-muted'}">${t}</button>`).join('')}</div></div><div class="divide-y nx-div">${(S.agenda?[['Latihan tim','23 Des · 20:00 WIB']]:[['Scrim Tim LX A vs Lawan A','27 Des · 20:30 WIB'],['Scrim Tim LX B vs Lawan B','28 Des · 20:00 WIB'],['Rapat pengurus','29 Des · 19:00 WIB']]).map(a=>`<button onclick="go('calendar')" class="w-full py-2.5 flex justify-between gap-3 text-left hover:text-[#22d3ee]"><span class="text-xs font-semibold">${a[0]}</span><span class="font-mono text-[10px] nx-muted shrink-0">${a[1]}</span></button>`).join('')}</div></div></div>
+ <div class="space-y-5"><div class="nx-surface hud-card p-4 space-y-3"><div class="flex items-center justify-between">${label('HASIL TERBARU')}<button onclick="go('records')" class="font-mono text-[10px] nx-cyan hover:underline">Lihat Semua →</button></div><div class="space-y-2.5">${inDiv(R).slice(0,3).map(r=>`<div class="nx-elevated p-2.5 flex items-center justify-between gap-2"><div class="min-w-0"><div class="text-xs font-bold truncate">vs ${r.opp}</div><div class="font-mono text-[10px] nx-muted uppercase">${r.d} · ${r.map}</div></div><span class="px-1.5 py-0.5 rounded font-mono text-[10px] font-bold ${rc(r.res)}">${r.res} ${r.score}</span></div>`).join('')}</div></div>
+ <div class="nx-surface hud-card p-4 space-y-3"><div class="flex items-center justify-between">${label('ROSTER AKTIF')}<span class="font-mono font-bold text-xl nx-cyan">64</span></div>${[['Competitive',41],['Casual',18],['Trial',5]].map(x=>`<div class="flex justify-between font-mono text-[11px]"><span class="nx-muted">${x[0]}</span><strong>${x[1]}</strong></div>`).join('')}</div></div></div>`}
+
+function scrim(){
+ const tabs=[['next','Mendatang &amp; RSVP',inDiv(M).length],['plan','Belum Dijadwalkan',inDiv(N).length],['result','Perlu Hasil',inDiv(H).length],['all','Semua Match','']];
+ if(!adm())S.tab='next';
+ const t=S.tab; let b='';
+ const empty=`<div class="nx-surface hud-card p-8 text-center"><div class="font-bold">Tidak ada match di divisi ini</div><div class="text-xs nx-muted mt-1">Ganti divisi di bilah atas untuk melihat yang lain.</div></div>`;
+ if(t==='next')b=`<div class="grid grid-cols-1 lg:grid-cols-2 gap-4">${inDiv(M).map(m=>`<div class="nx-surface hud-card nx-surface-hover p-5 space-y-4"><div class="flex items-center justify-between gap-2"><div class="flex items-center gap-2">${dchip(m.d,m.fmt)}${chip(m.st)}</div><span class="font-mono text-[10px] ${m.open?'text-emerald-600 dark:text-emerald-400':'nx-gold'}">${m.open?'RSVP DIBUKA':'RSVP DITUTUP'}</span></div><div class="flex items-end justify-between gap-3"><div><div class="text-base font-bold">${m.team} vs ${m.opp}</div><div class="font-mono text-xs nx-muted mt-0.5">${m.map} · ${m.when}</div></div>${adm()?`<button onclick="openM(${m.id},1)" class="font-mono text-[11px] nx-cyan hover:underline shrink-0 tap">Kelola →</button>`:''}</div><div class="space-y-1.5"><div class="flex justify-between font-mono text-[11px]"><span class="nx-muted">Kesiapan Hadir</span><span><strong class="nx-cyan">${m.in}/${m.cap}</strong> IN</span></div>${bar(m.in/m.cap*100)}</div><div class="pt-3 border-t nx-border flex flex-wrap items-center justify-between gap-2"><span class="font-mono text-[10px] nx-muted">STATUS RSVP ANDA:</span>${rsvp(m)}</div></div>`).join('')}</div>`;
+ if(t==='plan')b=inDiv(N).length?`<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">${inDiv(N).map(n=>`<div class="nx-surface hud-card nx-surface-gold p-4 space-y-3"><div class="flex items-center justify-between">${dchip(n.d)}${chip(n.st)}</div><div><div class="font-bold text-sm">vs ${n.opp}</div><div class="font-mono text-xs nx-muted mt-0.5">${n.when}</div><div class="font-mono text-[10px] nx-muted mt-1">${n.by}</div></div>${S.close===n.id?`<div class="space-y-2 pt-3 border-t nx-border"><label class="block"><span class="font-mono text-[10px] nx-muted uppercase">Alasan (wajib)</span><input class="mt-1 w-full nx-elevated nx-btn px-3 py-2 text-xs"></label><div class="flex gap-1.5"><button onclick="S.close=0;draw()" class="flex-1 py-1.5 tap nx-btn border nx-border font-mono text-[10px] font-bold">BATAL</button><button class="flex-1 py-1.5 tap nx-btn bg-red-500/20 text-red-600 dark:text-red-400 font-mono text-[10px] font-bold">TUTUP NEGOSIASI</button></div></div>`:`<div class="flex items-center gap-1.5 pt-3 border-t nx-border"><button onclick="openM(${n.id},${n.st==='CONFIRMED'?1:0})" class="flex-1 py-1.5 tap nx-btn bg-[#22d3ee]/20 nx-cyan font-mono text-[10px] font-bold hover:bg-[#22d3ee]/30">${n.st==='CONFIRMED'?'JADWALKAN':'LANJUTKAN'}</button><button onclick="S.close=${n.id};draw()" class="flex-1 py-1.5 tap nx-btn bg-red-500/15 text-red-600 dark:text-red-400 font-mono text-[10px] font-bold hover:bg-red-500/25">TUTUP NEGOSIASI</button></div>`}</div>`).join('')}</div>`:empty;
+ if(t==='result')b=inDiv(H).length?`<div class="grid grid-cols-1 lg:grid-cols-2 gap-4">${inDiv(H).map(h=>`<div class="nx-surface hud-card nx-surface-hover p-5 space-y-4"><div class="flex items-center justify-between">${dchip(h.d)}<span class="px-2 py-0.5 rounded font-mono text-[10px] font-bold bg-amber-500/20 text-amber-700 dark:text-amber-400 uppercase">${h.why}</span></div><div class="flex flex-wrap items-end justify-between gap-3"><div><div class="text-base font-bold">LX vs ${h.opp}</div><div class="font-mono text-xs nx-muted mt-0.5">${h.when}</div></div><button onclick="openM(${h.id},2)" class="${cyan}">${h.id===7?'Isi Hasil':'Finalisasi'}</button></div></div>`).join('')}</div>`:empty;
+ if(t==='all')b=`<div class="flex flex-wrap gap-2"><input aria-label="Cari lawan" placeholder="Cari lawan" class="nx-surface nx-btn px-3 py-2 text-xs w-full sm:w-64 bg-transparent"><select aria-label="Status" class="nx-surface nx-btn px-3 py-2 font-mono text-xs"><option>Semua status</option><option>Dibatalkan</option></select></div><div class="nx-surface hud-card divide-y nx-div">${inDiv([...M,...N,...H]).map(x=>`<button onclick="openM(${x.id},1)" class="w-full p-3.5 flex flex-wrap sm:flex-nowrap items-center gap-3 text-left hover:bg-slate-100/50 dark:hover:bg-[#111625]/50"><span class="w-28">${dchip(x.d)}</span><span class="text-xs font-bold flex-1">vs ${x.opp}</span><span class="font-mono text-[11px] nx-muted">${x.when}</span>${chip(x.st||'CONFIRMED')}</button>`).join('')}</div>`;
+ return head('02','SCRIM CENTER &amp; RSVP',adm()?'Manajemen Scrim &amp; Kehadiran Live':'Jadwal Scrim &amp; Kehadiran Live','nx-gold',adm()?`<button onclick="openM(0,0)" class="${gold}">+ Request / Buat Scrim</button>`:'')+(adm()?`<div class="grid grid-cols-2 sm:flex gap-2">${tabs.map(x=>`<button onclick="S.tab='${x[0]}';draw()" class="px-2 sm:px-3.5 py-1.5 tap nx-btn text-[11px] sm:text-xs font-mono font-semibold border ${t===x[0]?(x[0]==='plan'?'bg-[#D4AF37]/15 nx-gold border-[#D4AF37]/45':'bg-[#22d3ee]/15 nx-cyan border-[#22d3ee]/45'):'nx-border nx-muted'}">${x[1]}${x[2]===''?'':` (${x[2]})`}</button>`).join('')}</div>`:'')+b}
+
+function match(){
+ const x=S.match?[...M,...N,...H].find(a=>a.id===S.match):{id:0,d:'warfare',opp:'',st:'BID'}, fresh=!S.match, m={team:{warfare:'Tim LX A',detonation:'Tim LX B',operation:'Tim LX C'}[x.d],fmt:'BO3',map:'Map 1',in:0,t:0,o:0,cap:DIV[x.d][1].split('+').reduce((a,b)=>+a+ +b),st:'CONFIRMED',room:'20:00',open:0,...x}, past=x.id>6, plan=fresh||(x.id>3&&x.id<7);
+ const reach=plan?(x.st==='CONFIRMED'?1:0):past?2:1, names=['Kesepakatan','Jadwal &amp; Lineup','Hasil','Media'];
+ const inp=(l,v,t='')=>`<label class="block"><span class="font-mono text-[10px] nx-muted uppercase">${l}</span><input value="${v}" class="mt-1 w-full nx-elevated nx-btn px-3 py-2 text-xs"></label>`;
+ const body=[
+ `<div class="grid sm:grid-cols-2 gap-4">${inp('Lawan',m.opp)}${inp('Divisi',DIV[x.d][0])}${inp('Format seri',m.fmt)}${inp('Map',m.map)}${inp('Kontak PIC (hanya pengurus)','')}${inp('Catatan negosiasi (hanya pengurus)','')}</div><div class="flex flex-wrap justify-between gap-2 pt-4 border-t nx-border">${fresh?'<span></span>':`<button onclick="S.close=${x.id};S.tab='plan';go('scrim')" class="px-3.5 py-1.5 tap nx-btn bg-red-500/15 text-red-600 dark:text-red-400 font-mono text-xs font-bold uppercase">Tutup Negosiasi</button>`}<button onclick="S.step=1;draw()" class="${cyan}">Simpan &amp; Lanjut ke Jadwal</button></div>`,
+ `<div class="grid sm:grid-cols-3 gap-4">${inp('Tanggal',plan?'':'27 Des 2026')}${inp('Open Room (WIB)',plan?'':m.room)}${inp('Start Game (WIB)',plan?'':'20:30')}</div><div class="space-y-1.5"><div class="flex justify-between font-mono text-[11px]"><span class="nx-muted">Kesiapan Hadir</span><span><strong class="nx-cyan">${m.in}/${m.cap}</strong> IN · ${m.t} TENTATIVE · ${m.o} OUT</span></div>${bar(m.in/m.cap*100)}</div><div class="flex flex-wrap justify-end gap-2 pt-4 border-t nx-border"><button class="${line}">Ubah Lineup</button><button class="${cyan}">Simpan Jadwal</button></div>`,
+ reach<2?`<div class="py-6 text-center"><div class="font-mono text-xs nx-cyan">MENUNGGU PERTANDINGAN</div><div class="text-sm font-bold mt-1">Skor dapat diisi setelah pertandingan dimulai</div></div>`:`<div class="space-y-2.5">${[1,2].map(g=>`<div class="nx-elevated p-3 flex flex-wrap items-center justify-between gap-3"><span class="font-mono text-xs font-bold">GIM ${g}</span><div class="flex gap-1.5">${x.d==='detonation'?`<input aria-label="Ronde LX" value="${g===1?7:5}" class="w-14 nx-surface nx-btn px-2 py-1 font-mono text-xs text-center"><span class="self-center font-mono text-xs">:</span><input aria-label="Ronde lawan" value="${g===1?4:7}" class="w-14 nx-surface nx-btn px-2 py-1 font-mono text-xs text-center">`:`<button class="px-3 py-1 tap nx-btn border ${g===1?'bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 border-emerald-500/50':'nx-border nx-muted'} font-mono text-[11px] font-semibold">LX MENANG</button><button class="px-3 py-1 tap nx-btn border nx-border nx-muted font-mono text-[11px] font-semibold">LAWAN MENANG</button>`}</div></div>`).join('')}</div><div class="flex flex-wrap items-center justify-between gap-2 pt-4 border-t nx-border"><span class="text-xs nx-muted">Win rate berubah setelah hasil difinalisasi.</span><div class="flex gap-2"><button class="${line}">Simpan Hasil</button><button class="${cyan}">Finalisasi</button></div></div>`,
+ `<div class="grid sm:grid-cols-2 gap-3"><div class="nx-elevated p-4 border-dashed text-center"><div class="font-mono text-[10px] nx-gold">SCOREBOARD</div><div class="text-sm font-semibold mt-1">Unggah gambar</div></div><div class="nx-elevated p-4 border-dashed text-center"><div class="font-mono text-[10px] nx-cyan">VOD REVIEW</div><div class="text-sm font-semibold mt-1">Tambah tautan video</div></div></div>`][S.step];
+ return `<button onclick="go('scrim')" class="font-mono text-[11px] nx-cyan hover:underline tap">← Scrim Center</button>`+head('02','SCRIM CENTER / MATCH',fresh?'Buat Scrim Baru':`${m.team} vs ${m.opp}`,'nx-gold',plan&&!fresh?chip(x.st):'')+(plan||past?'':hero(m,`<span class="font-mono text-[10px] nx-muted">STATUS RSVP ANDA:</span>${rsvp(m,1)}`))+
+ `<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">${names.map((n,i)=>{const on=S.step===i,done=i<reach;return `<button onclick="S.step=${i};draw()" class="xmb-item nx-surface p-3.5 text-left ${on?'active':''}"><div class="font-mono text-[10px] flex justify-between ${done?'text-emerald-600 dark:text-emerald-400':on?'nx-cyan':'nx-muted'}"><span>0${i+1}</span><span>${done?'SELESAI':i===reach?'SEKARANG':'NANTI'}</span></div><div class="text-sm font-semibold mt-1">${n}</div></button>`}).join('')}</div>
+ <div class="nx-surface hud-card p-5 space-y-4">${label('// '+names[S.step])}${body}</div>`}
+
+function records(){
+ const rows=inDiv(R).filter(r=>!S.res||(S.res==='POIN'?r.res[0]==='#':r.res===S.res)), meter=(t,v,s,n,c,p,u)=>`<div class="nx-surface hud-card p-4 space-y-2.5"><div class="flex items-center justify-between font-mono text-[10px] nx-muted uppercase"><span>${t}</span><span>${n} MATCH</span></div><div class="flex items-baseline justify-between"><div class="font-mono font-bold text-3xl ${c}">${v}</div><div class="font-mono text-xs">${s}</div></div>${p===null?`<div class="font-mono text-[10px] nx-gold leading-[6px]">DIHITUNG DENGAN POIN</div>`:bar(p,'to-emerald-400')}</div>`;
+ return head('04','BATTLE RECORDS &amp; WIN RATE','Hasil Scrim &amp; Analitik Win Rate','text-emerald-600 dark:text-emerald-400')+
+ `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">${meter('WARFARE + DETONATION','50%','2W · 1L · 1D',4,'text-emerald-600 dark:text-emerald-400',50)}${meter('WARFARE (20+5)','50%','1W · 0L · 1D',2,'nx-cyan',50)}${meter('DETONATION (5+2)','50%','1W · 1L · 0D',2,'nx-cyan',50)}${meter('OPERATION (3+2)','109','Terbaik #1',2,'nx-gold',null)}</div>
+ <div class="nx-elevated px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 font-mono text-xs"><div class="flex flex-wrap items-center gap-2"><span class="nx-muted">HASIL:</span>${['SEMUA','WIN','LOSS','DRAW','POIN'].map((t,i)=>`<button onclick="S.res='${i?t:''}';draw()" class="px-2 py-0.5 tap nx-btn border ${(S.res||'SEMUA')!==t?'border-transparent nx-muted':'bg-[#22d3ee]/15 nx-cyan border-[#22d3ee]/45'}">${t}</button>`).join('')}</div><input aria-label="Cari lawan" placeholder="Cari lawan" class="nx-surface nx-btn px-3 py-1.5 w-full sm:w-52 bg-transparent"></div>
+ <div class="nx-surface hud-card hidden md:block"><table class="w-full text-left text-xs"><thead><tr class="border-b nx-border font-mono text-[10px] uppercase nx-muted">${['Tanggal (WIB)','Divisi','Tim LX','Lawan','Map','Skor','Hasil','Media / VOD'].map((h,i)=>`<th class="p-3.5 ${i===7?'text-right':''}">${h}</th>`).join('')}</tr></thead><tbody class="divide-y nx-div">${rows.map(r=>`<tr class="hover:bg-slate-100/50 dark:hover:bg-[#111625]/50"><td class="p-3.5 font-mono text-[11px] nx-muted">${r.date}</td><td class="p-3.5 font-mono font-bold uppercase ${DIV[r.d][2]}">${r.d}</td><td class="p-3.5 font-medium">${r.team}</td><td class="p-3.5 font-bold">${r.opp}</td><td class="p-3.5 nx-muted">${r.map}</td><td class="p-3.5 font-mono font-bold">${r.score}</td><td class="p-3.5"><span class="px-2 py-0.5 rounded font-mono text-[10px] font-bold ${rc(r.res)}">${r.res}</span></td><td class="p-3.5 text-right font-mono text-[11px]">${r.media?`<button class="nx-cyan hover:underline">Lihat ${r.media} media →</button>`:'<span class="nx-muted">—</span>'}</td></tr>`).join('')}</tbody></table></div>
+ <div class="md:hidden space-y-3">${rows.map(r=>`<div class="nx-surface hud-card p-4 space-y-2"><div class="flex justify-between">${dchip(r.d)}<span class="px-2 py-0.5 rounded font-mono text-[10px] font-bold ${rc(r.res)}">${r.res}</span></div><div class="flex justify-between items-baseline"><span class="text-sm font-bold">vs ${r.opp}</span><span class="font-mono font-bold">${r.score}</span></div><div class="flex justify-between items-center font-mono text-[10px] nx-muted"><span>${r.date} · ${r.map}</span>${r.media?`<button class="nx-cyan tap">Lihat ${r.media} media →</button>`:''}</div></div>`).join('')}</div>`}
+
+const later=()=>{const m=MOD.find(x=>x[0]===S.view);return head(m[1],m[3],m[2],'nx-cyan')+`<div class="nx-surface hud-card p-8 text-center"><div class="font-mono text-xs nx-cyan">BELUM ADA DI MOCKUP INI</div><div class="font-bold mt-1">Modul ini dirancang di tahap berikutnya</div></div>`};
+const MOD=[['lobby','01','Lobby &amp; Command Hub','LOBBY','CORE HUB','nx-cyan'],['scrim','02','Scrim Center &amp; RSVP','SCRIM','OPERATIONS','nx-gold'],['calendar','03','Jadwal LX (WIB)','JADWAL LX','OPERATIONS','nx-cyan'],['records','04','Battle Records &amp; WR','RECORDS','OPERATIONS','text-emerald-600 dark:text-emerald-400'],['roster','05','Roster &amp; Tim','ROSTER','PEOPLE &amp; ROSTER','nx-cyan'],['accounts','06','Akun &amp; Pengurus','AKUN','PEOPLE &amp; ROSTER','nx-gold',1],['public','07','Konten Publik','KONTEN PUBLIK','PUBLIC &amp; GOVERNANCE','nx-cyan',1],['system','08','Sistem','SISTEM','PUBLIC &amp; GOVERNANCE','text-amber-600 dark:text-amber-400',1]];
+function draw(){
+ const cur=S.view==='match'?'scrim':S.view, mods=MOD.filter(m=>adm()||!m[6]);
+ $('#rail').innerHTML=[...new Set(mods.map(m=>m[4]))].map(g=>`<div><div class="nx-muted mb-1.5 px-2 font-mono text-[10px] tracking-[0.18em] uppercase">${g}</div><nav class="space-y-0.5">${mods.filter(m=>m[4]===g).map(m=>`<button onclick="go('${m[0]}');rail(0)" class="xmb-item tap ${cur===m[0]?'active':''} nx-btn flex w-full items-center gap-2.5 border-l-2 border-transparent px-2.5 py-2 text-left hover:bg-slate-200/50 dark:hover:bg-[#111625]"><span class="${m[5]} w-7 font-mono text-[10px]">${m[1]}</span><span class="text-xs font-medium">${m[2]}</span></button>`).join('')}</nav></div>`).join('');
+ $('#tiles').innerHTML=[['lobby','Lobby'],['scrim','Scrim'],['calendar','Jadwal LX'],['roster','Roster']].map(t=>`<button onclick="go('${t[0]}')" class="nx-btn px-2.5 py-1 text-xs font-medium ${cur===t[0]?'bg-[#22d3ee]/15 nx-cyan':'nx-muted hover:text-current'}">${t[1]}</button>`).join('');
+ $('#strip').style.display=['lobby','scrim','records','roster','calendar'].includes(S.view)?'':'none'; const hh=$('header').offsetHeight; $('#side').style.top=hh+'px'; $('#side').style.height=`calc(100vh - ${hh}px)`;
+ $('#pills').innerHTML=`<span class="nx-muted mr-1 font-mono text-[10px] uppercase hidden sm:inline">DIVISION SCOPE:</span>`+['all',...Object.keys(DIV)].map(d=>`<button onclick="S.div='${d}';draw()" class="nx-btn border px-2.5 py-1 tap font-mono text-[11px] ${S.div===d?'border-[#22d3ee]/45 bg-[#22d3ee]/15 font-semibold nx-cyan':'nx-muted border-transparent hover:border-[#22d3ee]/40'}">${d==='all'?'ALL DIVISIONS':`${d.toUpperCase()} <span class="${d==='operation'?'nx-gold':'opacity-70'}">(${DIV[d][1]})</span>`}</button>`).join('');
+ $('#role').textContent=$('#role2').textContent=S.role.toUpperCase(); $('#banner').classList.toggle('hidden',S.role==='superadmin'); $('#asrole').textContent=S.role.toUpperCase(); $('#rs').value=S.role;
+ $('#page').innerHTML=({lobby,scrim,match,records}[S.view]||later)();
+}
+const rail=o=>{$('#side').classList.toggle('-translate-x-full',!o);$('#back').classList.toggle('hidden',!o)};
+let left=8075;setInterval(()=>{left--;const t=[left/3600|0,(left/60|0)%60,left%60].map(n=>String(n).padStart(2,'0')).join(':');document.querySelectorAll('.cd').forEach(e=>e.textContent=t)},1000);
+draw();
+</script></body></html>
