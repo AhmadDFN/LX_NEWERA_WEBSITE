@@ -27,7 +27,7 @@ it('uses the override rather than the default interval at the RSVP boundary', fu
     $this->actingAs($this->manager)->putJson($this->path.'/schedule', $this->payload + [
         'start_game_at' => '2027-01-01T00:02', 'override_reason' => 'Batas pertandingan',
     ])->assertOk();
-    $this->get('/scrims')->assertInertia(fn (Assert $page) => $page->where('featured.start_game_wib', '00:02'));
+    $this->get('/scrims')->assertInertia(fn (Assert $page) => $page->where('matches.data.0.start_game_wib', '00:02'));
     $url = route('scrims.rsvp', $this->match);
     $this->travelTo(now()->parse('2026-12-31 17:01:59 UTC'));
     $this->postJson($url, ['status' => 'IN'])->assertRedirect();

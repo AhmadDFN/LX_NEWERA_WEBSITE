@@ -98,7 +98,6 @@ class ScrimBuilder
                         'value' => (string) $contact->value,
                     ])->all(),
             ],
-            'boardUrl' => route('management.scrims.index'),
             'storeUrl' => route('management.scrims.store'),
             'updateUrlTemplate' => route('management.scrims.update', ['match' => 0]),
         ];

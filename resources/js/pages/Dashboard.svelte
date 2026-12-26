@@ -7,16 +7,18 @@
 </script>
 
 <script lang="ts">
-    import { Link, router } from '@inertiajs/svelte';
+    import { Link, page, router } from '@inertiajs/svelte';
     import AppHead from '@/components/AppHead.svelte';
-    import PageHeader from '@/components/dashboard/PageHeader.svelte';
     import AgendaPanel from '@/components/lobby/AgendaPanel.svelte';
     import type { AgendaItem } from '@/components/lobby/AgendaPanel.svelte';
     import DivisionCard from '@/components/lobby/DivisionCard.svelte';
     import type { DivisionStats } from '@/components/lobby/DivisionCard.svelte';
-    import NextMatchPanel from '@/components/lobby/NextMatchPanel.svelte';
-    import type { NextMatch } from '@/components/lobby/NextMatchPanel.svelte';
-    import { winRate } from '@/lib/battlePerformance';
+    import MatchHero from '@/components/nexus/MatchHero.svelte';
+    import PageHead from '@/components/nexus/PageHead.svelte';
+    import LiveRsvp from '@/components/scrims/LiveRsvp.svelte';
+    import type { MatchSummary } from '@/components/scrims/match';
+    import { outcomeTones, winRate } from '@/lib/battlePerformance';
+    import type { Outcome } from '@/lib/battlePerformance';
 
     type Result = {
         id: number;
@@ -25,11 +27,14 @@
         date: string | null;
         score_for: number | null;
         score_against: number | null;
-        result: 'win' | 'loss' | 'draw' | 'points';
+        result: Outcome;
         points: number | null;
+        placements: number[];
+        maps?: string[];
     };
 
     let {
+        division = null,
         summary,
         divisionsStats = [],
         recentResults = [],
@@ -42,6 +47,7 @@
         pendingWork = null,
         pathways = null,
     }: {
+        division?: string | null;
         summary: {
             members: number;
             teams: number;
@@ -50,13 +56,13 @@
         };
         divisionsStats?: DivisionStats[];
         recentResults?: Result[];
-        nextMatch?: NextMatch | null;
+        nextMatch?: MatchSummary | null;
         briefing?: { label: string; text: string }[];
         rosterSummary?: { active: number; published: number } | null;
         agenda?: AgendaItem[];
         myTeams?: { division: string; name: string }[];
         recentActivity?: AgendaItem[];
-        pendingWork?: { negotiations: number; unplaced: number } | null;
+        pendingWork?: { plan: number; result: number; unplaced: number } | null;
         pathways?: {
             competitive: number;
             casual: number;
@@ -64,10 +70,6 @@
         } | null;
     } = $props();
 
-    const today = new Intl.DateTimeFormat('id-ID', {
-        dateStyle: 'full',
-        timeZone: 'Asia/Jakarta',
-    }).format(new Date());
     const shortDate = new Intl.DateTimeFormat('id-ID', {
         day: 'numeric',
         month: 'short',
@@ -75,49 +77,115 @@
     });
     const note = (label: string) =>
         briefing.find((item) => item.label === label)?.text.replace(/\.$/, '');
-    // Operation is scored by points, so it never enters the combined win rate.
-    const combined = $derived(
-        winRate(
-            divisionsStats
-                .filter((division) => division.slug !== 'operation')
-                .reduce(
-                    (total, division) => ({
-                        played: total.played + division.played,
-                        wins: total.wins + division.wins,
-                    }),
-                    { played: 0, wins: 0 },
-                ),
+    const scoped = (path: string, params: Record<string, string> = {}) => {
+        const query = new URLSearchParams(params);
+
+        if (division) {
+            query.set('division', division);
+        }
+
+        return query.size ? `${path}?${query}` : path;
+    };
+    const quotas = $derived(
+        new Map(
+            (page.props.divisionQuotas ?? []).map((quota) => [
+                quota.slug,
+                `${quota.starter}+${quota.substitute}`,
+            ]),
         ),
     );
-    const figures = $derived([
-        ['Member', summary.members],
-        ['Tim', summary.teams],
-        ['Pertandingan', summary.matches],
-        ['Mendatang', summary.upcoming],
-        ['WR Warfare & Detonation', combined],
-    ]);
-    const tasks = $derived(
+    // Operation is scored by points, so it never enters a win rate.
+    const record = $derived(
+        divisionsStats
+            .filter((stats) => stats.slug !== 'operation')
+            .reduce(
+                (total, stats) => ({
+                    played: total.played + stats.played,
+                    wins: total.wins + stats.wins,
+                    losses: total.losses + stats.losses,
+                    draws: total.draws + stats.draws,
+                }),
+                { played: 0, wins: 0, losses: 0, draws: 0 },
+            ),
+    );
+    const operation = $derived(
+        divisionsStats.find((stats) => stats.slug === 'operation'),
+    );
+
+    type Tile = {
+        code: string;
+        tone: string;
+        value: string | number;
+        title: string;
+        note: string;
+        href: string;
+    };
+    const tiles = $derived<Tile[]>(
         pendingWork
             ? [
                   {
-                      count: pendingWork.negotiations,
-                      label: 'negosiasi scrim perlu ditinjau',
-                      href: '/management/scrims',
+                      code: 'Jadwal',
+                      tone: 'gold',
+                      value: pendingWork.plan,
+                      title: 'Belum dijadwalkan',
+                      note: 'Tinjau bid dan jadwalkan',
+                      href: scoped('/scrims', { tab: 'plan' }),
                   },
                   {
-                      count: pendingWork.unplaced,
-                      label: 'pemain aktif belum punya divisi',
+                      code: 'Hasil',
+                      tone: 'emerald',
+                      value: pendingWork.result,
+                      title: 'Hasil belum final',
+                      note: 'Isi skor lalu finalisasi',
+                      href: scoped('/scrims', { tab: 'result' }),
+                  },
+                  {
+                      code: 'Roster',
+                      tone: 'cyan',
+                      value: pendingWork.unplaced,
+                      title: 'Pemain belum berdivisi',
+                      note: 'Tempatkan ke tim',
                       href: '/management/roster?tab=placement',
                   },
-              ].filter((task) => task.count > 0)
-            : [],
+              ].filter((tile) => tile.value > 0)
+            : [
+                  {
+                      code: 'Tim',
+                      tone: 'cyan',
+                      value: '',
+                      title:
+                          myTeams.map((team) => team.name).join(', ') ||
+                          'Belum masuk tim',
+                      note:
+                          myTeams.map((team) => team.division).join(', ') ||
+                          'Lihat roster Luxury Elite',
+                      href: '/roster',
+                  },
+                  {
+                      code: 'RSVP',
+                      tone: 'gold',
+                      value: nextMatch?.rsvp?.mine ?? '',
+                      title: nextMatch?.rsvp
+                          ? nextMatch.rsvp.mine
+                              ? 'RSVP sudah dijawab'
+                              : 'RSVP belum dijawab'
+                          : 'Tidak ada RSVP dibuka',
+                      note:
+                          nextMatch?.rsvp && nextMatch.rsvp_deadline_wib
+                              ? `Ditutup ${nextMatch.rsvp_deadline_wib} WIB`
+                              : 'Lihat jadwal scrim',
+                      href: scoped('/scrims'),
+                  },
+                  {
+                      code: 'Agenda',
+                      tone: 'emerald',
+                      value: parseInt(note('Agenda 7 Hari') ?? '') || 0,
+                      title: 'Agenda 7 hari ke depan',
+                      note: 'Buka Jadwal LX',
+                      href: '/calendar',
+                  },
+              ],
     );
-    const outcomes = {
-        win: 'Menang',
-        loss: 'Kalah',
-        draw: 'Seri',
-        points: 'Poin',
-    };
 
     const polling = $derived(Boolean(nextMatch?.rsvp));
     $effect(() => {
@@ -133,185 +201,226 @@
 
         return () => poll.stop();
     });
-    const textLink =
-        'inline-flex min-h-11 items-center text-sm font-medium text-[var(--nexus-cyan)] hover:underline focus-visible:outline-2 focus-visible:outline-[var(--nexus-cyan)]';
 </script>
 
 <AppHead title="Lobby — LX NEXUS" />
 
+{#snippet create()}
+    {#key division}<Link
+            href={scoped('/management/scrims/builder')}
+            class="nx-btn nx-btn-gold self-start sm:self-auto"
+            >+ Request / Buat Scrim</Link
+        >{/key}
+{/snippet}
+
 <div class="min-w-0 space-y-6 [overflow-wrap:anywhere]">
-    {#snippet request()}
-        <Link
-            href="/management/scrims/builder"
-            class="inline-flex min-h-11 items-center rounded-lg bg-[#d4af37] px-5 text-sm font-semibold text-slate-950 transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nexus-cyan)] motion-safe:active:scale-[0.98]"
-            >Request Scrim</Link
-        >
-    {/snippet}
-    <PageHeader
-        title="Lobby"
-        meta={`${today} WIB`}
-        actions={pendingWork ? request : undefined}
+    <PageHead
+        code="01"
+        eyebrow="Lobby & Command Hub"
+        title="Luxury Elite Tactical Overview"
+        actions={pendingWork ? create : undefined}
     />
 
-    <NextMatchPanel match={nextMatch} />
-
-    <dl class="flex flex-wrap gap-x-8 gap-y-3 text-sm">
-        {#each figures as [label, value] (label)}
-            <div class="flex items-baseline gap-2">
-                <dt class="text-[var(--nexus-text-secondary)]">{label}</dt>
-                <dd class="font-medium tabular-nums">{value}</dd>
+    {#if nextMatch}
+        {#snippet footer()}
+            <p class="nx-data text-[var(--nexus-text-muted)]">
+                {#if division === 'operation'}
+                    Poin Operation: <strong class="text-[var(--nexus-gold)]"
+                        >{operation?.played ? operation.points : '—'}</strong
+                    >
+                {:else}
+                    Win Rate {division ?? 'Warfare & Detonation'}:
+                    <strong class="text-[var(--nexus-emerald)]"
+                        >{winRate(record)}</strong
+                    >{#if record.played}&nbsp;<span class="inline-block"
+                            >({record.wins}W - {record.losses}L - {record.draws}D)</span
+                        >{/if}
+                {/if}
+            </p>
+            <div class="flex min-w-0 flex-wrap items-center gap-3">
+                {#if nextMatch?.rsvp}
+                    <span
+                        class="nx-data text-[11px] text-[var(--nexus-text-muted)]"
+                        >RSVP ANDA{nextMatch.rsvp.mine
+                            ? ''
+                            : ' · BELUM DIJAWAB'}:</span
+                    >
+                    <LiveRsvp
+                        matchId={nextMatch.id}
+                        response={nextMatch.rsvp}
+                        primary
+                    />
+                {/if}
+                {#key nextMatch?.id}<Link
+                        href={pendingWork
+                            ? `/management/scrims/${nextMatch?.id}`
+                            : `/calendar?date=${nextMatch?.calendar_date}&event=${nextMatch?.calendar_event_id}`}
+                        class="nx-btn"
+                        >{pendingWork ? 'Kelola match' : 'Lihat jadwal'}</Link
+                    >{/key}
             </div>
-        {/each}
-    </dl>
+        {/snippet}
+        <MatchHero match={nextMatch} heading="Upcoming scrim" {footer} />
+    {:else}
+        <section
+            class="nx-card nx-hero flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6"
+            data-state="empty"
+            aria-labelledby="next-match-heading"
+        >
+            <div class="min-w-0">
+                <h2 id="next-match-heading" class="text-lg font-bold">
+                    Belum ada scrim terjadwal
+                </h2>
+                <p class="mt-1 text-sm text-[var(--nexus-text-muted)]">
+                    Match terkonfirmasi tampil di sini beserta hitung mundur dan
+                    RSVP.
+                </p>
+            </div>
+            <Link href="/calendar" class="nx-btn">Buka Jadwal LX</Link>
+        </section>
+    {/if}
 
     {#if divisionsStats.length}
         <section
             aria-label="Divisi"
-            class="grid gap-4 md:grid-cols-2 xl:grid-cols-3"
+            class={['grid gap-4', !division && 'md:grid-cols-3']}
         >
             {#each divisionsStats as stats (stats.slug)}
-                <DivisionCard {stats} />
+                <DivisionCard {stats} quota={quotas.get(stats.slug)} />
             {/each}
         </section>
     {/if}
 
-    <div class="grid gap-4 lg:grid-cols-2">
-        {#if pendingWork}
-            <section
-                class="lx-nexus-panel min-w-0 p-5"
-                aria-labelledby="work-heading"
-            >
-                <h2 id="work-heading" class="font-medium">Perlu ditindak</h2>
-                {#if tasks.length}
-                    <ul
-                        class="mt-3 divide-y divide-[var(--nx-hairline)] text-sm"
+    <div class="grid gap-5 lg:grid-cols-3">
+        <div class="min-w-0 space-y-5 lg:col-span-2">
+            <section class="space-y-3" aria-labelledby="work-heading">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h2 id="work-heading" class="nx-label">
+                        // {pendingWork ? 'Perlu ditindak' : 'Untuk Anda'}
+                    </h2>
+                    <p
+                        class="nx-data text-[11px] text-[var(--nexus-cyan)] uppercase"
                     >
-                        {#each tasks as task (task.href)}
-                            <li>
-                                <Link
-                                    href={task.href}
-                                    class="flex min-h-14 items-center gap-4 py-2 hover:text-[var(--nexus-cyan)] focus-visible:outline-2 focus-visible:outline-[var(--nexus-cyan)]"
-                                >
-                                    <span
-                                        class="min-w-8 text-xl font-medium tabular-nums"
-                                        >{task.count}</span
+                        {summary.members} member · {summary.teams} tim · {summary.matches}
+                        match
+                    </p>
+                </div>
+                {#if tiles.length}
+                    <ul class="grid gap-3 sm:grid-cols-3">
+                        {#each tiles as tile, index (tile.code)}
+                            <li class="min-w-0">
+                                {#key tile.href}<Link
+                                        href={tile.href}
+                                        class="nx-tile nx-lift block h-full p-3.5"
                                     >
-                                    <span>{task.label}</span>
-                                </Link>
+                                        <span
+                                            class="nx-tone flex items-start justify-between gap-2 font-mono"
+                                            data-tone={tile.tone}
+                                        >
+                                            <span class="text-[11px] uppercase"
+                                                >0{index + 1} // {tile.code}</span
+                                            >
+                                            <span
+                                                class="text-xl leading-none font-bold"
+                                                >{tile.value}</span
+                                            >
+                                        </span>
+                                        <span
+                                            class="mt-1 block text-sm font-semibold"
+                                            >{tile.title}</span
+                                        >
+                                        <span
+                                            class="mt-0.5 block text-xs text-[var(--nexus-text-muted)]"
+                                            >{tile.note}</span
+                                        >
+                                    </Link>{/key}
                             </li>
                         {/each}
                     </ul>
-                {:else}<p
-                        class="mt-3 py-3 text-sm text-[var(--nexus-text-secondary)]"
+                {:else}
+                    <p
+                        class="nx-tile p-3.5 text-sm text-[var(--nexus-text-muted)]"
                     >
                         Tidak ada tugas menunggu
+                    </p>
+                {/if}
+            </section>
+            <AgendaPanel upcoming={agenda} recent={recentActivity} />
+        </div>
+
+        <div class="min-w-0 space-y-5">
+            <section
+                class="nx-card min-w-0 space-y-3 p-4"
+                aria-labelledby="results-heading"
+            >
+                <div class="flex items-center justify-between gap-3">
+                    <h2 id="results-heading" class="nx-label">Hasil terbaru</h2>
+                    {#key division}<Link
+                            href={scoped('/battle-records')}
+                            class="nx-data -my-3 inline-flex min-h-11 items-center text-[11px] text-[var(--nexus-cyan)] hover:underline"
+                            >Lihat semua →</Link
+                        >{/key}
+                </div>
+                {#if recentResults.length}
+                    <ul class="space-y-2.5">
+                        {#each recentResults as result (result.id)}
+                            <li
+                                class="nx-raised flex items-center justify-between gap-2 p-2.5"
+                            >
+                                <span class="min-w-0">
+                                    <span class="block text-sm font-bold"
+                                        >vs {result.opponent || 'Lawan'}</span
+                                    >
+                                    <span
+                                        class="nx-data block text-[11px] text-[var(--nexus-text-muted)] uppercase"
+                                        >{[
+                                            result.division,
+                                            result.maps?.join(', ') ||
+                                                (result.date &&
+                                                    shortDate.format(
+                                                        new Date(result.date),
+                                                    )),
+                                        ]
+                                            .filter(Boolean)
+                                            .join(' · ')}</span
+                                    >
+                                </span>
+                                <span
+                                    class="nx-chip"
+                                    data-tone={outcomeTones[result.result]}
+                                    >{result.result === 'points'
+                                        ? `#${Math.min(...result.placements)} ${result.points} poin`
+                                        : `${result.result} ${result.score_for} – ${result.score_against}`}</span
+                                >
+                            </li>
+                        {/each}
+                    </ul>
+                {:else}<p class="text-sm text-[var(--nexus-text-muted)]">
+                        Belum ada hasil final
                     </p>{/if}
             </section>
-        {/if}
-
-        <section
-            class={[
-                'lx-nexus-panel min-w-0 p-5',
-                !pendingWork && 'lg:col-span-2',
-            ]}
-            aria-labelledby="results-heading"
-        >
-            <div class="flex min-h-6 items-center justify-between gap-3">
-                <h2 id="results-heading" class="font-medium">Hasil terbaru</h2>
-                {#if recentResults.length}<Link
-                        href="/battle-records"
-                        class={`${textLink} -my-2.5`}>Lihat semua</Link
-                    >{/if}
-            </div>
-            {#if recentResults.length}
-                <ul class="mt-3 divide-y divide-[var(--nx-hairline)] text-sm">
-                    {#each recentResults as result (result.id)}
-                        <li
-                            class="flex min-h-14 items-center justify-between gap-4 py-2"
-                        >
-                            <span class="min-w-0">
-                                <span class="block font-medium"
-                                    >{result.opponent || 'Lawan'}</span
-                                >
-                                <span
-                                    class="block text-[var(--nexus-text-secondary)]"
-                                    >{divisionsStats.find(
-                                        (d) => d.slug === result.division,
-                                    )?.name ?? result.division}{result.date
-                                        ? `, ${shortDate.format(new Date(result.date))}`
-                                        : ''}</span
-                                >
-                            </span>
-                            <span class="shrink-0 text-right">
-                                <span
-                                    class="block text-[var(--nexus-text-secondary)]"
-                                    >{outcomes[result.result]}</span
-                                >
-                                <span
-                                    class="block font-mono text-base font-medium"
-                                    >{result.result === 'points'
-                                        ? result.points
-                                        : `${result.score_for}–${result.score_against}`}</span
-                                >
-                            </span>
-                        </li>
-                    {/each}
-                </ul>
-            {:else}<p
-                    class="mt-3 py-3 text-sm text-[var(--nexus-text-secondary)]"
-                >
-                    Belum ada hasil final
-                </p>{/if}
-        </section>
-    </div>
-
-    <div class="grid gap-4 lg:grid-cols-[2fr_1fr]">
-        <AgendaPanel
-            upcoming={agenda}
-            recent={recentActivity}
-            week={note('Agenda 7 Hari')}
-        />
-        <section
-            class="lx-nexus-panel min-w-0 p-5"
-            aria-labelledby="roster-heading"
-        >
-            <h2 id="roster-heading" class="font-medium">
-                {myTeams.length ? 'Tim saya' : 'Roster aktif'}
-            </h2>
-            {#if myTeams.length}
-                <ul class="mt-3 space-y-3">
-                    {#each myTeams as team (`${team.division}-${team.name}`)}
-                        <li>
-                            <span class="block font-medium">{team.name}</span>
-                            <span
-                                class="text-sm text-[var(--nexus-text-secondary)]"
-                                >{team.division}</span
-                            >
-                        </li>
-                    {/each}
-                </ul>
-            {:else}
-                <p class="mt-3 text-3xl font-medium tabular-nums">
-                    {rosterSummary?.active ?? '—'}
-                </p>
-                <p class="mt-1 text-sm text-[var(--nexus-text-secondary)]">
-                    {rosterSummary
-                        ? `${rosterSummary.published} tampil di roster publik`
-                        : 'Data roster belum tersedia'}
-                </p>
-            {/if}
-            <dl
-                class="mt-4 space-y-2 border-t border-[var(--nx-hairline)] pt-4 text-sm"
+            <section
+                class="nx-card min-w-0 space-y-3 p-4"
+                aria-labelledby="roster-heading"
             >
-                {#each [...(pathways ? [['Competitive', pathways.competitive], ['Casual', pathways.casual], ['Trial', pathways.trial]] : []), ['Rekrutmen', note('Rekrutmen') ?? '—']] as [label, value] (label)}
-                    <div class="flex justify-between gap-3">
-                        <dt class="text-[var(--nexus-text-secondary)]">
-                            {label}
-                        </dt>
-                        <dd class="font-medium tabular-nums">{value}</dd>
-                    </div>
-                {/each}
-            </dl>
-        </section>
+                <div class="flex items-center justify-between gap-3">
+                    <h2 id="roster-heading" class="nx-label">Roster aktif</h2>
+                    <span
+                        class="font-mono text-xl font-bold text-[var(--nexus-cyan)]"
+                        >{rosterSummary?.active ?? '—'}</span
+                    >
+                </div>
+                <dl class="nx-data space-y-3">
+                    {#each [...(pathways ? [['Competitive', pathways.competitive], ['Casual', pathways.casual], ['Trial', pathways.trial]] : []), ['Tampil di roster publik', rosterSummary?.published ?? '—'], ['Rekrutmen', note('Rekrutmen') ?? '—']] as [label, value] (label)}
+                        <div class="flex justify-between gap-3">
+                            <dt class="text-[var(--nexus-text-muted)]">
+                                {label}
+                            </dt>
+                            <dd class="font-bold">{value}</dd>
+                        </div>
+                    {/each}
+                </dl>
+            </section>
+        </div>
     </div>
 </div>

@@ -10,369 +10,433 @@
 </script>
 
 <script lang="ts">
-    import { Link, router } from '@inertiajs/svelte';
-    import ArrowUpRight from 'lucide-svelte/icons/arrow-up-right';
-
-    import Crosshair from 'lucide-svelte/icons/crosshair';
-    import Flame from 'lucide-svelte/icons/flame';
-
-    import Shield from 'lucide-svelte/icons/shield';
-
+    import { Link, page, router } from '@inertiajs/svelte';
     import AppHead from '@/components/AppHead.svelte';
+    import DivisionChip from '@/components/nexus/DivisionChip.svelte';
+    import PageHead from '@/components/nexus/PageHead.svelte';
+    import Readiness from '@/components/nexus/Readiness.svelte';
+    import StatusChip, {
+        statusLabels,
+    } from '@/components/nexus/StatusChip.svelte';
+    import CloseMatch from '@/components/scrims/CloseMatch.svelte';
     import LiveRsvp from '@/components/scrims/LiveRsvp.svelte';
-    import type { ResponseSummary } from '@/components/scrims/LiveRsvp.svelte';
-    import { context, scrimLink } from '@/components/scrims/navigation';
-    import ScrimAdminTabs from '@/components/scrims/ScrimAdminTabs.svelte';
+    import { matchName, matchTime, rsvpState } from '@/components/scrims/match';
+    import type { MatchSummary } from '@/components/scrims/match';
 
-    type MatchSummary = {
-        id: number;
-        status: string;
-        opponent: string;
-        team: string;
-        division: { slug: string; name: string };
-        series: string;
-        date_wib: string;
-        open_room_wib: string;
-        start_game_wib: string;
-        rsvp_deadline_wib: string | null;
-        calendar_event_id: number | null;
-        rsvp?: ResponseSummary | null;
-        calendar_date: string | null;
+    type Tab = 'next' | 'plan' | 'result' | 'all';
+    type Row = MatchSummary & {
+        created_wib?: string | null;
+        reason?: string | null;
     };
-
-    type NegotiationSummary = {
-        id: number;
-        status: string;
-        opponent: string;
-        division: string;
-    };
-
     let {
-        divisions = [],
-        activeDivision = null,
-        featured = null,
-        upcoming = [],
-        recentResults = [],
-        negotiations = [],
-        canManage = false,
+        tab,
+        counts,
+        matches,
+        filters,
+        canManage,
     }: {
-        divisions?: { slug: string; name: string }[];
-        activeDivision?: string | null;
-        featured?: MatchSummary | null;
-        upcoming?: MatchSummary[];
-        recentResults?: MatchSummary[];
-        negotiations?: NegotiationSummary[];
-        canManage?: boolean;
+        tab: Tab;
+        counts: { next: number; plan: number; result: number } | null;
+        matches: {
+            data: Row[];
+            total: number;
+            current_page: number;
+            last_page: number;
+            prev_page_url: string | null;
+            next_page_url: string | null;
+        };
+        filters: { q: string; status: string | null };
+        canManage: boolean;
     } = $props();
 
-    const polling = $derived(upcoming.some((item) => item.rsvp));
+    const division = $derived(
+        new URLSearchParams(page.url.split('?')[1]).get('division'),
+    );
+    const address = (path: string, params: Record<string, string>) => {
+        const query = new URLSearchParams(params);
+
+        if (division) {
+            query.set('division', division);
+        }
+
+        return query.size ? `${path}?${query}` : path;
+    };
+    const tabs = $derived<{ id: Tab; label: string; count?: number }[]>([
+        { id: 'next', label: 'Mendatang & RSVP', count: counts?.next },
+        { id: 'plan', label: 'Belum Dijadwalkan', count: counts?.plan },
+        { id: 'result', label: 'Perlu Hasil', count: counts?.result },
+        { id: 'all', label: 'Semua Match' },
+    ]);
+    const empty = $derived(
+        {
+            next: 'Belum ada scrim terjadwal',
+            plan: 'Tidak ada match yang menunggu jadwal',
+            result: 'Semua hasil sudah final',
+            all:
+                filters.q || filters.status
+                    ? 'Tidak ada match yang cocok'
+                    : 'Belum ada match',
+        }[tab],
+    );
+    const manage = (match: Row, step?: string) =>
+        `/management/scrims/${match.id}${step ? `?step=${step}` : ''}`;
+    const calendar = (match: Row) =>
+        `/calendar?date=${match.calendar_date}&event=${match.calendar_event_id}`;
+
+    let closing = $state<number | null>(null);
+    // Kept here because a match that someone else closed takes its card along.
+    let refused = $state<{ id: number; name: string; messages: string[] }>();
+    const orphaned = $derived(
+        refused?.messages.length &&
+            !matches.data.some((match) => match.id === refused?.id)
+            ? refused
+            : undefined,
+    );
+
+    const polling = $derived(matches.data.some((match) => match.rsvp));
     $effect(() => {
         if (!polling) {
             return;
         }
 
-        const poll = router.poll(15000, { only: ['featured', 'upcoming'] });
+        const poll = router.poll(
+            15000,
+            { only: ['matches'] },
+            { background: 'pause' },
+        );
 
         return () => poll.stop();
     });
 
-    function filterLink(slug?: string) {
-        const params = context();
+    function search(event: SubmitEvent & { currentTarget: HTMLFormElement }) {
+        event.preventDefault();
+        const form = new FormData(event.currentTarget);
+        const params: Record<string, string> = { tab: 'all' };
 
-        if (slug) {
-            params.set('division', slug);
-        } else {
-            params.delete('division');
+        for (const key of ['q', 'status']) {
+            const value = String(form.get(key) ?? '').trim();
+
+            if (value) {
+                params[key] = value;
+            }
         }
 
-        return params.size ? `/scrims?${params}` : '/scrims';
+        router.get(address('/scrims', params), {}, { preserveScroll: true });
     }
-
-    const modeStyle = (slug: string) =>
-        slug === 'warfare'
-            ? {
-                  border: 'border-l-4 border-l-[var(--nexus-warfare)]',
-                  icon: Crosshair,
-                  color: 'text-[var(--nexus-warfare)]',
-              }
-            : slug === 'detonation'
-              ? {
-                    border: 'border-l-4 border-l-[var(--nexus-detonation)]',
-                    icon: Flame,
-                    color: 'text-[var(--nexus-detonation)]',
-                }
-              : {
-                    border: 'border-l-4 border-l-[var(--nexus-operation)]',
-                    icon: Shield,
-                    color: 'text-[var(--nexus-operation)]',
-                };
+    const textLink =
+        'nx-data inline-flex min-h-11 shrink-0 items-center text-[var(--nexus-cyan)] hover:underline md:min-h-0';
 </script>
 
 <AppHead title="Scrim Center — LX NEXUS" />
 
-<div class="min-w-0 space-y-4 [overflow-wrap:anywhere]">
-    {#if canManage}<ScrimAdminTabs active="overview" />{/if}
-    <div class="space-y-6">
-        <div
-            class="grid grid-cols-2 gap-3 lg:grid-cols-4"
-            role="navigation"
-            aria-label="Filter divisi scrim"
+{#snippet create()}
+    {#key division}<Link
+            href={address('/management/scrims/builder', {})}
+            class="nx-btn nx-btn-gold self-start sm:self-auto"
+            >+ Request / Buat Scrim</Link
+        >{/key}
+{/snippet}
+
+<div class="min-w-0 space-y-6 [overflow-wrap:anywhere]">
+    <PageHead
+        code="02"
+        eyebrow="Scrim Center & RSVP"
+        title={canManage
+            ? 'Manajemen Scrim & Kehadiran Live'
+            : 'Jadwal Scrim & Kehadiran Live'}
+        tone="gold"
+        actions={canManage ? create : undefined}
+    />
+
+    {#if canManage}
+        <nav
+            aria-label="Daftar match"
+            class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap"
         >
-            <Link
-                href={filterLink()}
-                aria-current={!activeDivision ? 'page' : undefined}
-                class={`lx-nexus-panel min-w-0 aria-current:underline motion-safe:active:scale-[0.97] flex min-h-11 items-center justify-center rounded-lg px-4 py-3 text-sm font-semibold transition-colors ${!activeDivision ? 'border-[var(--nexus-gold)] text-[var(--nexus-gold)]' : 'text-[var(--nexus-text-secondary)] hover:text-[var(--nexus-text)]'}`}
-            >
-                Semua Divisi
-            </Link>
-            {#each divisions as div (div.slug)}
-                {@const style = modeStyle(div.slug)}
-                {@const Icon = style.icon}
-                <Link
-                    href={filterLink(div.slug)}
-                    aria-current={activeDivision === div.slug
-                        ? 'page'
-                        : undefined}
-                    class={`lx-nexus-panel min-w-0 aria-current:underline motion-safe:active:scale-[0.97] flex min-h-16 items-center gap-2 rounded-lg px-2 py-3 transition-colors ${style.border} ${activeDivision === div.slug ? 'ring-1 ring-[var(--nexus-gold)]' : ''}`}
-                >
-                    <Icon
-                        class={`size-5 shrink-0 ${style.color}`}
-                        aria-hidden="true"
-                    />
-                    <span class="font-semibold">{div.name}</span>
-                </Link>
+            {#each tabs as item (item.id)}
+                {#key division}<Link
+                        href={address('/scrims', { tab: item.id })}
+                        preserveScroll
+                        aria-current={tab === item.id ? 'page' : undefined}
+                        class="nx-pill"
+                        >{item.label}{item.count === undefined
+                            ? ''
+                            : ` (${item.count})`}</Link
+                    >{/key}
             {/each}
+        </nav>
+    {/if}
+
+    {#if tab === 'all'}
+        {#key `${filters.q}|${filters.status}`}
+            <form class="flex flex-wrap gap-2" role="search" onsubmit={search}>
+                <input
+                    class="nx-field sm:w-64"
+                    type="search"
+                    name="q"
+                    maxlength="100"
+                    aria-label="Cari lawan"
+                    placeholder="Cari lawan"
+                    value={filters.q}
+                />
+                <select
+                    class="nx-field min-w-0 flex-1 sm:w-48 sm:flex-none"
+                    name="status"
+                    aria-label="Status"
+                    value={filters.status ?? ''}
+                    onchange={(event) =>
+                        event.currentTarget.form?.requestSubmit()}
+                >
+                    <option value="">Semua status</option>
+                    {#each Object.entries(statusLabels) as [value, label] (value)}
+                        <option {value}>{label}</option>
+                    {/each}
+                </select>
+                <button class="nx-btn">Cari</button>
+            </form>
+        {/key}
+    {/if}
+
+    {#if orphaned}
+        <p role="alert" class="nx-raised border-[var(--nexus-red)] p-4 text-sm">
+            <strong>{orphaned.name}</strong> sudah diubah pengurus lain, jadi
+            alasan Anda tidak tersimpan. {orphaned.messages.join(' ')}
+        </p>
+    {/if}
+
+    {#if !matches.data.length}
+        <div class="nx-card p-8 text-center" data-state="empty">
+            <p class="font-bold">{empty}</p>
+            {#if division}<p
+                    class="mt-1 text-sm text-[var(--nexus-text-muted)]"
+                >
+                    Ganti divisi di bilah atas untuk melihat yang lain.
+                </p>{/if}
         </div>
-
-        <!-- Featured Match Banner -->
-        <section
-            class="lx-nexus-gold-frame space-y-4 p-6"
-            aria-labelledby="featured-scrim-heading"
-        >
-            <div class="flex flex-wrap items-center justify-between gap-2">
-                <span
-                    class="font-mono text-xs font-semibold tracking-widest text-[var(--nexus-gold)] uppercase"
+    {:else if tab === 'next'}
+        <ul class="grid gap-4 lg:grid-cols-2">
+            {#each matches.data as match (match.id)}
+                {@const state = rsvpState(match)}
+                <li
+                    class="nx-card nx-lift min-w-0 space-y-4 p-5"
+                    data-match-id={match.id}
                 >
-                    FEATURED MATCH
-                </span>
-                {#if featured}
-                    <span
-                        class="rounded border border-[var(--nexus-border)] px-2.5 py-0.5 text-xs font-medium"
+                    <div
+                        class="flex flex-wrap items-center justify-between gap-2"
                     >
-                        {featured.status}
-                    </span>
-                {/if}
-            </div>
-
-            {#if featured}
-                <div class="space-y-1">
-                    <p
-                        class="text-xs font-medium tracking-wide text-[var(--nexus-cyan)] uppercase"
-                    >
-                        {featured.division.name} · {featured.series}
-                    </p>
-                    <h1
-                        id="featured-scrim-heading"
-                        class="text-2xl font-extrabold tracking-tight sm:text-3xl"
-                    >
-                        {featured.team}
-                        <span class="text-[var(--nexus-gold)]">VS</span>
-                        {featured.opponent}
-                    </h1>
-                </div>
-                <dl
-                    class="grid grid-cols-2 gap-3 rounded-lg border border-[var(--nexus-border)] bg-[var(--nexus-glass)] p-3 text-sm sm:grid-cols-4"
-                >
-                    <div>
-                        <dt class="text-xs text-[var(--nexus-text-secondary)]">
-                            Tanggal
-                        </dt>
-                        <dd class="font-semibold">{featured.date_wib}</dd>
-                    </div>
-                    <div>
-                        <dt class="text-xs text-[var(--nexus-text-secondary)]">
-                            Open Room
-                        </dt>
-                        <dd class="font-semibold">
-                            {featured.open_room_wib} WIB
-                        </dd>
-                    </div>
-                    <div>
-                        <dt class="text-xs text-[var(--nexus-text-secondary)]">
-                            Start Game
-                        </dt>
-                        <dd class="font-semibold">
-                            {featured.start_game_wib} WIB
-                        </dd>
-                    </div>
-                    <div>
-                        <dt class="text-xs text-[var(--nexus-text-secondary)]">
-                            Seri
-                        </dt>
-                        <dd class="font-semibold">{featured.series}</dd>
-                    </div>
-                </dl>
-                <div class="flex flex-wrap gap-3">
-                    <Link
-                        href={featured.calendar_date
-                            ? `/calendar?date=${featured.calendar_date}&event=${featured.calendar_event_id}`
-                            : '/calendar'}
-                        class="motion-safe:active:scale-[0.97] inline-flex min-h-11 items-center gap-2 rounded-lg bg-[var(--nexus-gold)] px-5 py-2.5 text-sm font-semibold text-[var(--nexus-canvas)]"
-                    >
-                        <span>Detail Jadwal</span>
-                        <ArrowUpRight class="size-4" aria-hidden="true" />
-                    </Link>
-                </div>
-            {:else}
-                <div class="space-y-3" data-state="empty">
-                    <h1
-                        id="featured-scrim-heading"
-                        class="text-xl font-semibold"
-                    >
-                        Belum ada scrim terjadwal{activeDivision
-                            ? ` untuk divisi ini`
-                            : ''}
-                    </h1>
-                    {#if activeDivision}
-                        <Link
-                            href={filterLink()}
-                            class="motion-safe:active:scale-[0.97] inline-flex min-h-11 items-center text-sm font-medium text-[var(--nexus-cyan)] hover:underline"
+                        <div class="flex flex-wrap items-center gap-2">
+                            <DivisionChip
+                                slug={match.division.slug}
+                                suffix={match.series}
+                            /><StatusChip status={match.status} />
+                        </div>
+                        <span
+                            class="nx-data nx-tone text-[11px] uppercase"
+                            data-tone={state.tone}>{state.text}</span
                         >
-                            Tampilkan semua divisi
-                        </Link>
+                    </div>
+                    <div
+                        class="flex flex-wrap items-end justify-between gap-x-3"
+                    >
+                        <div class="min-w-0">
+                            <h2 class="font-bold">{matchName(match)}</h2>
+                            <p
+                                class="nx-data mt-0.5 text-[var(--nexus-text-muted)]"
+                            >
+                                {matchTime(match)}
+                            </p>
+                        </div>
+                        {#key match.calendar_date}<Link
+                                href={canManage
+                                    ? manage(match)
+                                    : calendar(match)}
+                                class={textLink}
+                                >{canManage ? 'Kelola' : 'Lihat di Jadwal LX'} →<span
+                                    class="sr-only"
+                                >
+                                    {matchName(match)}</span
+                                ></Link
+                            >{/key}
+                    </div>
+                    <Readiness {match} />
+                    {#if match.rsvp}
+                        <div
+                            class="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--nx-hairline)] pt-3"
+                        >
+                            <span
+                                class="nx-data text-[11px] text-[var(--nexus-text-muted)]"
+                                >STATUS RSVP ANDA<span class="block"
+                                    >Ditutup {match.rsvp_deadline_wib} WIB</span
+                                ></span
+                            >
+                            <LiveRsvp
+                                matchId={match.id}
+                                response={match.rsvp}
+                            />
+                        </div>
                     {/if}
-                </div>
-            {/if}
-        </section>
-
-        <!-- Bottom Summary Panels -->
-        <div
-            class={`grid gap-4 ${canManage ? 'xl:grid-cols-3' : 'md:grid-cols-2'}`}
-        >
-            <article class="lx-nexus-panel min-w-0 space-y-3 p-3 sm:p-5">
-                <h2
-                    class="font-mono text-xs font-semibold tracking-widest text-[var(--nexus-cyan)] uppercase"
+                </li>
+            {/each}
+        </ul>
+    {:else if tab === 'plan'}
+        <ul class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {#each matches.data as match (match.id)}
+                <li
+                    class="nx-card nx-lift flex min-w-0 flex-col gap-3 p-4"
+                    data-match-id={match.id}
                 >
-                    Mendatang
-                </h2>
-                {#if upcoming.length > 0}
-                    <ul class="divide-y divide-[var(--nexus-border)] text-sm">
-                        {#each upcoming as item (item.id)}
-                            <li class="py-2">
-                                <p class="font-medium">
-                                    {item.team} vs {item.opponent}
-                                </p>
-                                <p
-                                    class="text-xs text-[var(--nexus-text-secondary)]"
-                                >
-                                    {item.division.name} · {item.date_wib} · {item.open_room_wib}
-                                    WIB
-                                </p>
-                                {#if item.rsvp}
-                                    <p class="text-xs">
-                                        Batas RSVP: {item.rsvp_deadline_wib} WIB
-                                    </p>
-                                    <LiveRsvp
-                                        matchId={item.id}
-                                        response={item.rsvp}
-                                    />
-                                {/if}
-                                {#if canManage}<Link
-                                        href={scrimLink(
-                                            'matches',
-                                            item.id,
-                                            'overview',
-                                        )}
-                                        class="inline-flex min-h-11 items-center text-sm text-[var(--nexus-cyan)] underline motion-safe:active:scale-[0.97]"
-                                        >Kelola jadwal</Link
-                                    >{/if}
-                            </li>
-                        {/each}
-                    </ul>
-                {:else}
-                    <p class="text-sm text-[var(--nexus-text-secondary)]">
-                        Belum ada jadwal mendatang.
-                    </p>
-                {/if}
-            </article>
-
-            <article class="lx-nexus-panel min-w-0 space-y-3 p-3 sm:p-5">
-                <h2
-                    class="font-mono text-xs font-semibold tracking-widest text-[var(--nexus-gold)] uppercase"
-                >
-                    Hasil terbaru
-                </h2>
-                {#if recentResults.length > 0}
-                    <ul class="divide-y divide-[var(--nexus-border)] text-sm">
-                        {#each recentResults as item (item.id)}
-                            <li class="py-2">
-                                <p class="font-medium">
-                                    {item.team} vs {item.opponent}
-                                </p>
-                                <p
-                                    class="text-xs text-[var(--nexus-text-secondary)]"
-                                >
-                                    {item.division.name} · {item.date_wib}
-                                </p>
-                                {#if canManage}<Link
-                                        href={scrimLink(
-                                            'records',
-                                            item.id,
-                                            'overview',
-                                        )}
-                                        class="inline-flex min-h-11 items-center text-sm text-[var(--nexus-cyan)] underline motion-safe:active:scale-[0.97]"
-                                        >Buka hasil</Link
-                                    >{/if}
-                            </li>
-                        {/each}
-                    </ul>
-                {:else}
-                    <p class="text-sm text-[var(--nexus-text-secondary)]">
-                        Belum ada hasil pertandingan tercatat.
-                    </p>
-                {/if}
-            </article>
-
-            {#if canManage}
-                <article class="lx-nexus-panel min-w-0 space-y-3 p-3 sm:p-5">
-                    <div class="flex items-center justify-between gap-2">
-                        <h2
-                            class="font-mono text-xs font-semibold tracking-widest text-[var(--nexus-cyan)] uppercase"
-                        >
-                            Negosiasi
-                        </h2>
+                    <div
+                        class="flex flex-wrap items-center justify-between gap-2"
+                    >
+                        <DivisionChip
+                            slug={match.division.slug}
+                            suffix={match.series}
+                        />
+                        <StatusChip status={match.status} />
                     </div>
-                    {#if negotiations.length > 0}
-                        <ul
-                            class="divide-y divide-[var(--nexus-border)] text-sm"
+                    <div class="flex-1">
+                        <h2 class="text-sm font-bold">{matchName(match)}</h2>
+                        <p
+                            class="nx-data mt-0.5 text-[var(--nexus-text-muted)]"
                         >
-                            {#each negotiations as item (item.id)}
-                                <li class="py-2">
-                                    <p class="font-medium">{item.opponent}</p>
-                                    <p
-                                        class="text-xs text-[var(--nexus-text-secondary)]"
-                                    >
-                                        {item.division} · {item.status}
-                                    </p>
-                                    {#if canManage}<Link
-                                            href={scrimLink(
-                                                'builder',
-                                                item.id,
-                                                'overview',
-                                            )}
-                                            class="inline-flex min-h-11 items-center text-sm text-[var(--nexus-cyan)] underline motion-safe:active:scale-[0.97]"
-                                            >Lanjutkan</Link
-                                        >{/if}
-                                </li>
-                            {/each}
-                        </ul>
-                    {:else}
-                        <p class="text-sm text-[var(--nexus-text-secondary)]">
-                            Tidak ada negosiasi terbuka.
+                            {match.date_wib
+                                ? `Usulan ${matchTime(match)}`
+                                : matchTime(match)}
                         </p>
-                    {/if}
-                </article>
-            {/if}
-        </div>
-    </div>
+                        <p
+                            class="nx-data mt-1 text-[11px] text-[var(--nexus-text-muted)]"
+                        >
+                            Dibuat {match.created_wib} WIB
+                        </p>
+                    </div>
+                    <div
+                        class="flex flex-wrap items-center gap-1.5 border-t border-[var(--nx-hairline)] pt-3"
+                    >
+                        {#if closing !== match.id}
+                            <Link
+                                href={manage(match)}
+                                class="nx-btn flex-1 bg-[rgb(34_211_238/18%)] text-[var(--nexus-cyan)]"
+                                >{match.status === 'LIVE'
+                                    ? 'Isi hasil'
+                                    : ['PENDING', 'CONFIRMED'].includes(
+                                            match.status,
+                                        )
+                                      ? 'Jadwalkan'
+                                      : 'Lanjutkan'}<span class="sr-only">
+                                    {matchName(match)}</span
+                                ></Link
+                            >
+                        {/if}
+                        {#if match.status !== 'LIVE'}
+                            <CloseMatch
+                                {match}
+                                mode="decline"
+                                failed={(messages) =>
+                                    (refused = {
+                                        id: match.id,
+                                        name: matchName(match),
+                                        messages,
+                                    })}
+                                bind:open={
+                                    () => closing === match.id,
+                                    (open) => (closing = open ? match.id : null)
+                                }
+                            />
+                        {/if}
+                    </div>
+                </li>
+            {/each}
+        </ul>
+    {:else if tab === 'result'}
+        <ul class="grid gap-4 lg:grid-cols-2">
+            {#each matches.data as match (match.id)}
+                <li
+                    class="nx-card nx-lift min-w-0 space-y-4 p-5"
+                    data-match-id={match.id}
+                >
+                    <div
+                        class="flex flex-wrap items-center justify-between gap-2"
+                    >
+                        <DivisionChip
+                            slug={match.division.slug}
+                            suffix={match.series}
+                        />
+                        <span class="nx-chip" data-tone="amber"
+                            >{match.reason}</span
+                        >
+                    </div>
+                    <div class="flex flex-wrap items-end justify-between gap-3">
+                        <div class="min-w-0">
+                            <h2 class="font-bold">{matchName(match)}</h2>
+                            <p
+                                class="nx-data mt-0.5 text-[var(--nexus-text-muted)]"
+                            >
+                                {matchTime(match)}
+                            </p>
+                        </div>
+                        <Link href={manage(match)} class="nx-btn nx-btn-cyan"
+                            >{match.status === 'PENDING'
+                                ? 'Konfirmasi'
+                                : match.status === 'COMPLETED'
+                                  ? 'Finalisasi'
+                                  : 'Isi hasil'}<span class="sr-only">
+                                {matchName(match)}</span
+                            ></Link
+                        >
+                    </div>
+                </li>
+            {/each}
+        </ul>
+    {:else}
+        <ul class="nx-card divide-y divide-[var(--nx-hairline)]">
+            {#each matches.data as match (match.id)}
+                <li data-match-id={match.id}>
+                    <Link
+                        href={manage(match)}
+                        class="grid gap-x-4 gap-y-1 p-3.5 hover:bg-[var(--nexus-raised)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--nexus-cyan)] sm:grid-cols-[9rem_minmax(0,1fr)_auto_7rem] sm:items-center"
+                    >
+                        <span
+                            ><DivisionChip
+                                slug={match.division.slug}
+                                suffix={match.series}
+                            /></span
+                        >
+                        <span class="min-w-0 text-sm font-bold"
+                            >{matchName(match)}</span
+                        >
+                        <span class="nx-data text-[var(--nexus-text-muted)]"
+                            >{matchTime(match)}</span
+                        >
+                        <span class="sm:text-right"
+                            ><StatusChip status={match.status} /></span
+                        >
+                    </Link>
+                </li>
+            {/each}
+        </ul>
+    {/if}
+
+    {#if matches.last_page > 1}
+        <nav
+            aria-label="Halaman"
+            class="flex flex-wrap items-center justify-between gap-3"
+        >
+            <span class="nx-data text-[var(--nexus-text-muted)]"
+                >Halaman {matches.current_page} dari {matches.last_page} · {matches.total}
+                match</span
+            >
+            {#key matches.current_page}
+                <span class="flex gap-2">
+                    {#if matches.prev_page_url}<Link
+                            href={matches.prev_page_url}
+                            class="nx-btn">Sebelumnya</Link
+                        >{/if}
+                    {#if matches.next_page_url}<Link
+                            href={matches.next_page_url}
+                            class="nx-btn">Berikutnya</Link
+                        >{/if}
+                </span>
+            {/key}
+        </nav>
+    {/if}
 </div>

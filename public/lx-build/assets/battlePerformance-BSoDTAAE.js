@@ -1,0 +1,1 @@
+function e({played:e,wins:t}){return e?`${Number((t*100/e).toFixed(1))}%`:`—`}var t={win:`emerald`,loss:`red`,draw:`amber`,points:`gold`};export{e as n,t};

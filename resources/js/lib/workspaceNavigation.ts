@@ -4,6 +4,7 @@ export type ModuleTab = { id: string; title: string; href: string };
 
 type Module = {
     id: string;
+    code: string;
     title: string;
     href: string;
     icon: keyof typeof workspaceIcons;
@@ -34,13 +35,14 @@ const owners: [prefix: string, module: string, tab?: string][] = [
 ];
 
 function module(
+    code: string,
     id: string,
     title: string,
     href: string,
     icon: Module['icon'],
     tabs: ModuleTab[] = [],
 ): Module {
-    return { id, title, href, icon, tabs };
+    return { id, code, title, href, icon, tabs };
 }
 
 export function workspaceNavigation(
@@ -51,37 +53,52 @@ export function workspaceNavigation(
         new URL(url, 'https://lx.invalid').pathname.replace(/\/+$/, '') || '/';
     const admin = role === 'management' || role === 'superadmin';
     const area = role === 'superadmin' ? '/superadmin' : '/management';
-    const lobby = module('lobby', 'Lobby', '/dashboard', 'LayoutGrid');
-    const scrim = module('scrim', 'Scrim Center', '/scrims', 'Swords');
+    const lobby = module(
+        '01',
+        'lobby',
+        'Lobby & Command Hub',
+        '/dashboard',
+        'LayoutGrid',
+    );
+    const scrim = module(
+        '02',
+        'scrim',
+        'Scrim Center & RSVP',
+        '/scrims',
+        'Swords',
+    );
     const calendar = module(
+        '03',
         'calendar',
-        'Jadwal LX',
+        'Jadwal LX (WIB)',
         '/calendar',
         'CalendarDays',
     );
     const roster = module(
+        '05',
         'roster',
-        'Roster',
+        'Roster & Tim',
         admin ? '/management/roster' : '/roster',
         'Users',
     );
     const people = [roster];
     const groups = [
+        { label: 'Core Hub', items: [lobby] },
         {
             label: 'Operations',
             items: [
-                lobby,
                 scrim,
                 calendar,
                 module(
+                    '04',
                     'records',
-                    'Battle Records',
+                    'Battle Records & WR',
                     '/battle-records',
                     'ChartColumn',
                 ),
             ],
         },
-        { label: 'People', items: people },
+        { label: 'People & Roster', items: people },
     ];
 
     if (admin) {
@@ -100,6 +117,7 @@ export function workspaceNavigation(
 
         people.push(
             module(
+                '06',
                 'accounts',
                 'Akun & Pengurus',
                 `${area}/accounts`,
@@ -118,48 +136,43 @@ export function workspaceNavigation(
                 ],
             ),
         );
-        groups.push(
-            {
-                label: 'Public Content',
-                items: [
-                    module(
-                        'public',
-                        'Konten Publik',
-                        '/management/content',
-                        'Globe',
-                        [
-                            {
-                                id: 'content',
-                                title: 'Konten',
-                                href: '/management/content',
-                            },
-                            {
-                                id: 'recruitment',
-                                title: 'Rekrutmen',
-                                href: '/management/settings',
-                            },
-                            {
-                                id: 'alliance',
-                                title: 'LX Alliance',
-                                href: '/management/alliance/campaigns',
-                            },
-                        ],
-                    ),
-                ],
-            },
-            {
-                label: 'Governance',
-                items: [
-                    module(
-                        'system',
-                        'Sistem',
-                        systemTabs[0].href,
-                        'ShieldCheck',
-                        systemTabs,
-                    ),
-                ],
-            },
-        );
+        groups.push({
+            label: 'Public & Governance',
+            items: [
+                module(
+                    '07',
+                    'public',
+                    'Konten Publik',
+                    '/management/content',
+                    'Globe',
+                    [
+                        {
+                            id: 'content',
+                            title: 'Konten',
+                            href: '/management/content',
+                        },
+                        {
+                            id: 'recruitment',
+                            title: 'Rekrutmen',
+                            href: '/management/settings',
+                        },
+                        {
+                            id: 'alliance',
+                            title: 'LX Alliance',
+                            href: '/management/alliance/campaigns',
+                        },
+                    ],
+                ),
+                module(
+                    '08',
+                    'system',
+                    'Sistem',
+                    systemTabs[0].href,
+                    'ShieldCheck',
+                    systemTabs,
+                ),
+            ],
+        });
     }
 
     const owner = owners.find(
@@ -173,6 +186,7 @@ export function workspaceNavigation(
         groups,
         primary: [lobby, scrim, calendar, roster],
         active: active?.id,
+        module: active,
         path,
         tabs: active?.tabs ?? [],
         activeTab: active && owner?.[2],

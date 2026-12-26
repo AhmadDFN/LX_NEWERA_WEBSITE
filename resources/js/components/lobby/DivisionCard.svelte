@@ -16,9 +16,10 @@
 
 <script lang="ts">
     import { Link } from '@inertiajs/svelte';
+    import Meter from '@/components/nexus/Meter.svelte';
     import { winRate } from '@/lib/battlePerformance';
 
-    let { stats }: { stats: DivisionStats } = $props();
+    let { stats, quota }: { stats: DivisionStats; quota?: string } = $props();
 
     const seats = $derived(stats.capacity.starter + stats.capacity.substitute);
     const filled = $derived(
@@ -26,49 +27,39 @@
             Math.min(stats.substitutes, stats.capacity.substitute),
     );
     const operation = $derived(stats.slug === 'operation');
+    const tone = $derived(operation ? 'gold' : 'cyan');
 </script>
 
 <Link
     href={`/battle-records?division=${stats.slug}`}
-    class="lx-nexus-panel block min-w-0 p-5 transition-colors hover:bg-[var(--nexus-raised)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nexus-cyan)] motion-safe:active:scale-[0.99]"
+    class="nx-card nx-lift block min-w-0 space-y-3 p-4"
 >
-    <span class="flex items-baseline justify-between gap-3">
-        <span class="font-medium">{stats.name}</span>
-        <span class="shrink-0 text-sm text-[var(--nexus-text-secondary)]"
-            >{stats.capacity.teams} tim</span
+    <span class="flex flex-wrap items-center justify-between gap-2">
+        <span class="nx-data nx-tone font-bold uppercase" data-tone={tone}
+            >{stats.slug}{quota ? ` (${quota})` : ''}</span
+        >
+        <span class="nx-chip" data-tone={operation ? 'gold' : 'emerald'}
+            >{operation
+                ? `${stats.played ? stats.points : '—'} poin`
+                : `WR ${winRate(stats)}`}</span
         >
     </span>
-    <span class="mt-4 flex items-baseline justify-between gap-3">
-        <span class="text-3xl font-medium tabular-nums">
-            {operation ? (stats.played ? stats.points : '—') : winRate(stats)}
-            <span class="text-sm text-[var(--nexus-text-secondary)]"
-                >{operation ? 'poin' : 'win rate'}</span
-            >
-        </span>
-        <span
-            class="text-right text-sm text-[var(--nexus-text-secondary)] tabular-nums"
+    <span class="nx-data flex flex-wrap items-baseline justify-between gap-2">
+        <span class="text-[var(--nexus-text-muted)]"
             >{#if !stats.played}Belum ada hasil{:else if operation}Terbaik #{stats.best_placement}{:else}{stats.wins}W
-                {stats.losses}L {stats.draws}D{/if}</span
+                - {stats.losses}L - {stats.draws}D{/if}</span
+        >
+        <span
+            >{#if seats}Roster <strong class="nx-tone" data-tone={tone}
+                    >{filled}/{seats}</strong
+                >{:else}Belum ada tim{/if}</span
         >
     </span>
+    <Meter value={filled} max={seats} />
     <span
-        class="mt-5 flex justify-between gap-3 text-sm text-[var(--nexus-text-secondary)] tabular-nums"
+        class="nx-data flex items-center justify-between gap-2 text-[11px] text-[var(--nexus-text-muted)]"
     >
-        {#if seats}
-            <span>Roster terisi</span>
-            <span
-                >{stats.starters}/{stats.capacity.starter} starter, {stats.substitutes}/{stats
-                    .capacity.substitute} cadangan</span
-            >
-        {:else}<span>Belum ada tim</span>{/if}
-    </span>
-    <span
-        class="mt-2 block h-1 overflow-hidden rounded-full bg-[var(--nx-hairline)]"
-        aria-hidden="true"
-    >
-        <span
-            class="block h-full bg-[var(--nexus-text-secondary)]"
-            style:width={`${seats ? (100 * filled) / seats : 0}%`}
-        ></span>
+        <span>Buka Battle Records →</span>
+        <span>{stats.played} match</span>
     </span>
 </Link>

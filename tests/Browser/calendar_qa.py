@@ -36,7 +36,7 @@ with sync_playwright() as p:
     assert page.request.get(BASE + "/calendar", max_redirects=0).status == 302
     login(page, "qa-calendar-manager", "/calendar")
     page.goto(BASE + "/dashboard")
-    expect(page.get_by_role("link", name="Scrim Center").first).to_be_visible()
+    expect(page.get_by_role("link", name="Scrim Center & RSVP").first).to_be_visible()
     original = page.viewport_size
     for width in (320, 375, 390, 430, 768, 1024, 1366, 1440, 1920):
         page.set_viewport_size({'width': width, 'height': 850})
@@ -52,7 +52,7 @@ with sync_playwright() as p:
     mobile = page.get_by_role('navigation', name='Navigasi mobile')
     mobile.get_by_role('button', name='Menu', exact=True).click()
     expect(mobile.get_by_text('Menu LX NEXUS', exact=True)).to_be_visible()
-    expect(mobile.get_by_role('link', name='Scrim Center', exact=True)).to_have_count(0)
+    expect(mobile.get_by_role('link', name='Scrim Center & RSVP', exact=True)).to_have_count(0)
     mobile.get_by_role('link', name='Akun & Pengurus', exact=True).click()
     page.wait_for_url('**/management/accounts')
     mobile.get_by_role('link', name='Scrim', exact=True).click()

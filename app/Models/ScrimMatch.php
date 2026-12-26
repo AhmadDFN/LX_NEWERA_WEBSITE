@@ -3,10 +3,14 @@
 namespace App\Models;
 
 use App\Services\ScrimTiming;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class ScrimMatch extends Model
 {
@@ -31,6 +35,36 @@ class ScrimMatch extends Model
     protected function startGameAt(): Attribute
     {
         return Attribute::get(fn () => ScrimTiming::start($this));
+    }
+
+    /** Adds `finalized`: whether the revision this match currently shows is final. */
+    public function scopeWithFinalized(Builder $query): Builder
+    {
+        if (! Schema::hasColumn('scrim_result_revisions', 'finalized_at')) {
+            return $query;
+        }
+
+        return $query->addSelect(['finalized' => self::latestFinality()])->withCasts(['finalized' => 'boolean']);
+    }
+
+    public function scopeNotFinalized(Builder $query): Builder
+    {
+        return $query->where(fn (Builder $q) => $q->where(self::latestFinality(), '=', 0)
+            ->orWhereNotExists(self::latestRevision()));
+    }
+
+    private static function latestFinality(): QueryBuilder
+    {
+        return self::latestRevision()->selectRaw('CASE WHEN finalized_at IS NULL THEN 0 ELSE 1 END');
+    }
+
+    /** Same revision ceiling as ScrimResults::read. */
+    private static function latestRevision(): QueryBuilder
+    {
+        return DB::table('scrim_result_revisions')
+            ->whereColumn('scrim_match_id', 'scrim_matches.id')
+            ->whereColumn('version', '<=', 'scrim_matches.version')
+            ->orderByDesc('version')->limit(1);
     }
 
     public function calendarEvent(): BelongsTo

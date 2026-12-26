@@ -24,7 +24,7 @@ beforeEach(function () {
 
 it('disables RSVP when its schema is incomplete', function (string $missing) {
     $this->actingAs(User::factory()->create());
-    $this->get('/scrims')->assertInertia(fn (Assert $page) => $page->where('upcoming.0.rsvp.counts.IN', 0));
+    $this->get('/scrims')->assertInertia(fn (Assert $page) => $page->where('matches.data.0.rsvp.counts.IN', 0));
 
     if ($missing === 'table') {
         Schema::drop('scrim_rsvps');
@@ -35,7 +35,7 @@ it('disables RSVP when its schema is incomplete', function (string $missing) {
     }
 
     $this->postJson($this->url, ['status' => 'IN'])->assertServiceUnavailable();
-    $this->get('/scrims')->assertInertia(fn (Assert $page) => $page->where('upcoming.0.rsvp', null));
+    $this->get('/scrims')->assertInertia(fn (Assert $page) => $page->where('matches.data.0.rsvp', null));
 })->with(['table', 'status', 'updated_at', 'index']);
 
 it('stores one RSVP per actor and match, ignoring submitted identity', function () {

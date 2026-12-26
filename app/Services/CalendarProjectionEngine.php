@@ -184,6 +184,62 @@ class CalendarProjectionEngine
         });
     }
 
+    /** Closes a negotiation that never reached the calendar. */
+    public function decline(Request $request, int $matchId): ScrimMatch
+    {
+        abort_unless($this->available(), 503, 'Migrasi Scrim dan kalender belum dijalankan.');
+        abort_if(array_diff(array_keys($request->all()), ['version', 'reason']) !== [], 403);
+        $data = $request->validate(['version' => ['required', 'integer', 'min:1'], 'reason' => ['required', 'string', 'max:200']]);
+
+        return DB::transaction(function () use ($request, $matchId, $data): ScrimMatch {
+            $match = $this->locked($matchId, (int) $data['version']);
+            if ($match->calendar_event_id !== null || ! in_array($match->status, ['BID', 'NEGOTIABLE', 'PENDING', 'CONFIRMED'], true)) {
+                throw ValidationException::withMessages(['status' => 'Hanya scrim yang belum dijadwalkan yang dapat ditutup.']);
+            }
+
+            $before = $match->only('status');
+            $match->forceFill(['status' => 'DECLINED', 'version' => $match->version + 1])->save();
+            ActivityLogger::record($request, 'scrim', 'scrim.decline', 'Negosiasi ditutup', 'scrim_match', $match->id,
+                $before, ['status' => 'DECLINED', 'reason' => $data['reason']]);
+
+            return $match;
+        });
+    }
+
+    /** The builder refuses linked matches, so a scheduled PENDING match is confirmed here. */
+    public function confirm(Request $request, int $matchId): ScrimMatch
+    {
+        abort_unless($this->available(), 503, 'Migrasi Scrim dan kalender belum dijalankan.');
+        abort_if(array_diff(array_keys($request->all()), ['version']) !== [], 403);
+        $data = $request->validate(['version' => ['required', 'integer', 'min:1']]);
+
+        return DB::transaction(function () use ($request, $matchId, $data): ScrimMatch {
+            $match = $this->locked($matchId, (int) $data['version']);
+            $event = $match->calendarEvent()->lockForUpdate()->first();
+            if ($match->status !== 'PENDING' || $event?->status !== 'tentative') {
+                throw ValidationException::withMessages(['status' => 'Hanya scrim pending yang sudah dijadwalkan yang dapat dikonfirmasi.']);
+            }
+
+            $event->forceFill(['status' => 'confirmed', 'version' => $event->version + 1])->save();
+            $match->forceFill(['status' => 'CONFIRMED', 'version' => $match->version + 1])->save();
+            ActivityLogger::record($request, 'scrim', 'scrim.confirm', 'Scrim dikonfirmasi', 'scrim_match', $match->id,
+                ['status' => 'PENDING'], ['status' => 'CONFIRMED', 'calendar_event_id' => $event->id]);
+
+            return $match->setRelation('calendarEvent', $event);
+        });
+    }
+
+    private function locked(int $matchId, int $version): ScrimMatch
+    {
+        $match = ScrimMatch::query()->lockForUpdate()->findOrFail($matchId);
+        Gate::authorize('update', $match);
+        if ($match->version !== $version) {
+            throw ValidationException::withMessages(['version' => 'Scrim telah diubah. Muat ulang sebelum menyimpan.']);
+        }
+
+        return $match;
+    }
+
     public function extendDeadline(Request $request, int $matchId): ScrimMatch
     {
         abort_unless($this->available(), 503);

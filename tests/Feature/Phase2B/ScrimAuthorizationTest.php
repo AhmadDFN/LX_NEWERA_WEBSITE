@@ -243,6 +243,8 @@ it('keeps privileged authentication enforcement and exposes only the protected s
         'management/scrims',
         'management/scrims/{match}',
         'management/scrims/{match}/cancel',
+        'management/scrims/{match}/confirm',
+        'management/scrims/{match}/decline',
         'management/scrims/{match}/media',
         'management/scrims/{match}/media/{media}/visibility',
         'management/scrims/{match}/results',

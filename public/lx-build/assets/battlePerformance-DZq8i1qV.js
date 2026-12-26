@@ -1,1 +1,0 @@
-function e({played:e,wins:t}){return e?`${Number((t*100/e).toFixed(1))}%`:`—`}export{e as t};

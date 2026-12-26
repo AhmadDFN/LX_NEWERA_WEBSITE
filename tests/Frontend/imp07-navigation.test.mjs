@@ -26,6 +26,17 @@ test('every role gets one destination per job', () => {
     assert.ok(!modules('superadmin').some((m) => m.href.includes('discord')));
 });
 
+test('modules are numbered and grouped like the approved mockup', () => {
+    const groups = workspaceNavigation('superadmin', '/dashboard').groups;
+    assert.deepEqual(groups.map((g) => g.label),
+        ['Core Hub', 'Operations', 'People & Roster', 'Public & Governance']);
+    assert.deepEqual(groups.flatMap((g) => g.items).map((m) => `${m.code} ${m.title}`), [
+        '01 Lobby & Command Hub', '02 Scrim Center & RSVP', '03 Jadwal LX (WIB)',
+        '04 Battle Records & WR', '05 Roster & Tim', '06 Akun & Pengurus',
+        '07 Konten Publik', '08 Sistem']);
+    assert.deepEqual(modules('user').map((m) => m.code), ['01', '02', '03', '04', '05']);
+});
+
 test('old addresses keep exactly one active module and tab', () => {
     for (const [url, module, tab] of [
         ['/management/scrims/records?tab=matches', 'scrim', undefined],

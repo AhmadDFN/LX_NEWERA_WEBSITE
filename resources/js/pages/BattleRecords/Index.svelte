@@ -1,9 +1,11 @@
 <script lang="ts">
-    import { Link } from '@inertiajs/svelte';
+    import { Link, page, router } from '@inertiajs/svelte';
+    import AppHead from '@/components/AppHead.svelte';
+    import Meter from '@/components/nexus/Meter.svelte';
+    import PageHead from '@/components/nexus/PageHead.svelte';
     import MediaVault from '@/components/scrims/MediaVault.svelte';
-    import { winRate } from '@/lib/battlePerformance';
-
-    let selectedMatch = $state<number | null>(null);
+    import { outcomeTones, winRate } from '@/lib/battlePerformance';
+    import type { Outcome } from '@/lib/battlePerformance';
 
     type Division = {
         slug: string;
@@ -14,308 +16,395 @@
         wins: number;
         losses: number;
         draws: number;
-        starters: number;
-        substitutes: number;
     };
     type Battle = {
         id: number;
         division: string;
+        team: string | null;
         opponent: string | null;
         date: string | null;
         score_for: number | null;
         score_against: number | null;
-        result: 'win' | 'loss' | 'draw' | 'points';
+        result: Outcome;
         points: number | null;
         placements: number[];
         maps: string[];
         format: string | null;
+        media_count: number;
     };
+    type Filters = { division?: string; opponent?: string; result?: string };
     let {
         divisionsStats,
-        records: history,
+        records,
         filters,
         pagination,
+        canManage = false,
     }: {
         divisionsStats: Division[];
         records: Battle[];
-        filters: { division?: string; opponent?: string; result?: string };
+        filters: Filters;
         pagination: { page: number; last: number; total: number };
+        canManage?: boolean;
     } = $props();
-    const division = $derived(filters.division);
-    const operation = $derived(
-        divisionsStats.find((d) => d.slug === 'operation'),
-    );
-    const pointsOnly = $derived(
-        division === 'operation' || filters.result === 'points',
-    );
-    function url(page: number) {
-        const params = new URLSearchParams({ page: String(page) });
 
-        for (const [key, value] of Object.entries(filters)) {
+    let selected = $state<number | null>(null);
+
+    const quotas = $derived(
+        new Map(
+            (page.props.divisionQuotas ?? []).map((quota) => [
+                quota.slug,
+                ` (${quota.starter}+${quota.substitute})`,
+            ]),
+        ),
+    );
+    const combined = $derived(
+        divisionsStats
+            .filter((stats) => stats.slug !== 'operation')
+            .reduce(
+                (total, stats) => ({
+                    played: total.played + stats.played,
+                    wins: total.wins + stats.wins,
+                    losses: total.losses + stats.losses,
+                    draws: total.draws + stats.draws,
+                }),
+                { played: 0, wins: 0, losses: 0, draws: 0 },
+            ),
+    );
+    type Card = {
+        id: string;
+        label: string;
+        tone: string;
+        stats: Omit<Division, 'slug' | 'name'>;
+    };
+    const cards = $derived<Card[]>([
+        {
+            id: 'combined',
+            label: 'Warfare + Detonation',
+            tone: 'emerald',
+            stats: combined,
+        },
+        ...divisionsStats.map((stats) => ({
+            id: stats.slug,
+            label: stats.slug + (quotas.get(stats.slug) ?? ''),
+            tone: stats.slug === 'operation' ? 'gold' : 'cyan',
+            stats,
+        })),
+    ]);
+    const outcomes = [
+        ['', 'Semua'],
+        ['win', 'Win'],
+        ['loss', 'Loss'],
+        ['draw', 'Draw'],
+        ['points', 'Poin'],
+    ];
+
+    function url(changes: Partial<Filters> & { page?: number }) {
+        const params = new URLSearchParams();
+
+        for (const [key, value] of Object.entries({ ...filters, ...changes })) {
             if (value) {
-                params.set(key, value);
+                params.set(key, String(value));
             }
         }
 
-        return `/battle-records?${params}`;
+        return params.size ? `/battle-records?${params}` : '/battle-records';
     }
-    const names = $derived(
-        new Map(divisionsStats.map((d) => [d.slug, d.name])),
-    );
-    const label = $derived(
-        division ? (names.get(division) ?? division) : 'Semua divisi',
-    );
-    const stats = $derived.by(() => {
-        const total = { played: 0, wins: 0, losses: 0, draws: 0 };
-
-        for (const d of divisionsStats) {
-            if (d.slug === 'operation' || (division && division !== d.slug)) {
-                continue;
-            }
-
-            total.played += d.played;
-            total.wins += d.wins;
-            total.losses += d.losses;
-            total.draws += d.draws;
-        }
-
-        return total;
-    });
+    function search(event: SubmitEvent & { currentTarget: HTMLFormElement }) {
+        event.preventDefault();
+        const value = new FormData(event.currentTarget).get('opponent');
+        router.get(
+            url({ opponent: String(value ?? '').trim() }),
+            {},
+            { preserveScroll: true },
+        );
+    }
     const dateFormat = new Intl.DateTimeFormat('id-ID', {
         day: 'numeric',
         month: 'short',
         year: 'numeric',
         timeZone: 'Asia/Jakarta',
     });
-    const badges = {
-        points: 'text-[var(--nexus-gold)]',
-        win: 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-400',
-        loss: 'bg-rose-500/15 text-rose-800 dark:text-rose-400',
-        draw: 'bg-slate-500/15 text-[var(--nexus-text)]',
-    };
+    const day = (battle: Battle) =>
+        battle.date ? dateFormat.format(new Date(battle.date)) : '—';
+    const score = (battle: Battle) =>
+        battle.result === 'points'
+            ? `${battle.points} poin`
+            : `${battle.score_for ?? '—'} – ${battle.score_against ?? '—'}`;
+    const outcome = (battle: Battle) =>
+        battle.result === 'points'
+            ? `#${battle.placements.join(' · #')}`
+            : battle.result;
+    const divisionTone = (slug: string) =>
+        slug === 'operation' ? 'gold' : 'cyan';
+    const link =
+        'inline-flex min-h-11 items-center text-[var(--nexus-cyan)] hover:underline md:min-h-0';
 </script>
 
-<svelte:head><title>Battle Records &amp; WR</title></svelte:head>
+<AppHead title="Battle Records & WR — LX NEXUS" />
 
-<div class="min-w-0 space-y-5 text-[var(--nexus-text)] tabular-nums">
-    <header>
-        <p
-            class="font-mono text-[11px] text-emerald-800 uppercase dark:text-emerald-400"
-        >
-            Module 04 · Battle Records &amp; Win Rate
-        </p>
-        <h1 class="text-2xl font-bold">Hasil Scrim &amp; Kalkulasi WR</h1>
-    </header>
-    <form
-        action="/battle-records"
-        method="get"
-        class="flex flex-wrap items-end gap-3 text-sm"
-    >
-        <label
-            >Divisi<select
-                name="division"
-                class="block rounded border bg-background p-2"
+{#snippet actions(battle: Battle)}
+    <span class="nx-data flex flex-wrap items-center justify-end gap-x-4">
+        {#if battle.media_count}
+            <button
+                type="button"
+                class={link}
+                aria-expanded={selected === battle.id}
+                onclick={() =>
+                    (selected = selected === battle.id ? null : battle.id)}
+                >{selected === battle.id
+                    ? 'Tutup media'
+                    : `Lihat ${battle.media_count} media →`}</button
             >
-                <option value="">Semua divisi</option>
-                {#each divisionsStats as d (d.slug)}<option
-                        value={d.slug}
-                        selected={division === d.slug}>{d.name}</option
-                    >{/each}
-            </select></label
-        >
-        <label
-            >Hasil<select
-                name="result"
-                class="block rounded border bg-background p-2"
-            >
-                {#each [['', 'Semua'], ['win', 'Menang'], ['loss', 'Kalah'], ['draw', 'Seri'], ['points', 'Poin']] as [value, text] (value)}
-                    <option {value} selected={filters.result === value}
-                        >{text}</option
-                    >
-                {/each}
-            </select></label
-        >
-        <label class="min-w-0"
-            >Lawan<input
-                name="opponent"
-                maxlength="100"
-                value={filters.opponent ?? ''}
-                class="block w-full rounded border bg-background p-2"
-            /></label
-        >
-        <button
-            class="rounded bg-primary p-2 text-primary-foreground motion-safe:active:scale-[0.98]"
-            >Terapkan</button
-        >
-        <Link
-            href="/battle-records"
-            class="p-2 underline motion-safe:active:scale-[0.98]">Reset</Link
-        >
-    </form>
-    <dl
-        aria-live="polite"
-        class="grid grid-cols-2 gap-3 font-mono md:grid-cols-3"
-    >
-        <div class="panel col-span-2 p-4 md:col-span-1">
-            <dt>
-                {pointsOnly
-                    ? 'Poin Operation'
-                    : `Win rate (${division ? label : 'Warfare & Detonation'})`}
-            </dt>
-            <dd class="text-emerald-800 dark:text-emerald-400">
-                {pointsOnly ? (operation?.points ?? '—') : winRate(stats)}
-            </dd>
-        </div>
-        <div class="panel p-4">
-            <dt>Total pertandingan</dt>
-            <dd>{pagination.total}</dd>
-        </div>
-        <div class="panel p-4">
-            {#if pointsOnly}
-                <dt>Peringkat terbaik</dt>
-                <dd>
-                    {operation?.best_placement
-                        ? `#${operation.best_placement}`
-                        : '—'}
-                </dd>
-            {:else}
-                <dt>Menang · Kalah · Seri</dt>
-                <dd>
-                    {stats.played
-                        ? `${stats.wins} · ${stats.losses} · ${stats.draws}`
-                        : '—'}
-                </dd>
-                <dd class="draws">{stats.played} pertandingan untuk WR</dd>
-            {/if}
-        </div>
-    </dl>
-    {#if history.length}
-        <div class="panel overflow-x-auto">
-            <table class="w-full text-left font-mono text-xs">
-                <caption class="sr-only">Riwayat scrim · {label}</caption>
-                <thead
-                    ><tr
-                        >{#each ['Tanggal', 'Divisi', 'Lawan', 'Map', 'Format', 'Skor', 'Hasil'] as column (column)}<th
-                                scope="col">{column}</th
-                            >{/each}</tr
-                    ></thead
+        {:else if !canManage}<span class="text-[var(--nexus-text-muted)]"
+                ><span aria-hidden="true">—</span><span class="sr-only"
+                    >Belum ada media</span
+                ></span
+            >{/if}
+        {#if canManage}<Link
+                href={`/management/scrims/${battle.id}?step=result`}
+                class={link}
+                >Kelola<span class="sr-only"> vs {battle.opponent}</span></Link
+            >{/if}
+    </span>
+{/snippet}
+{#snippet chip(battle: Battle)}<span
+        class="nx-chip max-w-48 whitespace-normal"
+        data-tone={outcomeTones[battle.result]}>{outcome(battle)}</span
+    >{/snippet}
+
+<div class="min-w-0 space-y-6 [overflow-wrap:anywhere]">
+    <PageHead
+        code="04"
+        eyebrow="Battle Records & Win Rate"
+        title="Hasil Scrim & Analitik Win Rate"
+        tone="emerald"
+    />
+
+    <ul class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {#each cards as { id, label, tone, stats } (id)}
+            <li class="nx-card min-w-0 space-y-2.5 p-4">
+                <p
+                    class="nx-data flex items-center justify-between gap-2 text-[11px] text-[var(--nexus-text-muted)] uppercase"
                 >
-                <tbody>
-                    {#each history as battle (battle.id)}
-                        <tr
-                            class="border-t border-[var(--nexus-border)] hover:bg-[var(--nexus-raised)]"
-                        >
-                            <td
-                                class="whitespace-nowrap text-[var(--nexus-text-muted)]"
-                                >{battle.date
-                                    ? dateFormat.format(new Date(battle.date))
-                                    : '—'}</td
-                            >
-                            <td class="capitalize"
-                                >{names.get(battle.division) ??
-                                    battle.division}</td
-                            >
-                            <td
-                                class="min-w-28 font-sans text-sm font-semibold wrap-anywhere"
-                                >{battle.opponent || '—'}
-                                <button
-                                    type="button"
-                                    class="block min-h-11 underline"
-                                    aria-expanded={selectedMatch === battle.id}
-                                    onclick={() =>
-                                        (selectedMatch =
-                                            selectedMatch === battle.id
-                                                ? null
-                                                : battle.id)}
+                    <span>{label}</span><span class="shrink-0"
+                        >{stats.played} match</span
+                    >
+                </p>
+                <p
+                    class="flex flex-wrap items-baseline justify-between gap-2 font-mono"
+                >
+                    <strong class="nx-tone text-3xl" data-tone={tone}
+                        >{id === 'operation'
+                            ? stats.played
+                                ? stats.points
+                                : '—'
+                            : winRate(stats)}</strong
+                    >
+                    <span class="text-xs"
+                        >{#if !stats.played}Belum ada hasil{:else if id === 'operation'}Terbaik
+                            #{stats.best_placement}{:else}{stats.wins}W · {stats.losses}L
+                            · {stats.draws}D{/if}</span
+                    >
+                </p>
+                {#if id === 'operation'}
+                    <p
+                        class="nx-tone font-mono text-[11px] leading-1.5 uppercase"
+                        data-tone="gold"
+                    >
+                        Dihitung dengan poin
+                    </p>
+                {:else}<Meter
+                        value={stats.wins}
+                        max={stats.played}
+                        tone="emerald"
+                    />{/if}
+            </li>
+        {/each}
+    </ul>
+
+    <div
+        class="nx-raised flex flex-wrap items-center justify-between gap-3 px-4 py-2.5"
+    >
+        <nav
+            aria-label="Filter hasil"
+            class="flex flex-wrap items-center gap-1.5"
+        >
+            <span class="nx-label mr-1">Hasil:</span>
+            {#each outcomes as [value, label] (value)}
+                {#key url({ result: value })}<Link
+                        href={url({ result: value })}
+                        preserveScroll
+                        aria-current={(filters.result ?? '') === value
+                            ? 'page'
+                            : undefined}
+                        class="nx-pill px-2.5 uppercase not-aria-[current=page]:border-transparent"
+                        >{label}</Link
+                    >{/key}
+            {/each}
+        </nav>
+        {#key filters.opponent}
+            <form
+                role="search"
+                class="flex w-full gap-2 sm:w-auto"
+                onsubmit={search}
+            >
+                <input
+                    type="search"
+                    name="opponent"
+                    maxlength="100"
+                    class="nx-field sm:w-52"
+                    aria-label="Cari lawan"
+                    placeholder="Cari lawan"
+                    value={filters.opponent ?? ''}
+                />
+                <button class="nx-btn shrink-0">Cari</button>
+            </form>
+        {/key}
+    </div>
+
+    {#if records.length}
+        <div class="nx-card hidden min-w-0 lg:block">
+            <div class="relative overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                    <caption class="sr-only"
+                        >Hasil scrim final, terbaru lebih dulu</caption
+                    >
+                    <thead>
+                        <tr class="border-b border-[var(--nx-hairline)]">
+                            {#each ['Tanggal (WIB)', 'Divisi', 'Tim LX', 'Lawan', 'Map', 'Format', 'Skor', 'Hasil'] as column (column)}
+                                <th
+                                    scope="col"
+                                    class="p-3 font-mono text-[11px] font-semibold whitespace-nowrap text-[var(--nexus-text-muted)] uppercase"
+                                    >{column}</th
                                 >
-                                    {selectedMatch === battle.id
-                                        ? 'Tutup media'
-                                        : 'Lihat media'}
-                                </button></td
-                            >
-                            <td>{battle.maps.join(', ') || '—'}</td>
-                            <td>{battle.format || '—'}</td>
-                            <td class="font-bold whitespace-nowrap"
-                                >{#if battle.result === 'points'}{battle.points} poin{:else}{battle.score_for ??
-                                        '—'} : {battle.score_against ??
-                                        '—'}{/if}</td
-                            >
-                            <td
-                                ><span
-                                    class="rounded px-2 py-0.5 font-bold uppercase {badges[
-                                        battle.result
-                                    ]}"
-                                    >{battle.result === 'points'
-                                        ? `#${battle.placements.join(' · #')}`
-                                        : battle.result}</span
-                                ></td
+                            {/each}
+                            <th
+                                scope="col"
+                                class="p-3 text-right font-mono text-[11px] font-semibold text-[var(--nexus-text-muted)] uppercase"
+                                >Media / VOD</th
                             >
                         </tr>
-                        {#if selectedMatch === battle.id}
-                            <tr
-                                ><td colspan="7"
-                                    ><MediaVault
-                                        member
-                                        matchId={battle.id}
-                                    /></td
-                                ></tr
-                            >
-                        {/if}
-                    {/each}
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody class="divide-y divide-[var(--nx-hairline)]">
+                        {#each records as battle (battle.id)}
+                            <tr class="hover:bg-[var(--nexus-raised)]">
+                                <td
+                                    class="nx-data p-3 whitespace-nowrap text-[var(--nexus-text-muted)]"
+                                    >{day(battle)}</td
+                                >
+                                <td
+                                    class="nx-data nx-tone p-3 font-bold uppercase"
+                                    data-tone={divisionTone(battle.division)}
+                                    >{battle.division}</td
+                                >
+                                <td class="p-3">{battle.team ?? 'LX'}</td>
+                                <td class="min-w-28 p-3 font-bold"
+                                    >{battle.opponent || '—'}</td
+                                >
+                                <td class="p-3 text-[var(--nexus-text-muted)]"
+                                    >{battle.maps.join(', ') || '—'}</td
+                                >
+                                <td
+                                    class="nx-data p-3 whitespace-nowrap text-[var(--nexus-text-muted)]"
+                                    >{battle.format || '—'}</td
+                                >
+                                <td
+                                    class="nx-data p-3 font-bold whitespace-nowrap"
+                                    >{score(battle)}</td
+                                >
+                                <td class="p-3">{@render chip(battle)}</td>
+                                <td class="p-3 text-right"
+                                    >{@render actions(battle)}</td
+                                >
+                            </tr>
+                            {#if selected === battle.id}
+                                <tr
+                                    ><td colspan="9" class="p-4"
+                                        ><MediaVault
+                                            member
+                                            matchId={battle.id}
+                                        /></td
+                                    ></tr
+                                >
+                            {/if}
+                        {/each}
+                    </tbody>
+                </table>
+            </div>
         </div>
+        <ul class="space-y-3 lg:hidden">
+            {#each records as battle (battle.id)}
+                <li class="nx-card min-w-0 space-y-2 p-4">
+                    <div class="flex items-center justify-between gap-2">
+                        <span
+                            class="nx-data nx-tone font-bold uppercase"
+                            data-tone={divisionTone(battle.division)}
+                            >{battle.division}</span
+                        >{@render chip(battle)}
+                    </div>
+                    <div class="flex items-baseline justify-between gap-3">
+                        <span class="min-w-0 font-bold"
+                            >{battle.team ?? 'LX'} vs {battle.opponent ||
+                                '—'}</span
+                        >
+                        <span class="shrink-0 font-mono font-bold"
+                            >{score(battle)}</span
+                        >
+                    </div>
+                    <div
+                        class="flex flex-wrap items-center justify-between gap-x-3"
+                    >
+                        <span class="nx-data text-[var(--nexus-text-muted)]"
+                            >{[
+                                day(battle),
+                                battle.maps.join(', '),
+                                battle.format,
+                            ]
+                                .filter(Boolean)
+                                .join(' · ')}</span
+                        >{@render actions(battle)}
+                    </div>
+                    {#if selected === battle.id}<MediaVault
+                            member
+                            matchId={battle.id}
+                        />{/if}
+                </li>
+            {/each}
+        </ul>
     {:else}
-        <div class="panel p-8 text-center">
-            <h2 class="font-semibold">Belum Ada Catatan Pertandingan</h2>
+        <div class="nx-card p-8 text-center" data-state="empty">
+            <p class="font-bold">
+                {filters.division || filters.result || filters.opponent
+                    ? 'Tidak ada hasil yang cocok'
+                    : 'Belum ada hasil final'}
+            </p>
             <p class="mt-1 text-sm text-[var(--nexus-text-muted)]">
-                Hasil scrim {label.toLowerCase()} akan tampil di sini setelah difinalisasi
-                dan sesuai filter.
+                Hasil scrim tampil di sini setelah difinalisasi pengurus.
             </p>
         </div>
     {/if}
+
     {#if pagination.last > 1 || pagination.page > 1}
         <nav
-            class="flex flex-wrap gap-4 text-sm"
             aria-label="Halaman pertandingan"
+            class="flex flex-wrap items-center justify-between gap-3"
         >
-            {#if pagination.page > 1}<Link
-                    class="underline motion-safe:active:scale-[0.98]"
-                    href={url(pagination.page - 1)}>Sebelumnya</Link
-                >{/if}
-            <span>{pagination.page} / {pagination.last}</span>
-            {#if pagination.page < pagination.last}<Link
-                    class="underline motion-safe:active:scale-[0.98]"
-                    href={url(pagination.page + 1)}>Berikutnya</Link
-                >{/if}
+            <span class="nx-data text-[var(--nexus-text-muted)]"
+                >Halaman {pagination.page} dari {pagination.last} · {pagination.total}
+                match</span
+            >
+            {#key `${pagination.page}-${url({})}`}
+                <span class="flex gap-2">
+                    {#if pagination.page > 1}<Link
+                            href={url({ page: pagination.page - 1 })}
+                            class="nx-btn">Sebelumnya</Link
+                        >{/if}
+                    {#if pagination.page < pagination.last}<Link
+                            href={url({ page: pagination.page + 1 })}
+                            class="nx-btn">Berikutnya</Link
+                        >{/if}
+                </span>
+            {/key}
         </nav>
     {/if}
 </div>
-
-<style>
-    .panel {
-        border: 1px solid var(--nexus-border);
-        border-radius: 0.5rem;
-        background: var(--nexus-panel);
-    }
-    dt,
-    th {
-        color: var(--nexus-text-muted);
-        font-size: 11px;
-        text-transform: uppercase;
-    }
-    dd {
-        font-size: clamp(1.25rem, 4vw, 1.875rem);
-        font-weight: 700;
-        overflow-wrap: anywhere;
-    }
-    .draws {
-        font-size: 0.75rem;
-        color: var(--nexus-text-muted);
-        font-weight: 400;
-    }
-    th,
-    td {
-        padding: 0.75rem;
-    }
-</style>

@@ -12,8 +12,11 @@
         vod_url: string | null;
     };
 
-    let { matchId, member = false }: { matchId: number; member?: boolean } =
-        $props();
+    let {
+        matchId,
+        member = false,
+        closed = false,
+    }: { matchId: number; member?: boolean; closed?: boolean } = $props();
     const states = {
         PRIVATE: 'Privat',
         MEMBER_VISIBLE: 'Disetujui untuk anggota',
@@ -29,10 +32,8 @@
     };
     const vodPattern =
         /^https:\/\/(?:(?:www\.)?youtube\.com\/watch\?v=[\w-]{11}|youtu\.be\/[\w-]{11}|(?:www\.)?twitch\.tv\/videos\/\d{1,20})$/;
-    const control =
-        'min-h-11 w-full rounded border border-white/25 bg-slate-950 p-2 text-white focus-visible:outline-2 focus-visible:outline-cyan-300';
-    const action =
-        'inline-flex min-h-11 items-center justify-center rounded px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300 disabled:opacity-50 motion-safe:active:scale-[0.97]';
+    const control = 'nx-field mt-1';
+    const action = 'nx-btn';
     let endpoint = $derived(
         `${member ? '' : '/management'}/scrims/${matchId}/media`,
     );
@@ -279,20 +280,18 @@
     }
 </script>
 
-<section
-    class="min-w-0 space-y-3 rounded-lg border border-white/15 bg-[#020612] p-4 text-sm text-slate-200"
-    aria-label="Media Vault"
->
+<section class="min-w-0 space-y-5 text-sm" aria-label="Media Vault">
     <header>
-        <h3 class="text-base font-bold uppercase tracking-wide text-white">
-            Media Vault
-        </h3>
-        <p class="text-slate-300">
-            {member ? 'Media yang disetujui' : 'Unggahan baru selalu privat'} · Scrim
-            #{matchId}
+        <h3 class="font-semibold">Media Vault</h3>
+        <p class="text-[var(--nexus-text-muted)]">
+            {member
+                ? 'Media yang disetujui'
+                : closed
+                  ? 'Match ditutup, unggahan baru tidak diterima'
+                  : 'Unggahan baru selalu privat'} · Scrim #{matchId}
         </p>
     </header>
-    {#if !member}
+    {#if !member && !closed}
         {#key matchId}
             <form
                 onsubmit={save}
@@ -327,7 +326,7 @@
                             >Gambar JPG, PNG atau WebP · Maks. 8 MB, 4096 px per
                             sisi dan 10 MP
                             <input
-                                class="{control} file:mr-2 file:text-cyan-300"
+                                class="{control} file:mr-2 file:font-semibold file:text-[var(--nexus-cyan)]"
                                 type="file"
                                 name="file"
                                 accept="image/jpeg,image/png,image/webp"
@@ -345,7 +344,7 @@
                         />
                     </label>
                     <button
-                        class="{action} bg-cyan-300 text-slate-950 hover:bg-cyan-200"
+                        class="{action} nx-btn-cyan justify-self-start"
                         type="submit">Simpan media</button
                     >
                 </fieldset>
@@ -359,7 +358,7 @@
         }}
     >
         <fieldset disabled={busy} class="grid min-w-0 gap-2 sm:grid-cols-2">
-            <legend class="font-semibold">Filter arsip</legend>
+            <legend class="mb-2 font-semibold">Filter arsip</legend>
             <label
                 >Jenis
                 <select class={control} bind:value={filter}>
@@ -388,15 +387,14 @@
                     bind:value={game}
                 /></label
             >
-            <button
-                class="{action} self-end border border-cyan-300 text-cyan-300"
-                type="submit">Terapkan filter</button
+            <button class="{action} self-end justify-self-start" type="submit"
+                >Terapkan filter</button
             >
         </fieldset>
     </form>
     <p role="status">{message}</p>
-    {#if error}<p role="alert" class="text-rose-300">{error}</p>{/if}
-    <ul class="divide-y divide-white/15" aria-busy={busy}>
+    {#if error}<p role="alert" class="text-[var(--nexus-red)]">{error}</p>{/if}
+    <ul class="divide-y divide-[var(--nx-hairline)]" aria-busy={busy}>
         {#each items as item (item.id)}
             <li class="flex flex-wrap items-center justify-between gap-1 py-2">
                 <span
@@ -408,14 +406,14 @@
                 </span>
                 {#if item.download_url === `${endpoint}/${item.id}/download`}
                     <a
-                        class="{action} text-cyan-300 hover:underline"
+                        class="{action} text-[var(--nexus-cyan)]"
                         href={item.download_url}
                         download
                         >Unduh WebP<span class="sr-only"> #{item.id}</span></a
                     >
                 {:else if item.vod_url && vodPattern.test(item.vod_url)}
                     <a
-                        class="{action} text-cyan-300 hover:underline"
+                        class="{action} text-[var(--nexus-cyan)]"
                         href={item.vod_url}
                         target="_blank"
                         rel="noopener noreferrer"
@@ -428,7 +426,7 @@
                         {#if item.visibility === 'PRIVATE'}
                             <button
                                 type="button"
-                                class="{action} text-cyan-300"
+                                class="{action} text-[var(--nexus-cyan)]"
                                 disabled={busy}
                                 onclick={() => change(item, 'MEMBER_VISIBLE')}
                                 >Setujui untuk anggota</button
@@ -436,7 +434,7 @@
                         {:else}
                             <button
                                 type="button"
-                                class="{action} text-amber-200"
+                                class="{action} text-[var(--nexus-amber)]"
                                 disabled={busy}
                                 onclick={() => change(item, 'PRIVATE')}
                                 >{item.visibility === 'ARCHIVED'
@@ -460,7 +458,7 @@
             {#if !busy && !error}<li>Belum ada media.</li>{/if}
         {/each}
     </ul>
-    <div class="flex flex-wrap items-center gap-2 text-cyan-300">
+    <div class="flex flex-wrap items-center gap-2">
         <button
             type="button"
             class={action}
@@ -474,7 +472,7 @@
                 disabled={busy || page === 1}
                 onclick={() => load(page - 1)}>Sebelumnya</button
             >
-            <span class="text-white">Halaman {page}</span>
+            <span class="nx-data">Halaman {page}</span>
             <button
                 type="button"
                 class={action}

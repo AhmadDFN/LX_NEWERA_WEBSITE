@@ -4,6 +4,7 @@ use App\Models\CalendarEvent;
 use App\Models\Division;
 use App\Models\PlayerProfile;
 use App\Models\ScrimMatch;
+use App\Models\ScrimMedia;
 use App\Models\User;
 use App\Services\ScrimResults;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -74,4 +75,44 @@ it('filters before paging over one hundred finalized draws and hides drafts', fu
     $this->actingAs(User::factory()->create())->get('/battle-records?division=warfare')->assertInertia(fn (Assert $page) => $page->has('records', 20)->where('pagination.total', 102));
     $this->get('/battle-records?page=6')->assertInertia(fn (Assert $page) => $page->has('records', 2)->where('records.1.opponent', 'First'));
     $this->get('/battle-records?opponent=First')->assertInertia(fn (Assert $page) => $page->has('records', 1)->where('records.0.result', 'draw')->where('records.0.format', 'Fixed 2'));
+});
+
+function finalizedScrim(string $slug, array $game, array $extra = []): ScrimMatch
+{
+    $id = Division::where('slug', $slug)->sole()->id;
+    $actor = User::factory()->create(['role' => 'management']);
+    $event = CalendarEvent::create(['title' => 'Scrim', 'category' => 'scrim', 'division_id' => $id, 'team_id' => $extra['team_id'] ?? null, 'starts_at' => now()->subDay(), 'ends_at' => now(), 'status' => 'confirmed']);
+    $match = ScrimMatch::create($extra + ['calendar_event_id' => $event->id, 'division_id' => $id, 'status' => 'CONFIRMED', 'series_kind' => 'fixed', 'series_count' => 1, 'opponent' => 'Lawan']);
+    app(ScrimResults::class)->save($match, 1, [['game_number' => 1] + $game], $actor->id);
+    app(ScrimResults::class)->finalize($match, 2, $actor->id);
+
+    return $match->refresh();
+}
+
+it('shows the team and only the media members may open', function () {
+    $team = Division::where('slug', 'warfare')->sole()->teams()->create(['name' => 'Tim uji']);
+    $match = finalizedScrim('warfare', ['winner' => 'lx'], ['team_id' => $team->id]);
+    $plain = finalizedScrim('operation', ['placement' => 2, 'points' => 8]);
+    foreach ([['MEMBER_VISIBLE', now()], ['MEMBER_VISIBLE', null], ['PRIVATE', null], ['ARCHIVED', now()]] as [$visibility, $approved]) {
+        (new ScrimMedia)->forceFill(['scrim_match_id' => $match->id, 'uploaded_by' => User::first()->id, 'kind' => 'vod', 'vod_url' => 'https://youtu.be/abcdefghijk', 'visibility' => $visibility, 'approved_at' => $approved])->save();
+    }
+    $rows = fn (User $user) => collect($this->actingAs($user)->get('/battle-records')->assertOk()->inertiaProps('records'))->keyBy('id');
+    $member = $rows(User::factory()->create());
+    expect($member[$match->id])->toMatchArray(['team' => 'Tim uji', 'media_count' => 1])
+        ->and($member[$plain->id])->toMatchArray(['team' => null, 'media_count' => 0])
+        ->and($this->get('/battle-records')->inertiaProps('canManage'))->toBeFalse()
+        ->and($this->actingAs(User::factory()->create(['role' => 'management']))->get('/battle-records')->inertiaProps('canManage'))->toBeTrue();
+});
+
+it('keeps win rates whole while the division and result filters narrow the list', function () {
+    finalizedScrim('warfare', ['winner' => 'lx']);
+    finalizedScrim('warfare', ['winner' => 'opponent'], ['opponent' => 'Rival']);
+    finalizedScrim('detonation', ['lx_rounds' => 13, 'opponent_rounds' => 9]);
+    $this->actingAs(User::factory()->create());
+    $played = fn (string $query) => collect($this->get('/battle-records'.$query)->inertiaProps('divisionsStats'))->pluck('played', 'slug')->all();
+    expect($played('?result=win'))->toEqual(['warfare' => 2, 'detonation' => 1, 'operation' => 0])
+        ->and($this->get('/battle-records?result=win')->inertiaProps('pagination.total'))->toBe(2)
+        ->and($played('?division=detonation'))->toEqual(['warfare' => 2, 'detonation' => 1, 'operation' => 0])
+        ->and($this->get('/battle-records?division=detonation')->inertiaProps('pagination.total'))->toBe(1)
+        ->and($played('?opponent=rival'))->toEqual(['warfare' => 1, 'detonation' => 0, 'operation' => 0]);
 });

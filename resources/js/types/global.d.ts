@@ -22,6 +22,12 @@ declare module '@inertiajs/core' {
             name: string;
             auth: Auth;
             sidebarOpen: boolean;
+            divisionQuotas?: {
+                slug: string;
+                name: string;
+                starter: number;
+                substitute: number;
+            }[];
             [key: string]: unknown;
         };
     }

@@ -5,12 +5,20 @@
         mine: Choice | null;
         counts: Record<Choice, number>;
     };
+    const tones = { IN: 'emerald', TENTATIVE: 'amber', OUT: 'red' };
 </script>
 
 <script lang="ts">
     import { router } from '@inertiajs/svelte';
-    let { matchId, response }: { matchId: number; response: ResponseSummary } =
-        $props();
+    let {
+        matchId,
+        response,
+        primary = false,
+    }: {
+        matchId: number;
+        response: ResponseSummary;
+        primary?: boolean;
+    } = $props();
     let pending = $state(false);
     let error = $state('');
     function submit(status: Choice) {
@@ -36,25 +44,33 @@
     }
 </script>
 
-<fieldset class="my-3 min-w-0 space-y-2" disabled={pending}>
-    <legend class="text-xs font-semibold"
-        >Live RSVP <span aria-live="polite" class="text-[var(--nexus-cyan)]"
-            >· {pending
-                ? 'Menyimpan…'
-                : (response.mine ?? 'Belum dijawab')}</span
+<fieldset class="min-w-0 max-w-full" disabled={pending}>
+    <legend class="sr-only"
+        >RSVP Anda: <span aria-live="polite"
+            >{pending ? 'Menyimpan…' : (response.mine ?? 'Belum dijawab')}</span
         ></legend
     >
-    <div class="grid grid-cols-[1fr_1.65fr_1fr] gap-1">
+    <div class="flex flex-wrap gap-1.5">
         {#each choices as choice (choice)}
             <button
                 type="button"
                 aria-pressed={response.mine === choice}
+                data-tone={tones[choice]}
                 onclick={() => submit(choice)}
-                class="min-h-11 min-w-0 rounded-md border border-[var(--nexus-border)] py-1 font-mono text-xs tabular-nums hover:border-[var(--nexus-cyan)] focus-visible:outline-2 disabled:opacity-60 aria-pressed:border-[var(--nexus-cyan)] aria-pressed:bg-[var(--nexus-cyan)] aria-pressed:font-bold aria-pressed:text-[var(--nexus-canvas)] motion-safe:active:scale-[0.97]"
-                >{choice}<span class="block">{response.counts[choice]}</span
+                class={[
+                    'nx-pill nx-rsvp px-2.5',
+                    primary &&
+                        choice === 'IN' &&
+                        !response.mine &&
+                        'nx-btn-cyan',
+                ]}
+                >{choice}
+                <span class="opacity-80">{response.counts[choice]}</span
                 ></button
             >
         {/each}
     </div>
-    {#if error}<p role="alert" class="text-xs">{error}</p>{/if}
+    {#if error}<p role="alert" class="mt-1 text-xs text-[var(--nexus-red)]">
+            {error}
+        </p>{/if}
 </fieldset>

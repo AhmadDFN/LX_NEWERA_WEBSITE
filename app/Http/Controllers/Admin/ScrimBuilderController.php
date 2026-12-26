@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Models\ScrimMatch;
 use App\Services\ScrimBuilder;
 use App\Services\ScrimTiming;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
@@ -15,15 +16,14 @@ class ScrimBuilderController
     {
         Gate::authorize('create', ScrimMatch::class);
 
-        return Inertia::render('admin/ScrimBuilder', ['builder' => $builder->props()]);
+        return Inertia::render('Scrim/Match', ['builder' => $builder->props(), 'step' => 'agreement', 'match' => null]);
     }
 
-    public function edit(Request $request, int $match, ScrimBuilder $builder)
+    public function edit(int $match): RedirectResponse
     {
-        $model = ScrimMatch::query()->findOrFail($match);
-        Gate::authorize('update', $model);
+        Gate::authorize('update', ScrimMatch::query()->findOrFail($match));
 
-        return Inertia::render('admin/ScrimBuilder', ['builder' => $builder->props($model)]);
+        return redirect()->route('management.scrims.show', ['match' => $match, 'step' => 'agreement']);
     }
 
     public function store(Request $request, ScrimBuilder $builder)
@@ -44,13 +44,12 @@ class ScrimBuilderController
             : $this->destination($saved);
     }
 
-    private function destination(ScrimMatch $saved)
+    private function destination(ScrimMatch $saved): RedirectResponse
     {
-        $division = $saved->division?->slug;
-
-        return in_array($saved->status, ['PENDING', 'CONFIRMED'], true)
-        ? redirect()->route('management.scrims.records', ['tab' => 'matches', 'match' => $saved->id, 'division' => $division])
-        : redirect()->route('management.scrims.index', compact('division'));
+        return redirect()->route('management.scrims.show', [
+            'match' => $saved->id,
+            'step' => in_array($saved->status, ['PENDING', 'CONFIRMED'], true) ? 'schedule' : 'agreement',
+        ]);
     }
 
     private function payload(ScrimMatch $match): array

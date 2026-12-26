@@ -3,8 +3,12 @@
 namespace App\Http\Middleware;
 
 use App\Enums\UserRole;
+use App\Models\Division;
+use App\Services\DiscordDestinations;
+use App\Services\GovernanceRules;
 use App\Support\RolePreview;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Vite;
 use Inertia\Middleware;
 
@@ -81,6 +85,20 @@ class HandleInertiaRequests extends Middleware
                 'effectiveRole' => RolePreview::effective($request)?->value,
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+            ...($user && $request->routeIs('dashboard', 'scrims.overview', 'battle-records.index')
+                ? ['divisionQuotas' => fn () => $this->divisionQuotas()] : []),
         ];
+    }
+
+    /** @return list<array{slug: string, name: string, starter: int, substitute: int}> */
+    private function divisionQuotas(): array
+    {
+        if (! Schema::hasTable('divisions')) {
+            return [];
+        }
+
+        return Division::query()->whereIn('slug', DiscordDestinations::SLUGS)->orderBy('id')->get(['slug', 'name'])
+            ->map(fn (Division $division): array => ['slug' => $division->slug, 'name' => $division->name]
+                + collect(GovernanceRules::quota($division->slug))->only(['starter', 'substitute'])->all())->all();
     }
 }
