@@ -110,7 +110,15 @@ with sync_playwright() as p:
     page.screenshot(path=str(OUT / "scrim-builder-mobile.png"), full_page=True)
 
     page.goto(page.url.split('/management/')[0] + '/management/scrims/records')
+    # Loading results reloads the records prop; the opened detail must survive it.
+    page.evaluate("""() => {
+        window.recordsReloaded = false;
+        document.addEventListener('inertia:finish', ({ detail: { visit } }) => {
+            if (visit.completed && visit.only.includes('records')) window.recordsReloaded = true;
+        });
+    }""")
     page.get_by_role('button', name=re.compile('QA Builder Opponent')).click()
+    page.wait_for_function('window.recordsReloaded')
     expect(page.get_by_text('Hasil hanya tersedia', exact=False)).to_be_visible()
     expect(page.get_by_role('region', name='Media Vault')).to_be_visible()
     assert page.evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth')
