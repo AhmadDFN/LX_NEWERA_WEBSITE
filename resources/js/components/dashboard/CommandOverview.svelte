@@ -122,7 +122,7 @@
 
 <section
     bind:this={root}
-    class="min-w-0 flex-1 space-y-5"
+    class="nx-command-overview min-w-0 flex-1 space-y-5"
     aria-labelledby="command-heading"
 >
     <header
@@ -208,7 +208,7 @@
                 </p>
                 <h2 class="mt-2 text-lg font-semibold">Pendaftaran Anggota</h2>
                 <span
-                    class="mt-3 inline-flex items-center gap-2 rounded-full border border-[var(--nexus-border)] px-3 py-1 text-sm font-medium"
+                    class="mt-3 inline-flex items-center gap-2 nx-command-badge border border-[var(--nexus-border)] px-3 py-1 text-sm font-medium"
                 >
                     <span
                         aria-hidden="true"

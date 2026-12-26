@@ -85,6 +85,7 @@ ChatGPT = project control, review, QA, specifications, documentation, CI/CD revi
 | LX-DEP-01 | P2 ChatGPT | REVIEWED (19 Dec 2026), no merge | 9 open Dependabot PRs: npm #7/#6/#5/#4 CI green but major bumps (QA before merge); composer #58/#57/#48 fail browser/hostinger-assets (likely infra; rerun); #11 actions group failing (audit/browser/hostinger/release-assets); #3 eslint/js 10 failing ci/mysql/quality. Changelog risk by major/minor. No merges without owner GO. |
 | LX-CLEAN-01 | P2 ChatGPT | INVENTORY/PLAN (19 Dec 2026) | Captured: 20 open PRs (9 dependabot, 11 owner drafts incl. #53/#34/#33/#32/#31/#30/#28/#27/#26/#24/#23), worktree inventory (registered + scratch + copilot + D:/Luxury Elite), 1 stash preserved (PR12 formatting), no destructive cleanup. Awaiting owner releases and ignored/private data review before retirement. |
 | LX-FUTURE-01 | Later | LOCKED | Phase 3 recruitment pipeline, further ASTRA/public redesign, Scrim result/media/Discord slices only at approved sequence. |
+| LX NEXUS visual-only | Hermes | Owner-approved implementation | Visual reskin of the existing Svelte shell and `/management` Overview using `docs/design/lx-nexus-preview.html`. No change to layout, position, navigation, actions, backend, RBAC, or Privacy Guard; no demo data. Stop at ready to deploy; no production deploy. |
 
 Owner decides subphase plan, merge and production GO.
 

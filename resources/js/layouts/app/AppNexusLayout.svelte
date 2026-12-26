@@ -123,7 +123,7 @@
 />
 {#snippet filter()}
     <label
-        class="flex min-h-11 items-center gap-2 rounded-lg border border-[var(--nexus-border)] px-3 font-mono text-xs"
+        class="flex min-h-11 items-center gap-2 nx-shell-control border border-[var(--nexus-border)] px-3 font-mono text-xs"
     >
         <span class="text-[var(--nexus-text-muted)]">Divisi</span>
         <select
