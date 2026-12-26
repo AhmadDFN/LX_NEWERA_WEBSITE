@@ -3,7 +3,6 @@
 use App\Http\Controllers\Admin\AccountController;
 use App\Http\Controllers\Admin\ActivityLogController;
 use App\Http\Controllers\Admin\AllianceCampaignController;
-use App\Http\Controllers\Admin\CommandOverviewController;
 use App\Http\Controllers\Admin\DiscordCenterController;
 use App\Http\Controllers\Admin\RosterImportController;
 use App\Http\Controllers\Admin\ScrimBuilderController;
@@ -86,7 +85,7 @@ Route::middleware('auth')->group(function () {
                 Route::post('/alliance/campaigns/{id}/feature', [AllianceCampaignController::class, 'selectFeatured'])->whereNumber('id')->name('alliance.feature');
                 Route::post('/alliance/campaigns/preview', [AllianceCampaignController::class, 'preview'])->name('alliance.preview');
                 Route::get('/alliance/campaigns/{campaign}/media', [AllianceCampaignController::class, 'previewMedia'])->whereNumber('campaign')->name('alliance.preview-media');
-                Route::get('/', CommandOverviewController::class)->name('overview');
+                Route::redirect('/', '/dashboard')->name('overview');
                 Route::get('/calendar', [CalendarController::class, 'index'])->name('calendar.index');
                 Route::post('/calendar', [CalendarController::class, 'store'])->middleware('throttle:30,1')->name('calendar.store');
                 Route::patch('/calendar/{id}', [CalendarController::class, 'update'])->whereNumber('id')->middleware('throttle:30,1')->name('calendar.update');
@@ -114,7 +113,7 @@ Route::middleware('auth')->group(function () {
                 Route::get('/settings', [SettingsController::class, 'index']);
                 Route::patch('/settings', [SettingsController::class, 'update']);
             } else {
-                Route::inertia('/', 'admin/Overview', ['area' => $area])->name('overview');
+                Route::redirect('/', '/dashboard')->name('overview');
                 Route::resource('staff', StaffController::class)->only(['index', 'store', 'update'])->parameters(['staff' => 'account']);
                 Route::patch('/accounts/{account}/profile', [StaffController::class, 'profile']);
                 Route::post('/accounts/{account}/profile', [StaffController::class, 'profile']);

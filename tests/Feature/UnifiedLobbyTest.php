@@ -22,15 +22,35 @@ it('separates visible upcoming events from activity and links to the event in WI
         }
     }
     $this->actingAs(User::factory()->create())->get('/dashboard')->assertInertia(fn (Assert $page) => $page
-        ->where('nextMatch.event_id', $first)->where('nextMatch.calendar_date', '2026-12-02')->has('agenda', 5)->where('agenda.0.id', $first)->where('agenda.1.title', 'Scrim LX')->has('recentActivity', 1)->where('recentActivity.0.title', 'Scrim LX')->missing('pendingWork')->where('myTeams', []));
+        ->where('nextMatch.event_id', $first)->where('nextMatch.calendar_date', '2026-12-02')->has('agenda', 5)->where('agenda.0.id', $first)->where('agenda.1.title', 'Scrim LX')->has('recentActivity', 1)->where('recentActivity.0.title', 'Scrim LX')->where('pendingWork', null)->where('myTeams', []));
 });
 
-it('counts only unscheduled open negotiations for management', function () {
+it('moves pending work and pathways to the lobby for admins only', function () {
     foreach (['BID', 'NEGOTIABLE', 'DECLINED'] as $status) {
         ScrimMatch::create(['division_id' => Division::firstOrFail()->id, 'version' => 1, 'status' => $status]);
     }
-    $this->actingAs(User::factory()->create(['role' => 'management']))->get('/management')->assertInertia(fn (Assert $page) => $page->where('pendingWork.negotiations', 2));
+    PlayerProfile::create(['ign' => 'Unplaced', 'pathway' => 'trial', 'status' => 'active']);
+    $manager = User::factory()->create(['role' => 'management']);
+    $this->actingAs($manager)->get('/dashboard')->assertInertia(fn (Assert $page) => $page
+        ->where('pendingWork', ['negotiations' => 2, 'unplaced' => 1])
+        ->where('pathways', ['competitive' => 0, 'casual' => 0, 'trial' => 1]));
+    $this->withSession(['view_as' => 'user'])->get('/dashboard')->assertInertia(fn (Assert $page) => $page
+        ->where('pendingWork', null)->where('pathways', null));
 });
+
+it('keeps the lobby open but hides admin work without privileged authentication', function () {
+    config(['lx.enforce_privileged_authentication' => true]);
+    $this->actingAs(User::factory()->create(['role' => 'management']))->get('/dashboard')->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('pendingWork', null)->where('pathways', null));
+});
+
+it('sends the old homes to the lobby after the role check', function () {
+    $this->actingAs(User::factory()->create())->get('/management')->assertForbidden();
+    $this->actingAs(User::factory()->create(['role' => 'management']))->get('/management')->assertRedirect('/dashboard');
+    $this->get('/superadmin')->assertForbidden();
+    $this->actingAs(User::factory()->create(['role' => 'superadmin', 'username' => 'iRzell']))->get('/superadmin')->assertRedirect('/dashboard');
+});
+
 it('shows only own active team and hides it during role preview', function () {
     $user = User::factory()->create(['role' => 'management']);
     $division = Division::where('slug', 'warfare')->firstOrFail();

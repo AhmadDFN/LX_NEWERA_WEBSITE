@@ -57,7 +57,7 @@ it('blocks privileged areas until the session completes a Fortify challenge and 
     $this->get('/management')->assertForbidden();
 
     $manager->forceFill(['email_verified_at' => now()])->save();
-    $this->actingAs($manager->fresh())->get('/management')->assertOk();
+    $this->actingAs($manager->fresh())->get('/management')->assertRedirect('/dashboard');
     $this->withSession([EnsurePrivilegedAuthentication::SESSION_KEY => 'stale'])
         ->get('/management')->assertForbidden();
     $this->post('/view-as', ['role' => 'user'])->assertForbidden();
@@ -72,7 +72,7 @@ it('allows the username-only owner to enter after a confirmed factor challenge',
     ]);
     $this->post('/login', ['login' => $owner->username, 'password' => 'password']);
     $this->post('/two-factor-challenge', ['recovery_code' => $recoveryCode]);
-    $this->get('/superadmin')->assertOk();
+    $this->get('/superadmin')->assertRedirect('/dashboard');
 });
 
 it('rejects legacy portrait URLs and only projects consent-gated avatar URLs', function () {

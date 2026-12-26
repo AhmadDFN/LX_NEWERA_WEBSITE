@@ -10,6 +10,8 @@ use App\Models\ScrimMatch;
 use App\Models\SiteSetting;
 use App\Models\Team;
 use App\Services\GovernanceRules;
+use App\Services\ScrimRsvpSummary;
+use App\Services\ScrimTiming;
 use App\Support\RolePreview;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -25,25 +27,30 @@ class DashboardController
     public function index(Request $request): Response
     {
         $now = CarbonImmutable::now('UTC');
+        $battle = null;
+        $battleData = function () use (&$battle): array {
+            return $battle ??= $this->battleData();
+        };
 
-        $roster = $this->rosterSummary();
-        $stats = $this->battleData(false)['divisionsStats'];
-
+        // Closures keep the 15 second RSVP refresh from rescanning every result.
         return Inertia::render('Dashboard', [
-            'divisionsStats' => $stats,
-            'summary' => [
-                'members' => $roster['active'] ?? 0,
+            'divisionsStats' => fn () => $battleData()['divisionsStats'],
+            'recentResults' => fn () => array_slice($battleData()['records'], 0, 3),
+            'summary' => fn () => [
+                'members' => $this->rosterSummary()['active'] ?? 0,
                 'teams' => Schema::hasTable('teams') ? Team::count() : 0,
-                'matches' => array_sum(array_column($stats, 'played')),
+                'matches' => array_sum(array_column($battleData()['divisionsStats'], 'played')),
                 'upcoming' => Schema::hasTable('calendar_events') ? $this->visibleEvents()
                     ->where('status', '!=', 'completed')->where('starts_at', '>', $now)->count() : 0,
             ],
-            'nextMatch' => $this->nextMatch($now),
-            'briefing' => $this->briefing($now),
-            'rosterSummary' => $roster,
-            'myTeams' => $this->myTeams($request),
-            'agenda' => $this->events($now, true),
-            'recentActivity' => $this->events($now, false),
+            'nextMatch' => fn () => $this->nextMatch($request, $now),
+            'briefing' => fn () => $this->briefing($now),
+            'rosterSummary' => fn () => $this->rosterSummary(),
+            'myTeams' => fn () => $this->myTeams($request),
+            'agenda' => fn () => $this->events($now, true),
+            'recentActivity' => fn () => $this->events($now, false),
+            'pendingWork' => fn () => $this->pendingWork(),
+            'pathways' => fn () => $this->pathways(),
         ]);
     }
 
@@ -58,10 +65,10 @@ class DashboardController
             'page' => 'nullable|integer|min:1|max:1000000',
         ]);
 
-        return Inertia::render('BattleRecords/Index', $this->battleData(true, $filters));
+        return Inertia::render('BattleRecords/Index', $this->battleData($filters));
     }
 
-    private function battleData(bool $includeRecords, array $filters = []): array
+    private function battleData(array $filters = []): array
     {
         $stats = $records = [];
         $page = (int) ($filters['page'] ?? 1);
@@ -149,7 +156,7 @@ class DashboardController
                     $stats[$id][$result === 'loss' ? 'losses' : $result.'s']++;
                 }
                 $total++;
-                if ($includeRecords && $total > ($page - 1) * 20 && $total <= $page * 20) {
+                if ($total > ($page - 1) * 20 && $total <= $page * 20) {
                     $records[] = [
                         'id' => (int) $match->id, 'division' => $slug, 'opponent' => $match->opponent,
                         'date' => $match->starts_at ? CarbonImmutable::parse($match->starts_at, 'UTC')->toISOString() : null,
@@ -176,7 +183,7 @@ class DashboardController
     }
 
     /** @return array<string, mixed>|null */
-    private function nextMatch(CarbonImmutable $now): ?array
+    private function nextMatch(Request $request, CarbonImmutable $now): ?array
     {
         if (! Schema::hasTable('scrim_matches') || ! Schema::hasTable('calendar_events')) {
             return null;
@@ -195,6 +202,7 @@ class DashboardController
         if (! $match || ! $match->division) {
             return null;
         }
+        $match->setRelation('calendarEvent', $event);
         $openRoom = $match->open_room_at ?? $event->starts_at;
         $startGame = $match->start_game_at;
 
@@ -211,6 +219,8 @@ class DashboardController
             'open_room_wib' => $openRoom?->copy()->setTimezone('Asia/Jakarta')->format('H:i'),
             'start_iso' => $startGame?->toISOString(),
             'start_game_wib' => $startGame?->copy()->setTimezone('Asia/Jakarta')->format('H:i'),
+            'rsvp' => ScrimRsvpSummary::for($request, collect([$match]), $now)[$match->id] ?? null,
+            'rsvp_deadline_wib' => ScrimTiming::deadline($match)?->setTimezone('Asia/Jakarta')->format('d M Y H:i'),
             'event_id' => (int) $event->id,
             'calendar_date' => $event->starts_at?->copy()->setTimezone('Asia/Jakarta')->format('Y-m-d'),
         ];
@@ -255,6 +265,34 @@ class DashboardController
         $published = PlayerProfile::query()->where('status', 'active')->where('publish_consent', true)->count();
 
         return ['active' => $active, 'published' => $published];
+    }
+
+    /** @return array{negotiations: int, unplaced: int}|null */
+    private function pendingWork(): ?array
+    {
+        if (! Schema::hasTable('scrim_matches') || ! Schema::hasTable('player_profiles') || ! Gate::allows('create', ScrimMatch::class)) {
+            return null;
+        }
+
+        return [
+            'negotiations' => ScrimMatch::whereNull('calendar_event_id')->whereIn('status', ['BID', 'NEGOTIABLE'])->count(),
+            'unplaced' => PlayerProfile::where('status', 'active')->doesntHave('placements')->count(),
+        ];
+    }
+
+    /** @return array{competitive: int, casual: int, trial: int}|null */
+    private function pathways(): ?array
+    {
+        if (! Schema::hasTable('player_profiles') || ! Gate::allows('create', ScrimMatch::class)) {
+            return null;
+        }
+        $totals = PlayerProfile::where('status', 'active')->selectRaw('pathway, COUNT(*) AS total')->groupBy('pathway')->pluck('total', 'pathway');
+
+        return [
+            'competitive' => (int) ($totals['competitive'] ?? 0),
+            'casual' => (int) ($totals['casual'] ?? 0),
+            'trial' => (int) ($totals['trial'] ?? 0),
+        ];
     }
 
     private function myTeams(Request $request): array

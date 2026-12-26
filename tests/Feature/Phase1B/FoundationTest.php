@@ -50,11 +50,11 @@ it('enforces admin route and target boundaries', function () {
 
 it('allows downward preview without changing the logged in actor', function () {
     $owner = User::factory()->create(['role' => 'superadmin', 'username' => 'iRzell']);
-    $this->actingAs($owner)->post('/view-as', ['role' => 'management'])->assertRedirect('/management');
+    $this->actingAs($owner)->post('/view-as', ['role' => 'management'])->assertRedirect('/dashboard');
     $this->get('/superadmin')->assertForbidden();
-    $this->get('/management')->assertInertia(fn (Assert $p) => $p->where('auth.viewAs', 'management'));
+    $this->get('/dashboard')->assertInertia(fn (Assert $p) => $p->where('auth.viewAs', 'management'));
     $this->assertAuthenticatedAs($owner);
-    $this->delete('/view-as')->assertRedirect('/superadmin');
+    $this->delete('/view-as')->assertRedirect('/dashboard');
     $this->assertDatabaseHas('activity_logs', ['actor_user_id' => $owner->id, 'actor_role' => 'superadmin', 'action' => 'view_as.exit']);
 });
 
