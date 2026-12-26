@@ -68,8 +68,6 @@
     title="Akun dan hak akses"
     description="Kelola akses login, profil pengurus, dan hubungan akun sesuai lingkup role."
     eyebrow="LX / ACCOUNT GOVERNANCE"
-    backHref={base.replace('/accounts', '')}
-    backLabel="Kembali ke ringkasan"
 >
     <div class="grid gap-3 sm:grid-cols-2">
         <article class="lx-work-panel p-5" data-workspace-enter>

@@ -83,6 +83,7 @@ jobs:
           "$RUNNER_TEMP/calendar-venv/bin/python" tests/Browser/alliance_qa.py
           "$RUNNER_TEMP/calendar-venv/bin/python" tests/Browser/alliance_hero_qa.py
           "$RUNNER_TEMP/calendar-venv/bin/python" tests/Browser/scrim_builder_qa.py
+          "$RUNNER_TEMP/calendar-venv/bin/python" tests/Browser/lobby_qa.py
       - name: Upload synthetic calendar screenshots
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -93,5 +94,6 @@ jobs:
             ${{ runner.temp }}/lx-dashboard-browser/
             ${{ runner.temp }}/lx-alliance-browser/
             ${{ runner.temp }}/lx-scrim-browser/
+            ${{ runner.temp }}/lx-lobby-browser/
           if-no-files-found: ignore
           retention-days: 7

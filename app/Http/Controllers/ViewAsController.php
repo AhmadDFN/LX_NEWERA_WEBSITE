@@ -19,7 +19,7 @@ class ViewAsController extends Controller
         ActivityLogger::record($request, 'access', 'view_as.start', 'Mulai pratinjau role', null, null, ['role' => RolePreview::current($request)?->value], ['role' => $target->value]);
         $request->session()->put('view_as', $target->value);
 
-        return redirect($target->destination());
+        return redirect('/dashboard');
     }
 
     public function destroy(Request $request): RedirectResponse
@@ -29,6 +29,6 @@ class ViewAsController extends Controller
         }
         $request->session()->forget('view_as');
 
-        return redirect($request->user()->role->destination());
+        return redirect('/dashboard');
     }
 }

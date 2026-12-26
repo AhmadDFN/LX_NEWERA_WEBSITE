@@ -5,12 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\Division;
 use App\Models\ScrimMatch;
 use App\Services\DiscordDestinations;
-use App\Services\ScrimMatchMemberProjection;
+use App\Services\ScrimRsvpSummary;
 use App\Services\ScrimTiming;
-use App\Support\RolePreview;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
@@ -53,12 +51,7 @@ class ScrimOverviewController
 
             if ($upcomingRows->isNotEmpty()) {
                 $rows = $upcomingRows->take(4);
-                $responses = $this->responses($request, $rows->filter(fn (ScrimMatch $match) => $match->status === 'CONFIRMED'
-                    && $match->calendarEvent?->status === 'confirmed'
-                    && $match->calendarEvent->ends_at?->gt($now)
-                    && ScrimTiming::deadline($match)?->gt($now)
-                    && ScrimMatchMemberProjection::from($match) !== null
-                    && Gate::allows('view', $match))->modelKeys());
+                $responses = ScrimRsvpSummary::for($request, $rows, $now);
                 $upcoming = $rows->map(fn (ScrimMatch $m) => $this->project($m) + ['rsvp' => $responses[$m->id] ?? null])->all();
                 $featured = $upcoming[0];
             }
@@ -99,32 +92,6 @@ class ScrimOverviewController
             'negotiations' => $negotiations,
             'canManage' => $canManage,
         ]);
-    }
-
-    /** @param list<int> $ids */
-    private function responses(Request $request, array $ids): array
-    {
-        if (! $ids || RolePreview::current($request) || ! ScrimRsvpController::schemaReady()) {
-            return [];
-        }
-
-        $responses = array_fill_keys($ids, ['mine' => null, 'counts' => ['IN' => 0, 'TENTATIVE' => 0, 'OUT' => 0]]);
-        $totals = DB::table('scrim_rsvps')->whereIn('scrim_match_id', $ids)
-            ->select('scrim_match_id', 'status')
-            ->selectRaw('COUNT(*) AS total, MAX(CASE WHEN user_id = ? THEN 1 ELSE 0 END) AS mine', [$request->user()->id])
-            ->groupBy('scrim_match_id', 'status')->get();
-
-        foreach ($totals as $row) {
-            if (! isset($responses[$row->scrim_match_id]['counts'][$row->status])) {
-                continue;
-            }
-            $responses[$row->scrim_match_id]['counts'][$row->status] = (int) $row->total;
-            if ($row->mine) {
-                $responses[$row->scrim_match_id]['mine'] = $row->status;
-            }
-        }
-
-        return $responses;
     }
 
     /** @return array<string, mixed> */

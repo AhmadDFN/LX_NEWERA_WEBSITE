@@ -56,7 +56,7 @@ it('blocks content changes during preview and audits the real owner after exit',
     $this->post('/management/content/sponsors', $payload)->assertForbidden();
     $this->assertDatabaseCount('sponsors', 0);
     $this->assertDatabaseMissing('activity_logs', ['action' => 'content.save']);
-    $this->delete('/view-as')->assertRedirect('/superadmin');
+    $this->delete('/view-as')->assertRedirect('/dashboard');
     $this->post('/management/content/sponsors', $payload)->assertRedirect()->assertSessionHasNoErrors();
     $this->assertDatabaseHas('activity_logs', ['actor_user_id' => $owner->id, 'actor_role' => 'superadmin', 'action' => 'content.save']);
 

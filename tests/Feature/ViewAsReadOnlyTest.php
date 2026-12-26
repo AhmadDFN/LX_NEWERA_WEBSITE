@@ -43,8 +43,8 @@ it('allows reading and exiting View As before resuming writes', function () {
     $owner = User::factory()->create(['role' => 'superadmin', 'username' => 'iRzell']);
 
     $this->actingAs($owner)->withSession(['view_as' => 'user'])->get('/settings/profile')->assertOk();
-    $this->delete('/view-as')->assertRedirect('/superadmin')->assertSessionMissing('view_as');
-    $this->post('/view-as', ['role' => 'management'])->assertRedirect('/management');
+    $this->delete('/view-as')->assertRedirect('/dashboard')->assertSessionMissing('view_as');
+    $this->post('/view-as', ['role' => 'management'])->assertRedirect('/dashboard');
 });
 
 it('allows logout during View As', function () {

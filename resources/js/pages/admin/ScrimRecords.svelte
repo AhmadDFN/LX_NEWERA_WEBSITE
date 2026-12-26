@@ -50,7 +50,7 @@
     eyebrow={tab === 'matches'
         ? 'Module 03 · Scrim Center'
         : 'Module 05 · Hasil Media & VOD'}
-    backHref={scrimLink(selected ? backSection() : 'overview')}
+    backHref={selected ? scrimLink(backSection()) : undefined}
     backLabel="Kembali ke Scrim Center"
 >
     <ScrimAdminTabs active={tab} />

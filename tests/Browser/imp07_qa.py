@@ -15,7 +15,7 @@ from playwright.sync_api import sync_playwright, Error
 
 SIZES = [(360, 800), (390, 844), (412, 915), (768, 1024), (1024, 768), (1366, 768), (1920, 1080)]
 PATHS = {'public': ['/', '/roster', '/recruitment'], 'user': ['/dashboard'],
-         'management': ['/management'], 'superadmin': ['/superadmin', '/superadmin/logs']}
+         'management': ['/dashboard', '/management/accounts'], 'superadmin': ['/dashboard', '/superadmin/logs']}
 PUBLIC = Path('public').resolve()
 TOKEN = secrets.token_hex(24)
 errors = Counter()
@@ -110,7 +110,7 @@ def interactions(page, label):
             if result.value.status not in (302, 303):
                 errors[label, 'exit status', width] += 1
             stage = 'redirect'
-            page.wait_for_url(origin + '/superadmin')
+            page.wait_for_url(origin + '/dashboard')
             leave.wait_for(state='hidden')
             page.goto(origin + '/superadmin/logs')
             row.wait_for()

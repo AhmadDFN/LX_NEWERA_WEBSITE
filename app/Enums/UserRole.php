@@ -14,11 +14,4 @@ enum UserRole: string
             self::Superadmin => 3, self::Management => 2, self::User => 1
         };
     }
-
-    public function destination(): string
-    {
-        return match ($this) {
-            self::Superadmin => '/superadmin', self::Management => '/management', self::User => '/dashboard'
-        };
-    }
 }

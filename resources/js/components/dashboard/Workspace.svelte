@@ -51,14 +51,11 @@
 
 <section
     bind:this={root}
-    class="lx-workspace min-w-0 flex-1 bg-transparent!"
+    class="lx-workspace min-w-0 flex-1"
     aria-labelledby="lx-workspace-title"
 >
     <div class="w-full space-y-5">
-        <header
-            class="lx-nexus-panel relative isolate overflow-hidden p-5 sm:p-6"
-            data-workspace-enter
-        >
+        <header data-workspace-enter>
             {#if backHref}
                 <Link
                     href={backHref}
@@ -67,14 +64,12 @@
                     <ArrowLeft class="size-4" />{backLabel}
                 </Link>
             {/if}
-            <p
-                class="font-mono text-xs tracking-widest text-[var(--nexus-gold)] uppercase"
-            >
+            <p class="text-xs text-[var(--nexus-text-muted)]">
                 {eyebrow}
             </p>
             <h1
                 id="lx-workspace-title"
-                class="mt-1.5 text-2xl font-semibold tracking-tight sm:text-3xl"
+                class="mt-1 text-2xl font-semibold sm:text-3xl"
             >
                 {title}
             </h1>

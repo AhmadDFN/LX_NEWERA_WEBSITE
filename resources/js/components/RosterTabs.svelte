@@ -6,10 +6,11 @@
         ['teams', 'Tim', '/management/roster?tab=teams'],
         ['placement', 'Penempatan', '/management/roster?tab=placement'],
         ['import', 'Impor', '/management/roster/import'],
+        ['public', 'Profil publik', '/roster'],
     ];
 </script>
 
-<nav aria-label="Kelola roster" class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+<nav aria-label="Kelola roster" class="grid grid-cols-2 gap-2 sm:grid-cols-5">
     {#each tabs as [key, label, href] (key)}
         <Link
             {href}

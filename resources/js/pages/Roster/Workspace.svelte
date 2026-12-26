@@ -1,8 +1,9 @@
 <script lang="ts">
-    import { Link, page } from '@inertiajs/svelte';
+    import { page } from '@inertiajs/svelte';
     import Workspace from '@/components/dashboard/Workspace.svelte';
     import RosterCategories from '@/components/RosterCategories.svelte';
     import type { TeamQuota } from '@/components/RosterCategories.svelte';
+    import RosterTabs from '@/components/RosterTabs.svelte';
     let {
         categories,
         teamQuotas = [],
@@ -34,9 +35,10 @@
     title="Roster &amp; Teams"
     eyebrow="LX / PERSONNEL"
     description="Hanya anggota aktif yang menyetujui publikasi profil yang tampil di sini."
-    backHref="/dashboard"
-    backLabel="Kembali ke Lobby"
 >
+    {#if role === 'management' || role === 'superadmin'}<RosterTabs
+            active="public"
+        />{/if}
     <div class="flex flex-wrap items-center justify-between gap-3">
         <input
             type="search"
@@ -45,11 +47,6 @@
             bind:value={query}
             class="min-h-11 w-full rounded-lg border bg-transparent px-3 sm:w-72"
         />
-        {#if role === 'management' || role === 'superadmin'}<Link
-                href="/management/roster"
-                class="rounded-lg bg-cyan-300 px-4 py-3 font-semibold text-slate-950 motion-safe:active:scale-[0.97]"
-                >Kelola roster</Link
-            >{/if}
     </div>
     <RosterCategories
         {categories}

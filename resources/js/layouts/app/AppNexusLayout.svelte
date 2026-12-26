@@ -6,6 +6,7 @@
 
     import Sun from 'lucide-svelte/icons/sun';
     import type { Snippet } from 'svelte';
+    import ModuleTabs from '@/components/dashboard/ModuleTabs.svelte';
     import { Avatar, AvatarFallback } from '@/components/ui/avatar';
     import {
         DropdownMenu,
@@ -43,6 +44,8 @@
         primary,
         active: activeModule,
         path,
+        tabs,
+        activeTab,
     } = $derived(navigation);
     const roleLabel = $derived(
         role === 'superadmin'
@@ -61,6 +64,10 @@
         '/battle-records',
     ];
     const scoped = $derived(divisionPaths.includes(path));
+    // Scrim Center and Battle Records already filter inside the page.
+    const showDivisions = $derived(
+        ['/management/scrims', '/management/scrims/records'].includes(path),
+    );
     let preference = $state('');
     const selected = $derived(
         scoped ? (query.get('division') ?? '') : preference,
@@ -84,7 +91,6 @@
     });
 
     function selectDivision(value: string) {
-        drawer?.close();
         preference = value;
 
         if (scoped) {
@@ -121,57 +127,60 @@
         }
     }}
 />
-{#snippet filter()}
-    <label
-        class="flex min-h-11 items-center gap-2 nx-shell-control border border-[var(--nexus-border)] px-3 font-mono text-xs"
+{#snippet divisionFilter()}
+    <div
+        role="group"
+        aria-label="Filter divisi"
+        class="mb-5 flex gap-2 overflow-x-auto"
     >
-        <span class="text-[var(--nexus-text-muted)]">Divisi</span>
-        <select
-            aria-label="Divisi Scrim dan Battle Records"
-            title="Filter Scrim Center dan Battle Records"
-            class="min-h-11 bg-[var(--nexus-panel)] font-semibold text-[var(--nexus-cyan)]"
-            value={selected}
-            onchange={(event) => selectDivision(event.currentTarget.value)}
-            ><option value="">ALL</option
-            >{#each divisions as name (name)}<option value={name.toLowerCase()}
-                    >{name}</option
-                >{/each}</select
-        ></label
-    >
+        {#each ['', ...divisions] as name (name)}
+            <button
+                type="button"
+                aria-pressed={selected === name.toLowerCase()}
+                onclick={() => selectDivision(name.toLowerCase())}
+                class="lx-module-tab border border-[var(--nx-hairline)]"
+                >{name || 'Semua divisi'}</button
+            >
+        {/each}
+    </div>
 {/snippet}
 {#snippet rail(mobile: boolean)}
     {#each railGroups.filter((g) => !mobile || g.items.some((entry) => !primary.includes(entry))) as group (group.label)}
         <div class="space-y-1">
-            <p
-                class="px-2.5 font-mono text-[11px] font-semibold tracking-wider text-[var(--nexus-text-muted)] uppercase"
-            >
+            <p class="px-3 pb-1 text-xs text-[var(--nexus-text-muted)]">
                 {group.label}
             </p>
             {#each group.items.filter((entry) => !mobile || !primary.includes(entry)) as item (item.id)}
                 {@const Icon = workspaceIcons[item.icon]}
-                <Link
-                    href={destination(item.href)}
-                    onclick={() => {
-                        if (mobile) {
-                            drawer.close();
-                        }
-                    }}
-                    aria-current={activeModule === item.id ? 'page' : undefined}
-                    class="lx-nexus-rail-link motion-safe:active:scale-[0.98]"
-                    data-active={activeModule === item.id ? 'true' : 'false'}
-                >
-                    <Icon class="size-4 shrink-0" />
-                    <span class="truncate">{item.title}</span>
-                </Link>
+                <!-- Inertia's Link keeps navigating to the previous href after an update, so remount it. -->
+                {#key destination(item.href)}
+                    <Link
+                        href={destination(item.href)}
+                        onclick={() => {
+                            if (mobile) {
+                                drawer.close();
+                            }
+                        }}
+                        aria-current={activeModule === item.id
+                            ? 'page'
+                            : undefined}
+                        class="lx-nexus-rail-link motion-safe:active:scale-[0.98]"
+                        data-active={activeModule === item.id
+                            ? 'true'
+                            : 'false'}
+                    >
+                        <Icon class="size-4 shrink-0" strokeWidth={1.5} />
+                        <span class="truncate">{item.title}</span>
+                    </Link>
+                {/key}
             {/each}
         </div>
     {/each}
 {/snippet}
 <div class="lx-nexus-shell flex min-h-svh flex-col">
-    <!-- Top utility header (64px) -->
     <header class="lx-nexus-header sticky top-0 z-40">
         <div
-            class="mx-auto flex h-full w-full max-w-[1680px] items-center justify-between gap-1 px-2 sm:px-6 lg:px-8"
+            class="flex h-full w-full items-center justify-between gap-1 px-2 sm:px-5"
         >
             <div class="flex min-w-0 items-center gap-3">
                 <Link
@@ -181,19 +190,18 @@
                     <img
                         src="/images/logo-lx.png"
                         alt="Luxury Elite"
-                        class="size-9 shrink-0 object-contain"
+                        class="size-9 shrink-0 scale-125 object-cover"
                     />
                     <span
                         class="hidden h-7 w-px bg-[var(--nexus-border)] sm:block"
                         aria-hidden="true"
                     ></span>
                     <span class="min-w-0">
-                        <span
-                            class="block truncate text-sm font-bold tracking-[0.14em] uppercase"
+                        <span class="block truncate text-base font-semibold"
                             >LX NEXUS</span
                         >
                         <span
-                            class="hidden font-mono text-[11px] tracking-wider text-[var(--nexus-text-muted)] uppercase sm:block"
+                            class="hidden text-xs text-[var(--nexus-text-muted)] sm:block"
                         >
                             {roleLabel}{viewAs ? ' · Preview' : ''}
                         </span>
@@ -201,12 +209,6 @@
                 </Link>
             </div>
 
-            <div class="hidden items-center gap-4 md:flex">
-                {@render filter()}<span
-                    class="hidden font-mono text-xs tracking-widest text-[var(--nexus-gold)] xl:inline"
-                    >ASTRA-CORE</span
-                >
-            </div>
             <div class="flex shrink-0 items-center gap-2">
                 {#if !viewAs}<div class="hidden lg:block">
                         <ViewAsBanner dashboard inline />
@@ -274,36 +276,37 @@
         </div>{/if}{#if viewAs}<div class="lx-view-as">
             <ViewAsBanner dashboard inline />
         </div>{/if}
-    <div
-        class="mx-auto flex w-full max-w-[1680px] flex-1 gap-5 px-4 pt-5 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-6 lg:px-8 md:pb-10"
-    >
+    <div class="flex w-full flex-1">
         <nav
             aria-label="Navigasi utama LX NEXUS"
-            class="hidden w-48 shrink-0 md:block lg:w-64"
+            class="hidden w-48 shrink-0 border-r border-[var(--nx-hairline)] bg-[var(--nexus-panel)] md:block lg:w-64"
         >
             <div
-                class="lx-nexus-rail sticky top-20 max-h-[calc(100svh-6rem)] space-y-4 overflow-y-auto"
+                class="lx-nexus-rail sticky top-16 max-h-[calc(100svh-4rem)] space-y-5 overflow-y-auto px-3 py-5"
             >
                 {@render rail(false)}
             </div>
         </nav>
-        <main class="min-w-0 flex-1">
-            {#if breadcrumbs.length}<p
-                    class="mb-3 truncate font-mono text-xs text-[var(--nexus-text-muted)]"
+        <main
+            class="mx-auto w-full max-w-[1440px] min-w-0 flex-1 px-4 pt-5 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-6 md:pb-10 lg:px-8 lg:pt-8"
+        >
+            {#if breadcrumbs.length > 1}<p
+                    class="mb-3 truncate text-xs text-[var(--nexus-text-muted)]"
                 >
                     {breadcrumbs.map((b) => b.title).join(' / ')}
-                </p>{/if}{@render children?.()}
+                </p>{/if}
+            <ModuleTabs {tabs} active={activeTab} />
+            {#if showDivisions}{@render divisionFilter()}{/if}
+            {@render children?.()}
         </main>
     </div>
 
     <footer
-        class="hidden border-t border-[var(--nexus-border)]/50 py-4 text-xs text-[var(--nexus-text-muted)] md:block"
+        class="hidden border-t border-[var(--nx-hairline)] py-4 text-xs text-[var(--nexus-text-muted)] md:block"
     >
-        <div
-            class="mx-auto flex w-full max-w-[1440px] items-center justify-between px-4 sm:px-6 lg:px-8"
-        >
+        <div class="flex items-center justify-between gap-4 px-5">
             <span>LX NEXUS · Luxury Elite Command Interface</span>
-            <span class="font-mono">Developed by iRzell</span>
+            <span>Developed by iRzell</span>
         </div>
     </footer>
 
@@ -315,14 +318,16 @@
         <div class="grid grid-cols-5 gap-1 px-2 py-1.5">
             {#each primary as item (item.id)}
                 {@const Icon = workspaceIcons[item.icon]}
-                <Link
-                    href={destination(item.href)}
-                    aria-current={activeModule === item.id ? 'page' : undefined}
-                    class="flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-lg text-xs font-medium focus-visible:outline-2 focus-visible:outline-[var(--nexus-cyan)] motion-safe:active:scale-[0.97] aria-[current=page]:bg-[var(--nexus-cyan)]/10 aria-[current=page]:font-bold aria-[current=page]:text-[var(--nexus-cyan)]"
-                >
-                    <Icon class="size-4" />
-                    <span>{item.title.split(' ')[0]}</span>
-                </Link>
+                {#key destination(item.href)}<Link
+                        href={destination(item.href)}
+                        aria-current={activeModule === item.id
+                            ? 'page'
+                            : undefined}
+                        class="flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-lg text-xs font-medium focus-visible:outline-2 focus-visible:outline-[var(--nexus-cyan)] motion-safe:active:scale-[0.97] aria-[current=page]:bg-[var(--nexus-cyan)]/10 aria-[current=page]:font-semibold aria-[current=page]:text-[var(--nexus-cyan)]"
+                    >
+                        <Icon class="size-4" />
+                        <span>{item.title.split(' ')[0]}</span>
+                    </Link>{/key}
             {/each}
 
             <button
@@ -338,7 +343,7 @@
                     drawer.showModal();
                     railOpen = true;
                 }}
-                class="flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-lg text-xs font-medium motion-safe:active:scale-[0.97] aria-[current=page]:font-bold aria-[current=page]:text-[var(--nexus-cyan)]"
+                class="flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-lg text-xs font-medium motion-safe:active:scale-[0.97] aria-[current=page]:font-semibold aria-[current=page]:text-[var(--nexus-cyan)]"
                 ><Menu class="size-4" />Menu</button
             >
             <dialog
@@ -351,10 +356,8 @@
                 <div class="flex items-center justify-between">
                     <div>
                         <h2 class="font-semibold">Menu LX NEXUS</h2>
-                        <p
-                            class="font-mono text-xs text-[var(--nexus-text-muted)]"
-                        >
-                            {roleLabel} · Astra-Core
+                        <p class="text-xs text-[var(--nexus-text-muted)]">
+                            {roleLabel}
                         </p>
                     </div>
                     <button
@@ -363,7 +366,6 @@
                         onclick={() => drawer.close()}>Tutup</button
                     >
                 </div>
-                {@render filter()}
                 {#if !viewAs}<ViewAsBanner dashboard inline />{/if}
                 {@render rail(true)}
             </dialog>
@@ -376,10 +378,6 @@
     nav :global(:focus-visible) {
         outline: 2px solid var(--nexus-cyan);
         outline-offset: -2px;
-    }
-    nav :global([aria-current='page']) {
-        text-decoration: underline;
-        text-underline-offset: 0.2em;
     }
     @media (prefers-reduced-motion: reduce) {
         nav :global(.lx-nexus-rail-link) {

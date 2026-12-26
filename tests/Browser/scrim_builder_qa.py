@@ -5,7 +5,7 @@ from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
 
-BASE = "http://127.0.0.1:8091"
+BASE = os.environ.get("LX_QA_BASE", "http://127.0.0.1:8091")
 PASSWORD = os.environ["LX_QA_PASSWORD"]
 OUT = Path(os.environ["RUNNER_TEMP"]) / "lx-scrim-browser"
 OUT.mkdir(exist_ok=True)

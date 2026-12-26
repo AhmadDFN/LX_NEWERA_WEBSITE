@@ -64,8 +64,6 @@
     title="Roster dan tim"
     description="Kelola profil anggota, akun terkait, tim dan penempatan divisi dengan validasi yang sudah berlaku."
     eyebrow="LX / ROSTER OPERATIONS"
-    backHref="/management"
-    backLabel="Kembali ke ringkasan"
 >
     <RosterTabs active={activeTab} />
     <div class="grid gap-3 sm:grid-cols-2">

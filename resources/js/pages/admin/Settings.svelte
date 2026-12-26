@@ -14,8 +14,6 @@
     title="Pengaturan rekrutmen"
     description="Atur status rekrutmen dan tautan formulir eksternal dari workspace operasional."
     eyebrow="LX / RECRUITMENT"
-    backHref="/management"
-    backLabel="Kembali ke ringkasan"
 >
     <article class="lx-work-panel space-y-2 p-5" data-workspace-enter>
         <p class="lx-work-eyebrow font-mono text-xs tracking-widest">

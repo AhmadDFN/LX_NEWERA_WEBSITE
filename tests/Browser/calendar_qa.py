@@ -5,7 +5,7 @@ from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
 
-BASE = "http://127.0.0.1:8091"
+BASE = os.environ.get("LX_QA_BASE", "http://127.0.0.1:8091")
 PASSWORD = os.environ["LX_QA_PASSWORD"]
 OUT = Path(os.environ["RUNNER_TEMP"]) / "lx-calendar-browser"
 OUT.mkdir(exist_ok=True)
@@ -53,8 +53,8 @@ with sync_playwright() as p:
     mobile.get_by_role('button', name='Menu', exact=True).click()
     expect(mobile.get_by_text('Menu LX NEXUS', exact=True)).to_be_visible()
     expect(mobile.get_by_role('link', name='Scrim Center', exact=True)).to_have_count(0)
-    mobile.get_by_role('link', name='Management', exact=True).click()
-    page.wait_for_url('**/management')
+    mobile.get_by_role('link', name='Akun & Pengurus', exact=True).click()
+    page.wait_for_url('**/management/accounts')
     mobile.get_by_role('link', name='Scrim', exact=True).click()
     page.wait_for_url('**/scrims')
     expect(mobile.get_by_role('link', name='Scrim', exact=True)).to_have_attribute('aria-current', 'page')

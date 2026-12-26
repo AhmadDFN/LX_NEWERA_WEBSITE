@@ -4,7 +4,7 @@ import test from 'node:test';
 const source = path => readFileSync(`resources/js/${path}`, 'utf8');
 
 test('Discord hold removes workspace destinations', () => {
-    for (const p of ['components/AppSidebar.svelte','pages/admin/Overview.svelte','layouts/app/AppNexusLayout.svelte']) {
+    for (const p of ['components/AppSidebar.svelte','lib/workspaceNavigation.ts','layouts/app/AppNexusLayout.svelte']) {
         assert.equal(source(p).includes('/superadmin/discord'), false, p);
     }
 });

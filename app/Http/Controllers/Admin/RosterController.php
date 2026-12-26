@@ -33,7 +33,10 @@ class RosterController
             'activeTab' => $tab,
             'base' => '/management/roster',
             'capacities' => collect(['warfare', 'detonation', 'operation'])->mapWithKeys(fn ($slug) => [$slug => GovernanceRules::quota($slug)]),
-            'profiles' => PlayerProfile::query()->where(fn ($q) => $q->whereNull('user_id')->when(Schema::hasColumn('player_profiles', 'official_staff_key'), fn ($q) => $q->whereNull('official_staff_key'))->orWhereHas('user', fn ($u) => $u->where('role', 'user')))
+            'profiles' => PlayerProfile::query()->rosterMembers()
+                // Players waiting for a division lead the placement tab; casual members never need one.
+                ->when($tab === 'placement', fn ($q) => $q->withExists('placements')->orderBy('placements_exists')
+                    ->orderByRaw("CASE WHEN status = 'active' AND pathway <> 'casual' THEN 0 ELSE 1 END"))
                 ->with(['user:id,name,email,username', 'placements', 'gameAccounts' => fn ($q) => $q->where('game_slug', 'delta-force')])->orderBy('ign')->paginate(20)->appends(['tab' => $tab]),
             'divisions' => Division::with(['teams' => fn ($query) => $query->select('id', 'division_id', 'name')->withCount([
                 'placements as starters' => fn ($q) => $q->where('slot', 'starter'),
