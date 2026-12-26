@@ -36,7 +36,10 @@
         };
         query: string;
     } = $props();
-    let active = $derived(selected);
+    // Prop reloads re-notify `selected` even when unchanged; go through a derived
+    // so only a different match resets the detail the user opened.
+    const selectedId = $derived(selected);
+    let active = $derived(selectedId);
 </script>
 
 <Workspace
