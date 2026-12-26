@@ -232,9 +232,9 @@
                     Win Rate {division ?? 'Warfare & Detonation'}:
                     <strong class="text-[var(--nexus-emerald)]"
                         >{winRate(record)}</strong
-                    >{#if record.played}{' '}({record.wins}W - {record.losses}L
-                        -
-                        {record.draws}D){/if}
+                    >{record.played
+                        ? ` (${record.wins}W - ${record.losses}L - ${record.draws}D)`
+                        : ''}
                 {/if}
             </p>
             <div class="flex min-w-0 flex-wrap items-center gap-3">
