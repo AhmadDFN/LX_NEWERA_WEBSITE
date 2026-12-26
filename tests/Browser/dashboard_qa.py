@@ -29,7 +29,6 @@ SURFACES = {
             "/superadmin/content",
             "/superadmin/system",
             "/superadmin/logs",
-            "/superadmin/discord",
         ],
     },
     "management": {
@@ -63,7 +62,6 @@ SCREENSHOTS = {
     ("superadmin", "/superadmin", "light", "1440"): "superadmin-overview-light.png",
     ("superadmin", "/superadmin/accounts", "light", "375"): "superadmin-accounts-mobile.png",
     ("superadmin", "/superadmin/staff", "light", "375"): "superadmin-staff-mobile.png",
-    ("superadmin", "/superadmin/discord", "dark", "1440"): "superadmin-discord-dark.png",
     ("management", "/management", "light", "1440"): "management-overview-light.png",
     ("management", "/management/calendar", "dark", "375"): "management-calendar-dark-mobile.png",
     ("management", "/management/accounts", "light", "1440"): "management-accounts-light.png",
@@ -120,6 +118,9 @@ with sync_playwright() as p:
                 else None,
             )
             login(page, config["username"], config["landing"])
+
+            if role == "superadmin":
+                assert page.request.get(f"{BASE}/superadmin/discord").status == 404
 
             for path in config["paths"]:
                 response = page.goto(f"{BASE}{path}", wait_until="domcontentloaded")
