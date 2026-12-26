@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\AllianceCampaignController;
 use App\Http\Controllers\Admin\DiscordCenterController;
 use App\Http\Controllers\Admin\RosterImportController;
 use App\Http\Controllers\Admin\ScrimBuilderController;
+use App\Http\Controllers\Admin\ScrimMatchController;
 use App\Http\Controllers\Admin\ScrimNegotiationController;
 use App\Http\Controllers\Admin\ScrimScheduleController;
 use App\Http\Controllers\Admin\SettingsController;
@@ -97,6 +98,8 @@ Route::middleware('auth')->group(function () {
                 Route::put('/scrims/{match}', [ScrimBuilderController::class, 'update'])->whereNumber('match')->middleware('throttle:30,1')->name('scrims.update');
                 Route::put('/scrims/{match}/schedule', [ScrimScheduleController::class, 'update'])->whereNumber('match')->middleware('throttle:30,1')->name('scrims.schedule');
                 Route::post('/scrims/{match}/cancel', [ScrimScheduleController::class, 'cancel'])->whereNumber('match')->middleware('throttle:30,1')->name('scrims.cancel');
+                Route::post('/scrims/{match}/decline', [ScrimMatchController::class, 'decline'])->whereNumber('match')->middleware('throttle:30,1')->name('scrims.decline');
+                Route::post('/scrims/{match}/confirm', [ScrimMatchController::class, 'confirm'])->whereNumber('match')->middleware('throttle:30,1')->name('scrims.confirm');
                 Route::post('/calendar/{id}/discord', [CalendarController::class, 'publishDiscord'])->whereNumber('id')->middleware('throttle:10,1')->name('calendar.discord');
                 Route::post('/calendar/{id}/whatsapp', [CalendarController::class, 'publishWhatsapp'])->whereNumber('id')->middleware('throttle:5,1')->name('calendar.whatsapp');
                 Route::get('/roster/import', [RosterImportController::class, 'index']);
