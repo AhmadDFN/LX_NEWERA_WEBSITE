@@ -9,9 +9,12 @@ it('keeps development assets independent of a stale release marker', function (s
     mkdir($root.'/lx-build', 0700, true);
     touch($root.'/lx-build/release.json');
     app()->usePublicPath($root);
-    app()->instance('env', $environment);
+    app()->instance('env', $environment === 'ci-local' ? 'local' : $environment);
     Vite::useBuildDirectory('build')->useHotFile($root.'/hot');
     try {
+        if ($environment === 'ci-local') {
+            file_put_contents($root.'/lx-build/manifest.json', '{}');
+        }
         (new AppServiceProvider(app()))->boot();
         expect(Vite::hotFile())->toBe($release ? public_path('lx-build/.hot') : $root.'/hot');
         mkdir($root.'/build');
@@ -33,4 +36,4 @@ it('keeps development assets independent of a stale release marker', function (s
         rmdir($root.'/lx-build');
         rmdir($root);
     }
-})->with([['local', false], ['testing', false], ['production', true]]);
+})->with([['local', false], ['testing', false], ['production', true], ['ci-local', true]]);
