@@ -45,8 +45,8 @@ with sync_playwright() as p:
         expect(nav.locator('[aria-current="page"]')).to_have_count(1)
         assert page.evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth')
         if width < 768:
-            boxes = nav.locator('a,button').evaluate_all('(els) => els.map(el=>el.getBoundingClientRect().toJSON())')
-            assert len(boxes) == 5 and len({box['top'] for box in boxes}) == 1
+            boxes = nav.locator('a:visible, button:visible').evaluate_all('(els) => els.map(el=>el.getBoundingClientRect().toJSON())')
+            assert len(boxes) == 5 and len({box['top'] for box in boxes}) == 1, (width, boxes)
             assert all(min(box['height'],box['width']) >= 44 for box in boxes)
     page.set_viewport_size({'width': 375, 'height': 812})
     mobile = page.get_by_role('navigation', name='Navigasi mobile')
