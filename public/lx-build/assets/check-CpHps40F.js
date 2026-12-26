@@ -1,0 +1,1 @@
+import{O as e,S as t,X as n,_t as r,j as i,ot as a,st as o}from"./app-BYSfrBOx.js";function s(s,c){let l=e(c,[`children`,`$$slots`,`$$events`,`$$legacy`]),u=[[`path`,{d:`M20 6 9 17l-5-5`}]];t(s,i({name:`check`},()=>l,{get iconNode(){return u},children:(e,t)=>{var i=o(),s=r(i);n(s,c,`default`,{},null),a(e,i)},$$slots:{default:!0}}))}export{s as t};
