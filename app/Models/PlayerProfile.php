@@ -2,9 +2,11 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Schema;
 
 class PlayerProfile extends Model
 {
@@ -20,6 +22,15 @@ class PlayerProfile extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** Members managed from the roster, which leaves out staff accounts and official staff profiles. */
+    public function scopeRosterMembers(Builder $query): void
+    {
+        $query->where(fn ($q) => $q
+            ->where(fn ($q) => $q->whereNull('user_id')
+                ->when(Schema::hasColumn('player_profiles', 'official_staff_key'), fn ($q) => $q->whereNull('official_staff_key')))
+            ->orWhereHas('user', fn ($u) => $u->where('role', 'user')));
     }
 
     public function placements(): HasMany

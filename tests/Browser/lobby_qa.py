@@ -90,12 +90,17 @@ with sync_playwright() as p:
                 page.set_viewport_size({"width": width, "height": height})
                 no_overflow(page, label)
                 expect(page.get_by_test_id("countdown").get_by_role("timer")).to_be_visible()
+                for name in ("QA Warfare", "QA Lawan"):
+                    lines = page.locator(".lx-match-panel").get_by_text(name, exact=True).evaluate(
+                        "el => Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight))")
+                    assert lines == 1, (label, name, lines)
                 if width >= 768:
+                    expect(page.get_by_text("Developed by iRzell")).to_be_visible()
                     expect(modules(page).get_by_role("link")).to_have_count(count)
                     expect(modules(page).locator('[aria-current="page"]')).to_have_count(1)
                 if width == 1366:
                     assert modules(page).locator(".lx-nexus-rail").evaluate("el => el.scrollHeight <= el.clientHeight"), label
-                if width in (390, 1440) and username != "qa-calendar-manager":
+                if width in (390, 768, 1440) and username != "qa-calendar-manager":
                     page.screenshot(path=str(OUT / f"{username}-{theme}-{width}.png"), full_page=True)
             admin = username != "qa-calendar-member"
             for locator in (page.get_by_role("link", name="Request Scrim"), page.get_by_role("heading", name="Perlu ditindak")):

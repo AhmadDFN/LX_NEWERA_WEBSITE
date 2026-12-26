@@ -276,7 +276,7 @@ class DashboardController
 
         return [
             'negotiations' => ScrimMatch::whereNull('calendar_event_id')->whereIn('status', ['BID', 'NEGOTIABLE'])->count(),
-            'unplaced' => PlayerProfile::where('status', 'active')->doesntHave('placements')->count(),
+            'unplaced' => PlayerProfile::rosterMembers()->where('status', 'active')->where('pathway', '!=', 'casual')->doesntHave('placements')->count(),
         ];
     }
 

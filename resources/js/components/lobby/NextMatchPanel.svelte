@@ -81,10 +81,10 @@
         </div>
 
         <div
-            class="grid items-center gap-6 py-8 text-center md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:gap-10"
+            class="grid items-center gap-6 py-8 text-center xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] xl:gap-10"
         >
             <div
-                class="flex min-w-0 items-center justify-center gap-4 md:justify-start md:text-left"
+                class="flex min-w-0 items-center justify-center gap-4 xl:justify-start xl:text-left"
             >
                 <img
                     src="/images/logo-lx.png"
@@ -115,7 +115,7 @@
                     <p class="font-medium">{countdown.text}</p>
                 {/if}
             </div>
-            <div class="min-w-0 md:text-right">
+            <div class="min-w-0 xl:text-right">
                 <p class="text-sm text-[var(--nexus-text-secondary)]">Lawan</p>
                 <p class="text-xl font-semibold sm:text-2xl">
                     {match.opponent}

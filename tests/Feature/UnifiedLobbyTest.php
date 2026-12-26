@@ -38,6 +38,23 @@ it('moves pending work and pathways to the lobby for admins only', function () {
         ->where('pendingWork', null)->where('pathways', null));
 });
 
+it('counts only players the placement tab can place and lists them first', function () {
+    $division = Division::where('slug', 'warfare')->firstOrFail();
+    PlayerProfile::create(['ign' => 'A placed', 'pathway' => 'competitive', 'status' => 'active'])
+        ->placements()->create(['division_id' => $division->id, 'team_id' => Team::firstOrCreate(['division_id' => $division->id, 'name' => 'Test team'])->id, 'slot' => 'starter', 'squad_code' => 'A']);
+    PlayerProfile::create(['ign' => 'B casual', 'pathway' => 'casual', 'status' => 'active']);
+    PlayerProfile::create(['ign' => 'C inactive', 'pathway' => 'trial', 'status' => 'inactive']);
+    PlayerProfile::create(['ign' => 'D staff', 'pathway' => 'competitive', 'status' => 'active', 'official_staff_key' => 'staff-d']);
+    $manager = User::factory()->create(['role' => 'management']);
+    PlayerProfile::create(['user_id' => $manager->id, 'ign' => 'E manager', 'pathway' => 'competitive', 'status' => 'active']);
+    $this->actingAs($manager)->get('/dashboard')->assertInertia(fn (Assert $page) => $page->where('pendingWork.unplaced', 0));
+
+    PlayerProfile::create(['ign' => 'Z waiting', 'pathway' => 'trial', 'status' => 'active']);
+    $this->get('/dashboard')->assertInertia(fn (Assert $page) => $page->where('pendingWork.unplaced', 1));
+    $this->get('/management/roster?tab=placement')->assertInertia(fn (Assert $page) => $page->has('profiles.data', 4)->where('profiles.data.0.ign', 'Z waiting'));
+    $this->get('/management/roster')->assertInertia(fn (Assert $page) => $page->where('profiles.data.0.ign', 'A placed'));
+});
+
 it('keeps the lobby open but hides admin work without privileged authentication', function () {
     config(['lx.enforce_privileged_authentication' => true]);
     $this->actingAs(User::factory()->create(['role' => 'management']))->get('/dashboard')->assertOk()

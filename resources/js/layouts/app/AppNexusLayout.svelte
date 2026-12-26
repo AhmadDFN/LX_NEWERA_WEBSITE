@@ -301,6 +301,15 @@
         </main>
     </div>
 
+    <footer
+        class="hidden border-t border-[var(--nx-hairline)] py-4 text-xs text-[var(--nexus-text-muted)] md:block"
+    >
+        <div class="flex items-center justify-between gap-4 px-5">
+            <span>LX NEXUS · Luxury Elite Command Interface</span>
+            <span>Developed by iRzell</span>
+        </div>
+    </footer>
+
     <!-- Mobile bottom navigation (<= 767px) -->
     <nav
         aria-label="Navigasi mobile"
