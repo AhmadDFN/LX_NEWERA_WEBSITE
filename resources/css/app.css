@@ -784,11 +784,23 @@ html:not(.dark) .lx-dashboard-shell {
     --nx-grid: rgb(34 211 238 / 3.8%);
     --nexus-glass: rgb(9 11 16 / 95%);
     background-image:
-        radial-gradient(640px circle at 14% 8%, rgb(34 211 238 / 7.5%), transparent 60%),
-        radial-gradient(560px circle at 88% 16%, rgb(212 175 55 / 6%), transparent 60%),
+        radial-gradient(
+            640px circle at 14% 8%,
+            rgb(34 211 238 / 7.5%),
+            transparent 60%
+        ),
+        radial-gradient(
+            560px circle at 88% 16%,
+            rgb(212 175 55 / 6%),
+            transparent 60%
+        ),
         linear-gradient(to right, var(--nx-grid) 1px, transparent 1px),
         linear-gradient(to bottom, var(--nx-grid) 1px, transparent 1px);
-    background-size: auto, auto, 40px 40px, 40px 40px;
+    background-size:
+        auto,
+        auto,
+        40px 40px,
+        40px 40px;
 }
 
 .lx-nexus-shell .nx-shell-control {
@@ -797,7 +809,11 @@ html:not(.dark) .lx-dashboard-shell {
 
 .lx-nexus-shell .lx-nexus-rail-link[data-active='true'] {
     border-color: var(--nx-hairline);
-    background: linear-gradient(90deg, rgb(34 211 238 / 14%), rgb(212 175 55 / 4%));
+    background: linear-gradient(
+        90deg,
+        rgb(34 211 238 / 14%),
+        rgb(212 175 55 / 4%)
+    );
     box-shadow: inset 2px 0 var(--nexus-cyan);
 }
 
