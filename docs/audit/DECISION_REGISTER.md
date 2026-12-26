@@ -59,3 +59,6 @@ Disetujui pemilik dalam audit tahap 1–4. Ini target, bukan bukti implementasi 
 - **LX-DEC-055** — Klasifikasi PUBLIC, MEMBER, MANAGEMENT, PRIVATE
 - **LX-DEC-056** — LX NEXUS memakai delapan modul admin dan lima modul member; Personal berada di menu akun (mengubah LX-DEC-032)
 - **LX-DEC-057** — Satu beranda untuk semua role di `/dashboard`; `/management` dan `/superadmin` mengarah ke sana
+- **LX-DEC-058** — Tampilan LX NEXUS mengikuti `docs/design/lx-nexus-preview.html` dan mockup tahap 2; menu tetap delapan modul aplikasi
+- **LX-DEC-059** — Setiap match punya satu halaman (Kesepakatan, Jadwal, Hasil, Media) dan setiap match yang belum selesai ada di tepat satu daftar kerja
+- **LX-DEC-060** — Negosiasi gagal ditutup dengan alasan (`DECLINED`); match terjadwal `PENDING` dikonfirmasi pengurus sebelum terlihat anggota
