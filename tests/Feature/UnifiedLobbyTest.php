@@ -77,3 +77,10 @@ it('shows only own active team and hides it during role preview', function () {
     $this->actingAs($user)->get('/dashboard')->assertInertia(fn (Assert $page) => $page->where('myTeams', [['division' => $division->name, 'name' => $team->name]]));
     $this->withSession(['view_as' => 'user'])->get('/dashboard')->assertInertia(fn (Assert $page) => $page->where('myTeams', []));
 });
+
+it('shares division quotas from the governance rules', function () {
+    $this->get('/')->assertInertia(fn (Assert $page) => $page->missing('divisionQuotas'));
+    $this->actingAs(User::factory()->create())->get('/dashboard')->assertInertia(fn (Assert $page) => $page
+        ->has('divisionQuotas', 3)
+        ->where('divisionQuotas.0', ['slug' => 'warfare', 'name' => 'Havoc Warfare', 'starter' => 20, 'substitute' => 5]));
+});

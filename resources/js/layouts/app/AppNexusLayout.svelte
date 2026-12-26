@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { Link, page, router } from '@inertiajs/svelte';
+    import { Link, page } from '@inertiajs/svelte';
     import ChevronDown from 'lucide-svelte/icons/chevron-down';
     import Menu from 'lucide-svelte/icons/menu';
     import Moon from 'lucide-svelte/icons/moon';
@@ -47,6 +47,12 @@
         tabs,
         activeTab,
     } = $derived(navigation);
+    const tones: Record<string, string> = {
+        scrim: 'gold',
+        records: 'emerald',
+        accounts: 'gold',
+        system: 'amber',
+    };
     const roleLabel = $derived(
         role === 'superadmin'
             ? 'Superadmin'
@@ -55,23 +61,16 @@
               : 'Member',
     );
 
-    const divisions = ['Warfare', 'Detonation', 'Operation'];
+    // Pages that share one division scope; it travels between them in the URL.
+    const divisionPaths = ['/dashboard', '/scrims', '/battle-records'];
     const query = $derived(new URLSearchParams(page.url.split('?')[1]));
-    const divisionPaths = [
-        '/scrims',
-        '/management/scrims',
-        '/management/scrims/records',
-        '/battle-records',
-    ];
     const scoped = $derived(divisionPaths.includes(path));
-    // Scrim Center and Battle Records already filter inside the page.
-    const showDivisions = $derived(
-        ['/management/scrims', '/management/scrims/records'].includes(path),
-    );
+    const divisions = $derived(page.props.divisionQuotas ?? []);
     let preference = $state('');
     const selected = $derived(
         scoped ? (query.get('division') ?? '') : preference,
     );
+    let headHeight = $state(57);
     function destination(href: string) {
         if (!selected || !divisionPaths.includes(href.split('?')[0])) {
             return href;
@@ -90,24 +89,16 @@
         }
     });
 
-    function selectDivision(value: string) {
-        preference = value;
+    function scopeUrl(value: string) {
+        const params = new URLSearchParams(query);
+        params.delete('page');
+        params.delete('division');
 
-        if (scoped) {
-            const params = new URLSearchParams(query);
-
-            for (const key of ['page', 'match', 'division']) {
-                params.delete(key);
-            }
-
-            if (value) {
-                params.set('division', value);
-            }
-
-            router.get(path, Object.fromEntries(params), {
-                preserveScroll: true,
-            });
+        if (value) {
+            params.set('division', value);
         }
+
+        return params.size ? `${path}?${params}` : path;
     }
     $effect(() => {
         if (scoped) {
@@ -127,31 +118,27 @@
         }
     }}
 />
-{#snippet divisionFilter()}
-    <div
-        role="group"
-        aria-label="Filter divisi"
-        class="mb-5 flex gap-2 overflow-x-auto"
-    >
-        {#each ['', ...divisions] as name (name)}
-            <button
-                type="button"
-                aria-pressed={selected === name.toLowerCase()}
-                onclick={() => selectDivision(name.toLowerCase())}
-                class="lx-module-tab border border-[var(--nx-hairline)]"
-                >{name || 'Semua divisi'}</button
-            >
-        {/each}
-    </div>
+{#snippet scopeLink(slug: string, label: string, size: string)}
+    {#key scopeUrl(slug)}<Link
+            href={scopeUrl(slug)}
+            preserveScroll
+            aria-current={selected === slug ? 'page' : undefined}
+            class="nx-pill shrink-0 border-transparent px-2.5"
+            >{label}
+            {#if size}<span
+                    class={slug === 'operation'
+                        ? 'text-[var(--nexus-gold)]'
+                        : 'opacity-70'}>({size})</span
+                >{/if}</Link
+        >{/key}
 {/snippet}
 {#snippet rail(mobile: boolean)}
     {#each railGroups.filter((g) => !mobile || g.items.some((entry) => !primary.includes(entry))) as group (group.label)}
-        <div class="space-y-1">
-            <p class="px-3 pb-1 text-xs text-[var(--nexus-text-muted)]">
+        <div class="space-y-0.5">
+            <p class="nx-eyebrow px-2 pb-1">
                 {group.label}
             </p>
             {#each group.items.filter((entry) => !mobile || !primary.includes(entry)) as item (item.id)}
-                {@const Icon = workspaceIcons[item.icon]}
                 <!-- Inertia's Link keeps navigating to the previous href after an update, so remount it. -->
                 {#key destination(item.href)}
                     <Link
@@ -169,44 +156,77 @@
                             ? 'true'
                             : 'false'}
                     >
-                        <Icon class="size-4 shrink-0" strokeWidth={1.5} />
-                        <span class="truncate">{item.title}</span>
+                        <span
+                            class="nx-tone w-6 shrink-0 font-mono text-[11px]"
+                            data-tone={tones[item.id] ?? 'cyan'}
+                            aria-hidden="true">{item.code}</span
+                        >
+                        <span>{item.title}</span>
                     </Link>
                 {/key}
             {/each}
         </div>
     {/each}
 {/snippet}
-<div class="lx-nexus-shell flex min-h-svh flex-col">
-    <header class="lx-nexus-header sticky top-0 z-40">
+<div
+    class="lx-nexus-shell flex min-h-svh flex-col"
+    style:--nx-head={`${headHeight}px`}
+>
+    <header
+        bind:offsetHeight={headHeight}
+        class="lx-nexus-header sticky top-0 z-40"
+    >
         <div
-            class="flex h-full w-full items-center justify-between gap-1 px-2 sm:px-5"
+            class="flex h-14 w-full items-center justify-between gap-1 px-2 sm:px-5"
         >
             <div class="flex min-w-0 items-center gap-3">
                 <Link
                     href="/dashboard"
                     class="flex motion-safe:active:scale-[0.97] min-h-11 min-w-0 items-center gap-2.5 rounded-lg px-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nexus-cyan)]"
                 >
-                    <img
-                        src="/images/logo-lx.png"
-                        alt="Luxury Elite"
-                        class="size-9 shrink-0 scale-125 object-cover"
-                    />
                     <span
-                        class="hidden h-7 w-px bg-[var(--nexus-border)] sm:block"
-                        aria-hidden="true"
-                    ></span>
-                    <span class="min-w-0">
-                        <span class="block truncate text-base font-semibold"
-                            >LX NEXUS</span
-                        >
+                        class="relative block size-8 shrink-0 overflow-hidden rounded-lg border border-[#d4af37]/55 bg-[#090b10]"
+                    >
+                        <img
+                            src="/images/logo-lx.png"
+                            alt="Luxury Elite"
+                            class="size-full scale-125 object-cover"
+                        />
                         <span
-                            class="hidden text-xs text-[var(--nexus-text-muted)] sm:block"
+                            class="absolute inset-x-0 bottom-0 h-0.5 bg-gradient-to-r from-[#22d3ee] to-[#d4af37]"
+                            aria-hidden="true"
+                        ></span>
+                    </span>
+                    <span class="min-w-0 leading-tight">
+                        <span
+                            class="block font-mono text-sm font-bold tracking-wider whitespace-nowrap"
+                            >LX<span class="text-[var(--nexus-cyan)]"
+                                >&nbsp;//&nbsp;</span
+                            ><span class="text-[var(--nexus-gold)]">NEXUS</span
+                            ></span
                         >
-                            {roleLabel}{viewAs ? ' · Preview' : ''}
+                        <span class="nx-eyebrow hidden sm:block">
+                            Luxury Elite Ops
                         </span>
                     </span>
                 </Link>
+                <nav
+                    aria-label="Tautan cepat"
+                    class="hidden items-center gap-1 border-l border-[var(--nx-hairline)] pl-3 xl:flex"
+                >
+                    {#each primary as item (item.id)}
+                        {#key destination(item.href)}<Link
+                                href={destination(item.href)}
+                                aria-current={activeModule === item.id
+                                    ? 'page'
+                                    : undefined}
+                                class="inline-flex min-h-9 items-center rounded-lg px-2.5 text-xs font-medium text-[var(--nexus-text-muted)] hover:text-[var(--nexus-text)] aria-[current=page]:bg-[#22d3ee]/15 aria-[current=page]:text-[var(--nexus-cyan)]"
+                                >{item.id === 'calendar'
+                                    ? 'Jadwal LX'
+                                    : item.title.split(' ')[0]}</Link
+                            >{/key}
+                    {/each}
+                </nav>
             </div>
 
             <div class="flex shrink-0 items-center gap-2">
@@ -270,6 +290,36 @@
                 {/if}
             </div>
         </div>
+        {#if scoped && divisions.length}
+            <div
+                class="flex items-center justify-between gap-3 border-t border-[var(--nx-hairline)] px-2 py-1 sm:px-5"
+            >
+                <nav
+                    aria-label="Filter divisi"
+                    class="flex min-w-0 items-center gap-1.5 overflow-x-auto p-0.5"
+                >
+                    <span class="nx-eyebrow mr-1 hidden shrink-0 lg:inline"
+                        >Division scope:</span
+                    >
+                    {@render scopeLink('', 'ALL DIVISIONS', '')}
+                    {#each divisions as division (division.slug)}
+                        {@render scopeLink(
+                            division.slug,
+                            division.slug.toUpperCase(),
+                            `${division.starter}+${division.substitute}`,
+                        )}
+                    {/each}
+                </nav>
+                <p
+                    class="hidden shrink-0 font-mono text-[11px] text-[var(--nexus-text-muted)] xl:block"
+                >
+                    TZ: WIB (UTC+7) ·
+                    <span class="text-[var(--nexus-emerald)]"
+                        >● DELTA FORCE PORTAL</span
+                    >
+                </p>
+            </div>
+        {/if}
     </header>
     {#if !viewAs}<div class="hidden md:block lg:hidden">
             <ViewAsBanner dashboard inline />
@@ -279,16 +329,30 @@
     <div class="flex w-full flex-1">
         <nav
             aria-label="Navigasi utama LX NEXUS"
-            class="hidden w-48 shrink-0 border-r border-[var(--nx-hairline)] bg-[var(--nexus-panel)] md:block lg:w-64"
+            class="hidden w-56 shrink-0 border-r border-[var(--nx-hairline)] bg-[var(--nexus-panel)]/95 md:block lg:w-64"
         >
             <div
-                class="lx-nexus-rail sticky top-16 max-h-[calc(100svh-4rem)] space-y-5 overflow-y-auto px-3 py-5"
+                class="sticky top-[var(--nx-head)] flex h-[calc(100svh-var(--nx-head))] flex-col justify-between"
             >
-                {@render rail(false)}
+                <div class="lx-nexus-rail space-y-4 overflow-y-auto p-3.5">
+                    {@render rail(false)}
+                </div>
+                <div
+                    class="border-t border-[var(--nx-hairline)] p-3 font-mono text-[11px] text-[var(--nexus-text-muted)]"
+                >
+                    <div class="flex justify-between gap-2">
+                        <span>LX NEXUS</span>
+                        <span
+                            class="font-bold text-[var(--nexus-cyan)] uppercase"
+                            >{roleLabel}{viewAs ? ' · Preview' : ''}</span
+                        >
+                    </div>
+                    <p class="mt-1">Developed by iRzell</p>
+                </div>
             </div>
         </nav>
         <main
-            class="mx-auto w-full max-w-[1440px] min-w-0 flex-1 px-4 pt-5 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-6 md:pb-10 lg:px-8 lg:pt-8"
+            class="mx-auto w-full max-w-[1440px] min-w-0 flex-1 px-4 pt-4 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-6 sm:pt-6 md:pb-10 lg:p-7"
         >
             {#if breadcrumbs.length > 1}<p
                     class="mb-3 truncate text-xs text-[var(--nexus-text-muted)]"
@@ -296,19 +360,9 @@
                     {breadcrumbs.map((b) => b.title).join(' / ')}
                 </p>{/if}
             <ModuleTabs {tabs} active={activeTab} />
-            {#if showDivisions}{@render divisionFilter()}{/if}
             {@render children?.()}
         </main>
     </div>
-
-    <footer
-        class="hidden border-t border-[var(--nx-hairline)] py-4 text-xs text-[var(--nexus-text-muted)] md:block"
-    >
-        <div class="flex items-center justify-between gap-4 px-5">
-            <span>LX NEXUS · Luxury Elite Command Interface</span>
-            <span>Developed by iRzell</span>
-        </div>
-    </footer>
 
     <!-- Mobile bottom navigation (<= 767px) -->
     <nav

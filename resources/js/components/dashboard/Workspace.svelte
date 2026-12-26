@@ -1,10 +1,11 @@
 <script lang="ts">
-    import { Link } from '@inertiajs/svelte';
+    import { Link, page } from '@inertiajs/svelte';
     import gsap from 'gsap';
     import ArrowLeft from 'lucide-svelte/icons/arrow-left';
     import { onMount } from 'svelte';
     import type { Snippet } from 'svelte';
     import AppHead from '@/components/AppHead.svelte';
+    import { workspaceNavigation } from '@/lib/workspaceNavigation';
 
     let {
         title,
@@ -24,6 +25,9 @@
         children?: Snippet;
     } = $props();
     let root: HTMLElement;
+    const module = $derived(
+        workspaceNavigation(page.props.auth.effectiveRole, page.url).module,
+    );
 
     onMount(() => {
         if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -64,12 +68,14 @@
                     <ArrowLeft class="size-4" />{backLabel}
                 </Link>
             {/if}
-            <p class="text-xs text-[var(--nexus-text-muted)]">
-                {eyebrow}
+            <p class="nx-eyebrow" data-tone="cyan">
+                {module
+                    ? `[${module.code}] // ${module.title.replace(/ \(.*/, '')}`
+                    : eyebrow}
             </p>
             <h1
                 id="lx-workspace-title"
-                class="mt-1 text-2xl font-semibold sm:text-3xl"
+                class="mt-1 text-2xl font-bold tracking-tight sm:text-3xl"
             >
                 {title}
             </h1>
