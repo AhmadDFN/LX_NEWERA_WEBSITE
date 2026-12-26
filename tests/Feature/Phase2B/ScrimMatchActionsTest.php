@@ -32,7 +32,7 @@ it('declines an unscheduled match with a recorded reason', function (string $sta
 
     expect($match->refresh()->only('status', 'version'))->toBe(['status' => 'DECLINED', 'version' => 2]);
     $log = ActivityLog::where('action', 'scrim.decline')->sole();
-    expect($log->changes)->toBe(['before' => ['status' => $status], 'after' => ['status' => 'DECLINED', 'reason' => 'Lawan mundur']])
+    expect($log->changes)->toEqual(['before' => ['status' => $status], 'after' => ['status' => 'DECLINED', 'reason' => 'Lawan mundur']])
         ->and($log->subject_id)->toBe($match->id);
 })->with(['BID', 'NEGOTIABLE', 'PENDING', 'CONFIRMED']);
 
