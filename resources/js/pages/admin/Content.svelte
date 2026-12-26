@@ -145,8 +145,6 @@
     title="Konten publik LX"
     description="Kelola riwayat, prestasi terverifikasi dan sponsor resmi. Perubahan publikasi tetap mengikuti aturan yang berlaku."
     eyebrow="LX / CONTENT GOVERNANCE"
-    backHref={`/${area}`}
-    backLabel="Kembali ke ringkasan"
 >
     <div class="grid gap-3 sm:grid-cols-3">
         {#each sections as section (section.key)}

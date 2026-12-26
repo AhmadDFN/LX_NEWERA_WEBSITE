@@ -24,8 +24,6 @@
     title="Pengurus LX"
     description="Kelola profil organisasi dan penempatan pengurus. Hak akses, status akun, dan profil owner tetap dikelola Superadmin."
     eyebrow="LX / STAFF OPERATIONS"
-    backHref="/management"
-    backLabel="Kembali ke ringkasan"
 >
     <div class="grid gap-3 sm:grid-cols-2">
         <article class="lx-work-panel p-5" data-workspace-enter>

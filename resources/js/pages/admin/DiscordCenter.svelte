@@ -85,7 +85,6 @@
     title="Discord Center"
     description="Periksa konfigurasi iZuna dan sinkronisasi Calendar tanpa membuka credential."
     eyebrow="LX / SYSTEM GOVERNANCE"
-    backHref="/superadmin"
 >
     <section class="grid gap-4 sm:grid-cols-2" aria-label="Status integrasi">
         <article class="lx-work-panel space-y-2 p-5" data-workspace-enter>

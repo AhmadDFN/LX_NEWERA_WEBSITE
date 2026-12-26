@@ -8,11 +8,13 @@ const modules = (role) =>
 test('every role gets one destination per job', () => {
     assert.deepEqual(modules('user').map((m) => m.id),
         ['lobby', 'scrim', 'calendar', 'records', 'roster']);
+
     for (const role of ['management', 'superadmin']) {
         assert.deepEqual(modules(role).map((m) => m.id),
             ['lobby', 'scrim', 'calendar', 'records', 'roster', 'accounts', 'public', 'system']);
         assert.equal(new Set(modules(role).map((m) => m.href)).size, 8);
     }
+
     const href = (role, id) => modules(role).find((m) => m.id === id).href;
     assert.equal(href('user', 'roster'), '/roster');
     assert.equal(href('management', 'roster'), '/management/roster');
@@ -47,6 +49,7 @@ test('old addresses keep exactly one active module and tab', () => {
         assert.equal(result.active, module, url);
         assert.equal(result.activeTab, tab, url);
     }
+
     assert.deepEqual(workspaceNavigation('management', '/management/logs').tabs.map((t) => t.id), ['audit']);
     assert.deepEqual(workspaceNavigation('superadmin', '/superadmin/logs').tabs.map((t) => t.id), ['settings', 'audit']);
 });

@@ -41,7 +41,6 @@
         title="System Governance &amp; Audit Log"
         description="Periksa kondisi layanan, tinjau aktivitas admin, dan kelola pengaturan sistem."
         eyebrow="Module 09 · /superadmin/system"
-        backHref="/superadmin"
     >
         <dl class="grid min-w-0 gap-4 font-mono text-xs md:grid-cols-3">
             <div class="lx-work-panel min-w-0 space-y-1 rounded-lg p-4">

@@ -86,8 +86,6 @@
     title="Impor roster Excel"
     description="Tambahkan profil pemain baru. Untuk mengubah pemain yang sudah terdaftar, kembali ke roster."
     eyebrow="LX / DATA IMPORT"
-    backHref="/management"
-    backLabel="Kembali ke ringkasan"
 >
     <RosterTabs active="import" />
     <ol

@@ -248,7 +248,6 @@
     title="LX ALLIANCE"
     description="Kelola campaign partnership yang merujuk partner tersimpan. Publikasi campaign tidak mengubah atau menggandakan data sponsor."
     eyebrow="LX / PARTNERSHIP CAMPAIGNS"
-    backHref="/management"
 >
     <section class="lx-work-panel space-y-4 p-5" data-workspace-enter>
         <h2 class="text-xl font-semibold">Campaign baru</h2>

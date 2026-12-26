@@ -125,8 +125,6 @@
     title="Audit log"
     description="Telusuri aktivitas dalam lingkup akses saat ini, filter modul atau aksi, dan periksa perubahan sebelum serta sesudah."
     eyebrow="LX / AUDIT TRAIL"
-    backHref={base.replace('/logs', '')}
-    backLabel="Kembali ke ringkasan"
 >
     <div class="lx-work-panel space-y-3 p-5" data-workspace-enter>
         <p class="lx-work-eyebrow font-mono text-xs tracking-widest">

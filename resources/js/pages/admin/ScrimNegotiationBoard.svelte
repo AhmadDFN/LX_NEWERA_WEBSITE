@@ -46,7 +46,6 @@
     title="Negosiasi"
     description="Daftar bid dan negosiasi yang belum dijadwalkan. Menyimpan scrim di sini tidak membuat agenda kalender; jadwalkan dari Pertandingan setelah status Pending atau Confirmed."
     eyebrow="Module 03 · Scrim Center"
-    backHref={scrimLink('overview')}
 >
     <ScrimAdminTabs active="negotiation" />
     <section

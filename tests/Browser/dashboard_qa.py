@@ -21,9 +21,9 @@ VIEWPORTS = [
 SURFACES = {
     "superadmin": {
         "username": "iRzell",
-        "landing": "/superadmin",
+        "landing": "/dashboard",
         "paths": [
-            "/superadmin",
+            "/dashboard",
             "/superadmin/accounts",
             "/superadmin/staff",
             "/superadmin/content",
@@ -33,9 +33,9 @@ SURFACES = {
     },
     "management": {
         "username": "qa-calendar-manager",
-        "landing": "/management",
+        "landing": "/dashboard",
         "paths": [
-            "/management",
+            "/dashboard",
             "/management/calendar",
             "/management/accounts",
             "/management/players",
@@ -59,10 +59,10 @@ SURFACES = {
 }
 
 SCREENSHOTS = {
-    ("superadmin", "/superadmin", "light", "1440"): "superadmin-overview-light.png",
+    ("superadmin", "/dashboard", "light", "1440"): "superadmin-overview-light.png",
     ("superadmin", "/superadmin/accounts", "light", "375"): "superadmin-accounts-mobile.png",
     ("superadmin", "/superadmin/staff", "light", "375"): "superadmin-staff-mobile.png",
-    ("management", "/management", "light", "1440"): "management-overview-light.png",
+    ("management", "/dashboard", "light", "1440"): "management-overview-light.png",
     ("management", "/management/calendar", "dark", "375"): "management-calendar-dark-mobile.png",
     ("management", "/management/accounts", "light", "1440"): "management-accounts-light.png",
     ("management", "/management/accounts", "light", "375"): "management-accounts-mobile.png",
