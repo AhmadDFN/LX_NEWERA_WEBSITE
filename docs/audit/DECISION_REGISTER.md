@@ -57,3 +57,5 @@ Disetujui pemilik dalam audit tahap 1–4. Ini target, bukan bukti implementasi 
 - **LX-DEC-053** — Tidak ada retry otomatis untuk hasil ambigu
 - **LX-DEC-054** — Blokir Discord pada UI, backend dan scheduler
 - **LX-DEC-055** — Klasifikasi PUBLIC, MEMBER, MANAGEMENT, PRIVATE
+- **LX-DEC-056** — LX NEXUS memakai delapan modul admin dan lima modul member; Personal berada di menu akun (mengubah LX-DEC-032)
+- **LX-DEC-057** — Satu beranda untuk semua role di `/dashboard`; `/management` dan `/superadmin` mengarah ke sana
