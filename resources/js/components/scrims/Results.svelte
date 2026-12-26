@@ -25,10 +25,8 @@
         games: Game[];
         record: { wins: number; losses: number; points: number };
     };
-    let {
-        matchId,
-        changed,
-    }: { matchId: number; changed: (status: string) => void } = $props();
+    let { matchId, changed }: { matchId: number; changed: () => void } =
+        $props();
     let data = $state<Result>();
     let busy = $state(false);
     let note = $state('');
@@ -36,6 +34,9 @@
     let reason = $state('');
     let dirty = $state(false);
     let history = $state<{ page: number; last: number; data: Revision[] }>();
+    const finalizable = $derived(
+        data?.status === 'COMPLETED' && !data.finalized,
+    );
     async function load(save = false, finalize = false, historyPage = 0) {
         if (busy) {
             return;
@@ -139,13 +140,13 @@
             history = undefined;
             dirty = false;
             reason = '';
-            changed(result.status);
             played = Math.max(
                 1,
                 result.games.filter((g) => g.status === 'completed').length,
             );
 
             if (save || finalize) {
+                changed();
                 note = finalize
                     ? 'Hasil difinalisasi.'
                     : 'Hasil tersimpan. Belum difinalisasi.';
@@ -161,34 +162,28 @@
     });
 </script>
 
-<section class="space-y-3 rounded-lg border p-4">
-    <div class="flex flex-wrap justify-between gap-2">
-        <h3 class="font-semibold">Hasil pertandingan</h3>
-        <button
-            type="button"
-            disabled={busy}
-            onclick={() => load()}
-            class="underline motion-safe:active:scale-[0.98]">Muat ulang</button
-        >
-    </div>
+<section class="min-w-0 space-y-4" aria-label="Hasil pertandingan">
     {#if data}
-        {#if !['CONFIRMED', 'LIVE', 'COMPLETED'].includes(data.status)}<p>
-                Hasil hanya tersedia untuk pertandingan terkonfirmasi, berjalan,
-                atau selesai.
-            </p>
-        {:else if !data.series_kind || (data.mode === 'operation' && data.series_kind !== 'fixed')}<p
-            >
-                Atur format seri di builder terlebih dahulu. Operation
-                memerlukan seri tetap.
+        {#if !data.series_kind || (data.mode === 'operation' && data.series_kind !== 'fixed')}
+            <p class="text-sm text-[var(--nexus-text-muted)]">
+                Format seri belum diatur di langkah Kesepakatan. Operation
+                memerlukan seri Fixed.
             </p>
         {:else}
-            <p>
-                {data.mode === 'operation'
-                    ? `${data.record.points} poin`
-                    : `LX ${data.record.wins} – ${data.record.losses} Lawan`}
-            </p>
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <p class="font-mono text-2xl font-bold">
+                    {data.mode === 'operation'
+                        ? `${data.record.points} poin`
+                        : `LX ${data.record.wins} – ${data.record.losses} Lawan`}
+                </p>
+                <span
+                    class="nx-chip"
+                    data-tone={data.finalized ? 'emerald' : 'amber'}
+                    >{data.finalized ? 'Final' : 'Belum final'}</span
+                >
+            </div>
             <form
-                class="space-y-3"
+                class="space-y-4"
                 oninput={() => (dirty = true)}
                 onchange={() => (dirty = true)}
                 onsubmit={(event) => {
@@ -196,9 +191,9 @@
                     void load(true);
                 }}
             >
-                <label
-                    >Jumlah gim yang dimainkan <select
-                        class="rounded border bg-background p-2"
+                <label class="flex flex-wrap items-center gap-3"
+                    ><span class="nx-label">Gim yang dimainkan</span><select
+                        class="nx-field w-20"
                         bind:value={played}
                         >{#each data.games as g (g.game_number)}<option
                                 value={g.game_number}>{g.game_number}</option
@@ -208,63 +203,83 @@
                 {#each data.games as g, i (g.game_number)}
                     {#if i < played}
                         <fieldset
-                            class="grid min-w-0 grid-cols-2 gap-2"
+                            class="nx-raised flex min-w-0 flex-wrap items-center justify-between gap-3 p-3"
                             disabled={busy}
                         >
-                            <legend class="py-2 font-medium"
-                                >Gim {g.game_number}</legend
+                            <legend class="sr-only">Gim {g.game_number}</legend>
+                            <span class="nx-data font-bold" aria-hidden="true"
+                                >GIM {g.game_number}</span
                             >
-                            {#if data.mode === 'warfare'}<label
-                                    class="col-span-2"
-                                    >Pemenang<select
-                                        class="block w-full rounded border bg-background p-2"
-                                        required
-                                        bind:value={g.winner}
-                                        ><option value={undefined} disabled
-                                            >Pilih pemenang</option
-                                        ><option value="lx">LX</option><option
-                                            value="opponent">Lawan</option
-                                        ></select
-                                    ></label
-                                >
-                            {:else if data.mode === 'operation'}<label
-                                    >Peringkat<input
-                                        type="number"
-                                        min="1"
-                                        max="999"
-                                        required
-                                        bind:value={g.placement}
-                                    /></label
-                                ><label
-                                    >Poin<input
-                                        type="number"
-                                        min="0"
-                                        max="99999"
-                                        required
-                                        bind:value={g.points}
-                                    /></label
-                                >
-                            {:else}<label
-                                    >Ronde LX<input
-                                        type="number"
-                                        min="0"
-                                        max="99999"
-                                        required
-                                        bind:value={g.lx_rounds}
-                                    /></label
-                                ><label
-                                    >Ronde lawan<input
-                                        type="number"
-                                        min="0"
-                                        max="99999"
-                                        required
-                                        bind:value={g.opponent_rounds}
-                                    /></label
-                                >{/if}
-                        </fieldset>{/if}{/each}
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                {#if data.mode === 'warfare'}
+                                    {#each [['lx', 'LX menang', 'emerald'], ['opponent', 'Lawan menang', 'red']] as [value, label, tone] (value)}
+                                        <label
+                                            class="nx-pill nx-choice relative cursor-pointer uppercase"
+                                            data-tone={tone}
+                                            ><input
+                                                type="radio"
+                                                class="absolute inset-0 size-full cursor-pointer opacity-0"
+                                                name={`winner-${g.game_number}`}
+                                                {value}
+                                                required
+                                                bind:group={g.winner}
+                                            />{label}</label
+                                        >
+                                    {/each}
+                                {:else if data.mode === 'operation'}
+                                    <label class="flex items-center gap-2"
+                                        ><span class="nx-label">Peringkat</span
+                                        ><input
+                                            class="nx-field w-20 text-center font-mono"
+                                            type="number"
+                                            min="1"
+                                            max="999"
+                                            required
+                                            bind:value={g.placement}
+                                        /></label
+                                    ><label class="flex items-center gap-2"
+                                        ><span class="nx-label">Poin</span
+                                        ><input
+                                            class="nx-field w-24 text-center font-mono"
+                                            type="number"
+                                            min="0"
+                                            max="99999"
+                                            required
+                                            bind:value={g.points}
+                                        /></label
+                                    >
+                                {:else}
+                                    <label class="flex items-center gap-2"
+                                        ><span class="nx-label">Ronde LX</span
+                                        ><input
+                                            class="nx-field w-20 text-center font-mono"
+                                            type="number"
+                                            min="0"
+                                            max="99999"
+                                            required
+                                            bind:value={g.lx_rounds}
+                                        /></label
+                                    ><span aria-hidden="true">:</span><label
+                                        class="flex items-center gap-2"
+                                        ><input
+                                            class="nx-field w-20 text-center font-mono"
+                                            type="number"
+                                            min="0"
+                                            max="99999"
+                                            required
+                                            bind:value={g.opponent_rounds}
+                                        /><span class="nx-label">Lawan</span
+                                        ></label
+                                    >
+                                {/if}
+                            </div>
+                        </fieldset>
+                    {/if}
+                {/each}
                 {#if data.status === 'COMPLETED'}
-                    <label
-                        >Alasan koreksi<input
+                    <label class="block"
+                        ><span class="nx-label">Alasan koreksi</span><input
+                            class="nx-field mt-1"
                             required
                             maxlength="500"
                             disabled={busy}
@@ -272,47 +287,59 @@
                         /></label
                     >
                 {/if}
-                <button
-                    disabled={busy}
-                    class="rounded bg-primary px-4 py-3 text-primary-foreground motion-safe:active:scale-[0.98]"
-                    >{data.status === 'COMPLETED'
-                        ? 'Simpan koreksi'
-                        : 'Simpan hasil'}</button
+                <div
+                    class="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--nx-hairline)] pt-4"
                 >
-            </form>
-            {#if data.status === 'COMPLETED'}
-                {#if data.finalized}
-                    <p>
-                        Hasil sudah final. Simpan dan finalisasi ulang untuk
-                        mengganti hasil di statistik.
-                    </p>
-                {:else}
-                    <p>
-                        Belum final. Statistik tetap menggunakan hasil final
-                        terakhir, jika ada.
-                    </p>
-                    <button
-                        type="button"
-                        disabled={busy || dirty}
-                        class="rounded border p-3 motion-safe:active:scale-[0.98] disabled:opacity-60"
-                        onclick={() => load(false, true)}
+                    <p
+                        class="min-w-0 flex-1 basis-60 text-sm text-[var(--nexus-text-muted)]"
                     >
-                        {dirty
-                            ? 'Simpan koreksi sebelum finalisasi'
-                            : 'Finalisasi hasil tersimpan'}
-                    </button>
-                {/if}
-            {/if}
-            <button
-                type="button"
-                disabled={busy}
-                class="block underline motion-safe:active:scale-[0.98]"
-                onclick={() => load(false, false, 1)}>Riwayat revisi</button
-            >
+                        {data.finalized
+                            ? 'Hasil sudah final. Koreksi perlu difinalisasi lagi sebelum mengubah statistik.'
+                            : data.mode === 'operation'
+                              ? 'Poin masuk statistik setelah hasil difinalisasi.'
+                              : 'Win rate berubah setelah hasil difinalisasi.'}
+                    </p>
+                    <div class="flex flex-wrap gap-2">
+                        <button
+                            disabled={busy}
+                            class={['nx-btn', !finalizable && 'nx-btn-cyan']}
+                            >{data.status === 'COMPLETED'
+                                ? 'Simpan koreksi'
+                                : 'Simpan hasil'}</button
+                        >
+                        {#if finalizable}
+                            <button
+                                type="button"
+                                disabled={busy || dirty}
+                                title={dirty
+                                    ? 'Simpan koreksi sebelum finalisasi'
+                                    : undefined}
+                                class="nx-btn nx-btn-cyan"
+                                onclick={() => load(false, true)}
+                                >Finalisasi</button
+                            >
+                        {/if}
+                    </div>
+                </div>
+            </form>
+            <div class="flex flex-wrap gap-2">
+                <button
+                    type="button"
+                    disabled={busy}
+                    class="nx-btn"
+                    onclick={() => load(false, false, 1)}>Riwayat revisi</button
+                >
+                <button
+                    type="button"
+                    disabled={busy}
+                    class="nx-btn"
+                    onclick={() => load()}>Muat ulang</button
+                >
+            </div>
             {#if history}
                 <ol class="space-y-3 text-sm wrap-anywhere">
                     {#each history.data as revision (revision.version)}
-                        <li>
+                        <li class="nx-raised p-3">
                             <strong
                                 >Versi {revision.version} · {revision.finalized_at
                                     ? 'Final'
@@ -344,7 +371,7 @@
                 {#if history.page > 1}<button
                         type="button"
                         disabled={busy}
-                        class="p-2 underline motion-safe:active:scale-[0.98]"
+                        class="nx-btn"
                         onclick={() =>
                             history && load(false, false, history.page - 1)}
                         >Sebelumnya</button
@@ -352,25 +379,20 @@
                 {#if history.page < history.last}<button
                         type="button"
                         disabled={busy}
-                        class="p-2 underline motion-safe:active:scale-[0.98]"
+                        class="nx-btn"
                         onclick={() =>
                             history && load(false, false, history.page + 1)}
                         >Berikutnya</button
                     >{/if}
             {/if}
         {/if}
+    {:else if note}
+        <button
+            type="button"
+            disabled={busy}
+            class="nx-btn"
+            onclick={() => load()}>Muat ulang</button
+        >
     {/if}
-    <p role="status">{busy ? 'Memproses hasil…' : note}</p>
+    <p role="status" class="text-sm">{busy ? 'Memproses hasil…' : note}</p>
 </section>
-
-<style>
-    input {
-        display: block;
-        width: 100%;
-        min-width: 0;
-        border: 1px solid var(--border);
-        border-radius: 0.4rem;
-        background: var(--background);
-        padding: 0.5rem;
-    }
-</style>

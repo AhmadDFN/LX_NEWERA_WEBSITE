@@ -32,7 +32,7 @@ it('keeps effective time and deadline after rule changes and rejects member edit
     $this->actingAs($this->manager)->putJson($this->path.'/schedule', $this->payload)->assertOk();
     DB::table('governance_versions')->insert(['version' => 2, 'rules' => json_encode(GovernanceRules::DEFAULTS), 'created_at' => now()]);
     $this->actingAs(User::factory()->create())->get('/scrims')->assertInertia(fn (Assert $page) => $page
-        ->where('featured.start_game_wib', '00:15')->where('featured.rsvp.counts.IN', 0));
+        ->where('matches.data.0.start_game_wib', '00:15')->where('matches.data.0.rsvp.counts.IN', 0));
     $this->putJson($this->path.'/rsvp-deadline', ['version' => 2, 'reason' => 'Tidak diizinkan'])->assertForbidden();
 });
 

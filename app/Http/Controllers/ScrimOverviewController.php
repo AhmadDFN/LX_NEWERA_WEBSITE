@@ -2,15 +2,17 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Division;
+use App\Models\CalendarEvent;
 use App\Models\ScrimMatch;
 use App\Services\DiscordDestinations;
+use App\Services\ScrimMatchSummary;
+use App\Services\ScrimQueues;
 use App\Services\ScrimRsvpSummary;
-use App\Services\ScrimTiming;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -18,102 +20,82 @@ class ScrimOverviewController
 {
     public function index(Request $request): Response
     {
-        $divisionFilter = $request->query('division');
-        $divisionFilter = is_string($divisionFilter) && in_array($divisionFilter, DiscordDestinations::SLUGS, true)
-            ? $divisionFilter
-            : null;
-
         $canManage = Gate::allows('create', ScrimMatch::class);
-        $divisions = Schema::hasTable('divisions')
-            ? Division::query()->whereIn('slug', DiscordDestinations::SLUGS)->orderBy('id')->get(['id', 'slug', 'name'])
-                ->map(fn (Division $d): array => ['slug' => (string) $d->slug, 'name' => (string) $d->name])
-                ->values()->all()
-            : [];
-
-        $now = CarbonImmutable::now('UTC');
-        $featured = null;
-        $upcoming = [];
-        $recentResults = [];
-        $negotiations = [];
-
-        if (Schema::hasTable('scrim_matches') && Schema::hasTable('calendar_events')) {
-            $base = ScrimMatch::query()
-                ->whereNotNull('calendar_event_id')
-                ->whereIn('status', ScrimMatch::MEMBER_VISIBLE_STATUSES)
-                ->when($divisionFilter, fn ($q) => $q->whereHas('division', fn ($d) => $d->where('slug', $divisionFilter)))
-                ->with(['division:id,slug,name', 'team:id,name', 'calendarEvent']);
-
-            $upcomingRows = (clone $base)
-                ->whereHas('calendarEvent', fn ($q) => $q->where('category', 'scrim')->where('status', '!=', 'cancelled')->where('ends_at', '>=', $now))
-                ->get()
-                ->sortBy(fn (ScrimMatch $m) => $m->calendarEvent?->starts_at?->timestamp ?? PHP_INT_MAX)
-                ->values();
-
-            if ($upcomingRows->isNotEmpty()) {
-                $rows = $upcomingRows->take(4);
-                $responses = ScrimRsvpSummary::for($request, $rows, $now);
-                $upcoming = $rows->map(fn (ScrimMatch $m) => $this->project($m) + ['rsvp' => $responses[$m->id] ?? null])->all();
-                $featured = $upcoming[0];
-            }
-
-            $recentResults = (clone $base)
-                ->where('status', 'COMPLETED')
-                ->orderByDesc('id')
-                ->limit(4)
-                ->get()
-                ->map(fn (ScrimMatch $m) => $this->project($m))
-                ->all();
-        }
-
-        if ($canManage && Schema::hasTable('scrim_matches')) {
-            $negotiations = ScrimMatch::query()
-                ->whereNull('calendar_event_id')
-                ->whereIn('status', ['BID', 'NEGOTIABLE'])
-                ->when($divisionFilter, fn ($q) => $q->whereHas('division', fn ($d) => $d->where('slug', $divisionFilter)))
-                ->with(['division:id,slug,name', 'team:id,name'])
-                ->orderByDesc('id')
-                ->limit(4)
-                ->get()
-                ->map(fn (ScrimMatch $m): array => [
-                    'id' => (int) $m->id,
-                    'status' => (string) $m->status,
-                    'opponent' => $m->opponent ?: 'Opponent',
-                    'division' => $m->division?->name ?? '-',
-                ])
-                ->all();
-        }
+        $tab = $this->pick($request, 'tab', ScrimQueues::TABS);
+        $tab = $canManage && $tab ? $tab : 'next';
+        $division = $this->pick($request, 'division', DiscordDestinations::SLUGS);
+        $filters = $tab === 'all' ? [
+            'q' => $this->search($request),
+            'status' => $this->pick($request, 'status', ScrimMatch::STATUSES),
+        ] : ['q' => '', 'status' => null];
 
         return Inertia::render('Scrim/Overview', [
-            'divisions' => $divisions,
-            'activeDivision' => $divisionFilter,
-            'featured' => $featured,
-            'upcoming' => $upcoming,
-            'recentResults' => $recentResults,
-            'negotiations' => $negotiations,
+            'tab' => $tab,
             'canManage' => $canManage,
+            'filters' => $filters,
+            'counts' => fn () => $canManage ? ScrimQueues::counts($division) : null,
+            'matches' => fn () => $this->matches($request, $tab, $division, $canManage, $filters),
         ]);
     }
 
-    /** @return array<string, mixed> */
-    private function project(ScrimMatch $m): array
+    /** Bookmarks of the four former admin pages; the role checks already ran. */
+    public function legacy(Request $request): RedirectResponse
     {
-        $event = $m->calendarEvent;
-        $open = $m->open_room_at ?? $event?->starts_at;
-        $start = ScrimTiming::start($m);
+        Gate::authorize('create', ScrimMatch::class);
+        $schedule = $request->query('tab') === 'matches';
+        $search = $this->search($request);
+        $records = $request->routeIs('management.scrims.records');
 
-        return [
-            'id' => (int) $m->id,
-            'status' => (string) $m->status,
-            'opponent' => $m->opponent ?: 'Opponent',
-            'team' => $m->team?->name ?? 'LX',
-            'division' => ['slug' => (string) ($m->division?->slug ?? ''), 'name' => (string) ($m->division?->name ?? '')],
-            'series' => $m->series_kind && $m->series_count ? ($m->series_kind === 'bo' ? "BO{$m->series_count}" : "Fixed {$m->series_count}") : '-',
-            'date_wib' => $open?->copy()->setTimezone('Asia/Jakarta')->format('d M Y') ?? '-',
-            'open_room_wib' => $open?->copy()->setTimezone('Asia/Jakarta')->format('H:i') ?? '-',
-            'start_game_wib' => $start?->copy()->setTimezone('Asia/Jakarta')->format('H:i') ?? '-',
-            'rsvp_deadline_wib' => ScrimTiming::deadline($m)?->setTimezone('Asia/Jakarta')->format('d M Y H:i'),
-            'calendar_event_id' => $event?->id,
-            'calendar_date' => $event?->starts_at?->copy()->setTimezone('Asia/Jakarta')->format('Y-m-d'),
-        ];
+        if ($records && ($match = $request->integer('match')) > 0) {
+            return redirect()->route('management.scrims.show', ['match' => $match, 'step' => $schedule ? 'schedule' : 'result']);
+        }
+
+        return redirect()->route('scrims.overview', array_filter([
+            'tab' => match (true) {
+                ! $records => 'plan',
+                // Only this list can be searched.
+                $schedule, $search !== '' => 'all',
+                default => 'result',
+            },
+            'division' => $this->pick($request, 'division', DiscordDestinations::SLUGS),
+            'q' => $records ? $search : null,
+        ]));
+    }
+
+    private function matches(Request $request, string $tab, ?string $division, bool $canManage, array $filters): LengthAwarePaginator
+    {
+        if (! ScrimQueues::available()) {
+            return new LengthAwarePaginator([], 0, 20);
+        }
+        $now = CarbonImmutable::now('UTC');
+        $page = ScrimQueues::query($tab, $division, $canManage)
+            ->with(['division:id,slug,name', 'team:id,name', 'calendarEvent'])
+            ->when($filters['q'] !== '', fn ($q) => $q->whereRaw("LOWER(opponent) LIKE ? ESCAPE '!'", [
+                '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], mb_strtolower($filters['q'])).'%',
+            ]))
+            ->when($filters['status'], fn ($q, $status) => $q->where('status', $status))
+            ->paginate(20)->withQueryString();
+        $responses = $tab === 'next' ? ScrimRsvpSummary::for($request, $page->getCollection(), $now) : [];
+
+        return $page->through(fn (ScrimMatch $match): array => ScrimMatchSummary::from($match)
+            + ['rsvp' => $responses[$match->id] ?? null]
+            + ($canManage ? [
+                'created_wib' => $match->created_at?->copy()->setTimezone(CalendarEvent::TIMEZONE)->locale('id')->translatedFormat('d M · H:i'),
+                'reason' => $tab === 'result' ? ScrimQueues::reason($match) : null,
+            ] : []));
+    }
+
+    private function search(Request $request): string
+    {
+        $value = $request->query('q');
+
+        return is_string($value) ? mb_substr(trim($value), 0, 100) : '';
+    }
+
+    private function pick(Request $request, string $key, array $allowed): ?string
+    {
+        $value = $request->query($key);
+
+        return in_array($value, $allowed, true) ? $value : null;
     }
 }

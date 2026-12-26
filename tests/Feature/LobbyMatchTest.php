@@ -48,7 +48,7 @@ it('matches scrim center rsvp', function () {
     $this->actingAs(User::factory()->create())->post(route('scrims.rsvp', $this->match), ['status' => 'TENTATIVE']);
     $lobby = $this->get('/dashboard')->inertiaProps('nextMatch.rsvp');
     expect($lobby['mine'])->toBe('TENTATIVE')
-        ->and($this->get('/scrims')->inertiaProps('upcoming.0.rsvp'))->toBe($lobby);
+        ->and($this->get('/scrims')->inertiaProps('matches.data.0.rsvp'))->toBe($lobby);
 });
 
 it('shows at most three finalized results, newest first, with operation as points', function () {

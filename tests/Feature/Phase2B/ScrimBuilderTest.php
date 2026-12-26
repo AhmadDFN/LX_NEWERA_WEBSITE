@@ -219,9 +219,9 @@ it('persists series settings, sides and private notes, then restores them for ed
         ->and($match->games()->orderBy('game_number')->pluck('side')->all())->toBe(['attack', 'defend', 'attack']);
 
     $this->actingAs(phase2bBuilderManager())
-        ->get('/management/scrims/'.$match->id.'/builder')
+        ->get('/management/scrims/'.$match->id)
         ->assertInertia(fn (Assert $page) => $page
-            ->component('admin/ScrimBuilder')
+            ->component('Scrim/Match')
             ->where('builder.match.series_kind', 'bo')
             ->where('builder.match.series_count', 3)
             ->where('builder.match.negotiation_notes', 'Synthetic private note fixture')
@@ -251,11 +251,11 @@ it('keeps private contacts encrypted and out of the board and audit payload', fu
     $audit = json_encode(ActivityLog::query()->get()->toArray());
     expect($audit)->not->toContain('synthetic-contact-fixture-01', 'PIC Lawan');
 
-    $this->actingAs($manager)->get('/management/scrims')
+    $this->actingAs($manager)->get('/scrims?tab=plan')
         ->assertOk()
         ->assertDontSee('synthetic-contact-fixture-01');
 
-    $this->actingAs($manager)->get('/management/scrims/'.$match->id.'/builder')
+    $this->actingAs($manager)->get('/management/scrims/'.$match->id)
         ->assertInertia(fn (Assert $page) => $page
             ->where('builder.match.contacts.0.channel', 'whatsapp')
             ->where('builder.match.contacts.0.label', 'PIC Lawan')

@@ -920,6 +920,67 @@ html:not(.dark) .lx-dashboard-shell {
         color: var(--nexus-cyan);
     }
 
+    .nx-rsvp[data-tone='emerald'][aria-pressed='true'] {
+        border-color: rgb(16 185 129 / 50%);
+        background: rgb(16 185 129 / 20%);
+        color: var(--nexus-emerald);
+    }
+
+    .nx-rsvp[data-tone='amber'][aria-pressed='true'] {
+        border-color: rgb(245 158 11 / 50%);
+        background: rgb(245 158 11 / 20%);
+        color: var(--nexus-amber);
+    }
+
+    .nx-rsvp[data-tone='red'][aria-pressed='true'] {
+        border-color: rgb(239 68 68 / 50%);
+        background: rgb(239 68 68 / 20%);
+        color: var(--nexus-red);
+    }
+
+    .nx-choice[data-tone='emerald']:has(:checked) {
+        border-color: rgb(16 185 129 / 50%);
+        background: rgb(16 185 129 / 20%);
+        color: var(--nexus-emerald);
+    }
+
+    .nx-choice[data-tone='red']:has(:checked) {
+        border-color: rgb(239 68 68 / 50%);
+        background: rgb(239 68 68 / 20%);
+        color: var(--nexus-red);
+    }
+
+    .nx-choice:has(:focus-visible) {
+        outline: 2px solid var(--nexus-cyan);
+        outline-offset: 2px;
+    }
+
+    .nx-rsvp.nx-btn-cyan {
+        color: #020612;
+    }
+
+    .nx-step {
+        display: block;
+        border: 1px solid var(--nx-hairline);
+        border-radius: 0.625rem;
+        background: var(--nexus-panel);
+        padding: 0.875rem;
+    }
+
+    .nx-step:hover {
+        border-color: rgb(34 211 238 / 45%);
+    }
+
+    .nx-step[aria-current='step'] {
+        border-color: rgb(34 211 238 / 45%);
+        background: linear-gradient(
+            90deg,
+            rgb(34 211 238 / 20%),
+            rgb(34 211 238 / 4%)
+        );
+        box-shadow: inset 3px 0 0 var(--nexus-cyan);
+    }
+
     .nx-field {
         display: block;
         min-height: 2.75rem;
@@ -943,7 +1004,14 @@ html:not(.dark) .lx-dashboard-shell {
 }
 
 .lx-nexus-shell
-    :is(.nx-btn, .nx-pill, .nx-field, .nx-card, .nx-tile):focus-visible {
+    :is(
+        .nx-btn,
+        .nx-pill,
+        .nx-field,
+        .nx-card,
+        .nx-tile,
+        .nx-step
+    ):focus-visible {
     outline: 2px solid var(--nexus-cyan);
     outline-offset: 2px;
 }
