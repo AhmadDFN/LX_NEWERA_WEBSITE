@@ -169,7 +169,7 @@ with sync_playwright() as p:
 
     page.locator("label").filter(has_text=re.compile(r"^\s*Kategori")).locator("select").select_option("scrim")
     page.locator("label").filter(has_text=re.compile(r"^\s*Status")).locator("select").select_option("confirmed")
-    page.get_by_role("combobox", name=re.compile(r"^Divisi Semua divisi")).select_option(label="Havoc Warfare")
+    page.locator("label").filter(has_text=re.compile(r"^\s*Divisi")).locator("select:not([aria-label])").select_option(label="Havoc Warfare")
     page.locator("label").filter(has_text=re.compile(r"^\s*Tim")).locator("select").select_option(label="QA Team")
     expect(card).to_have_count(1)
     page.locator("label").filter(has_text=re.compile(r"^\s*Status")).locator("select").select_option("tentative")
