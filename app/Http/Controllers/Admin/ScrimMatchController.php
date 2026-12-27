@@ -39,6 +39,8 @@ class ScrimMatchController
                 'past' => $past,
                 'rsvp' => ScrimRsvpSummary::for($request, collect([$model]), $now)[$model->id] ?? null,
                 'can' => $this->can($model),
+                'games' => $model->games()->orderBy('game_number')->get(['id', 'game_number'])
+                    ->map(fn ($game) => ['id' => $game->id, 'number' => $game->game_number]),
             ],
         ]);
     }

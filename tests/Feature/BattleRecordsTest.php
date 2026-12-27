@@ -101,7 +101,8 @@ it('shows the team and only the media members may open', function () {
     expect($member[$match->id])->toMatchArray(['team' => 'Tim uji', 'media_count' => 1])
         ->and($member[$plain->id])->toMatchArray(['team' => null, 'media_count' => 0])
         ->and($this->get('/battle-records')->inertiaProps('canManage'))->toBeFalse()
-        ->and($this->actingAs(User::factory()->create(['role' => 'management']))->get('/battle-records')->inertiaProps('canManage'))->toBeTrue();
+        ->and($this->actingAs(User::factory()->create(['role' => 'management']))->get('/battle-records')->inertiaProps('canManage'))->toBeTrue()
+        ->and($rows(User::factory()->create(['role' => 'management']))[$match->id]['media_count'])->toBe(3);
 });
 
 it('keeps win rates whole while the division and result filters narrow the list', function () {

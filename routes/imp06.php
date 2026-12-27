@@ -12,5 +12,6 @@ Route::middleware(['auth', EnsurePrivilegedAuthentication::class])->controller(S
         Route::prefix('scrims/{match}/media')->middleware(EnsureRole::class.':user,management,superadmin')->group(function () {
             Route::get('/', 'published')->name('scrim.media.published');
             Route::get('{media}/download', 'attachment')->name('scrim.media.attachment');
+            Route::get('{media}/preview', 'memberPreview')->name('scrim.media.member-preview');
         });
     });

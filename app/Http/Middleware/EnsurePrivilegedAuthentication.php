@@ -31,6 +31,21 @@ class EnsurePrivilegedAuthentication
             && self::hasCurrentProof($user, $request);
     }
 
+    /** Names what an active admin still has to do; the policy keeps deciding access. */
+    public static function missingStep(Request $request): ?string
+    {
+        $user = $request->user();
+        if (! $user->is_active || self::permits($user, $request)) {
+            return null;
+        }
+
+        return match (true) {
+            ! $user->hasVerifiedEmail() => 'email',
+            ! $user->hasEnabledTwoFactorAuthentication() || ! $user->two_factor_confirmed_at => 'two-factor',
+            default => 'sign-in',
+        };
+    }
+
     private static function hasCurrentProof(User $user, Request $request): bool
     {
         if (! $request->hasSession()) {

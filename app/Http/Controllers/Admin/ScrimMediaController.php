@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Models\ScrimMatch;
 use App\Models\ScrimMedia;
 use App\Services\ActivityLogger;
+use App\Services\ScrimMediaGallery;
 use App\Services\ScrimMediaVault;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -33,7 +34,7 @@ class ScrimMediaController
         abort_unless(Schema::hasColumns('scrim_media', ['visibility', 'approved_by', 'approved_at']), 503);
         $query = ScrimMedia::where('scrim_match_id', $match->id);
 
-        return $published ? $query->where('visibility', 'MEMBER_VISIBLE')->whereNotNull('approved_at') : $query;
+        return $published ? $query->memberApproved() : $query;
     }
 
     public function visibility(Request $request, ScrimMatch $match, int $media): JsonResponse
@@ -79,7 +80,7 @@ class ScrimMediaController
                 $query->where($key === 'game_id' ? 'scrim_game_id' : $key, $filters[$key]);
             }
         }
-        $items = $query->latest('id')->simplePaginate(50);
+        $items = $query->with('game:id,game_number')->latest('id')->simplePaginate(50);
 
         return response()->json([
             'data' => $items->getCollection()->map(fn ($item) => $this->project($item, $published)),
@@ -116,6 +117,25 @@ class ScrimMediaController
         return $this->file($request, $this->scoped($request, $match, true), $media, $vault);
     }
 
+    public function preview(Request $request, ScrimMatch $match, int $media, ScrimMediaVault $vault): Response
+    {
+        return $this->image($this->scoped($request, $match), $media, $vault);
+    }
+
+    public function memberPreview(Request $request, ScrimMatch $match, int $media, ScrimMediaVault $vault): Response
+    {
+        return $this->image($this->scoped($request, $match, true), $media, $vault);
+    }
+
+    /** Not audited: one gallery page would add a log row per card. */
+    private function image(Builder $query, int $media, ScrimMediaVault $vault): Response
+    {
+        $bytes = $vault->preview($query->whereNotNull('path')->findOrFail($media));
+        abort_unless($bytes, 404);
+
+        return response($bytes, 200, self::HEADERS + ['Content-Type' => 'image/webp', 'Content-Disposition' => 'inline']);
+    }
+
     private function file(Request $request, Builder $query, int $media, ScrimMediaVault $vault): Response
     {
         $item = $query->whereNotNull('path')->findOrFail($media);
@@ -133,7 +153,7 @@ class ScrimMediaController
     {
         return $item->only('id', 'kind', 'visibility', 'width', 'height', 'bytes', 'vod_url', 'created_at') + [
             'game_id' => $item->scrim_game_id,
-            'download_url' => $item->path ? route($published ? 'scrim.media.attachment' : 'scrim.media.download', [$item->scrim_match_id, $item->id], false) : null,
-        ];
+            'game_number' => $item->game?->game_number,
+        ] + ScrimMediaGallery::urls($item, $published);
     }
 }

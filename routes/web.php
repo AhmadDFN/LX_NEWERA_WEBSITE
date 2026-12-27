@@ -15,6 +15,7 @@ use App\Http\Controllers\Admin\StaffProfileController;
 use App\Http\Controllers\Admin\SystemController;
 use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\MediaGalleryController;
 use App\Http\Controllers\Public\HomeController;
 use App\Http\Controllers\Public\RecruitmentController;
 use App\Http\Controllers\Public\RosterController;
@@ -60,6 +61,7 @@ Route::get('/roster-avatars/{file}', function (string $file) {
 Route::middleware('auth')->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('battle-records', [DashboardController::class, 'battleRecords'])->name('battle-records.index');
+    Route::get('battle-records/media', MediaGalleryController::class)->name('battle-records.media');
     Route::get('/scrims', [ScrimOverviewController::class, 'index'])->name('scrims.overview');
     Route::post('/scrims/{match}/rsvp', ScrimRsvpController::class)->middleware([EnsurePrivilegedAuthentication::class, 'throttle:30,1'])->whereNumber('match')->name('scrims.rsvp');
     Route::get('/calendar', [CalendarController::class, 'index'])->name('calendar.index');
