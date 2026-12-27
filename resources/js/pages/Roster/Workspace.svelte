@@ -1,26 +1,56 @@
 <script lang="ts">
-    import Workspace from '@/components/dashboard/Workspace.svelte';
-    import RosterCategories from '@/components/RosterCategories.svelte';
-    import type { TeamQuota } from '@/components/RosterCategories.svelte';
+    import { Link, page } from '@inertiajs/svelte';
+    import AppHead from '@/components/AppHead.svelte';
+    import PageHead from '@/components/nexus/PageHead.svelte';
+    import Avatar from '@/components/roster/Avatar.svelte';
+    import CapacityCards from '@/components/roster/CapacityCards.svelte';
+    import { divisionTone } from '@/components/roster/roster';
+    import type { Capacities, Team } from '@/components/roster/roster';
+
+    type Member = {
+        id: number;
+        ign: string;
+        avatarUrl: string | null;
+        title?: string | null;
+    };
     let {
         categories,
         teamQuotas = [],
+        capacities,
         membersByCategory,
     }: {
-        teamQuotas?: TeamQuota[];
         categories: { key: string; label: string }[];
-        membersByCategory: Record<
-            string,
-            {
-                id: number | string;
-                ign: string;
-                avatarUrl: string | null;
-                title?: string | null;
-            }[]
-        >;
+        teamQuotas?: (Team & { division: string })[];
+        capacities: Capacities;
+        membersByCategory: Record<string, Member[]>;
     } = $props();
     let selected = $state('all');
     let query = $state('');
+
+    const manages = $derived(
+        ['management', 'superadmin'].includes(
+            page.props.auth.effectiveRole ?? '',
+        ),
+    );
+    const ordered = $derived([
+        ...categories.filter(({ key }) => key === 'all'),
+        ...categories.filter(({ key }) => key !== 'all'),
+    ]);
+    const divisions = $derived(
+        categories
+            .filter(({ key }) => capacities[key])
+            .map(({ key, label }) => ({
+                slug: key,
+                name: label,
+                teams: teamQuotas.filter((team) => team.division === key),
+            })),
+    );
+    const groups = $derived(
+        ['warfare', 'detonation', 'operation', 'casual'].map((key) => ({
+            key,
+            ids: new Set((membersByCategory[key] ?? []).map(({ id }) => id)),
+        })),
+    );
     const results = $derived(
         (membersByCategory[selected] ?? []).filter((member) =>
             member.ign.toLowerCase().includes(query.trim().toLowerCase()),
@@ -28,60 +58,100 @@
     );
 </script>
 
-<Workspace
-    title="Roster &amp; Teams"
-    eyebrow="LX / PERSONNEL"
-    description="Hanya anggota aktif yang menyetujui publikasi profil yang tampil di sini."
->
-    <div class="flex flex-wrap items-center justify-between gap-3">
+<AppHead title="Roster & Tim" />
+
+<section class="min-w-0 space-y-5">
+    <PageHead
+        code="05"
+        eyebrow="Roster & Tim"
+        title="Kuota Divisi & Direktori Anggota"
+    >
+        {#snippet actions()}
+            {#if manages}<Link href="/management/roster" class="nx-btn"
+                    >Kelola roster</Link
+                >{/if}
+        {/snippet}
+    </PageHead>
+    <p
+        class="nx-raised border-emerald-500/40 px-4 py-2.5 text-xs text-[var(--nexus-text-muted)]"
+    >
+        <strong class="nx-tone" data-tone="emerald">Privacy Guard aktif</strong>
+        · Hanya anggota aktif yang menyetujui publikasi. UID, domisili, dan class
+        tidak ditampilkan.
+    </p>
+    <CapacityCards {divisions} {capacities} note="Profil publik saja" detail />
+    <div
+        class="nx-raised flex flex-col gap-3 p-3 xl:flex-row xl:items-center xl:justify-between"
+    >
+        <div
+            role="group"
+            aria-label="Kategori"
+            class="flex gap-1.5 overflow-x-auto pb-1 xl:flex-wrap xl:pb-0"
+        >
+            {#each ordered as { key, label } (key)}<button
+                    type="button"
+                    class="nx-pill shrink-0"
+                    aria-pressed={selected === key}
+                    onclick={() => (selected = key)}
+                    >{key === 'all' ? 'Semua' : label}
+                    {membersByCategory[key]?.length ?? 0}</button
+                >{/each}
+        </div>
         <input
             type="search"
-            aria-label="Cari pemain berdasarkan IGN"
+            class="nx-field xl:w-60"
+            aria-label="Cari IGN"
             placeholder="Cari IGN"
             bind:value={query}
-            class="min-h-11 w-full rounded-lg border bg-transparent px-3 sm:w-72"
         />
     </div>
-    <RosterCategories
-        {categories}
-        {selected}
-        {teamQuotas}
-        counts={membersByCategory}
-        choose={(key) => (selected = key)}
-    />
-    <p aria-live="polite" class="text-sm text-muted-foreground">
-        {results.length} anggota
-    </p>
+    <p aria-live="polite" class="sr-only">{results.length} anggota</p>
     <div
-        class="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5"
+        class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 [overflow-wrap:anywhere]"
     >
         {#each results as member (member.id)}
-            <article class="lx-work-panel min-w-0 overflow-hidden">
-                <div
-                    class="grid aspect-[4/5] place-items-center bg-slate-900 text-4xl font-bold text-cyan-300"
-                >
-                    {#if member.avatarUrl}<img
-                            src={member.avatarUrl}
-                            alt=""
-                            loading="lazy"
-                            class="h-full w-full object-cover object-top"
-                        />{:else}<span aria-hidden="true"
-                            >{Array.from(member.ign)[0]}</span
-                        >{/if}
-                </div>
-                <div
-                    class="border-t-2 border-cyan-400 p-3 [overflow-wrap:anywhere]"
-                >
-                    <h2 class="font-bold">{member.ign}</h2>
-                    {#if member.title}<p class="text-sm text-muted-foreground">
+            <article class="nx-card flex min-w-0 items-center gap-3 p-4">
+                <Avatar
+                    ign={member.ign}
+                    url={member.avatarUrl}
+                    class="size-14"
+                />
+                <div class="min-w-0 flex-1 space-y-1.5">
+                    <h2 class="text-base leading-tight font-bold">
+                        {member.ign}
+                    </h2>
+                    {#if member.title}<p
+                            class="nx-tone text-xs"
+                            data-tone="gold"
+                        >
                             {member.title}
                         </p>{/if}
+                    <div class="flex flex-wrap gap-1.5">
+                        {#each groups.filter( ({ ids }) => ids.has(member.id) ) as { key } (key)}<span
+                                class="nx-chip"
+                                data-tone={key === 'casual'
+                                    ? undefined
+                                    : divisionTone(key)}>{key}</span
+                            >{/each}
+                    </div>
                 </div>
             </article>
-        {:else}<p class="lx-work-panel col-span-full p-5">
-                {query.trim()
-                    ? 'Tidak ada IGN yang cocok.'
-                    : 'Belum ada profil publik di kategori ini.'}
-            </p>{/each}
+        {:else}
+            <div class="nx-card col-span-full space-y-3 p-8 text-center">
+                <p class="font-bold">
+                    {query.trim()
+                        ? 'Tidak ada pemain yang cocok'
+                        : 'Belum ada profil publik di kategori ini'}
+                </p>
+                <button
+                    type="button"
+                    class="nx-btn"
+                    onclick={() => {
+                        query = '';
+                        selected = 'all';
+                    }}>Tampilkan semua</button
+                >
+            </div>
+        {/each}
     </div>
-</Workspace>
+</section>

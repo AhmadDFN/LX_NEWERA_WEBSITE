@@ -172,12 +172,30 @@ def roster(page):
     expect(page.get_by_role("button", name=re.compile("^Belum ditempatkan"))).to_have_attribute("aria-pressed", "true")
 
 
+def member_roster(page):
+    page.goto(BASE + "/roster")
+    main = page.locator("main")
+    expect(main.get_by_text("Privacy Guard aktif")).to_be_visible()
+    shots(page, "member-roster")
+    expect(main.get_by_text("QA-UID-1")).to_have_count(0)
+    expect(main.get_by_role("button", name=re.compile("Tambah|Belum ditempatkan"))).to_have_count(0)
+    expect(main.get_by_role("link", name="Kelola roster")).to_have_count(0)
+    main.get_by_role("button", name=re.compile("^Operation")).click()
+    expect(main.get_by_role("article").filter(has_text="QA 20")).to_contain_text("operation")
+    main.get_by_label("Cari IGN").fill("QA 01")
+    expect(main.get_by_text("Tidak ada pemain yang cocok")).to_be_visible()
+    main.get_by_role("button", name="Tampilkan semua").click()
+    expect(main.get_by_text("QA 01", exact=True)).to_be_visible()
+
+
 errors = []
 with sync_playwright() as p:
     browser = p.chromium.launch()
     tinker(SEED)
     owner = session(browser, "iRzell")
     roster(owner)
+    member = session(browser, "qa-calendar-member", "light")
+    member_roster(member)
     browser.close()
 
 assert not errors, errors

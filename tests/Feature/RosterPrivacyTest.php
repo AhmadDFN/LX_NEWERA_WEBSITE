@@ -93,3 +93,19 @@ it('filters nested private validation keys on public pages', function () {
     $errors = app(HandleInertiaRequests::class)->resolveValidationErrors($request);
     expect((array) $errors)->toBe(['other' => 'visible']);
 });
+
+it('sends members only public roster fields', function () {
+    config(['lx.enforce_privileged_authentication' => false]);
+    $staff = User::factory()->create(['role' => 'management']);
+    DB::table('player_profiles')->insert([
+        ['user_id' => $staff->id, 'ign' => 'Pengurus', 'title' => 'Manajer', 'status' => 'active', 'publish_consent' => true, 'pathway' => 'casual', 'city' => 'Rahasia'],
+        ['user_id' => null, 'ign' => 'Anggota', 'title' => null, 'status' => 'active', 'publish_consent' => true, 'pathway' => 'casual', 'city' => 'Rahasia'],
+    ]);
+    $categories = $this->actingAs(User::factory()->create(['role' => 'user']))->get('/roster')->assertOk()->inertiaProps('membersByCategory');
+    expect($categories['management'])->not->toBeEmpty()->and($categories['casual'])->not->toBeEmpty();
+    foreach ($categories as $category => $members) {
+        foreach ($members as $member) {
+            expect(array_keys($member))->toBe(['id', 'ign', 'avatarUrl', ...($category === 'management' ? ['title'] : [])]);
+        }
+    }
+});
