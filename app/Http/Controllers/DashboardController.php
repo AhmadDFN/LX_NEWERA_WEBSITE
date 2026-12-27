@@ -309,7 +309,7 @@ class DashboardController
         return [
             'plan' => $plan,
             'result' => $result,
-            'unplaced' => PlayerProfile::rosterMembers()->where('status', 'active')->where('pathway', '!=', 'casual')->doesntHave('placements')->count(),
+            'unplaced' => PlayerProfile::unplaced()->count(),
         ];
     }
 
