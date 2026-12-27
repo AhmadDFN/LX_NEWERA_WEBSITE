@@ -33,6 +33,21 @@ App\Models\PlayerProfile::where('ign', 'QA 01')->sole()->gameAccounts()->create(
 """
 
 
+MEDIA_SEED = r"""
+$owner = App\Models\User::where('username', 'iRzell')->sole();
+$results = app(App\Services\ScrimResults::class);
+foreach (['warfare' => ['winner' => 'lx'], 'operation' => ['placement' => 2, 'points' => 18]] as $slug => $game) {
+    $division = App\Models\Division::where('slug', $slug)->sole();
+    $event = App\Models\CalendarEvent::create(['title' => 'QA', 'category' => 'scrim', 'division_id' => $division->id, 'starts_at' => now()->subDays(2), 'ends_at' => now()->subDay(), 'status' => 'confirmed']);
+    $match = App\Models\ScrimMatch::create(['calendar_event_id' => $event->id, 'division_id' => $division->id, 'status' => 'CONFIRMED', 'series_kind' => 'fixed', 'series_count' => 1, 'opponent' => "QA Lawan $slug"]);
+    $results->save($match, 1, [['game_number' => 1] + $game], $owner->id);
+    $results->finalize($match, 2, $owner->id);
+    (new App\Models\ScrimMedia)->forceFill(['scrim_match_id' => $match->id, 'uploaded_by' => $owner->id, 'kind' => 'vod', 'vod_url' => 'https://youtu.be/abcdefghijk'])->save();
+}
+App\Models\ScrimMatch::create(['division_id' => $division->id, 'version' => 1, 'status' => 'CANCELLED', 'opponent' => 'QA Batal']);
+"""
+
+
 def tinker(code):
     assert os.environ["DB_CONNECTION"] == "sqlite" and Path(os.environ["DB_DATABASE"]).parent == TEMP
     done = subprocess.run(["php", "artisan", "tinker", "--execute", code], capture_output=True, text=True)
@@ -188,6 +203,77 @@ def member_roster(page):
     expect(main.get_by_text("QA 01", exact=True)).to_be_visible()
 
 
+def media(page, member):
+    dialog = page.get_by_role("dialog")
+    cards = page.locator("main").get_by_role("listitem").filter(has=page.get_by_role("heading", level=2))
+    picture = OUT / "scoreboard.png"
+    page.set_viewport_size({"width": 1440, "height": 900})
+    page.screenshot(path=str(picture))
+
+    # Pick a match from the gallery, upload for Game 1, and find it private with a preview.
+    page.goto(BASE + "/battle-records/media")
+    expect(cards).to_have_count(2)
+    page.get_by_role("button", name="+ Tambah Media").click()
+    dialog.get_by_label("Cari lawan").fill("qa lawan warfare")
+    expect(dialog.get_by_role("listitem")).to_have_count(1)
+    shots(page, "pick-match")
+    dialog.get_by_role("link", name=re.compile("QA Lawan warfare")).click()
+    vault = page.get_by_role("region", name="Media Vault")
+    vault.get_by_label("Gambar").set_input_files(str(picture))
+    expect(vault.get_by_text("scoreboard.png")).to_be_visible()
+    vault.get_by_role("button", name="Game 1").click()
+    vault.get_by_role("button", name="Simpan media").click()
+    row = vault.get_by_role("listitem").filter(has_text="Scoreboard")
+    expect(row).to_contain_text("Game 1")
+    expect(row).to_contain_text("Privat")
+    expect(row.get_by_role("img")).to_have_js_property("naturalWidth", 960)
+    shots(page, "media-step")
+
+    # Approving one takes it out of the queue and lowers the count.
+    page.goto(BASE + "/battle-records/media?state=review")
+    tabs = page.get_by_role("navigation", name="Bagian modul")
+    expect(tabs).to_contain_text("3 perlu ditinjau")
+    expect(cards).to_have_count(3)
+    expect(cards.filter(has_text="Scoreboard").get_by_role("img")).to_have_js_property("naturalWidth", 960)
+    shots(page, "review")
+    page.once("dialog", lambda box: box.accept())
+    cards.filter(has_text="Scoreboard").get_by_role("button", name=re.compile("Setujui untuk anggota")).click()
+    expect(cards).to_have_count(2)
+    expect(tabs).to_contain_text("2 perlu ditinjau")
+
+    # The results page opens the gallery for one match; clearing it shows the rest.
+    page.goto(BASE + "/battle-records")
+    page.get_by_role("link", name=re.compile("Lihat 2 media")).click()
+    page.wait_for_url("**/battle-records/media?match=*")
+    expect(cards).to_have_count(2)
+    page.get_by_role("link", name=re.compile("Hapus saringan match")).click()
+    expect(cards).to_have_count(3)
+    page.get_by_role("button", name=re.compile("Buka Scoreboard vs QA Lawan warfare")).click()
+    expect(dialog.get_by_role("heading", name="Media lain dari match ini")).to_be_visible()
+    shots(page, "media-panel")
+    page.keyboard.press("Escape")
+    expect(dialog).to_have_count(0)
+    page.set_viewport_size({"width": 1440, "height": 900})
+    page.get_by_role("navigation", name="Filter divisi").get_by_role("link", name=re.compile("OPERATION")).click()
+    expect(cards).to_have_count(1)
+
+    closed = tinker("echo App\\Models\\ScrimMatch::where('opponent', 'QA Batal')->value('id');")
+    page.goto(f"{BASE}/management/scrims/{closed}?step=media")
+    expect(vault).to_contain_text("Match ditutup")
+    expect(vault.get_by_role("button", name="Simpan media")).to_have_count(0)
+
+    # Members see the approved one only, without status or controls.
+    member.goto(BASE + "/battle-records/media")
+    theirs = member.locator("main").get_by_role("listitem").filter(has=member.get_by_role("heading", level=2))
+    expect(theirs).to_have_count(1)
+    expect(theirs).to_contain_text("win 1–0")
+    expect(theirs.get_by_role("img")).to_have_js_property("naturalWidth", 960)
+    expect(theirs).not_to_contain_text("Terlihat anggota")
+    expect(member.get_by_role("button", name=re.compile("Setujui|Arsipkan|Cabut|Tambah Media"))).to_have_count(0)
+    expect(member.get_by_role("navigation", name="Status akses")).to_have_count(0)
+    shots(member, "member-media")
+
+
 errors = []
 with sync_playwright() as p:
     browser = p.chromium.launch()
@@ -196,6 +282,8 @@ with sync_playwright() as p:
     roster(owner)
     member = session(browser, "qa-calendar-member", "light")
     member_roster(member)
+    tinker(MEDIA_SEED)
+    media(owner, member)
     browser.close()
 
 assert not errors, errors

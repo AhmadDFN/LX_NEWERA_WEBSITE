@@ -3,7 +3,7 @@
     import AppHead from '@/components/AppHead.svelte';
     import Meter from '@/components/nexus/Meter.svelte';
     import PageHead from '@/components/nexus/PageHead.svelte';
-    import MediaVault from '@/components/scrims/MediaVault.svelte';
+    import RecordTabs from '@/components/scrims/RecordTabs.svelte';
     import { outcomeTones, winRate } from '@/lib/battlePerformance';
     import type { Outcome } from '@/lib/battlePerformance';
 
@@ -39,15 +39,15 @@
         filters,
         pagination,
         canManage = false,
+        reviewCount = null,
     }: {
         divisionsStats: Division[];
         records: Battle[];
         filters: Filters;
         pagination: { page: number; last: number; total: number };
         canManage?: boolean;
+        reviewCount?: number | null;
     } = $props();
-
-    let selected = $state<number | null>(null);
 
     const quotas = $derived(
         new Map(
@@ -145,16 +145,13 @@
 {#snippet actions(battle: Battle)}
     <span class="nx-data flex flex-wrap items-center justify-end gap-x-4">
         {#if battle.media_count}
-            <button
-                type="button"
-                class={link}
-                aria-expanded={selected === battle.id}
-                onclick={() =>
-                    (selected = selected === battle.id ? null : battle.id)}
-                >{selected === battle.id
-                    ? 'Tutup media'
-                    : `Lihat ${battle.media_count} media →`}</button
-            >
+            {#key battle.id}<Link
+                    href={`/battle-records/media?match=${battle.id}`}
+                    class={link}
+                    >Lihat {battle.media_count} media →<span class="sr-only">
+                        vs {battle.opponent}</span
+                    ></Link
+                >{/key}
         {:else if !canManage}<span class="text-[var(--nexus-text-muted)]"
                 ><span aria-hidden="true">—</span><span class="sr-only"
                     >Belum ada media</span
@@ -179,6 +176,7 @@
         title="Hasil Scrim & Analitik Win Rate"
         tone="emerald"
     />
+    <RecordTabs active="results" division={filters.division} {reviewCount} />
 
     <ul class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {#each cards as { id, label, tone, stats } (id)}
@@ -317,16 +315,6 @@
                                     >{@render actions(battle)}</td
                                 >
                             </tr>
-                            {#if selected === battle.id}
-                                <tr
-                                    ><td colspan="9" class="p-4"
-                                        ><MediaVault
-                                            member
-                                            matchId={battle.id}
-                                        /></td
-                                    ></tr
-                                >
-                            {/if}
                         {/each}
                     </tbody>
                 </table>
@@ -364,10 +352,6 @@
                                 .join(' · ')}</span
                         >{@render actions(battle)}
                     </div>
-                    {#if selected === battle.id}<MediaVault
-                            member
-                            matchId={battle.id}
-                        />{/if}
                 </li>
             {/each}
         </ul>

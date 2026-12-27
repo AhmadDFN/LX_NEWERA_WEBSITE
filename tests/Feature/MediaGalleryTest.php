@@ -108,7 +108,7 @@ it('filters by division, kind and match, twenty four per page', function () {
         ->and(($this->ids)($this->member, '?kind=screenshot'))->toBe([$shot->id])
         ->and(($this->ids)($this->member, '?match='.$operation->id))->toBe([$shot->id]);
     $this->get('/battle-records/media?match='.$operation->id)->assertInertia(fn (Assert $page) => $page
-        ->where('match', ['id' => $operation->id, 'opponent' => 'Tim Lain'])->where('items.data.0.division', 'operation'));
+        ->where('match', ['id' => $operation->id, 'opponent' => 'Tim Lain'])->has('divisionQuotas', 3)->where('items.data.0.division', 'operation'));
     $hidden = galleryMatch('BID', opponent: 'Rahasia', scheduled: false);
     $this->get('/battle-records/media?match='.$hidden->id)->assertDontSee('Rahasia')->assertInertia(fn (Assert $page) => $page->where('match', null)->has('items.data', 0));
 });
