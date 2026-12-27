@@ -108,6 +108,7 @@ Route::middleware('auth')->group(function () {
                 Route::post('/teams', [App\Http\Controllers\Admin\RosterController::class, 'team']);
                 Route::patch('/teams/{team}', [App\Http\Controllers\Admin\RosterController::class, 'updateTeam']);
                 Route::delete('/teams/{team}', [App\Http\Controllers\Admin\RosterController::class, 'destroyTeam']);
+                Route::post('/teams/{team}/players', [App\Http\Controllers\Admin\RosterController::class, 'fillSlot']);
                 Route::post('/players/{profile}', [App\Http\Controllers\Admin\RosterController::class, 'update']);
                 Route::resource('players', App\Http\Controllers\Admin\RosterController::class)->only(['index', 'store', 'update', 'destroy'])->parameters(['players' => 'profile']);
                 Route::resource('roster', App\Http\Controllers\Admin\RosterController::class)->only(['index', 'store', 'update', 'destroy'])->parameters(['roster' => 'profile']);

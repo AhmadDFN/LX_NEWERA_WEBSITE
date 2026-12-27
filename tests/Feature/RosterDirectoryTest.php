@@ -33,7 +33,7 @@ function rosterPlayer(string $ign, array $extra = [], array $placements = []): P
 
 function rosterPartial(string $url, string $only): TestResponse
 {
-    $version = test()->get('/management/roster')->inertiaPage()['version'];
+    $version = test()->flushHeaders()->get('/management/roster')->inertiaPage()['version'];
 
     return test()->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => $version, 'X-Inertia-Partial-Component' => 'admin/Roster', 'X-Inertia-Partial-Data' => $only])->get($url);
 }

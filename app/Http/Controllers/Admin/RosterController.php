@@ -223,6 +223,43 @@ class RosterController
         return back();
     }
 
+    /** Adds one placement and leaves the player's other divisions alone. */
+    public function fillSlot(Request $request, Team $team, RosterData $rules)
+    {
+        $data = $request->validate([
+            'player_id' => ['required', 'integer', 'exists:player_profiles,id'],
+            'slot' => ['required', 'in:starter,substitute'],
+            'squad_code' => ['nullable', 'string', 'max:32'],
+        ]);
+        if (filled($data['squad_code'] ?? null) && $team->division->slug !== 'warfare') {
+            throw ValidationException::withMessages(['squad_code' => 'Kode skuad hanya untuk Warfare.']);
+        }
+
+        DB::transaction(function () use ($request, $team, $rules, $data) {
+            $profile = PlayerProfile::query()->lockForUpdate()->findOrFail($data['player_id']);
+            $this->ensureMember($profile, true);
+            $current = $profile->placements()->get(['division_id', 'team_id', 'slot', 'squad_code'])->toArray();
+            if ($profile->status !== 'active') {
+                throw ValidationException::withMessages(['player_id' => 'Pemain ini nonaktif.']);
+            }
+            if (in_array($team->division_id, array_column($current, 'division_id'), true)) {
+                throw ValidationException::withMessages(['player_id' => 'Pemain ini sudah punya tim di divisi ini. Pindahkan lewat panel pemain.']);
+            }
+            $before = $rules->snapshot($profile);
+            try {
+                $rules->save($profile, ['placements' => [...$current, [
+                    'division_id' => $team->division_id, 'team_id' => $team->id,
+                    'slot' => $data['slot'], 'squad_code' => filled($data['squad_code'] ?? null) ? $data['squad_code'] : null,
+                ]]]);
+            } catch (ValidationException $exception) {
+                throw ValidationException::withMessages(['slot' => $exception->validator->errors()->first()]);
+            }
+            ActivityLogger::record($request, 'roster', 'placement.create', 'Slot tim diisi', 'player_profile', $profile->id, $before, $rules->snapshot($profile));
+        }, 3);
+
+        return back();
+    }
+
     private function ensureMember(PlayerProfile $profile, bool $lock = false): void
     {
         abort_if($profile->official_staff_key !== null, 403);
