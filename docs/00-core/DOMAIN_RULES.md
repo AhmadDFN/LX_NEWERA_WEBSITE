@@ -35,6 +35,7 @@
   - Satu pemain boleh terdaftar di **lebih dari satu mode/divisi** (`warfare`, `detonation`, `operation`), tetapi dalam **satu divisi yang sama hanya boleh berada di satu team aktif** (`unique(['player_profile_id', 'division_id'])` pada penempatan berjalan; perpindahan memperbarui baris, histori masuk audit).
   - Tiap penempatan divisi menyimpan `team_id`, slot (`starter` / `substitute`), dan `squad_code` khusus Warfare.
   - Kuota awal per tim (LX-DEC-001–008): Detonation 5 inti + 2 cadangan, Operation 3 inti + 2 cadangan, Warfare 20 inti + 5 cadangan dengan squad_code. Target: konfigurasi Superadmin dengan pratinjau dampak; jangan keluarkan pemain otomatis saat kuota berkurang. Lihat [keputusan](../audit/DECISION_REGISTER.md).
+  - Mengisi slot dari Susunan Tim hanya menambah satu penempatan untuk pemain aktif yang belum punya tim di divisi itu; penempatan di divisi lain tetap. Tim yang melebihi kuota mempertahankan pemainnya dan tidak menerima tambahan (LX-DEC-062).
 - **Profil & Role dalam Game Delta Force:**
   - Tabel `player_profiles`: `ign` (unik), `title` (jabatan khusus Management), `avatar_path`, `status` (`active`/`inactive`), `pathway` (`competitive`/`trial`/`casual`), `publish_consent` (boolean), `province`, `city` (tanpa alamat lengkap), `primary_role` (`Assault`, `Engineer`, `Medic`, `Recon`), `secondary_roles` (JSON array), `is_vehicle_user` (boolean), `vehicle_specialties` (JSON array: `Lav G`, `Lav AA`, `FSV`, `MBT`, `LT`, `Amfiby`, `Assault Boat`, `Jet`, `Helicopter`), `is_ladies` (boolean internal).
   - Tabel `player_game_accounts`: `player_profile_id`, `game_slug` (default: `delta-force`), `account_uid` (unik per game).
@@ -43,6 +44,7 @@
 
 - `recruitmentOpen = true` hanya jika `site_settings.recruitment_open` aktif dan `recruitment_url` tersedia serta tidak kosong.
 - `activity_logs` **append-only**: `actor_user_id` nullable dengan FK `nullOnDelete`, `actor_snapshot` JSON, `actor_role`, `module`, `action`, `subject_type`, `subject_id`, `summary`, `changes` JSON (`before`/`after`), `ip_address`, `created_at`. Snapshot memuat kunci stabil akun agar riwayat tetap dapat diatribusikan setelah akun diubah atau dihapus. Mutasi dan audit dicatat dalam transaksi yang sama; jangan catat password, token, atau rahasia. Tidak ada endpoint edit/hapus log.
+- Unduhan media scrim dicatat di audit. Pratinjau (salinan maksimal 960px di penyimpanan privat) memeriksa akses pada setiap permintaan tetapi tidak dicatat (LX-DEC-061).
 - `/management/logs`: `All Logs` menggabungkan aktivitas operasional; seluruh entri `actor_role = superadmin` ditolak baik dari daftar maupun detail.
 - `/superadmin/logs`: tab `All Logs`, `Superadmin`, dan tab terpisah per akun `management`, dengan detail **Before → After**.
 
