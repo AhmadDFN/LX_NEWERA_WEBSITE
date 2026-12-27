@@ -13,6 +13,8 @@ use App\Services\CredentialSecurity;
 use App\Services\GovernanceRules;
 use App\Services\RosterAvatar;
 use App\Services\RosterData;
+use App\Services\RosterDirectory;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -24,27 +26,47 @@ use Throwable;
 
 class RosterController
 {
-    public function index(Request $request)
+    public function index(Request $request, RosterDirectory $directory)
     {
-        $tab = $request->query('tab');
-        $tab = in_array($tab, ['teams', 'placement'], true) ? $tab : 'players';
+        if ($request->query('tab') === 'placement') {
+            return redirect('/management/roster?category=unplaced');
+        }
+        $tab = $request->query('tab') === 'teams' ? 'teams' : 'players';
+        $filters = RosterDirectory::filters($request->query());
+        $divisions = Division::with(['teams' => fn ($query) => $query->select('id', 'division_id', 'name')->withCount([
+            'placements as starters' => fn ($q) => $q->where('slot', 'starter'),
+            'placements as substitutes' => fn ($q) => $q->where('slot', 'substitute'),
+        ])->orderBy('id')])->orderBy('id')->get(['id', 'slug', 'name']);
 
         return Inertia::render('admin/Roster', [
             'activeTab' => $tab,
             'base' => '/management/roster',
             'capacities' => collect(['warfare', 'detonation', 'operation'])->mapWithKeys(fn ($slug) => [$slug => GovernanceRules::quota($slug)]),
-            'profiles' => PlayerProfile::query()->rosterMembers()
-                // Players waiting for a division lead the placement tab; casual members never need one.
-                ->when($tab === 'placement', fn ($q) => $q->withExists('placements')->orderBy('placements_exists')
-                    ->orderByRaw("CASE WHEN status = 'active' AND pathway <> 'casual' THEN 0 ELSE 1 END"))
-                ->with(['user:id,name,email,username', 'placements', 'gameAccounts' => fn ($q) => $q->where('game_slug', 'delta-force')])->orderBy('ign')->paginate(20)->appends(['tab' => $tab]),
-            'divisions' => Division::with(['teams' => fn ($query) => $query->select('id', 'division_id', 'name')->withCount([
-                'placements as starters' => fn ($q) => $q->where('slot', 'starter'),
-                'placements as substitutes' => fn ($q) => $q->where('slot', 'substitute'),
-            ])])->get(['id', 'slug', 'name']),
-            'accounts' => User::where('role', 'user')->whereDoesntHave('playerProfile')->orderBy('username')->get(['id', 'username']),
+            'divisions' => $divisions,
+            'filters' => $filters,
             'classes' => RosterData::CLASSES, 'vehicles' => RosterData::VEHICLES,
-        ]);
+            'player' => Inertia::optional(fn () => PlayerProfile::rosterMembers()
+                ->with(['user:id,name,email,username', 'placements', 'gameAccounts' => fn ($q) => $q->where('game_slug', 'delta-force')])
+                ->findOrFail($request->integer('player'))),
+            'accounts' => Inertia::optional(fn () => User::where('role', 'user')->whereDoesntHave('playerProfile')->orderBy('username')->get(['id', 'username'])),
+        ] + ($tab === 'teams' ? $this->teamProps($request, $directory, $divisions) : [
+            'profiles' => fn () => $directory->query($filters)->paginate(24)->withQueryString()->through($directory->row(...)),
+            'counts' => fn () => $directory->counts($filters),
+        ]));
+    }
+
+    private function teamProps(Request $request, RosterDirectory $directory, Collection $divisions): array
+    {
+        $teams = $divisions->flatMap->teams;
+        $team = $teams->firstWhere('id', $request->integer('team')) ?? $teams->first();
+        $search = $request->query('candidate');
+
+        return [
+            'team' => $team ? ['id' => $team->id, 'name' => $team->name, 'division' => $divisions->find($team->division_id)->only('id', 'slug', 'name')] : null,
+            'lineup' => fn () => $team ? $directory->lineup($team) : [],
+            'unplaced' => fn () => $directory->unplaced(),
+            'candidates' => Inertia::optional(fn () => $team ? $directory->candidates($team, is_string($search) ? mb_substr(trim($search), 0, 100) : '') : []),
+        ];
     }
 
     public function store(Request $request, RosterData $data, RosterAvatar $avatars)
@@ -197,6 +219,43 @@ class RosterController
             $team->delete();
             ActivityLogger::record($request, 'roster', 'team.delete', 'Tim dihapus', 'team', $team->id, $before, []);
         });
+
+        return back();
+    }
+
+    /** Adds one placement and leaves the player's other divisions alone. */
+    public function fillSlot(Request $request, Team $team, RosterData $rules)
+    {
+        $data = $request->validate([
+            'player_id' => ['required', 'integer', 'exists:player_profiles,id'],
+            'slot' => ['required', 'in:starter,substitute'],
+            'squad_code' => ['nullable', 'string', 'max:32'],
+        ]);
+        if (filled($data['squad_code'] ?? null) && $team->division->slug !== 'warfare') {
+            throw ValidationException::withMessages(['squad_code' => 'Kode skuad hanya untuk Warfare.']);
+        }
+
+        DB::transaction(function () use ($request, $team, $rules, $data) {
+            $profile = PlayerProfile::query()->lockForUpdate()->findOrFail($data['player_id']);
+            $this->ensureMember($profile, true);
+            $current = $profile->placements()->get(['division_id', 'team_id', 'slot', 'squad_code'])->toArray();
+            if ($profile->status !== 'active') {
+                throw ValidationException::withMessages(['player_id' => 'Pemain ini nonaktif.']);
+            }
+            if (in_array($team->division_id, array_column($current, 'division_id'), true)) {
+                throw ValidationException::withMessages(['player_id' => 'Pemain ini sudah punya tim di divisi ini. Pindahkan lewat panel pemain.']);
+            }
+            $before = $rules->snapshot($profile);
+            try {
+                $rules->save($profile, ['placements' => [...$current, [
+                    'division_id' => $team->division_id, 'team_id' => $team->id,
+                    'slot' => $data['slot'], 'squad_code' => filled($data['squad_code'] ?? null) ? $data['squad_code'] : null,
+                ]]]);
+            } catch (ValidationException $exception) {
+                throw ValidationException::withMessages(['slot' => $exception->validator->errors()->first()]);
+            }
+            ActivityLogger::record($request, 'roster', 'placement.create', 'Slot tim diisi', 'player_profile', $profile->id, $before, $rules->snapshot($profile));
+        }, 3);
 
         return back();
     }

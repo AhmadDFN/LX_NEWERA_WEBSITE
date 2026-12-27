@@ -62,3 +62,5 @@ Disetujui pemilik dalam audit tahap 1–4. Ini target, bukan bukti implementasi 
 - **LX-DEC-058** — Tampilan LX NEXUS mengikuti `docs/design/lx-nexus-preview.html` dan mockup tahap 2; menu tetap delapan modul aplikasi
 - **LX-DEC-059** — Setiap match punya satu halaman (Kesepakatan, Jadwal, Hasil, Media) dan setiap match yang belum selesai ada di tepat satu daftar kerja
 - **LX-DEC-060** — Negosiasi gagal ditutup dengan alasan (`DECLINED`); match terjadwal `PENDING` dikonfirmasi pengurus sebelum terlihat anggota
+- **LX-DEC-061** — Galeri Media & VOD adalah tab di Battle Records, bukan modul baru; unggahan tetap dari halaman match dan match `CANCELLED` atau `DECLINED` menolak unggahan baru
+- **LX-DEC-062** — Roster & Tim dikelola lewat Direktori dan Susunan Tim; mengisi slot mempertahankan penempatan pemain di divisi lain

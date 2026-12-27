@@ -145,7 +145,7 @@
                       value: pendingWork.unplaced,
                       title: 'Pemain belum berdivisi',
                       note: 'Tempatkan ke tim',
-                      href: '/management/roster?tab=placement',
+                      href: '/management/roster?category=unplaced',
                   },
               ].filter((tile) => tile.value > 0)
             : [

@@ -38,7 +38,7 @@ it('moves pending work and pathways to the lobby for admins only', function () {
         ->where('pendingWork', null)->where('pathways', null));
 });
 
-it('counts only players the placement tab can place and lists them first', function () {
+it('counts only players the unplaced category lists', function () {
     $division = Division::where('slug', 'warfare')->firstOrFail();
     PlayerProfile::create(['ign' => 'A placed', 'pathway' => 'competitive', 'status' => 'active'])
         ->placements()->create(['division_id' => $division->id, 'team_id' => Team::firstOrCreate(['division_id' => $division->id, 'name' => 'Test team'])->id, 'slot' => 'starter', 'squad_code' => 'A']);
@@ -51,7 +51,7 @@ it('counts only players the placement tab can place and lists them first', funct
 
     PlayerProfile::create(['ign' => 'Z waiting', 'pathway' => 'trial', 'status' => 'active']);
     $this->get('/dashboard')->assertInertia(fn (Assert $page) => $page->where('pendingWork.unplaced', 1));
-    $this->get('/management/roster?tab=placement')->assertInertia(fn (Assert $page) => $page->has('profiles.data', 4)->where('profiles.data.0.ign', 'Z waiting'));
+    $this->get('/management/roster?category=unplaced')->assertInertia(fn (Assert $page) => $page->has('profiles.data', 1)->where('profiles.data.0.ign', 'Z waiting'));
     $this->get('/management/roster')->assertInertia(fn (Assert $page) => $page->where('profiles.data.0.ign', 'A placed'));
 });
 

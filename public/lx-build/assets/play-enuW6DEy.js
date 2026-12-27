@@ -1,0 +1,1 @@
+import{C as e,M as t,Q as n,bt as r,ct as i,k as a,lt as o}from"./app-CgyELFWg.js";function s(s,c){let l=a(c,[`children`,`$$slots`,`$$events`,`$$legacy`]),u=[[`polygon`,{points:`6 3 20 12 6 21 6 3`}]];e(s,t({name:`play`},()=>l,{get iconNode(){return u},children:(e,t)=>{var a=o(),s=r(a);n(s,c,`default`,{},null),i(e,a)},$$slots:{default:!0}}))}export{s as t};

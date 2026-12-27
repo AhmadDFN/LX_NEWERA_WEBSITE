@@ -39,6 +39,7 @@
                   open_room_at: string | null;
                   ends_at: string | null;
                   finalized: boolean;
+                  games: { id: number; number: number }[];
                   past: boolean;
                   can: Record<
                       | 'edit'
@@ -267,7 +268,11 @@
                 </div>
             {/if}
         {:else if match}
-            <MediaVault matchId={match.id} {closed} />
+            {#key match.id}<MediaVault
+                    matchId={match.id}
+                    games={match.games}
+                    {closed}
+                />{/key}
         {/if}
         {#if stale || problems.length}
             <div

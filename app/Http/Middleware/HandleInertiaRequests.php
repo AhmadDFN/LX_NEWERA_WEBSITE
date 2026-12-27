@@ -85,7 +85,7 @@ class HandleInertiaRequests extends Middleware
                 'effectiveRole' => RolePreview::effective($request)?->value,
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
-            ...($user && $request->routeIs('dashboard', 'scrims.overview', 'battle-records.index')
+            ...($user && $request->routeIs('dashboard', 'scrims.overview', 'battle-records.*')
                 ? ['divisionQuotas' => fn () => $this->divisionQuotas()] : []),
         ];
     }

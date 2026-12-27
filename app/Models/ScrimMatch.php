@@ -53,6 +53,22 @@ class ScrimMatch extends Model
             ->orWhereNotExists(self::latestRevision()));
     }
 
+    /** Same conditions as ScrimMatchMemberProjection::from. */
+    public function scopeMemberVisible(Builder $query): Builder
+    {
+        return $query->whereIn('scrim_matches.status', self::MEMBER_VISIBLE_STATUSES)->whereHas('division')
+            ->whereHas('calendarEvent', fn (Builder $event) => $event->where('category', 'scrim')
+                ->whereColumn('calendar_events.division_id', 'scrim_matches.division_id')
+                ->where(fn (Builder $team) => $team->whereColumn('calendar_events.team_id', 'scrim_matches.team_id')
+                    ->orWhere(fn (Builder $none) => $none->whereNull('calendar_events.team_id')->whereNull('scrim_matches.team_id'))));
+    }
+
+    /** Adds `result_games`: the games of the latest finalized revision, as JSON. */
+    public function scopeWithFinalGames(Builder $query): Builder
+    {
+        return $query->addSelect(['result_games' => self::latestRevision()->select('games')->whereNotNull('finalized_at')]);
+    }
+
     private static function latestFinality(): QueryBuilder
     {
         return self::latestRevision()->selectRaw('CASE WHEN finalized_at IS NULL THEN 0 ELSE 1 END');

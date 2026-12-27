@@ -62,7 +62,12 @@
     );
 
     // Pages that share one division scope; it travels between them in the URL.
-    const divisionPaths = ['/dashboard', '/scrims', '/battle-records'];
+    const divisionPaths = [
+        '/dashboard',
+        '/scrims',
+        '/battle-records',
+        '/battle-records/media',
+    ];
     const query = $derived(new URLSearchParams(page.url.split('?')[1]));
     const scoped = $derived(divisionPaths.includes(path));
     const divisions = $derived(page.props.divisionQuotas ?? []);
@@ -92,6 +97,7 @@
     function scopeUrl(value: string) {
         const params = new URLSearchParams(query);
         params.delete('page');
+        params.delete('match');
         params.delete('division');
 
         if (value) {

@@ -33,6 +33,12 @@ class PlayerProfile extends Model
             ->orWhereHas('user', fn ($u) => $u->where('role', 'user')));
     }
 
+    /** Active players who still need a team; casual members never do. */
+    public function scopeUnplaced(Builder $query): void
+    {
+        $query->rosterMembers()->where('status', 'active')->where('pathway', '!=', 'casual')->doesntHave('placements');
+    }
+
     public function placements(): HasMany
     {
         return $this->hasMany(DivisionPlacement::class);

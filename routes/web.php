@@ -15,6 +15,7 @@ use App\Http\Controllers\Admin\StaffProfileController;
 use App\Http\Controllers\Admin\SystemController;
 use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\MediaGalleryController;
 use App\Http\Controllers\Public\HomeController;
 use App\Http\Controllers\Public\RecruitmentController;
 use App\Http\Controllers\Public\RosterController;
@@ -60,6 +61,7 @@ Route::get('/roster-avatars/{file}', function (string $file) {
 Route::middleware('auth')->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('battle-records', [DashboardController::class, 'battleRecords'])->name('battle-records.index');
+    Route::get('battle-records/media', MediaGalleryController::class)->name('battle-records.media');
     Route::get('/scrims', [ScrimOverviewController::class, 'index'])->name('scrims.overview');
     Route::post('/scrims/{match}/rsvp', ScrimRsvpController::class)->middleware([EnsurePrivilegedAuthentication::class, 'throttle:30,1'])->whereNumber('match')->name('scrims.rsvp');
     Route::get('/calendar', [CalendarController::class, 'index'])->name('calendar.index');
@@ -108,6 +110,7 @@ Route::middleware('auth')->group(function () {
                 Route::post('/teams', [App\Http\Controllers\Admin\RosterController::class, 'team']);
                 Route::patch('/teams/{team}', [App\Http\Controllers\Admin\RosterController::class, 'updateTeam']);
                 Route::delete('/teams/{team}', [App\Http\Controllers\Admin\RosterController::class, 'destroyTeam']);
+                Route::post('/teams/{team}/players', [App\Http\Controllers\Admin\RosterController::class, 'fillSlot']);
                 Route::post('/players/{profile}', [App\Http\Controllers\Admin\RosterController::class, 'update']);
                 Route::resource('players', App\Http\Controllers\Admin\RosterController::class)->only(['index', 'store', 'update', 'destroy'])->parameters(['players' => 'profile']);
                 Route::resource('roster', App\Http\Controllers\Admin\RosterController::class)->only(['index', 'store', 'update', 'destroy'])->parameters(['roster' => 'profile']);

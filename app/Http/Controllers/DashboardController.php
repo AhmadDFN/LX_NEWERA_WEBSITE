@@ -13,6 +13,8 @@ use App\Models\Team;
 use App\Services\DiscordDestinations;
 use App\Services\GovernanceRules;
 use App\Services\ScrimMatchSummary;
+use App\Services\ScrimMediaGallery;
+use App\Services\ScrimOutcome;
 use App\Services\ScrimQueues;
 use App\Services\ScrimRsvpSummary;
 use App\Support\RolePreview;
@@ -62,9 +64,9 @@ class DashboardController
         ]);
     }
 
-    public function battleRecords(Request $request): Response|HttpResponse
+    public function battleRecords(Request $request, ScrimMediaGallery $gallery): Response|HttpResponse
     {
-        if ($step = $this->missingSecurityStep($request)) {
+        if ($step = EnsurePrivilegedAuthentication::missingStep($request)) {
             return Inertia::render('SecurityRequired', ['step' => $step])->toResponse($request)->setStatusCode(403);
         }
         Gate::authorize('viewAny', ScrimMatch::class);
@@ -76,24 +78,18 @@ class DashboardController
             'page' => 'nullable|integer|min:1|max:1000000',
         ]);
 
-        return Inertia::render('BattleRecords/Index', $this->battleData($filters) + [
-            'canManage' => Gate::allows('create', ScrimMatch::class),
-        ]);
-    }
-
-    /** Names what an active admin still has to do; the policy keeps deciding access. */
-    private function missingSecurityStep(Request $request): ?string
-    {
-        $user = $request->user();
-        if (! $user->is_active || EnsurePrivilegedAuthentication::permits($user, $request)) {
-            return null;
+        $manager = Gate::allows('create', ScrimMatch::class);
+        $data = $this->battleData($filters);
+        $media = $gallery->counts(array_column($data['records'], 'id'), $manager);
+        foreach ($data['records'] as &$record) {
+            $record['media_count'] = (int) ($media[$record['id']] ?? 0);
         }
+        unset($record);
 
-        return match (true) {
-            ! $user->hasVerifiedEmail() => 'email',
-            ! $user->hasEnabledTwoFactorAuthentication() || ! $user->two_factor_confirmed_at => 'two-factor',
-            default => 'sign-in',
-        };
+        return Inertia::render('BattleRecords/Index', $data + [
+            'canManage' => $manager,
+            'reviewCount' => $manager ? $gallery->reviewCount($filters['division'] ?? null) : null,
+        ]);
     }
 
     private function battleData(array $filters = []): array
@@ -136,9 +132,7 @@ class DashboardController
         if (Schema::hasTable('scrim_matches') && Schema::hasTable('calendar_events') && Schema::hasColumn('scrim_result_revisions', 'finalized_at')) {
             // Same revision ceiling as ScrimResults::read, without a query per series.
             $matches = ScrimMatch::select('scrim_matches.id', 'scrim_matches.division_id', 'scrim_matches.opponent', 'scrim_matches.series_kind', 'scrim_matches.series_count', 'calendar_events.starts_at', 'teams.name as team_name')
-                ->selectSub(DB::table('scrim_result_revisions')->select('games')
-                    ->whereColumn('scrim_match_id', 'scrim_matches.id')->whereColumn('version', '<=', 'scrim_matches.version')
-                    ->whereNotNull('finalized_at')->orderByDesc('version')->limit(1), 'result_games')
+                ->withFinalGames()
                 ->join('calendar_events', 'calendar_events.id', '=', 'scrim_matches.calendar_event_id')
                 ->leftJoin('teams', 'teams.id', '=', 'scrim_matches.team_id')
                 ->whereIn('calendar_event_id', $this->visibleEvents()->select('calendar_events.id')->where('status', 'completed'))
@@ -146,36 +140,13 @@ class DashboardController
                 ->orderByDesc('calendar_events.starts_at')->orderByDesc('scrim_matches.id');
 
             foreach ($matches->cursor() as $match) {
-                $games = json_decode($match->result_games ?? '[]', true);
                 $id = $match->division_id;
                 $slug = $stats[$id]['slug'];
-                if (! is_array($games) || ! $games || count($games) !== $match->series_count
-                    || ! str_contains(mb_strtolower((string) $match->opponent), mb_strtolower($filters['opponent'] ?? ''))) {
+                $outcome = ScrimOutcome::from(json_decode($match->result_games ?? '[]', true), $slug, (int) $match->series_count);
+                if (! $outcome || ! str_contains(mb_strtolower((string) $match->opponent), mb_strtolower($filters['opponent'] ?? ''))) {
                     continue;
                 }
-                $for = $against = $points = 0;
-                $placements = $played = [];
-                foreach ($games as $game) {
-                    if (($game['status'] ?? null) === 'not_played') {
-                        continue;
-                    }
-                    if (($game['status'] ?? null) !== 'completed') {
-                        continue 2;
-                    }
-                    $played[] = $game['game_number'];
-                    if ($slug === 'operation') {
-                        $points += $game['points'];
-                        $placements[] = $game['placement'];
-                    } elseif (in_array($game['winner'] ?? null, ['lx', 'opponent'], true)) {
-                        $game['winner'] === 'lx' ? $for++ : $against++;
-                    } else {
-                        continue 2;
-                    }
-                }
-                $result = $placements ? 'points' : ($for === $against ? 'draw' : ($for > $against ? 'win' : 'loss'));
-                if (! $played) {
-                    continue;
-                }
+                ['result' => $result, 'points' => $points, 'placements' => $placements] = $outcome;
                 $stats[$id]['played']++;
                 if ($placements) {
                     $stats[$id]['points'] = ($stats[$id]['points'] ?? 0) + $points;
@@ -193,10 +164,9 @@ class DashboardController
                     $records[] = [
                         'id' => (int) $match->id, 'division' => $slug, 'team' => $match->team_name, 'opponent' => $match->opponent,
                         'date' => $match->starts_at ? CarbonImmutable::parse($match->starts_at, 'UTC')->toISOString() : null,
-                        'score_for' => $placements ? null : $for, 'score_against' => $placements ? null : $against,
-                        'result' => $result, 'points' => $placements ? $points : null, 'placements' => $placements,
-                        'played' => $played, 'format' => $match->series_kind === 'bo' ? "BO{$match->series_count}" : "Fixed {$match->series_count}",
-                    ];
+                        'placements' => $placements, 'played' => $outcome['played'],
+                        'format' => $match->series_kind === 'bo' ? "BO{$match->series_count}" : "Fixed {$match->series_count}",
+                    ] + ScrimOutcome::summary($outcome);
                 }
             }
         }
@@ -204,9 +174,7 @@ class DashboardController
             $maps = DB::table('scrim_games')->join('scrim_maps', 'scrim_maps.id', '=', 'scrim_games.scrim_map_id')
                 ->whereIn('scrim_match_id', array_column($records, 'id'))->orderBy('game_number')
                 ->get(['scrim_match_id', 'game_number', 'scrim_maps.name'])->groupBy('scrim_match_id');
-            $media = $this->memberMediaCounts(array_column($records, 'id'));
             foreach ($records as &$record) {
-                $record['media_count'] = (int) ($media[$record['id']] ?? 0);
                 $record['maps'] = $maps->get($record['id'], collect())->whereIn('game_number', $record['played'])
                     ->pluck('name')->unique()->values()->all();
                 unset($record['played']);
@@ -215,19 +183,6 @@ class DashboardController
         }
 
         return $payload();
-    }
-
-    /** @return array<int, int> */
-    private function memberMediaCounts(array $matchIds): array
-    {
-        if (! Schema::hasTable('scrim_media') || ! Schema::hasColumns('scrim_media', ['visibility', 'approved_at'])) {
-            return [];
-        }
-
-        return DB::table('scrim_media')->whereIn('scrim_match_id', $matchIds)
-            ->where('visibility', 'MEMBER_VISIBLE')->whereNotNull('approved_at')
-            ->groupBy('scrim_match_id')->selectRaw('scrim_match_id, COUNT(*) AS total')
-            ->pluck('total', 'scrim_match_id')->all();
     }
 
     /** @return array<string, mixed>|null */
@@ -309,7 +264,7 @@ class DashboardController
         return [
             'plan' => $plan,
             'result' => $result,
-            'unplaced' => PlayerProfile::rosterMembers()->where('status', 'active')->where('pathway', '!=', 'casual')->doesntHave('placements')->count(),
+            'unplaced' => PlayerProfile::unplaced()->count(),
         ];
     }
 

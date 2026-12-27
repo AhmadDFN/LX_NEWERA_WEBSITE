@@ -19,7 +19,7 @@ class RosterData
 
     public function uploadFields(array $input): array
     {
-        foreach (['placements', 'secondary_roles', 'vehicle_specialties'] as $key) {
+        foreach (['placements', 'placement_divisions', 'secondary_roles', 'vehicle_specialties'] as $key) {
             if (is_string($input[$key] ?? null)) {
                 $input[$key] = json_decode($input[$key], true, 16) ?? $input[$key];
             }
@@ -41,6 +41,7 @@ class RosterData
             'is_vehicle_user' => ['sometimes', 'boolean'], 'vehicle_specialties' => ['sometimes', 'array', 'max:9'],
             'vehicle_specialties.*' => ['distinct', Rule::in(self::VEHICLES)],
             'account_uid' => ['nullable', 'string', 'max:100', Rule::unique('player_game_accounts', 'account_uid')->where('game_slug', 'delta-force')->ignore($profile?->id, 'player_profile_id')],
+            'placement_divisions' => ['sometimes', 'array', 'max:3'], 'placement_divisions.*' => ['integer'],
             'placements' => ['sometimes', 'array', 'max:3'], 'placements.*' => ['array:division_id,team_id,slot,squad_code'],
             'placements.*.division_id' => ['required', 'integer', 'distinct', 'exists:divisions,id'],
             'placements.*.team_id' => ['required', 'integer', 'exists:teams,id'],
@@ -49,6 +50,9 @@ class RosterData
         $data = $validator->validate();
         if (! empty($data['vehicle_specialties']) && empty($data['is_vehicle_user'])) {
             throw ValidationException::withMessages(['vehicle_specialties' => 'Aktifkan spesialis kendaraan sebelum memilih kendaraan.']);
+        }
+        if (isset($data['placement_divisions']) && array_diff(array_column($data['placements'] ?? [], 'division_id'), $data['placement_divisions'])) {
+            throw ValidationException::withMessages(['placements' => 'Penempatan di luar divisi yang diubah.']);
         }
         foreach ($data['placements'] ?? [] as $i => $row) {
             $team = Team::findOrFail($row['team_id']);
@@ -63,16 +67,21 @@ class RosterData
         return $data;
     }
 
-    /** Caller owns the database transaction. */
+    /**
+     * Caller owns the database transaction. `placements` replaces every division, or only those in
+     * `placement_divisions`, so an old panel cannot undo a move it never showed.
+     */
     public function save(PlayerProfile $profile, array $data): PlayerProfile
     {
         $placements = $data['placements'] ?? null;
+        $touched = $data['placement_divisions'] ?? null;
         $uid = $data['account_uid'] ?? null;
         $hasUid = array_key_exists('account_uid', $data);
-        unset($data['placements'], $data['account_uid']);
+        unset($data['placements'], $data['placement_divisions'], $data['account_uid']);
         $profile->fill($data)->save();
         if ($placements !== null) {
-            $profile->placements()->whereNotIn('division_id', array_column($placements, 'division_id'))->delete();
+            $profile->placements()->whereNotIn('division_id', array_column($placements, 'division_id'))
+                ->when($touched !== null, fn ($query) => $query->whereIn('division_id', $touched))->delete();
             foreach ($placements as $i => $row) {
                 $team = Team::query()->lockForUpdate()->find($row['team_id']);
                 if (! $team) {

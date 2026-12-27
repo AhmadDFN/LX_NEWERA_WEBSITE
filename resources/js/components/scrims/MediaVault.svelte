@@ -1,218 +1,64 @@
 <script lang="ts">
-    import { untrack } from 'svelte';
-
-    type Media = {
-        id: number;
-        visibility: keyof typeof states;
-        kind: 'screenshot' | 'evidence' | 'vod';
-        game_id: number | null;
-        width: number | null;
-        height: number | null;
-        download_url: string | null;
-        vod_url: string | null;
-    };
+    import { Link } from '@inertiajs/svelte';
+    import { onMount } from 'svelte';
+    import {
+        kinds,
+        part,
+        reasonText,
+        request,
+        states,
+        vodPattern,
+    } from './media';
+    import type { Kind, MediaItem } from './media';
+    import MediaActions from './MediaActions.svelte';
+    import MediaPreview from './MediaPreview.svelte';
 
     let {
         matchId,
-        member = false,
+        games,
         closed = false,
-    }: { matchId: number; member?: boolean; closed?: boolean } = $props();
-    const states = {
-        PRIVATE: 'Privat',
-        MEMBER_VISIBLE: 'Disetujui untuk anggota',
-        ARCHIVED: 'Diarsipkan',
-    };
-    let filter = $state('');
-    let visibility = $state('');
-    let game = $state<number>();
-    const labels = {
-        screenshot: 'Tangkapan layar',
-        evidence: 'Bukti',
-        vod: 'VOD',
-    };
-    const vodPattern =
-        /^https:\/\/(?:(?:www\.)?youtube\.com\/watch\?v=[\w-]{11}|youtu\.be\/[\w-]{11}|(?:www\.)?twitch\.tv\/videos\/\d{1,20})$/;
-    const control = 'nx-field mt-1';
-    const action = 'nx-btn';
-    let endpoint = $derived(
-        `${member ? '' : '/management'}/scrims/${matchId}/media`,
-    );
-    let kind = $state<Media['kind']>('screenshot');
-    let items = $state<Media[]>([]);
+    }: {
+        matchId: number;
+        games: { id: number; number: number }[];
+        closed?: boolean;
+    } = $props();
+    const endpoint = $derived(`/management/scrims/${matchId}/media`);
+    let kind = $state<Kind>('screenshot');
+    let game = $state<number | null>(null);
+    let files = $state<FileList>();
+    let items = $state<MediaItem[]>([]);
     let page = $state(1);
     let more = $state(false);
-    let busy = $state(false);
+    let busy = $state(true);
     let error = $state('');
     let message = $state('');
-    let controller: AbortController;
+    const controller = new AbortController();
 
-    $effect(() => {
-        const id = endpoint;
-        controller = new AbortController();
-        kind = 'screenshot';
-        items = [];
-        page = 1;
-        more = false;
-
-        if (id && matchId > 0) {
-            untrack(() => load(1));
-        }
+    onMount(() => {
+        void load(1);
 
         return () => controller.abort();
     });
 
-    async function request(url: string, signal: AbortSignal, body?: FormData) {
-        const headers = new Headers({ Accept: 'application/json' });
-
-        if (body) {
-            const token = document.cookie
-                .split('; ')
-                .find((cookie) => cookie.startsWith('XSRF-TOKEN='));
-
-            if (!token) {
-                throw new Error('Muat ulang halaman untuk memperbarui sesi.');
-            }
-
-            headers.set(
-                'X-XSRF-TOKEN',
-                decodeURIComponent(token.slice('XSRF-TOKEN='.length)),
-            );
-        }
-
-        const response = await fetch(url, {
-            method: body ? 'POST' : 'GET',
-            body,
-            headers,
-            signal,
-            mode: 'same-origin',
-            credentials: 'same-origin',
-            cache: 'no-store',
-            redirect: 'error',
-        });
-
-        if (response.status === 422) {
-            const { errors } = await response.json();
-
-            throw new Error(
-                errors?.game_id?.[0] ??
-                    errors?.file?.[0] ??
-                    errors?.vod_url?.[0] ??
-                    'Periksa data media.',
-            );
-        }
-
-        if ([401, 419].includes(response.status)) {
-            throw new Error('Sesi berakhir. Muat ulang halaman.');
-        }
-
-        if (response.status === 403) {
-            throw new Error('Anda tidak memiliki akses ke media ini.');
-        }
-
-        if (response.status === 429) {
-            throw new Error(
-                'Terlalu banyak permintaan. Coba lagi sebentar lagi.',
-            );
-        }
-
-        if (!response.ok) {
-            throw new Error('Media tidak tersedia. Coba lagi.');
-        }
-
-        return response.json();
-    }
-
-    async function load(target: number, saved = false) {
+    async function load(target: number, done = '') {
         const { signal } = controller;
         busy = true;
         error = '';
-        message = saved ? 'Media tersimpan. Memuat daftar…' : 'Memuat media…';
+        message = done;
 
         try {
-            const params = new URLSearchParams({ page: String(target) });
-
-            if (filter) {
-                params.set('kind', filter);
-            }
-
-            if (!member && visibility) {
-                params.set('visibility', visibility);
-            }
-
-            if (game) {
-                params.set('game_id', String(game));
-            }
-
-            items = [];
-            const result = await request(`${endpoint}?${params}`, signal);
-
-            if (signal.aborted) {
-                return;
-            }
-
-            items = result.data;
+            const result = await request(`${endpoint}?page=${target}`, signal);
+            items = result.data.map((item: MediaItem) => ({
+                ...item,
+                match_id: matchId,
+            }));
             page = target;
             more = result.has_more;
-            message = saved
-                ? 'Media tersimpan.'
-                : `Halaman ${page}: ${items.length} media.`;
         } catch (reason) {
-            if (signal.aborted) {
-                return;
+            if (!signal.aborted) {
+                error = reasonText(reason, 'Daftar media gagal dimuat.');
             }
-
-            message = saved ? 'Media tersimpan.' : '';
-            error =
-                reason instanceof Error && !(reason instanceof TypeError)
-                    ? reason.message
-                    : 'Daftar media gagal dimuat.';
         } finally {
-            if (!signal.aborted) {
-                busy = false;
-            }
-        }
-    }
-
-    async function change(item: Media, state: Media['visibility']) {
-        if (busy) {
-            return;
-        }
-
-        if (
-            state === 'MEMBER_VISIBLE' &&
-            !window.confirm(
-                `Izinkan anggota membuka ${labels[item.kind]} #${item.id}? Tautan atau salinan yang sudah dibagikan tidak dapat ditarik kembali.`,
-            )
-        ) {
-            return;
-        }
-
-        const { signal } = controller;
-        const body = new FormData();
-        body.set('_method', 'PATCH');
-        body.set('visibility', state);
-        busy = true;
-        error = '';
-        message = 'Memperbarui akses…';
-
-        try {
-            await request(`${endpoint}/${item.id}/visibility`, signal, body);
-
-            if (!signal.aborted) {
-                await load(
-                    items.length === 1 && visibility && page > 1
-                        ? page - 1
-                        : page,
-                    true,
-                );
-            }
-        } catch {
-            if (signal.aborted) {
-                return;
-            }
-
-            error = 'Status akses belum terkonfirmasi. Muat ulang daftar.';
-            message = '';
             busy = false;
         }
     }
@@ -232,12 +78,6 @@
         message = '';
         error = '';
 
-        if (file instanceof File && file.size > 8 * 1024 * 1024) {
-            error = 'Ukuran gambar melebihi 8 MB.';
-
-            return;
-        }
-
         if (kind === 'vod') {
             if (!vodPattern.test(String(body.get('vod_url')))) {
                 error =
@@ -246,239 +86,237 @@
                 return;
             }
         } else {
+            if (!(file instanceof File) || !file.size) {
+                error = 'Pilih gambar lebih dulu.';
+
+                return;
+            }
+
+            if (file.size > 8 * 1024 * 1024) {
+                error = 'Ukuran gambar melebihi 8 MB.';
+
+                return;
+            }
+
             body.set('kind', kind);
         }
 
-        const { signal } = controller;
+        if (game) {
+            body.set('game_id', String(game));
+        }
+
         busy = true;
         message = 'Menyimpan media…';
 
         try {
-            await request(endpoint, signal, body);
-
-            if (signal.aborted) {
-                return;
-            }
-
+            await request(endpoint, controller.signal, body);
             form.reset();
-            filter = visibility = '';
-            game = undefined;
-            kind = 'screenshot';
-            await load(1, true);
+            files = undefined;
+            await load(1, 'Media tersimpan sebagai privat.');
         } catch (reason) {
-            if (signal.aborted) {
-                return;
+            if (!controller.signal.aborted) {
+                busy = false;
+                message = '';
+                error = reasonText(
+                    reason,
+                    'Periksa daftar media sebelum mencoba menyimpan lagi.',
+                );
             }
-
-            busy = false;
-            message = '';
-            error =
-                reason instanceof Error && !(reason instanceof TypeError)
-                    ? reason.message
-                    : 'Periksa daftar media sebelum mencoba menyimpan lagi.';
         }
     }
 </script>
 
-<section class="min-w-0 space-y-5 text-sm" aria-label="Media Vault">
-    <header>
-        <h3 class="font-semibold">Media Vault</h3>
-        <p class="text-[var(--nexus-text-muted)]">
-            {member
-                ? 'Media yang disetujui'
-                : closed
-                  ? 'Match ditutup, unggahan baru tidak diterima'
-                  : 'Unggahan baru selalu privat'} · Scrim #{matchId}
-        </p>
-    </header>
-    {#if !member && !closed}
-        {#key matchId}
+<section
+    class="grid min-w-0 items-start gap-5 text-sm lg:grid-cols-5"
+    aria-label="Media Vault"
+>
+    <div class="nx-raised min-w-0 space-y-4 p-4 lg:col-span-2">
+        <h3 class="nx-label">Tambah media</h3>
+        {#if closed}
+            <p class="text-[var(--nexus-text-muted)]">
+                Match ditutup, unggahan baru tidak diterima. Media lama tetap
+                bisa dilihat dan diatur aksesnya.
+            </p>
+        {:else}
             <form
                 onsubmit={save}
                 method="post"
                 enctype="multipart/form-data"
                 action={endpoint}
             >
-                <fieldset disabled={busy} class="grid min-w-0 gap-3">
+                <fieldset disabled={busy} class="min-w-0 space-y-4">
                     <legend class="sr-only">Tambah media</legend>
-                    <label
-                        >Jenis media
-                        <select class={control} bind:value={kind}>
-                            {#each Object.entries(labels) as [value, label] (value)}
-                                <option {value}>{label}</option>
-                            {/each}
-                        </select>
-                    </label>
+                    <div
+                        role="group"
+                        aria-label="Jenis media"
+                        class="flex flex-wrap gap-1.5"
+                    >
+                        {#each Object.entries(kinds) as [value, { label }] (value)}<button
+                                type="button"
+                                class="nx-pill"
+                                aria-pressed={kind === value}
+                                onclick={() => (kind = value as Kind)}
+                                >{label}</button
+                            >{/each}
+                    </div>
                     {#if kind === 'vod'}
-                        <label
-                            >Tautan VOD YouTube atau Twitch
-                            <input
-                                class={control}
+                        <label class="grid gap-1 text-xs"
+                            ><span class="text-[var(--nexus-text-muted)]"
+                                >Tautan VOD YouTube atau Twitch</span
+                            ><input
+                                class="nx-field"
                                 name="vod_url"
                                 type="url"
                                 required
                                 maxlength="255"
                                 placeholder="https://youtu.be/…"
-                            />
-                        </label>
+                            /></label
+                        >
                     {:else}
-                        <label class="min-w-0"
-                            >Gambar JPG, PNG atau WebP · Maks. 8 MB, 4096 px per
-                            sisi dan 10 MP
+                        <!-- The input covers the area, so drop, tap and keyboard all use the native control. -->
+                        <label
+                            class="relative block rounded-lg border border-dashed border-[#22d3ee]/45 p-7 text-center focus-within:outline-2 focus-within:outline-[var(--nexus-cyan)] hover:border-[#22d3ee]"
+                        >
+                            <span class="block font-bold"
+                                >{files?.[0]?.name ??
+                                    'Tarik gambar ke sini'}</span
+                            >
+                            <span
+                                class="block text-xs text-[var(--nexus-text-muted)]"
+                                >{files?.length
+                                    ? 'Ketuk untuk mengganti'
+                                    : 'atau ketuk untuk memilih'} · JPG, PNG atau
+                                WebP · maks. 8 MB, 4096 px per sisi, 10 MP</span
+                            >
                             <input
-                                class="{control} file:mr-2 file:font-semibold file:text-[var(--nexus-cyan)]"
+                                class="absolute inset-0 size-full cursor-pointer opacity-0"
                                 type="file"
                                 name="file"
+                                aria-label="Gambar"
                                 accept="image/jpeg,image/png,image/webp"
-                                required
+                                bind:files
                             />
                         </label>
                     {/if}
-                    <label
-                        >ID game (opsional)
-                        <input
-                            class={control}
-                            type="number"
-                            name="game_id"
-                            min="1"
-                        />
-                    </label>
-                    <button
-                        class="{action} nx-btn-cyan justify-self-start"
-                        type="submit">Simpan media</button
+                    {#if games.length}
+                        <div class="space-y-1.5">
+                            <p class="text-xs text-[var(--nexus-text-muted)]">
+                                Untuk bagian mana?
+                            </p>
+                            <div
+                                role="group"
+                                aria-label="Bagian match"
+                                class="flex flex-wrap gap-1.5"
+                            >
+                                <button
+                                    type="button"
+                                    class="nx-pill"
+                                    aria-pressed={game === null}
+                                    onclick={() => (game = null)}
+                                    >Seluruh match</button
+                                >
+                                {#each games as { id, number } (id)}<button
+                                        type="button"
+                                        class="nx-pill"
+                                        aria-pressed={game === id}
+                                        onclick={() => (game = id)}
+                                        >Game {number}</button
+                                    >{/each}
+                            </div>
+                        </div>
+                    {/if}
+                    <div
+                        class="flex flex-wrap items-center justify-between gap-2"
                     >
+                        <span
+                            class="nx-data text-[11px] text-[var(--nexus-text-muted)]"
+                            >Unggahan baru selalu privat</span
+                        >
+                        <button class="nx-btn nx-btn-cyan" type="submit"
+                            >Simpan media</button
+                        >
+                    </div>
                 </fieldset>
             </form>
-        {/key}
-    {/if}
-    <form
-        onsubmit={(e) => {
-            e.preventDefault();
-            void load(1);
-        }}
-    >
-        <fieldset disabled={busy} class="grid min-w-0 gap-2 sm:grid-cols-2">
-            <legend class="mb-2 font-semibold">Filter arsip</legend>
-            <label
-                >Jenis
-                <select class={control} bind:value={filter}>
-                    <option value="">Semua jenis</option>
-                    {#each Object.entries(labels) as [value, label] (value)}
-                        <option {value}>{label}</option>
-                    {/each}
-                </select>
-            </label>
-            {#if !member}
-                <label
-                    >Akses
-                    <select class={control} bind:value={visibility}>
-                        <option value="">Semua status</option>
-                        {#each Object.entries(states) as [value, label] (value)}
-                            <option {value}>{label}</option>
-                        {/each}
-                    </select>
-                </label>
-            {/if}
-            <label
-                >ID game<input
-                    type="number"
-                    min="1"
-                    class={control}
-                    bind:value={game}
-                /></label
+        {/if}
+        <p role="status" class:sr-only={!message}>{message}</p>
+        {#if error}<p role="alert" class="text-[var(--nexus-red)]">
+                {error}
+            </p>{/if}
+    </div>
+    <div class="min-w-0 space-y-3 lg:col-span-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="nx-label">Media match ini</h3>
+            <Link href={`/battle-records/media?match=${matchId}`} class="nx-btn"
+                >Buka di galeri</Link
             >
-            <button class="{action} self-end justify-self-start" type="submit"
-                >Terapkan filter</button
-            >
-        </fieldset>
-    </form>
-    <p role="status">{message}</p>
-    {#if error}<p role="alert" class="text-[var(--nexus-red)]">{error}</p>{/if}
-    <ul class="divide-y divide-[var(--nx-hairline)]" aria-busy={busy}>
-        {#each items as item (item.id)}
-            <li class="flex flex-wrap items-center justify-between gap-1 py-2">
-                <span
-                    >{labels[item.kind]} #{item.id}
-                    {#if item.game_id}
-                        · Game #{item.game_id}{/if}
-                    {#if item.width}
-                        · {item.width} × {item.height}{/if}
-                </span>
-                {#if item.download_url === `${endpoint}/${item.id}/download`}
+        </div>
+        <ul class="space-y-3" aria-busy={busy}>
+            {#each items as item (item.id)}
+                <li class="nx-raised flex flex-wrap items-center gap-3 p-3">
                     <a
-                        class="{action} text-[var(--nexus-cyan)]"
-                        href={item.download_url}
-                        download
-                        >Unduh WebP<span class="sr-only"> #{item.id}</span></a
-                    >
-                {:else if item.vod_url && vodPattern.test(item.vod_url)}
-                    <a
-                        class="{action} text-[var(--nexus-cyan)]"
-                        href={item.vod_url}
+                        href={item.preview_url ?? item.vod_url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        >Buka VOD<span class="sr-only"> #{item.id}</span> (tab baru)</a
+                        class="block w-28 shrink-0 overflow-hidden rounded-lg focus-visible:outline-2 focus-visible:outline-[var(--nexus-cyan)]"
+                        ><MediaPreview {item} class="h-16" /><span
+                            class="sr-only">Buka (tab baru)</span
+                        ></a
                     >
-                {/if}
-                {#if !member}
-                    <div class="flex w-full flex-wrap items-center gap-2">
-                        <strong>{states[item.visibility]}</strong>
-                        {#if item.visibility === 'PRIVATE'}
-                            <button
-                                type="button"
-                                class="{action} text-[var(--nexus-cyan)]"
-                                disabled={busy}
-                                onclick={() => change(item, 'MEMBER_VISIBLE')}
-                                >Setujui untuk anggota</button
-                            >
-                        {:else}
-                            <button
-                                type="button"
-                                class="{action} text-[var(--nexus-amber)]"
-                                disabled={busy}
-                                onclick={() => change(item, 'PRIVATE')}
-                                >{item.visibility === 'ARCHIVED'
-                                    ? 'Pulihkan sebagai privat'
-                                    : 'Cabut akses'}</button
-                            >
-                        {/if}
-                        {#if item.visibility !== 'ARCHIVED'}
-                            <button
-                                type="button"
-                                class={action}
-                                disabled={busy}
-                                onclick={() => change(item, 'ARCHIVED')}
-                                >Arsipkan</button
-                            >
-                        {/if}
+                    <div class="min-w-32 flex-1 space-y-1">
+                        <strong class="block"
+                            >{kinds[item.kind].label} #{item.id}</strong
+                        >
+                        <span
+                            class="block text-xs text-[var(--nexus-text-muted)]"
+                            >{part(item)}</span
+                        >
+                        {#if item.visibility}<span
+                                class="nx-chip"
+                                data-tone={states[item.visibility].tone}
+                                >{states[item.visibility].label}</span
+                            >{/if}
                     </div>
-                {/if}
-            </li>
-        {:else}
-            {#if !busy && !error}<li>Belum ada media.</li>{/if}
-        {/each}
-    </ul>
-    <div class="flex flex-wrap items-center gap-2">
-        <button
-            type="button"
-            class={action}
-            disabled={busy}
-            onclick={() => load(page)}>Muat ulang</button
-        >
+                    <div class="flex flex-wrap items-center gap-2">
+                        {#if item.download_url}<a
+                                class="nx-btn"
+                                href={item.download_url}
+                                download
+                                >Unduh<span class="sr-only">
+                                    #{item.id}</span
+                                ></a
+                            >{/if}
+                        <MediaActions
+                            {item}
+                            changed={() =>
+                                load(page, 'Akses media diperbarui.')}
+                        />
+                    </div>
+                </li>
+            {:else}
+                {#if !error}<li
+                        class="nx-raised p-6 text-center text-[var(--nexus-text-muted)]"
+                    >
+                        {busy ? 'Memuat media…' : 'Belum ada media.'}
+                    </li>{/if}
+            {/each}
+        </ul>
         {#if page > 1 || more}
-            <button
-                type="button"
-                class={action}
-                disabled={busy || page === 1}
-                onclick={() => load(page - 1)}>Sebelumnya</button
-            >
-            <span class="nx-data">Halaman {page}</span>
-            <button
-                type="button"
-                class={action}
-                disabled={busy || !more}
-                onclick={() => load(page + 1)}>Berikutnya</button
-            >
+            <div class="flex flex-wrap items-center gap-2">
+                <button
+                    type="button"
+                    class="nx-btn"
+                    disabled={busy || page === 1}
+                    onclick={() => load(page - 1)}>Sebelumnya</button
+                >
+                <span class="nx-data">Halaman {page}</span>
+                <button
+                    type="button"
+                    class="nx-btn"
+                    disabled={busy || !more}
+                    onclick={() => load(page + 1)}>Berikutnya</button
+                >
+            </div>
         {/if}
     </div>
 </section>
