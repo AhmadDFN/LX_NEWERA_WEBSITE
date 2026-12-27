@@ -30,6 +30,7 @@
     let busy = $state(false);
     let errors = $state<string[]>([]);
     let timer: ReturnType<typeof setTimeout>;
+    let pending: { cancel: () => void } | undefined;
 
     onMount(() => {
         load();
@@ -43,10 +44,13 @@
 
             return false;
         };
+        pending?.cancel();
         router.reload({
             only: ['candidates'],
             data: { team: team.id, candidate: search.trim() },
             preserveUrl: true,
+            // Only the newest search may answer.
+            onCancelToken: (token) => (pending = token),
             onSuccess: ({ props }) => {
                 errors = [];
                 players = props.candidates as Row[];

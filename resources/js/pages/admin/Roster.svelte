@@ -105,6 +105,8 @@
             ],
         ],
     ];
+    // Kept apart from the server's answer, so a second quick choice adds to the first.
+    let wanted = $derived({ ...filters });
     const extraCount = $derived(
         extras.filter(([key]) => filters[key] !== '').length,
     );
@@ -122,7 +124,9 @@
 
     function visit(changes: Partial<Filters> & { page?: number }) {
         clearTimeout(timer);
-        const next = { ...filters, q: search.trim(), ...changes };
+        const { page, ...choice } = changes;
+        wanted = { ...wanted, q: search.trim(), ...choice };
+        const next = { ...wanted, page };
         router.get(
             base,
             Object.fromEntries(
@@ -153,12 +157,17 @@
         panel = null;
         slot = null;
         teamForm = null;
+
+        // The last card of the last page just left the list.
+        if (profiles && profiles.current_page > profiles.last_page) {
+            visit({ page: profiles.last_page });
+        }
     }
 </script>
 
 <AppHead title={activeTab === 'teams' ? 'Susunan Tim' : 'Roster & Tim'} />
 
-<section class="min-w-0 space-y-5">
+<section class="min-w-0 space-y-5 [overflow-wrap:anywhere]">
     <PageHead
         code="05"
         eyebrow="Roster & Tim"

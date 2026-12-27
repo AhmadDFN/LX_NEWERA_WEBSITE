@@ -57,6 +57,7 @@
     let search = $state('');
     let notice = $state('');
     let timer: ReturnType<typeof setTimeout>;
+    let pending: { cancel: () => void } | undefined;
 
     const kindTabs = [
         ['', 'Semua jenis'],
@@ -104,10 +105,13 @@
             return false;
         };
         failed = false;
+        pending?.cancel();
         router.reload({
             only: ['matches'],
             data: { opponent: search.trim() },
             preserveUrl: true,
+            // Only the newest search may answer.
+            onCancelToken: (token) => (pending = token),
             onSuccess: ({ props }) => (matches = props.matches as Match[]),
             onHttpException: stop,
             onNetworkError: stop,

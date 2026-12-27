@@ -5,9 +5,9 @@
         class: size = 'size-10',
     }: { ign: string; url: string | null; class?: string } = $props();
     const initials = $derived(
-        ign
-            .replace(/[^\p{L}\p{N}]/gu, '')
+        Array.from(ign.replace(/[^\p{L}\p{N}]/gu, ''))
             .slice(0, 2)
+            .join('')
             .toUpperCase() || 'LX',
     );
 </script>

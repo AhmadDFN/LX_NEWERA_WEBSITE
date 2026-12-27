@@ -51,10 +51,13 @@
         return () => controller.abort();
     });
 
-    function update(visibility: Visibility) {
-        current.visibility = visibility;
+    function update(id: number, visibility: Visibility) {
+        if (current.id === id) {
+            current.visibility = visibility;
+        }
+
         media = media.map((other) =>
-            other.id === current.id ? { ...other, visibility } : other,
+            other.id === id ? { ...other, visibility } : other,
         );
         changed();
     }

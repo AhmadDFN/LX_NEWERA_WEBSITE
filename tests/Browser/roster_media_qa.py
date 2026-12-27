@@ -274,6 +274,146 @@ def media(page, member):
     shots(member, "member-media")
 
 
+LONG_SEED = r"""
+$long = str_repeat('W', 100);
+App\Models\PlayerProfile::where('ign', 'QA 01')->update(['ign' => $long]);
+App\Models\Team::where('name', 'QA Warfare')->update(['name' => $long]);
+App\Models\ScrimMatch::where('opponent', 'QA Lawan warfare')->update(['opponent' => $long]);
+"""
+
+
+def held(page, pattern, act, then):
+    """Runs `then` while the request started by `act` waits, and answers that request last."""
+    waiting, ended = [], []
+
+    def finish(request):
+        ended.append(request)
+
+    page.on("requestfinished", finish)
+    page.on("requestfailed", finish)
+    page.route(pattern, lambda route: waiting.append(route) if not waiting else route.continue_())
+    act()
+    for _ in range(50):
+        if waiting:
+            break
+        page.wait_for_timeout(100)
+    assert waiting, pattern
+    then()
+    late = waiting[0].request
+    waiting[0].continue_()
+    for _ in range(80):
+        if late in ended:
+            break
+        page.wait_for_timeout(100)
+    page.wait_for_timeout(500)
+    page.unroute(pattern)
+    page.remove_listener("requestfinished", finish)
+    page.remove_listener("requestfailed", finish)
+
+
+def quick_filters(page):
+    """Two filters picked before the first answer both stay."""
+    page.goto(BASE + "/management/roster")
+    page.get_by_role("button", name="Filter lain").click()
+    held(page, "**/management/roster?category=*", lambda: page.get_by_role("button", name=re.compile("^Warfare")).click(),
+         lambda: page.get_by_label("Status").select_option("active"))
+    expect(page.get_by_role("button", name=re.compile("^Warfare"))).to_have_attribute("aria-pressed", "true")
+    expect(page.get_by_label("Status")).to_have_value("active")
+
+
+def repeated_escape(page):
+    """Refusing the warning keeps the input, however often Escape is pressed."""
+    dialog = page.get_by_role("dialog")
+    page.goto(BASE + "/management/roster")
+    page.get_by_role("button", name="+ Tambah Pemain").click()
+    dialog.get_by_label("IGN", exact=True).fill("QA Belum Simpan")
+    refuse = lambda box: box.dismiss()
+    page.on("dialog", refuse)
+    for _ in range(4):
+        page.keyboard.press("Escape")
+        page.wait_for_timeout(150)
+    expect(dialog.get_by_label("IGN", exact=True)).to_have_value("QA Belum Simpan")
+    page.remove_listener("dialog", refuse)
+    page.once("dialog", lambda box: box.accept())
+    dialog.get_by_role("button", name="Tutup", exact=True).click()
+    expect(dialog).to_have_count(0)
+
+
+def late_search(page):
+    """An older answer never replaces the results of a newer search."""
+    dialog = page.get_by_role("dialog")
+    page.goto(BASE + "/management/roster?tab=teams")
+    page.get_by_role("button", name="+ Isi slot starter").first.click()
+    expect(dialog.get_by_role("listitem").first.get_by_role("button")).to_be_visible()
+    names = dialog.get_by_role("listitem")
+
+    def narrow():
+        dialog.get_by_label("Cari IGN").fill("QA 21")
+        expect(names).to_have_count(1)
+    held(page, re.compile(r"candidate=QA"), lambda: dialog.get_by_label("Cari IGN").fill("QA"), narrow)
+    expect(names).to_have_count(1)
+
+
+def late_access(page):
+    """An access change lands on the media it was made for, not the one opened since."""
+    dialog = page.get_by_role("dialog")
+    page.goto(BASE + "/battle-records/media")
+    page.get_by_role("button", name=re.compile("Buka Scoreboard vs QA Lawan warfare")).click()
+    other = dialog.get_by_role("listitem").get_by_role("button", name=re.compile("VOD Review"))
+    expect(other).to_be_visible()
+    held(page, "**/visibility", lambda: dialog.get_by_role("button", name=re.compile("Cabut akses")).click(), other.click)
+    expect(dialog.get_by_role("button", name=re.compile("Scoreboard"))).to_be_visible()
+    expect(dialog.get_by_role("definition").last).to_have_text("Privat")
+    page.once("dialog", lambda box: box.accept())
+    held(page, "**/visibility", lambda: dialog.get_by_role("button", name=re.compile("Setujui untuk anggota")).click(),
+         dialog.get_by_role("button", name=re.compile("Scoreboard")).click)
+    expect(dialog.get_by_role("definition").last).to_have_text("Privat")
+
+
+def long_names(browser):
+    """Hundred-character names wrap at every width, in both themes, for every role."""
+    tinker(LONG_SEED)
+    team = tinker("echo App\\Models\\Team::where('name', str_repeat('W', 100))->value('id');")
+    managed = ["/management/roster", f"/management/roster?tab=teams&team={team}"]
+    for username in ("iRzell", "qa-calendar-manager", "qa-calendar-member"):
+        for theme in ("dark", "light"):
+            page = session(browser, username, theme)
+            paths = ["/roster", "/battle-records", "/battle-records/media"] + ([] if username == "qa-calendar-member" else managed)
+            for path in paths:
+                page.goto(BASE + path)
+                for width in (390, 768, 1024, 1440):
+                    page.set_viewport_size({"width": width, "height": 900})
+                    no_overflow(page, (username, theme, path, width))
+                if width == 1440 and username != "qa-calendar-manager":
+                    page.screenshot(path=str(OUT / f"long-{username}-{theme}-{paths.index(path)}.png"), full_page=True)
+            page.context.close()
+
+
+def keyboard(page):
+    """Panels open, trap and close by keyboard, and hand focus back to what opened them."""
+    dialog = page.get_by_role("dialog")
+    page.set_viewport_size({"width": 1440, "height": 900})
+    for path, name in (("/management/roster", "+ Tambah Pemain"), ("/management/roster?tab=teams", "+ Isi slot starter"),
+                       ("/battle-records/media", "+ Tambah Media")):
+        page.goto(BASE + path)
+        opener = page.get_by_role("button", name=name).first
+        opener.focus()
+        page.keyboard.press("Enter")
+        expect(dialog).to_be_visible()
+        page.keyboard.press("Tab")
+        # A modal dialog may hand focus to the browser itself, never to the page behind it.
+        assert page.evaluate("!document.querySelector('main').contains(document.activeElement) || !!document.activeElement.closest('dialog[open]')"), name
+        page.keyboard.press("Escape")
+        expect(dialog).to_have_count(0)
+        expect(opener).to_be_focused()
+    page.goto(BASE + "/management/roster?tab=teams")
+    page.get_by_role("button", name="+ Isi slot starter").first.click()
+    choice = dialog.get_by_role("listitem").first.get_by_role("button")
+    choice.focus()
+    page.keyboard.press("Enter")
+    expect(dialog).to_have_count(0)
+
+
 errors = []
 with sync_playwright() as p:
     browser = p.chromium.launch()
@@ -284,6 +424,11 @@ with sync_playwright() as p:
     member_roster(member)
     tinker(MEDIA_SEED)
     media(owner, member)
+    owner.set_viewport_size({"width": 1440, "height": 900})
+    for scenario in (quick_filters, repeated_escape, late_search, late_access):
+        scenario(owner)
+    keyboard(owner)
+    long_names(browser)
     browser.close()
 
 assert not errors, errors

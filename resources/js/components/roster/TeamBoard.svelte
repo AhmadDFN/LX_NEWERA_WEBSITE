@@ -99,6 +99,11 @@
 {#snippet member(player: Row)}
     {@const note = [
         player.staff ? 'Pengurus' : player.primary_role,
+        // Starters already stand under their squad.
+        placement(player)?.slot === 'substitute' &&
+        placement(player)?.squad_code
+            ? `Skuad ${placement(player)?.squad_code}`
+            : null,
         player.pathway === 'competitive' ? null : player.pathway,
         player.status === 'active' ? null : 'nonaktif',
     ]

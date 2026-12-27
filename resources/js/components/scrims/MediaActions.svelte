@@ -9,7 +9,8 @@
     }: {
         item: MediaItem;
         busy?: boolean;
-        changed: (visibility: Visibility) => void;
+        /** Names the media, because the reader may have opened another one meanwhile. */
+        changed: (id: number, visibility: Visibility) => void;
     } = $props();
     let error = $state('');
 
@@ -24,6 +25,7 @@
             return;
         }
 
+        const { id, match_id: match } = item;
         const body = new FormData();
         body.set('_method', 'PATCH');
         body.set('visibility', visibility);
@@ -32,11 +34,11 @@
 
         try {
             await request(
-                `/management/scrims/${item.match_id}/media/${item.id}/visibility`,
+                `/management/scrims/${match}/media/${id}/visibility`,
                 undefined,
                 body,
             );
-            changed(visibility);
+            changed(id, visibility);
         } catch (reason) {
             error = reasonText(
                 reason,

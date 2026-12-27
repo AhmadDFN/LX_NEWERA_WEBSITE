@@ -54,8 +54,8 @@
     let failed = $state(false);
     let busy = $state(false);
     let dirty = $state(false);
-    // Sent only when touched, so an open panel never undoes another admin's move.
-    let moved = $state(false);
+    // Only touched divisions are sent, so an open panel never undoes another admin's move.
+    let moved = $state<number[]>([]);
     let vehicle = $state(false);
     let mode = $state('none');
     let avatar = $state<File | null>(null);
@@ -148,10 +148,11 @@
             province: text('province'),
             city: text('city'),
             is_ladies: Number(fields.has('is_ladies')),
-            ...(moved
+            ...(moved.length
                 ? {
+                      placement_divisions: moved,
                       placements: divisions
-                          .filter(({ id }) => teams[id])
+                          .filter(({ id }) => moved.includes(id) && teams[id])
                           .map(({ id }) => ({
                               division_id: id,
                               team_id: Number(teams[id]),
@@ -283,7 +284,7 @@
 
 <Drawer
     title={profile?.ign ?? (playerId ? 'Memuat pemain…' : 'Pemain baru')}
-    {dirty}
+    dirty={dirty || avatar !== null}
     {onclose}
 >
     {#snippet header()}
@@ -353,7 +354,11 @@
                     {@const placed = current(division.id)}
                     <div
                         class="nx-raised space-y-3 p-3.5"
-                        oninput={() => (moved = true)}
+                        oninput={() => {
+                            if (!moved.includes(division.id)) {
+                                moved = [...moved, division.id];
+                            }
+                        }}
                     >
                         <p
                             class="nx-data nx-tone font-bold uppercase"

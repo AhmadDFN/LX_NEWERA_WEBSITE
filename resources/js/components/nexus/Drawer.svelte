@@ -52,7 +52,28 @@
             request();
         }
     }}
-    onclose={(event) => event.target === dialog && onclose()}
+    onkeydown={(event) => {
+        // Chrome closes a dialog by itself after repeated Escape, so Escape is answered here.
+        if (
+            event.key === 'Escape' &&
+            event.target instanceof Element &&
+            event.target.closest('dialog') === dialog
+        ) {
+            event.preventDefault();
+            request();
+        }
+    }}
+    onclose={(event) => {
+        if (event.target !== dialog) {
+            return;
+        }
+
+        if (dirty) {
+            dialog.showModal();
+        } else {
+            onclose();
+        }
+    }}
     onpointerdown={(event) => event.target === dialog && request()}
     class="fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-full max-w-none border-l border-[var(--nx-hairline)] bg-[var(--nexus-panel)] p-0 text-[var(--nexus-text)] backdrop:bg-black/65 sm:max-w-[32.5rem]"
 >

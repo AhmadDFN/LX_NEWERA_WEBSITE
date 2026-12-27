@@ -60,7 +60,7 @@
 
 <AppHead title="Roster & Tim" />
 
-<section class="min-w-0 space-y-5">
+<section class="min-w-0 space-y-5 [overflow-wrap:anywhere]">
     <PageHead
         code="05"
         eyebrow="Roster & Tim"

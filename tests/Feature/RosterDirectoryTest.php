@@ -154,3 +154,19 @@ it('keeps placements when they are not sent', function () {
     $this->patch('/management/roster/'.$player->id, ['ign' => 'Baru', 'pathway' => 'competitive', 'status' => 'active'])->assertSessionHasNoErrors();
     expect($player->fresh()->ign)->toBe('Baru')->and($player->placements()->count())->toBe(1);
 });
+
+it('changes only the divisions a panel touched', function () {
+    $warfare = rosterTeam('warfare', 'Pertama');
+    $operation = rosterTeam('operation', 'Kedua');
+    $player = rosterPlayer('Pindah', [], [[$warfare, 'starter'], [$operation, 'starter']]);
+    $profile = ['ign' => 'Pindah', 'pathway' => 'competitive', 'status' => 'active'];
+    $row = ['division_id' => $warfare->division_id, 'team_id' => $warfare->id, 'slot' => 'substitute'];
+    $slots = fn () => $player->placements()->orderBy('division_id')->pluck('slot', 'team_id')->all();
+
+    $this->patch('/management/roster/'.$player->id, $profile + ['placement_divisions' => [$warfare->division_id], 'placements' => [$row]])->assertSessionHasNoErrors();
+    expect($slots())->toEqual([$warfare->id => 'substitute', $operation->id => 'starter']);
+    $this->patch('/management/roster/'.$player->id, $profile + ['placement_divisions' => [$warfare->division_id], 'placements' => []])->assertSessionHasNoErrors();
+    expect($slots())->toEqual([$operation->id => 'starter']);
+    $this->patch('/management/roster/'.$player->id, $profile + ['placement_divisions' => [$operation->division_id], 'placements' => [$row]])->assertSessionHasErrors('placements');
+    expect($slots())->toEqual([$operation->id => 'starter']);
+});
