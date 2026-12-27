@@ -1,9 +1,7 @@
 <script lang="ts">
-    import { page } from '@inertiajs/svelte';
     import Workspace from '@/components/dashboard/Workspace.svelte';
     import RosterCategories from '@/components/RosterCategories.svelte';
     import type { TeamQuota } from '@/components/RosterCategories.svelte';
-    import RosterTabs from '@/components/RosterTabs.svelte';
     let {
         categories,
         teamQuotas = [],
@@ -23,7 +21,6 @@
     } = $props();
     let selected = $state('all');
     let query = $state('');
-    const role = $derived(page.props.auth.effectiveRole);
     const results = $derived(
         (membersByCategory[selected] ?? []).filter((member) =>
             member.ign.toLowerCase().includes(query.trim().toLowerCase()),
@@ -36,9 +33,6 @@
     eyebrow="LX / PERSONNEL"
     description="Hanya anggota aktif yang menyetujui publikasi profil yang tampil di sini."
 >
-    {#if role === 'management' || role === 'superadmin'}<RosterTabs
-            active="public"
-        />{/if}
     <div class="flex flex-wrap items-center justify-between gap-3">
         <input
             type="search"

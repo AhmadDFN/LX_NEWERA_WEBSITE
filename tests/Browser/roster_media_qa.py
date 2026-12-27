@@ -1,0 +1,184 @@
+"""Disposable-database browser smoke for the roster directory, lineups and the media gallery."""
+import os
+import re
+import subprocess
+from pathlib import Path
+
+from playwright.sync_api import expect, sync_playwright
+
+BASE = os.environ.get("LX_QA_BASE", "http://127.0.0.1:8091")
+PASSWORD = os.environ["LX_QA_PASSWORD"]
+TEMP = Path(os.environ["RUNNER_TEMP"])
+OUT = TEMP / "lx-roster-media-browser"
+OUT.mkdir(exist_ok=True)
+SIZES = [(390, 844), (768, 1024), (1440, 900)]
+SEED = r"""
+$team = fn ($slug, $name) => App\Models\Division::where('slug', $slug)->sole()->teams()->create(['name' => $name]);
+$place = fn ($player, $team, $slot, $squad = null) => $player->placements()->create(['division_id' => $team->division_id, 'team_id' => $team->id, 'slot' => $slot, 'squad_code' => $squad]);
+$player = fn ($ign, $extra = []) => App\Models\PlayerProfile::create(['ign' => $ign] + $extra + ['pathway' => 'competitive', 'status' => 'active', 'publish_consent' => true]);
+$warfare = $team('warfare', 'QA Warfare');
+$operation = $team('operation', 'QA Operation');
+$detonation = $team('detonation', 'QA Penuh');
+foreach (range(1, 30) as $i) {
+    $member = $player(sprintf('QA %02d', $i), ['pathway' => $i > 20 ? 'trial' : 'competitive']);
+    if ($i <= 8) {
+        $place($member, $warfare, 'starter', $i <= 4 ? 'ALPHA' : ($i <= 6 ? 'BRAVO' : null));
+    }
+}
+$place(App\Models\PlayerProfile::where('ign', 'QA 20')->sole(), $operation, 'starter');
+foreach (range(1, App\Services\GovernanceRules::quota('detonation')['starter'] + 1) as $i) {
+    $place($player("QA Lebih $i"), $detonation, 'starter');
+}
+App\Models\PlayerProfile::where('ign', 'QA 01')->sole()->gameAccounts()->create(['game_slug' => 'delta-force', 'account_uid' => 'QA-UID-1']);
+"""
+
+
+def tinker(code):
+    assert os.environ["DB_CONNECTION"] == "sqlite" and Path(os.environ["DB_DATABASE"]).parent == TEMP
+    done = subprocess.run(["php", "artisan", "tinker", "--execute", code], capture_output=True, text=True)
+    assert done.returncode == 0 and "Exception" not in done.stdout, done.stdout[-600:] + done.stderr[-600:]
+    return done.stdout.strip()
+
+
+def session(browser, username, theme="dark"):
+    context = browser.new_context(viewport={"width": 1440, "height": 900}, color_scheme=theme, reduced_motion="reduce")
+    context.add_cookies([{"name": "appearance", "value": theme, "url": BASE}])
+    context.add_init_script(f"localStorage.setItem('appearance','{theme}')")
+    page = context.new_page()
+    page.set_default_timeout(12000)
+    page.on("pageerror", lambda error: errors.append(f"{username} {theme}: {error}"))
+    page.goto(BASE + "/login", wait_until="networkidle")
+    page.locator("#login").fill(username)
+    page.locator("#password").fill(PASSWORD)
+    page.locator('[data-test="login-button"]').click()
+    page.wait_for_url("**/dashboard")
+    return page
+
+
+def no_overflow(page, label):
+    assert page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth"), label
+
+
+def targets(page, label):
+    small = page.locator("main a:visible, main button:visible, dialog[open] button:visible").evaluate_all(
+        "els => els.filter(el => el.getBoundingClientRect().height < 43.5).map(el => el.innerText)")
+    assert not small, (label, small)
+
+
+def shots(page, name):
+    for width, height in SIZES:
+        page.set_viewport_size({"width": width, "height": height})
+        no_overflow(page, (name, width))
+        if width < 768:
+            targets(page, (name, width))
+        page.screenshot(path=str(OUT / f"{name}-{width}.png"), full_page=True)
+
+
+def roster(page):
+    dialog = page.get_by_role("dialog")
+    save = dialog.get_by_role("button", name="Simpan pemain")
+    section = lambda name: dialog.get_by_role("group", name="Bagian profil").get_by_role("button", name=name)
+
+    # The search covers the whole roster, not only the first 24 cards.
+    page.goto(BASE + "/management/roster")
+    expect(page.get_by_text("Halaman 1 dari 2")).to_be_visible()
+    expect(page.get_by_role("button", name=re.compile("QA 30"))).to_have_count(0)
+    shots(page, "directory")
+    page.get_by_label("Cari IGN").fill("QA 30")
+    card = page.get_by_role("button", name=re.compile("QA 30"))
+    card.click()
+    expect(dialog.get_by_role("heading", name="QA 30")).to_be_visible()
+    shots(page, "panel")
+    section("Identitas").click()
+    dialog.get_by_label("IGN", exact=True).fill("QA 30 Baru")
+
+    # Unsaved input survives a section change and asks before it is thrown away.
+    section("Publikasi").click()
+    asked = []
+    page.once("dialog", lambda box: (asked.append(box.message), box.dismiss()))
+    page.keyboard.press("Escape")
+    assert asked and "belum disimpan" in asked[0], asked
+    expect(save).to_be_visible()
+
+    # An error opens the section that holds the wrong field.
+    section("Identitas").click()
+    dialog.get_by_label("UID Delta Force").fill("QA-UID-1")
+    section("Publikasi").click()
+    save.click()
+    expect(dialog.get_by_role("alert")).to_be_visible()
+    expect(section("Identitas")).to_have_attribute("aria-pressed", "true")
+    dialog.get_by_label("UID Delta Force").fill("QA-UID-30")
+    save.click()
+    expect(dialog).to_have_count(0)
+    expect(page.get_by_role("button", name=re.compile("QA 30 Baru"))).to_contain_text("QA-UID-30")
+
+    # A new player opens on Identitas and lands in the directory.
+    page.get_by_role("button", name="+ Tambah Pemain").click()
+    expect(section("Identitas")).to_have_attribute("aria-pressed", "true")
+    dialog.get_by_label("IGN", exact=True).fill("QA Tambahan")
+    save.click()
+    expect(dialog).to_have_count(0)
+    page.get_by_label("Cari IGN").fill("QA Tambahan")
+    page.get_by_role("button", name=re.compile("QA Tambahan")).click()
+    section("Akun").click()
+    page.once("dialog", lambda box: box.accept())
+    dialog.get_by_role("button", name="Hapus permanen").click()
+    expect(dialog).to_have_count(0)
+    expect(page.get_by_text("Tidak ada pemain yang cocok")).to_be_visible()
+
+    # Filling a Warfare slot keeps the Operation team.
+    page.goto(BASE + "/management/roster?tab=teams")
+    page.get_by_role("navigation", name="Pilih tim").get_by_role("link", name=re.compile("QA Warfare")).click()
+    board = page.get_by_role("region", name="QA Warfare")
+    expect(board).to_contain_text("8/")
+    shots(page, "lineup")
+    page.get_by_role("button", name="+ Isi slot starter").first.click()
+    dialog.get_by_label("Cari IGN").fill("QA 20")
+    expect(dialog.get_by_role("listitem")).to_have_count(1)
+    shots(page, "picker")
+    dialog.get_by_label("Kode skuad (opsional)").fill("ALPHA")
+    dialog.get_by_role("button", name=re.compile("QA 20")).click()
+    expect(dialog).to_have_count(0)
+    expect(board).to_contain_text("9/")
+    page.locator("main").get_by_role("button", name=re.compile("QA 20")).click()
+    expect(dialog.get_by_label("Tim Hazard Operations 3v3")).not_to_have_value("")
+    expect(dialog.get_by_label("Tim Havoc Warfare")).not_to_have_value("")
+    dialog.get_by_role("button", name="Tutup", exact=True).click()
+    expect(dialog).to_have_count(0)
+
+    # Over Capacity keeps every player and offers no starter slot.
+    page.get_by_role("navigation", name="Pilih tim").get_by_role("link", name=re.compile("QA Penuh")).click()
+    full = page.get_by_role("region", name="QA Penuh")
+    expect(full).to_contain_text("Over Capacity")
+    expect(page.locator("main").get_by_role("button", name=re.compile("QA Lebih"))).to_have_count(
+        int(tinker("echo App\\Models\\PlayerProfile::where('ign', 'like', 'QA Lebih%')->count();")))
+    expect(page.get_by_role("button", name="+ Isi slot starter")).to_have_count(0)
+    expect(full.get_by_role("button", name="Hapus tim")).to_be_disabled()
+
+    # Create, rename and delete an empty team.
+    page.get_by_role("button", name="+ Buat Tim").click()
+    dialog.get_by_label("Nama tim").fill("QA Kosong")
+    dialog.get_by_role("button", name="Buat tim").click()
+    expect(page.get_by_role("region", name="QA Kosong")).to_be_visible()
+    page.get_by_role("button", name="Ubah nama").click()
+    dialog.get_by_label("Nama tim").fill("QA Ganti")
+    dialog.get_by_role("button", name="Simpan nama").click()
+    expect(page.get_by_role("region", name="QA Ganti")).to_be_visible()
+    page.once("dialog", lambda box: box.accept())
+    page.get_by_role("button", name="Hapus tim").click()
+    expect(page.get_by_role("link", name=re.compile("QA Ganti"))).to_have_count(0)
+
+    page.goto(BASE + "/management/roster?tab=placement")
+    expect(page.get_by_role("button", name=re.compile("^Belum ditempatkan"))).to_have_attribute("aria-pressed", "true")
+
+
+errors = []
+with sync_playwright() as p:
+    browser = p.chromium.launch()
+    tinker(SEED)
+    owner = session(browser, "iRzell")
+    roster(owner)
+    browser.close()
+
+assert not errors, errors
+print("Roster and media browser smoke passed")

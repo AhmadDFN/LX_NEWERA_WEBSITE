@@ -58,18 +58,14 @@
         options,
         staff = false,
         owner = false,
-        placementFirst = false,
         delegated = false,
-        accounts = [],
     }: {
         action: string;
         profile?: Profile | null;
         options: Options;
         staff?: boolean;
         owner?: boolean;
-        placementFirst?: boolean;
         delegated?: boolean;
-        accounts?: { id: number; username: string }[];
     } = $props();
     let vehicle = $derived(profile?.is_vehicle_user ?? false);
     let mode = $state('none');
@@ -112,9 +108,7 @@
                             }
                           : {}),
                   }
-                : !staff && mode === 'attach'
-                  ? { user_id: Number(data.user_id) }
-                  : {};
+                : {};
         const avatar = avatarFile;
         const payload = {
             ...account,
@@ -207,7 +201,6 @@
 </script>
 
 <form onsubmit={submit} class="grid gap-3 sm:grid-cols-2">
-    {#if placementFirst}{@render placementFields()}{/if}
     <label class="grid gap-1 text-sm"
         >IGN<Input
             name="ign"
@@ -348,23 +341,13 @@
             Saya telah memperoleh persetujuan pemilik untuk IGN dan foto ini.
         </label>
     {/if}
-    {#if !placementFirst}{@render placementFields()}{/if}
+    {@render placementFields()}
     {#if !staff && !profile?.user}<label
             class="grid gap-1 text-sm sm:col-span-2"
             >Akun login<select bind:value={mode} class={select}
                 ><option value="none">Tanpa akun</option><option value="new"
                     >Buat akun user</option
-                >{#if accounts.length}<option value="attach"
-                        >Hubungkan akun user yang ada</option
-                    >{/if}</select
-            ></label
-        >{/if}
-    {#if !staff && mode === 'attach'}<label class="grid gap-1 text-sm"
-            >Akun user<select class={select} name="user_id" required
-                ><option value="">Pilih akun</option
-                >{#each accounts as account (account.id)}<option
-                        value={account.id}>{account.username}</option
-                    >{/each}</select
+                ></select
             ></label
         >{/if}
     {#if !staff && (profile?.user || mode === 'new')}

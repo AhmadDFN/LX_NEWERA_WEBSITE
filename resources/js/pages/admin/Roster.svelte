@@ -1,380 +1,364 @@
 <script lang="ts">
-    import { Form, Link } from '@inertiajs/svelte';
-    import Workspace from '@/components/dashboard/Workspace.svelte';
-    import RosterProfileForm from '@/components/RosterProfileForm.svelte';
-    import type {
-        Options,
-        Profile,
-    } from '@/components/RosterProfileForm.svelte';
+    import { router } from '@inertiajs/svelte';
+    import { onMount } from 'svelte';
+    import AppHead from '@/components/AppHead.svelte';
+    import PageHead from '@/components/nexus/PageHead.svelte';
+    import CapacityCards from '@/components/roster/CapacityCards.svelte';
+    import PlayerCard from '@/components/roster/PlayerCard.svelte';
+    import PlayerPanel from '@/components/roster/PlayerPanel.svelte';
+    import type { Capacities, Division, Row } from '@/components/roster/roster';
+    import SlotPicker from '@/components/roster/SlotPicker.svelte';
+    import TeamBoard from '@/components/roster/TeamBoard.svelte';
+    import TeamForm from '@/components/roster/TeamForm.svelte';
     import RosterTabs from '@/components/RosterTabs.svelte';
-    import { Button } from '@/components/ui/button';
-    import { Input } from '@/components/ui/input';
+
+    type Filters = {
+        category: string;
+        q: string;
+        pathway: string;
+        status: string;
+        consent: string;
+    };
     let {
         activeTab,
-        capacities,
         base,
-        profiles,
-        accounts,
+        capacities,
         divisions,
+        filters,
         classes,
         vehicles,
-    }: Options & {
-        activeTab: 'players' | 'teams' | 'placement';
+        profiles,
+        counts = {},
+        team = null,
+        lineup = [],
+        unplaced = { total: 0, players: [] },
+    }: {
+        activeTab: 'players' | 'teams';
         base: string;
-        capacities: Record<string, { starter: number; substitute: number }>;
-        profiles: {
-            data: Profile[];
-            prev_page_url: string | null;
-            next_page_url: string | null;
+        capacities: Capacities;
+        divisions: Division[];
+        filters: Filters;
+        classes: string[];
+        vehicles: string[];
+        profiles?: {
+            data: Row[];
+            total: number;
+            current_page: number;
+            last_page: number;
         };
-        accounts: { id: number; username: string }[];
+        counts?: Record<string, number>;
+        team?: {
+            id: number;
+            name: string;
+            division: Omit<Division, 'teams'>;
+        } | null;
+        lineup?: Row[];
+        unplaced?: { total: number; players: Row[] };
     } = $props();
-    let options = $derived({ divisions, classes, vehicles });
 
-    let search = $state('');
-    let pathwayFilter = $state('all');
-    let statusFilter = $state('all');
-    let consentFilter = $state('all');
-    const normalizedSearch = $derived(search.trim().toLowerCase());
-    const matches = (profile: Profile, term: string) => {
-        const textOk =
-            !term ||
-            [profile.ign, profile.pathway, profile.status].some((value) =>
-                value.toLowerCase().includes(term),
-            );
-        const pathwayOk =
-            pathwayFilter === 'all' || profile.pathway === pathwayFilter;
-        const statusOk =
-            statusFilter === 'all' || profile.status === statusFilter;
-        const consentOk =
-            consentFilter === 'all' ||
-            (consentFilter === 'yes'
-                ? Boolean(profile.publish_consent)
-                : !profile.publish_consent);
-
-        return textOk && pathwayOk && statusOk && consentOk;
-    };
-    const matchingProfiles = $derived(
-        profiles.data.filter((profile) => matches(profile, normalizedSearch))
-            .length,
+    let panel = $state<{ player: Row | null } | null>(null);
+    let slot = $state<string | null>(null);
+    let teamForm = $state<'create' | 'rename' | null>(null);
+    let notice = $state('');
+    // The typed text belongs to the reader; the server only answers it.
+    // svelte-ignore state_referenced_locally
+    let search = $state(filters.q);
+    // svelte-ignore state_referenced_locally
+    let more = $state(
+        Boolean(filters.pathway || filters.status || filters.consent),
     );
+    let timer: ReturnType<typeof setTimeout>;
+
+    const categories = [
+        ['all', 'Semua'],
+        ['management', 'Management'],
+        ['warfare', 'Warfare'],
+        ['detonation', 'Detonation'],
+        ['operation', 'Operation'],
+        ['casual', 'Casual'],
+        ['unplaced', 'Belum ditempatkan'],
+    ];
+    const extras: [keyof Filters, string, [string, string][]][] = [
+        [
+            'pathway',
+            'Jalur',
+            [
+                ['competitive', 'Competitive'],
+                ['trial', 'Trial'],
+                ['casual', 'Casual'],
+            ],
+        ],
+        [
+            'status',
+            'Status',
+            [
+                ['active', 'Aktif'],
+                ['inactive', 'Nonaktif'],
+            ],
+        ],
+        [
+            'consent',
+            'Publikasi',
+            [
+                ['yes', 'Sudah setuju'],
+                ['no', 'Belum setuju'],
+            ],
+        ],
+    ];
+    const extraCount = $derived(
+        extras.filter(([key]) => filters[key] !== '').length,
+    );
+    const squads = $derived([
+        ...new Set(
+            lineup.flatMap((player) =>
+                player.placements
+                    .filter((item) => item.team_id === team?.id)
+                    .flatMap((item) => item.squad_code ?? []),
+            ),
+        ),
+    ]);
+
+    onMount(() => () => clearTimeout(timer));
+
+    function visit(changes: Partial<Filters> & { page?: number }) {
+        clearTimeout(timer);
+        const next = { ...filters, q: search.trim(), ...changes };
+        router.get(
+            base,
+            Object.fromEntries(
+                Object.entries(next).filter(
+                    ([key, value]) =>
+                        value && !(key === 'category' && value === 'all'),
+                ),
+            ),
+            {
+                only: ['profiles', 'counts', 'filters'],
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+            },
+        );
+    }
+    function reset() {
+        search = '';
+        visit({ category: '', q: '', pathway: '', status: '', consent: '' });
+    }
+    function teamHref(slug: string) {
+        const first = divisions.find((item) => item.slug === slug)?.teams[0];
+
+        return `${base}?tab=teams${first ? `&team=${first.id}` : ''}`;
+    }
+    function done(message: string) {
+        notice = message;
+        panel = null;
+        slot = null;
+        teamForm = null;
+    }
 </script>
 
-<Workspace
-    title="Roster dan tim"
-    description="Kelola profil anggota, akun terkait, tim dan penempatan divisi dengan validasi yang sudah berlaku."
-    eyebrow="LX / ROSTER OPERATIONS"
->
+<AppHead title={activeTab === 'teams' ? 'Susunan Tim' : 'Roster & Tim'} />
+
+<section class="min-w-0 space-y-5">
+    <PageHead
+        code="05"
+        eyebrow="Roster & Tim"
+        title={activeTab === 'teams'
+            ? 'Susunan Tim'
+            : 'Kuota Divisi & Direktori Anggota'}
+    >
+        {#snippet actions()}
+            {#if activeTab === 'teams'}<button
+                    type="button"
+                    class="nx-btn nx-btn-gold"
+                    onclick={() => (teamForm = 'create')}>+ Buat Tim</button
+                >{:else}<button
+                    type="button"
+                    class="nx-btn nx-btn-gold"
+                    onclick={() => (panel = { player: null })}
+                    >+ Tambah Pemain</button
+                >{/if}
+        {/snippet}
+    </PageHead>
     <RosterTabs active={activeTab} />
-    <div class="grid gap-3 sm:grid-cols-2">
-        <article class="lx-work-panel p-5" data-workspace-enter>
-            <p class="text-sm text-muted-foreground">Profil pada halaman ini</p>
-            <p class="mt-2 text-3xl font-semibold tabular-nums">
-                {profiles.data.length}
-            </p>
-        </article>
-        <article class="lx-work-panel p-5" data-workspace-enter>
-            <p class="text-sm text-muted-foreground">
-                Tim terdaftar di semua divisi
-            </p>
-            <p class="mt-2 text-3xl font-semibold tabular-nums">
-                {divisions.reduce(
-                    (total, division) => total + division.teams.length,
-                    0,
-                )}
-            </p>
-        </article>
-    </div>
-    {#if activeTab !== 'teams'}
-        {#if activeTab === 'players'}
-            <details class="lx-work-panel space-y-3 p-5">
-                <summary
-                    class="cursor-pointer font-semibold [overflow-wrap:anywhere]"
-                    >Tambah member</summary
-                ><RosterProfileForm action={base} {options} {accounts} />
-            </details>
-        {:else}<p>
-                Pilih pemain untuk mengubah tim dan slot per divisi. Simpan
-                perubahan di akhir formulir.
-            </p>{/if}
-        <div class="lx-work-panel space-y-3 p-5">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-                <h2 class="text-lg font-semibold">Filter &amp; Pencarian</h2>
-                {#if search || pathwayFilter !== 'all' || statusFilter !== 'all' || consentFilter !== 'all'}
-                    <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onclick={() => {
-                            search = '';
-                            pathwayFilter = 'all';
-                            statusFilter = 'all';
-                            consentFilter = 'all';
-                        }}>Reset filter</Button
-                    >
-                {/if}
+    <p
+        role="status"
+        class={notice
+            ? 'nx-raised border-emerald-500/40 px-4 py-2.5 text-sm [overflow-wrap:anywhere]'
+            : 'sr-only'}
+    >
+        {notice}
+    </p>
+
+    {#if activeTab === 'teams'}
+        {#if team}
+            {#key team.id}<TeamBoard
+                    {divisions}
+                    {capacities}
+                    {team}
+                    {lineup}
+                    {unplaced}
+                    open={(player) => (panel = { player })}
+                    fill={(name) => (slot = name)}
+                    rename={() => (teamForm = 'rename')}
+                    notify={done}
+                />{/key}
+        {:else}
+            <div class="nx-card space-y-2 p-8 text-center">
+                <p class="font-bold">Belum ada tim</p>
+                <p class="text-sm text-[var(--nexus-text-muted)]">
+                    Buat tim pertama, lalu isi slotnya dari daftar pemain.
+                </p>
             </div>
-            <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                <label class="grid gap-1.5 text-sm">
-                    Cari IGN / jalur / status
-                    <Input
-                        type="search"
-                        bind:value={search}
-                        placeholder="IGN, pathway atau status"
-                        class="min-h-11"
-                    />
-                </label>
-                <label class="grid gap-1.5 text-sm">
-                    Pathway
-                    <select
-                        bind:value={pathwayFilter}
-                        class="min-h-11 rounded-md border border-input bg-background px-3 text-sm"
-                    >
-                        <option value="all">Semua pathway</option>
-                        <option value="competitive">Competitive</option>
-                        <option value="trial">Trial</option>
-                        <option value="casual">Casual</option>
-                    </select>
-                </label>
-                <label class="grid gap-1.5 text-sm">
-                    Status
-                    <select
-                        bind:value={statusFilter}
-                        class="min-h-11 rounded-md border border-input bg-background px-3 text-sm"
-                    >
-                        <option value="all">Semua status</option>
-                        <option value="active">Aktif</option>
-                        <option value="inactive">Nonaktif</option>
-                    </select>
-                </label>
-                <label class="grid gap-1.5 text-sm">
-                    Consent publik
-                    <select
-                        bind:value={consentFilter}
-                        class="min-h-11 rounded-md border border-input bg-background px-3 text-sm"
-                    >
-                        <option value="all">Semua</option>
-                        <option value="yes">Consent tercatat</option>
-                        <option value="no">Belum consent</option>
-                    </select>
-                </label>
-            </div>
-            <p class="text-sm text-muted-foreground" aria-live="polite">
-                {matchingProfiles} dari {profiles.data.length} profil pada halaman
-                ini.
-            </p>
-        </div>
-        {#if profiles.data.length && matchingProfiles === 0}
-            <p class="lx-work-panel p-5 text-sm text-muted-foreground">
-                Tidak ada profil yang cocok dengan pencarian.
-            </p>
         {/if}
-        <h2 class="text-xl font-semibold">
-            {activeTab === 'placement' ? 'Penempatan pemain' : 'Profil member'}
-        </h2>
-        {#each profiles.data as profile (profile.id)}
-            <details
-                class="lx-work-panel space-y-3 p-5"
-                hidden={!matches(profile, normalizedSearch)}
+    {:else if profiles}
+        <CapacityCards {divisions} {capacities} href={teamHref} />
+        <div class="nx-raised flex flex-col gap-3 p-3">
+            <div
+                class="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between"
             >
-                <summary
-                    class="cursor-pointer font-semibold [overflow-wrap:anywhere]"
+                <div
+                    role="group"
+                    aria-label="Kategori"
+                    class="flex gap-1.5 overflow-x-auto pb-1 xl:flex-wrap xl:pb-0"
                 >
-                    <span class="inline-flex flex-wrap items-center gap-2">
-                        <span
-                            >{profile.ign} · {profile.pathway} · {profile.status ===
-                            'active'
-                                ? 'Aktif'
-                                : 'Nonaktif'}</span
-                        >
-                        <span
-                            class="rounded-full border px-2 py-0.5 text-xs font-normal"
-                            style:border-color={profile.publish_consent
-                                ? 'var(--nexus-warfare)'
-                                : 'var(--nexus-border)'}
-                            >{profile.publish_consent
-                                ? 'Consent publik'
-                                : 'Privat'}</span
-                        >
-                        {#if activeTab === 'placement'}
-                            {#each profile.placements as placement (placement.division_id)}
-                                {@const division = divisions.find(
-                                    (d) => d.id === placement.division_id,
-                                )}
-                                <span
-                                    class="text-sm font-normal [overflow-wrap:anywhere]"
-                                    >{division?.name}: {division?.teams.find(
-                                        (team) => team.id === placement.team_id,
-                                    )?.name ?? 'Tanpa tim'} · {placement.slot}</span
-                                >
-                            {:else}<span class="text-sm font-normal"
-                                    >Belum ditempatkan</span
-                                >{/each}
-                        {/if}
-                    </span>
-                </summary>
-                <RosterProfileForm
-                    action={`${base}/${profile.id}`}
-                    placementFirst={activeTab === 'placement'}
-                    {profile}
-                    {options}
-                    {accounts}
-                />
-                {#if activeTab === 'players'}<Form
-                        action={`${base}/${profile.id}`}
-                        method="delete"
-                        onBefore={() =>
-                            confirm(
-                                `Hapus ${profile.ign} secara permanen? Profil, penempatan, avatar, dan akun login yang terhubung akan ikut terhapus. Tindakan ini tidak dapat dibatalkan.`,
-                            )}
+                    {#each categories as [key, label] (key)}<button
+                            type="button"
+                            class="nx-pill shrink-0"
+                            aria-pressed={filters.category === key}
+                            onclick={() => visit({ category: key })}
+                            >{label} {counts[key] ?? 0}</button
+                        >{/each}
+                </div>
+                <div class="flex shrink-0 gap-2">
+                    <input
+                        type="search"
+                        class="nx-field min-w-0 flex-1 xl:w-56"
+                        aria-label="Cari IGN"
+                        placeholder="Cari IGN"
+                        maxlength="100"
+                        bind:value={search}
+                        oninput={() => {
+                            clearTimeout(timer);
+                            timer = setTimeout(() => visit({}), 300);
+                        }}
+                    />
+                    <button
+                        type="button"
+                        class="nx-btn shrink-0"
+                        aria-expanded={more}
+                        aria-controls="roster-filters"
+                        onclick={() => (more = !more)}
+                        >Filter lain{extraCount
+                            ? ` (${extraCount})`
+                            : ''}</button
                     >
-                        {#snippet children({ processing })}<Button
-                                variant="destructive"
-                                size="sm"
-                                type="submit"
-                                class="motion-safe:active:scale-[0.97]"
-                                disabled={processing}
-                                >{processing
-                                    ? 'Menghapus…'
-                                    : 'Hapus member'}</Button
-                            >{/snippet}
-                    </Form>{/if}
-            </details>
-        {:else}<p class="text-muted-foreground">
-                Belum ada profil member. Tambah satu profil atau impor Excel.
-            </p>{/each}
-        <nav aria-label="Halaman roster" class="flex gap-4 text-sm">
-            {#if profiles.prev_page_url}<Link
-                    href={profiles.prev_page_url}
-                    class="underline">Sebelumnya</Link
-                >{/if}
-            {#if profiles.next_page_url}<Link
-                    href={profiles.next_page_url}
-                    class="underline">Berikutnya</Link
-                >{/if}
+                </div>
+            </div>
+            <div
+                id="roster-filters"
+                hidden={!more}
+                class="grid gap-3 border-t border-[var(--nx-hairline)] pt-3 sm:grid-cols-3"
+            >
+                {#each extras as [key, label, options] (key)}
+                    <label class="grid gap-1 text-xs"
+                        ><span class="text-[var(--nexus-text-muted)]"
+                            >{label}</span
+                        ><select
+                            class="nx-field"
+                            value={filters[key]}
+                            onchange={(event) =>
+                                visit({ [key]: event.currentTarget.value })}
+                            ><option value="">Semua</option
+                            >{#each options as [value, text] (value)}<option
+                                    {value}>{text}</option
+                                >{/each}</select
+                        ></label
+                    >
+                {/each}
+            </div>
+        </div>
+        <div
+            class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 [overflow-wrap:anywhere]"
+        >
+            {#each profiles.data as player (player.id)}
+                <PlayerCard {player} open={() => (panel = { player })} />
+            {:else}
+                <div class="nx-card col-span-full space-y-3 p-8 text-center">
+                    <p class="font-bold">
+                        {counts.all === 0 && !filters.q && !extraCount
+                            ? 'Belum ada pemain'
+                            : 'Tidak ada pemain yang cocok'}
+                    </p>
+                    <button type="button" class="nx-btn" onclick={reset}
+                        >Tampilkan semua</button
+                    >
+                </div>
+            {/each}
+        </div>
+        <nav
+            aria-label="Halaman direktori"
+            class="nx-data flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--nexus-text-muted)]"
+        >
+            <span aria-live="polite">{profiles.total} pemain</span>
+            {#if profiles.last_page > 1}<div class="flex items-center gap-2">
+                    <button
+                        type="button"
+                        class="nx-btn"
+                        disabled={profiles.current_page === 1}
+                        onclick={() =>
+                            visit({ page: profiles.current_page - 1 })}
+                        >Sebelumnya</button
+                    ><span
+                        >Halaman {profiles.current_page} dari {profiles.last_page}</span
+                    ><button
+                        type="button"
+                        class="nx-btn"
+                        disabled={profiles.current_page === profiles.last_page}
+                        onclick={() =>
+                            visit({ page: profiles.current_page + 1 })}
+                        >Berikutnya</button
+                    >
+                </div>{/if}
         </nav>
     {/if}
-    {#if activeTab === 'teams'}
-        <h2 class="text-xl font-semibold">Tim per divisi</h2>
-        {#each divisions as division (division.id)}
-            <section class="lx-work-panel space-y-3 p-5">
-                <h3 class="font-semibold">{division.name}</h3>
-                {#if capacities[division.slug]}<p class="text-sm tabular-nums">
-                        Per tim: {capacities[division.slug].starter} starter + {capacities[
-                            division.slug
-                        ].substitute} cadangan{#if division.slug === 'warfare'}
-                            · Kode skuad di Penempatan{/if}
-                    </p>{/if}
-                <Form
-                    action="/management/teams"
-                    method="post"
-                    errorBag={`division-${division.id}`}
-                    resetOnSuccess
-                >
-                    {#snippet children({ processing, errors })}
-                        <input
-                            type="hidden"
-                            name="division_id"
-                            value={division.id}
-                        />
-                        <div class="flex flex-wrap items-end gap-2">
-                            <label class="grid gap-1 text-sm"
-                                >Nama tim baru<Input
-                                    name="name"
-                                    required
-                                    maxlength={100}
-                                /></label
-                            ><Button
-                                type="submit"
-                                disabled={processing}
-                                class="motion-safe:active:scale-[0.97]"
-                                >Tambah tim</Button
-                            >
-                        </div>
-                        {#each Object.entries(errors) as [field, error] (field)}<p
-                                role="alert"
-                                class="text-sm text-destructive"
-                            >
-                                {error}
-                            </p>{/each}
-                    {/snippet}
-                </Form>
-                {#each division.teams as team (team.id)}
-                    {@const quota = capacities[division.slug]}
-                    {#if quota}
-                        <p
-                            class="text-sm tabular-nums [overflow-wrap:anywhere]"
-                        >
-                            {team.name} · Starter {team.starters}/{quota.starter}
-                            · Cadangan {team.substitutes}/{quota.substitute}
-                            {#if (team.starters ?? 0) > quota.starter || (team.substitutes ?? 0) > quota.substitute}
-                                <strong
-                                    >Over Capacity · Pindahkan pemain di
-                                    Penempatan sebelum menambah anggota.</strong
-                                >
-                            {/if}
-                        </p>
-                    {/if}
-                    <div class="flex flex-wrap items-end gap-2">
-                        <Form
-                            action={`/management/teams/${team.id}`}
-                            method="patch"
-                            errorBag={`rename-${team.id}`}
-                        >
-                            {#snippet children({ processing, errors })}
-                                <div class="flex flex-wrap items-end gap-2">
-                                    <label class="grid gap-1 text-sm"
-                                        >Nama tim<Input
-                                            name="name"
-                                            value={team.name}
-                                            required
-                                            maxlength={100}
-                                        /></label
-                                    ><Button
-                                        type="submit"
-                                        variant="outline"
-                                        class="motion-safe:active:scale-[0.97]"
-                                        disabled={processing}
-                                        >{processing
-                                            ? 'Menyimpan…'
-                                            : 'Ubah nama'}</Button
-                                    >
-                                </div>
-                                {#each Object.entries(errors) as [field, error] (field)}<p
-                                        role="alert"
-                                        class="text-sm text-destructive"
-                                    >
-                                        {error}
-                                    </p>{/each}
-                            {/snippet}
-                        </Form>
-                        <Form
-                            action={`/management/teams/${team.id}`}
-                            method="delete"
-                            errorBag={`delete-${team.id}`}
-                            onBefore={() =>
-                                confirm(
-                                    `Hapus tim "${team.name}"? Penempatan pemain pada tim harus dikosongkan lebih dulu, jika tidak penghapusan akan ditolak.`,
-                                )}
-                        >
-                            {#snippet children({ processing, errors })}<Button
-                                    variant="destructive"
-                                    type="submit"
-                                    class="motion-safe:active:scale-[0.97]"
-                                    disabled={processing}
-                                    >{processing
-                                        ? 'Menghapus…'
-                                        : 'Hapus tim'}</Button
-                                >{#each Object.entries(errors) as [field, error] (field)}<p
-                                        role="alert"
-                                        class="text-sm text-destructive"
-                                    >
-                                        {error}
-                                    </p>{/each}{/snippet}
-                        </Form>
-                    </div>
-                {/each}
-            </section>
-        {/each}
-    {/if}
-</Workspace>
+</section>
+
+{#if panel}
+    <PlayerPanel
+        playerId={panel.player?.id ?? null}
+        avatarUrl={panel.player?.avatarUrl}
+        {base}
+        {divisions}
+        {capacities}
+        {classes}
+        {vehicles}
+        onclose={() => (panel = null)}
+        saved={done}
+    />
+{/if}
+{#if slot && team}
+    <SlotPicker
+        {team}
+        {slot}
+        {squads}
+        onclose={() => (slot = null)}
+        saved={done}
+    />
+{/if}
+{#if teamForm}
+    <TeamForm
+        {divisions}
+        team={teamForm === 'rename' ? team : null}
+        division={team?.division.id}
+        onclose={() => (teamForm = null)}
+        saved={(message, id) => {
+            done(message);
+
+            if (id) {
+                router.visit(`${base}?tab=teams&team=${id}`, {
+                    preserveState: true,
+                });
+            }
+        }}
+    />
+{/if}

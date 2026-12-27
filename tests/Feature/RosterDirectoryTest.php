@@ -148,3 +148,9 @@ it('opens the first team when the team is unknown and works without any team', f
     $team = rosterTeam('warfare', 'Pertama');
     $this->get('/management/roster?tab=teams&team=999')->assertInertia(fn (Assert $page) => $page->where('activeTab', 'teams')->where('team.id', $team->id));
 });
+
+it('keeps placements when they are not sent', function () {
+    $player = rosterPlayer('Lama', [], [[rosterTeam('warfare', 'Pertama'), 'starter']]);
+    $this->patch('/management/roster/'.$player->id, ['ign' => 'Baru', 'pathway' => 'competitive', 'status' => 'active'])->assertSessionHasNoErrors();
+    expect($player->fresh()->ign)->toBe('Baru')->and($player->placements()->count())->toBe(1);
+});
