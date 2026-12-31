@@ -83,7 +83,8 @@ with sync_playwright() as p:
     for width, height in SIZES:
         page.set_viewport_size({"width": width, "height": height})
         no_overflow(page, ("builder", width))
-    expect(page.locator('[data-state="no-maps"]')).to_be_visible()
+    expect(page.locator('[data-state="no-maps"]')).to_have_count(0)
+    expect(page.locator('select[name="games[0][scrim_map_id]"] option', has_text='Ascension')).to_have_count(1)
     page.get_by_role("combobox", name="Tim LX (opsional)").select_option(label="QA Team")
     page.get_by_label("Jumlah gim").fill("1")
     page.get_by_label("Open Room").fill(OPEN)
