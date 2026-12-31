@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { router } from '@inertiajs/svelte';
+    import { Link, router } from '@inertiajs/svelte';
     import { onDestroy, onMount, untrack } from 'svelte';
     import { Button } from '@/components/ui/button';
     import { discordPublicationEnabled } from '@/lib/workspace-policy';
@@ -226,6 +226,13 @@
                 · {event.format}{/if}
         </p>
         <p class="text-sm" role="status">Status: {statusLabel}</p>
+        {#if match}
+            <Link
+                href={`/management/scrims/${match.match_id}`}
+                class="inline-flex min-h-11 items-center rounded-md border px-3 text-sm font-medium hover:border-[var(--nexus-cyan)] focus-visible:outline-2 focus-visible:outline-[var(--nexus-cyan)]"
+                >Buka halaman scrim</Link
+            >
+        {/if}
         {#if match?.open_room_at}
             <p class="text-sm">
                 Open Room: {dayLabel(match.open_room_at)}, {match.open_room_at.slice(

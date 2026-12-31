@@ -326,7 +326,11 @@ class DashboardController
         if (! Schema::hasTable('calendar_events')) {
             return [];
         }
+        $manage = Gate::allows('create', ScrimMatch::class);
         $query = $this->visibleEvents($division);
+        if (Schema::hasTable('scrim_matches')) {
+            $query->with('scrimMatch:id,calendar_event_id,opponent');
+        }
         if ($upcoming) {
             $query->where('status', '!=', 'completed')->where('starts_at', '>', $now)->orderBy('starts_at')->limit(5);
         } else {
@@ -335,13 +339,25 @@ class DashboardController
 
         return $query->orderBy('id')
             ->get(['id', 'title', 'category', 'starts_at'])
-            ->map(fn (CalendarEvent $e): array => [
-                'id' => (int) $e->id,
-                'title' => $e->category === 'scrim' ? 'Scrim LX' : (string) $e->title,
-                'category' => (string) $e->category,
-                'calendar_date' => $e->starts_at->setTimezone(CalendarEvent::TIMEZONE)->toDateString(),
-                'when_wib' => $e->starts_at?->copy()->setTimezone(CalendarEvent::TIMEZONE)->locale('id')->translatedFormat('d M · H:i') ?? '-',
-            ])
+            ->map(function (CalendarEvent $e) use ($manage): array {
+                $linked = $e->scrimMatch;
+                $calendar = '/calendar?date='.$e->starts_at->setTimezone(CalendarEvent::TIMEZONE)->toDateString().'&event='.$e->id;
+                $title = $e->category === 'scrim' ? 'Scrim LX' : (string) $e->title;
+                $href = $calendar;
+                if ($manage && $linked) {
+                    $title = trim((string) $linked->opponent) !== '' ? 'Scrim · '.$linked->opponent : (string) $e->title;
+                    $href = '/management/scrims/'.$linked->id;
+                }
+
+                return [
+                    'id' => (int) $e->id,
+                    'title' => $title,
+                    'category' => (string) $e->category,
+                    'calendar_date' => $e->starts_at->setTimezone(CalendarEvent::TIMEZONE)->toDateString(),
+                    'when_wib' => $e->starts_at?->copy()->setTimezone(CalendarEvent::TIMEZONE)->locale('id')->translatedFormat('d M · H:i') ?? '-',
+                    'href' => $href,
+                ];
+            })
             ->all();
     }
 }

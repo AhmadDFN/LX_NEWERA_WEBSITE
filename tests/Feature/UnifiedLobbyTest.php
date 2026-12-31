@@ -16,13 +16,26 @@ it('separates visible upcoming events from activity and links to the event in WI
     $division = Division::where('slug', 'warfare')->firstOrFail();
     foreach ([-1, 0, 1, 2, 3, 4, 5, 6] as $i) {
         $event = CalendarEvent::create(['title' => "Event $i", 'category' => 'scrim', 'division_id' => $division->id, 'starts_at' => now('UTC')->addHours($i * 2 + 1), 'ends_at' => now('UTC')->addHours($i * 2 + 2), 'status' => 'confirmed']);
-        ScrimMatch::create(['calendar_event_id' => $event->id, 'division_id' => $division->id, 'version' => 1, 'status' => $i === 0 ? 'PENDING' : 'CONFIRMED']);
+        ScrimMatch::create(['calendar_event_id' => $event->id, 'division_id' => $division->id, 'version' => 1, 'opponent' => "Opponent $i", 'status' => $i === 0 ? 'PENDING' : 'CONFIRMED']);
         if ($i === 1) {
             $first = $event->id;
         }
     }
     $this->actingAs(User::factory()->create())->get('/dashboard')->assertInertia(fn (Assert $page) => $page
-        ->where('nextMatch.calendar_event_id', $first)->where('nextMatch.calendar_date', '2026-12-02')->has('agenda', 5)->where('agenda.0.id', $first)->where('agenda.0.when_wib', fn ($when) => str_contains($when, ' Des · '))->where('agenda.1.title', 'Scrim LX')->has('recentActivity', 1)->where('recentActivity.0.title', 'Scrim LX')->where('pendingWork', null)->where('myTeams', []));
+        ->where('nextMatch.calendar_event_id', $first)->where('nextMatch.calendar_date', '2026-12-02')->has('agenda', 5)->where('agenda.0.id', $first)->where('agenda.0.when_wib', fn ($when) => str_contains($when, ' Des · '))->where('agenda.0.title', 'Scrim LX')->where('agenda.0.href', "/calendar?date=2026-12-02&event=$first")->where('agenda.1.title', 'Scrim LX')->has('recentActivity', 1)->where('recentActivity.0.title', 'Scrim LX')->where('pendingWork', null)->where('myTeams', []));
+});
+
+it('links manager agenda entries to the scrim page with the opponent title', function () {
+    $this->travelTo(now('UTC')->parse('2026-12-01 16:00:00 UTC'));
+    $division = Division::where('slug', 'warfare')->firstOrFail();
+    $event = CalendarEvent::create(['title' => 'Scrim vs Alpha', 'category' => 'scrim', 'division_id' => $division->id, 'starts_at' => now('UTC')->addHour(), 'ends_at' => now('UTC')->addHours(2), 'status' => 'confirmed']);
+    $match = ScrimMatch::create(['calendar_event_id' => $event->id, 'division_id' => $division->id, 'version' => 1, 'opponent' => 'Alpha', 'status' => 'CONFIRMED']);
+    $this->actingAs(User::factory()->create(['role' => 'management']))->get('/dashboard')->assertInertia(fn (Assert $page) => $page
+        ->where('agenda.0.title', 'Scrim · Alpha')
+        ->where('agenda.0.href', "/management/scrims/{$match->id}"));
+    $this->withSession(['view_as' => 'user'])->get('/dashboard')->assertInertia(fn (Assert $page) => $page
+        ->where('agenda.0.title', 'Scrim LX')
+        ->where('agenda.0.href', "/calendar?date=2026-12-02&event={$event->id}"));
 });
 
 it('moves pending work and pathways to the lobby for admins only', function () {

@@ -5,6 +5,7 @@
         category: string;
         when_wib: string;
         calendar_date: string;
+        href: string;
     };
 </script>
 
@@ -74,7 +75,7 @@
                 {#each current.items as event (event.id)}
                     <li>
                         <Link
-                            href={`/calendar?date=${event.calendar_date}&event=${event.id}`}
+                            href={event.href}
                             class="flex min-h-11 flex-wrap items-center justify-between gap-2 py-2 hover:text-[var(--nexus-cyan)] focus-visible:outline-2 focus-visible:outline-[var(--nexus-cyan)]"
                         >
                             <span class="min-w-0 font-semibold"
