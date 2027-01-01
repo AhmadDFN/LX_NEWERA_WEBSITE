@@ -92,7 +92,7 @@ class CalendarProjectionEngine
             $before = $event ? $this->audit($event) : [];
             $eventStatus = $match->status === 'CONFIRMED' ? 'confirmed' : 'tentative';
             $attributes = [
-                'title' => 'Scrim · '.($match->opponent ?: 'Opponent'),
+                'title' => mb_substr('Scrim · '.($match->opponent ?: 'Opponent'), 0, 120, 'UTF-8'),
                 'category' => 'scrim',
                 'division_id' => $match->division_id,
                 'team_id' => $match->team_id,
