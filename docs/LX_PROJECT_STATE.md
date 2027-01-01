@@ -24,6 +24,12 @@ Tujuh dari delapan skrip Playwright lulus di UJI. Calendar, Dashboard, Alliance,
 
 Run ini memakai origin Hostinger dengan nama TLS UJI karena resolver runner belum konsisten. Fixture database dikembalikan ke baseline setelah suite. Log dan screenshot tersimpan lokal di `D:/LX-UJI-QA-0b70196`. Status UJI belum memenuhi target 8/8.
 
+### Perbaikan judul kalender di UJI
+
+[PR #129](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/pull/129) mengoreksi proyeksi judul jadwal Scrim dan masuk staging pada `4054a60` setelah 8/8 pemeriksaan CI lulus. Judul dibatasi 120 karakter UTF-8. Nama lawan tetap lengkap pada match dan event. MariaDB 12.3.4 dengan mode ketat mereproduksi SQLSTATE 22001 untuk ASCII dan multibyte sebelum perbaikan. Setelah perbaikan, 9 tes proyeksi lulus dengan 100 assertion.
+
+UJI menjalankan `4054a60`. Smoke test, pembatasan akses, dan 87/87 hash aset terverifikasi. Kedelapan skrip Playwright lulus termasuk alur Scrim dengan nama lawan 120 karakter dan IMP07 112/112. Fixture MariaDB UJI dikembalikan ke baseline. Log dan screenshot tersedia di `D:/LX-UJI-QA-scrim-title`. Temuan kontrol sentuh dari verifikasi sebelumnya tetap tercatat.
+
 ## Riwayat 26 Desember 2026
 
 - **Baseline `main` dan rilis produksi:** `4271435580a8345a0769e1633194e4d88973d528` (LX NEXUS tahap 2, PR [#123](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/pull/123)). Owner menyetujui merge dan production GO pada 26 Des. Dry-run [51980245226](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/actions/runs/51980245226) PASS. Deploy [51980387868](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/actions/runs/51980387868) PASS (snapshot, deploy, smoke; `allow_migrations=false`).
