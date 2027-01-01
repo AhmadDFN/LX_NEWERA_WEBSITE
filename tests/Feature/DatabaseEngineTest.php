@@ -252,6 +252,7 @@ it('rejects LX migration rollbacks before any DDL and preserves the schema and r
         [['database/migrations/2026_12_08_000002_create_calendar_events.php'], 'LX calendar migration is forward-only. Use a forward fix or restore a verified backup.'],
         [['database/migrations/2026_12_08_000001_add_description_to_sponsors.php'], 'Sponsor description migration is forward-only. Use a forward fix or restore a verified backup.'],
         [['database/migrations/2026_12_11_000001_create_scrim_domain_tables.php'], 'Scrim domain migrations are forward-only. Use a forward fix or restore a verified backup.'],
+        [['database/migrations/2026_12_31_000001_seed_scrim_map_pools.php'], 'Scrim domain migrations are forward-only. Use a forward fix or restore a verified backup.'],
         [['database/migrations/2026_12_05_000003_create_feature_flags.php'], $forwardOnly],
         [['database/migrations/2026_12_05_000002_create_lx_foundation.php'], $forwardOnly],
         [['database/migrations/2026_12_05_000001_add_lx_access_to_users.php'], 'Cannot restore required email while accounts without emails exist.'],

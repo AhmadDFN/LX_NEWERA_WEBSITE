@@ -83,11 +83,13 @@ with sync_playwright() as p:
     for width, height in SIZES:
         page.set_viewport_size({"width": width, "height": height})
         no_overflow(page, ("builder", width))
-    expect(page.locator('[data-state="no-maps"]')).to_be_visible()
+    expect(page.locator('[data-state="no-maps"]')).to_have_count(0)
     page.get_by_role("combobox", name="Tim LX (opsional)").select_option(label="QA Team")
     page.get_by_label("Jumlah gim").fill("1")
     page.get_by_label("Open Room").fill(OPEN)
     expect(page.locator("[data-start-game]")).to_have_text(f"{NEXT} 00:05")
+    # Map selects only exist once the number of games is set.
+    expect(page.locator('select[name="games[0][scrim_map_id]"] option', has_text='Ascension')).to_have_count(1)
     page.get_by_label("Selesai").fill(f"{NEXT}T01:30")
     page.get_by_role("button", name="Tambah kontak").click()
     page.get_by_label("Kontak", exact=True).fill(CONTACT)

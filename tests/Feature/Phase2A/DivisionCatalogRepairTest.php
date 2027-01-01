@@ -19,6 +19,7 @@ it('repairs an empty division catalog and permits scrim creation while Discord i
     config(['services.discord.calendar_enabled' => false, 'izuna.enabled' => false]);
 
     // RefreshDatabase uses a disposable test database, never production.
+    DB::table('scrim_maps')->delete();
     DB::table('divisions')->delete();
     expect(Division::count())->toBe(0);
 
@@ -58,6 +59,7 @@ it('repairs an empty division catalog and permits scrim creation while Discord i
 });
 
 it('preserves existing division identities names timestamps and team links during partial repair', function () {
+    DB::table('scrim_maps')->delete();
     DB::table('divisions')->whereIn('slug', ['detonation', 'operation'])->delete();
     $division = Division::where('slug', 'warfare')->sole();
     $division->update(['name' => 'Existing fixture name']);
