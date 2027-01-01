@@ -30,6 +30,12 @@ Run ini memakai origin Hostinger dengan nama TLS UJI karena resolver runner belu
 
 UJI menjalankan `4054a60`. Smoke test, pembatasan akses, dan 87/87 hash aset terverifikasi. Kedelapan skrip Playwright lulus termasuk alur Scrim dengan nama lawan 120 karakter dan IMP07 112/112. Fixture MariaDB UJI dikembalikan ke baseline. Log dan screenshot tersedia di `D:/LX-UJI-QA-scrim-title`. Temuan kontrol sentuh dari verifikasi sebelumnya tetap tercatat.
 
+### Verifikasi area sentuh Dashboard di UJI
+
+[PR #131](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/pull/131) masuk staging pada `9202d54` setelah 8/8 pemeriksaan CI lulus. Kontrol aksi dan formulir dalam layout autentikasi memiliki area sentuh minimum 44 × 44 CSS px pada lebar mobile. Pemeriksaan Dashboard menetapkan batas ini pada 375 dan 390 CSS px, termasuk verifikasi label checkbox Fonnte. Sebelum perbaikan, audit gagal pada 20 kombinasi peran, rute, dan lebar. Setelah perbaikan, 38 kunjungan peran, halaman, dan tema lulus pada lima lebar tanpa overflow atau error browser. Pembanding Akun di 1440 px identik piksel demi piksel.
+
+UJI menjalankan `9202d54`. HTTPS, pembatasan akses, dan 87/87 hash aset terverifikasi. Kedelapan skrip Playwright lulus, termasuk Scrim Builder dan IMP07 112/112. Fixture MariaDB UJI dikembalikan ke baseline. Log dan screenshot tersimpan di `D:/LX-UJI-QA-dashboard-touch`.
+
 ## Riwayat 26 Desember 2026
 
 - **Baseline `main` dan rilis produksi:** `4271435580a8345a0769e1633194e4d88973d528` (LX NEXUS tahap 2, PR [#123](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/pull/123)). Owner menyetujui merge dan production GO pada 26 Des. Dry-run [51980245226](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/actions/runs/51980245226) PASS. Deploy [51980387868](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/actions/runs/51980387868) PASS (snapshot, deploy, smoke; `allow_migrations=false`).
