@@ -111,6 +111,40 @@ it('reschedules in place and cancels without deleting match or calendar history'
         ->and(ActivityLog::query()->whereIn('action', ['scrim.schedule', 'scrim.reschedule', 'scrim.cancel'])->count())->toBe(3);
 });
 
+it('schedules and reschedules an opponent with a 120-character name', function (string $character) {
+    $opponent = str_repeat($character, 120);
+    $match = scrimProjectionUnscheduledMatch(['opponent' => $opponent]);
+    $manager = User::factory()->create(['role' => 'management']);
+    $url = '/management/scrims/'.$match->id.'/schedule';
+    $payload = [
+        'version' => 1,
+        'timezone' => 'Asia/Jakarta',
+        'open_room_at' => '2026-12-31T23:50',
+        'ends_at' => '2027-01-01T01:00',
+    ];
+
+    $this->actingAs($manager)->putJson($url, $payload)->assertOk();
+
+    $scheduled = $match->fresh();
+    $event = $scheduled->calendarEvent;
+    $expectedTitle = 'Scrim · '.str_repeat($character, 112);
+
+    expect($scheduled->opponent)->toBe($opponent)
+        ->and($event->opponent)->toBe($opponent)
+        ->and($event->title)->toBe($expectedTitle)
+        ->and($event->status)->toBe('tentative');
+
+    $this->putJson($url, array_replace($payload, [
+        'version' => $scheduled->version,
+        'open_room_at' => '2026-12-31T23:55',
+    ]))->assertOk();
+
+    expect($match->fresh()->calendar_event_id)->toBe($event->id)
+        ->and($event->fresh()->title)->toBe($expectedTitle)
+        ->and($event->fresh()->opponent)->toBe($opponent)
+        ->and(CalendarEvent::query()->count())->toBe(1);
+})->with(['ASCII' => 'W', 'multibyte' => '界']);
+
 it('rejects overlapping schedules for one team but allows a different team', function () {
     $division = scrimProjectionWarfareDivision();
     $team = Team::query()->create(['division_id' => $division->id, 'name' => 'Synthetic shared team']);
