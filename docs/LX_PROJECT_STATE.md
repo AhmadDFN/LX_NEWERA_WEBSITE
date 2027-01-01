@@ -1,10 +1,22 @@
 # LX Project Control — Single Source of Truth
 
-**Checkpoint:** 26 Desember 2026 (WIB) — status terbaru ada di "Update 26 Desember"; bagian lama tetap sebagai riwayat  
+**Checkpoint:** 2 Januari 2027 (WIB). Catatan sebelumnya dipertahankan sebagai riwayat.
+
 **Repository:** [AhmadDFN/LX_NEWERA_WEBSITE](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE)  
 **Status:** Consolidated operational register; verified facts and recommended task assignments below. Not authorization for production, merge, destructive cleanup, new dependencies, or feature implementation beyond approved subphases.
 
-**Update 26 Desember 2026 (WIB, bukti terverifikasi):** bagian ini adalah status terbaru dan menggantikan poin di bawah yang bertentangan.
+## Update 2 Januari 2027 WIB
+
+**LX-CLEAN-01** dikerjakan Codex atas persetujuan owner. Bukti di bagian ini menggantikan inventaris PR Desember. Belum ada persetujuan deploy produksi.
+
+- `main` di `051046c` melalui [#125](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/pull/125). Pool 23 map, akses agenda, fallback tanpa tabel scrim, dan pembaruan lockfile. [Tes](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/actions/runs/53203264460) dan [Playwright setelah merge](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/actions/runs/53203264430) lulus.
+- `staging` mengintegrasikan [#126](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/pull/126) pada `c6457eb`, identik dengan kandidat `bf9e4fe` dari `chore/lx-clean-01-staging`. Delapan pemeriksaan lulus termasuk [PHP, MySQL dan aset](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/actions/runs/53203743890) serta [tujuh skrip Playwright](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/actions/runs/53203743904) dengan database sementara. Worktree LX-qa-125 meluluskan IMP07 112/112, Pest 426 lulus dan 3 khusus MySQL dilewati di SQLite, 5.152 assertion.
+- Produksi `luxuryelite.web.id` masih `f66be10` (#124). Pemeriksaan tamu meluluskan empat halaman publik pada tujuh lebar layar, tujuh pengalihan ke login, dan 87/87 hash berkas. Tidak menguji akun produksi. Belum ada deploy atau migrasi dari #125 ataupun #126.
+- Draft #23, #24, #26, #27, #28, #30, #31, #32, #33 dan #34 ditutup karena seluruh commit sudah masuk main. [Audit #22](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/pull/22) tersimpan di `352a765`. Penolakan permanen Discord sudah masuk review dan diuji. Homepage masih membaca tabel events terpisah. Konfirmasi kebijakan publikasi sebelum menghubungkan data kalender privat.
+- #126 menggantikan #4 dan #6 (Rollup 4.69.3), #5 (Stylistic 6.1.2), #7 (Sonner 1.2.3), #11 (pin Actions), #48 dan #111 sampai #114 (lima update Composer diselesaikan bersama tanpa downgrade). #3 ditunda karena @eslint/js 10 membutuhkan ESLint 10 sedangkan proyek memakai 9.
+- WIP lokal untuk portal, roster, dan kalender tetap terpisah dari staging. Bahas kompatibilitas kode skuad lama termasuk ALPHA dan BRAVO sebelum membatasi pilihan ke 1 sampai 5. Langkah rilis berikutnya memerlukan keputusan owner, dry run, backup terverifikasi, dan inventaris migrasi `2026_12_31_000001_seed_scrim_map_pools` yang bersifat forward-only.
+
+## Riwayat 26 Desember 2026
 
 - **Baseline `main` dan rilis produksi:** `4271435580a8345a0769e1633194e4d88973d528` (LX NEXUS tahap 2, PR [#123](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/pull/123)). Owner menyetujui merge dan production GO pada 26 Des. Dry-run [51980245226](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/actions/runs/51980245226) PASS. Deploy [51980387868](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/actions/runs/51980387868) PASS (snapshot, deploy, smoke; `allow_migrations=false`).
 - **Verifikasi publik sesudah deploy `4271435`:** `lx-build/release.json` = `4271435…`, 82/82 hash aset cocok dengan `main`; `/`, `/roster`, `/recruitment`, `/login` = 200; `/dashboard`, `/scrims`, `/battle-records`, `/management`, `/superadmin`, `/calendar`, dan halaman match sebagai tamu diarahkan ke `/login`; `.env`, `.git/HEAD`, dan `storage/app/private/` = 403. Tampilan setelah login belum dicek di produksi.
