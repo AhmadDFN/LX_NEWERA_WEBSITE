@@ -16,6 +16,14 @@
 - #126 menggantikan #4 dan #6 (Rollup 4.69.3), #5 (Stylistic 6.1.2), #7 (Sonner 1.2.3), #11 (pin Actions), #48 dan #111 sampai #114 (lima update Composer diselesaikan bersama tanpa downgrade). #3 ditunda karena @eslint/js 10 membutuhkan ESLint 10 sedangkan proyek memakai 9.
 - WIP lokal untuk portal, roster, dan kalender tetap terpisah dari staging. Bahas kompatibilitas kode skuad lama termasuk ALPHA dan BRAVO sebelum membatasi pilihan ke 1 sampai 5. Langkah rilis berikutnya memerlukan keputusan owner, dry run, backup terverifikasi, dan inventaris migrasi `2026_12_31_000001_seed_scrim_map_pools` yang bersifat forward-only.
 
+### Verifikasi Hostinger UJI
+
+Owner menyetujui deploy staging ke `uji.luxuryelite.web.id`. UJI menjalankan `0b70196` dengan PHP 8.3.38, MariaDB 12.3.4, storage dan kredensial khusus UJI. Uji HTTP memverifikasi TLS, pembatasan akses (403 tanpa kredensial), dan 87/87 hash aset. Fixture berasal dari suite QA. Integrasi Discord, iZuna, Fonnte, dan pengiriman email eksternal dinonaktifkan atau tidak diberi kredensial.
+
+Tujuh dari delapan skrip Playwright lulus di UJI. Calendar, Dashboard, Alliance, Alliance Hero, Lobby, Roster/Media, dan IMP07 (112/112) lulus. Scrim Builder gagal saat mengklik Jadwalkan di kalender untuk nama lawan 120 karakter. MariaDB mengembalikan SQLSTATE 22001 karena proyeksi menambahkan awalan delapan karakter ke `calendar_events.title` yang berkapasitas 120. Simpan nama lawan lengkap, batasi judul turunan sesuai skema, dan tambahkan tes MySQL untuk batas 120 karakter sebelum mengulang suite. Ada kontrol 32–38 px di beberapa halaman pengelolaan pada viewport 375–390 px. CI SQLite tidak menangkap batas kolom MariaDB.
+
+Run ini memakai origin Hostinger dengan nama TLS UJI karena resolver runner belum konsisten. Fixture database dikembalikan ke baseline setelah suite. Log dan screenshot tersimpan lokal di `D:/LX-UJI-QA-0b70196`. Status UJI belum memenuhi target 8/8.
+
 ## Riwayat 26 Desember 2026
 
 - **Baseline `main` dan rilis produksi:** `4271435580a8345a0769e1633194e4d88973d528` (LX NEXUS tahap 2, PR [#123](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/pull/123)). Owner menyetujui merge dan production GO pada 26 Des. Dry-run [51980245226](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/actions/runs/51980245226) PASS. Deploy [51980387868](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/actions/runs/51980387868) PASS (snapshot, deploy, smoke; `allow_migrations=false`).
