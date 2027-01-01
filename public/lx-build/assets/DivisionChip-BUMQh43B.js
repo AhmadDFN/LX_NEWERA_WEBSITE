@@ -1,0 +1,1 @@
+import{H as e,Mt as t,ct as n,st as r,ut as i,xt as a}from"./app-h7DtdbSO.js";var o=i(`<span class="nx-chip"> </span>`);function s(i,s){var c=o(),l=a(c);t(()=>{e(c,`data-tone`,s.slug===`operation`?`gold`:`cyan`),r(l,`${(s.slug||`Tanpa divisi`)??``}${s.suffix?` · ${s.suffix}`:``}`)}),n(i,c)}export{s as t};

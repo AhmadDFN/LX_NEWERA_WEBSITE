@@ -9,6 +9,7 @@ BASE = os.environ.get("LX_QA_BASE", "http://127.0.0.1:8091")
 PASSWORD = os.environ["LX_QA_PASSWORD"]
 OUT = Path(os.environ["RUNNER_TEMP"]) / "lx-dashboard-browser"
 OUT.mkdir(exist_ok=True)
+MIN_TOUCH_TARGET = 44
 
 VIEWPORTS = [
     {"name": "375", "width": 375, "height": 812},
@@ -83,6 +84,44 @@ def login(page, username, destination):
     page.locator("#password").fill(PASSWORD)
     page.locator('[data-test="login-button"]').click()
     page.wait_for_url(f"**{destination}", timeout=12000)
+
+
+def undersized_touch_targets(page):
+    return page.locator(
+        ".lx-nexus-shell :is(button, [role='button'], "
+        "a.lx-action, a.nx-btn, a.nx-pill, a.lx-module-tab, select, "
+        "input:not([type='hidden']), textarea, summary)"
+    ).evaluate_all(
+        """(elements, minimum) => elements.flatMap(control => {
+            if (control.matches(':disabled, [aria-disabled="true"]') ||
+                control.closest('[inert]')) return [];
+            const isChoice = control.matches(
+                'input[type="checkbox"], input[type="radio"]'
+            );
+            const candidates = isChoice ? [control, ...control.labels] : [control];
+            const visible = candidates.filter(target => {
+                const rect = target.getBoundingClientRect();
+                const style = getComputedStyle(target);
+                return rect.width > 0 && rect.height > 0 &&
+                    style.visibility === 'visible' &&
+                    style.clip === 'auto' && style.pointerEvents !== 'none';
+            });
+            if (!visible.length || visible.some(target => {
+                const rect = target.getBoundingClientRect();
+                return rect.width >= minimum && rect.height >= minimum;
+            })) return [];
+            const target = visible.at(-1);
+            const { width, height } = target.getBoundingClientRect();
+            return [{
+                name: control.getAttribute('aria-label') ||
+                    target.innerText || control.getAttribute('name') ||
+                    control.tagName,
+                width: Math.round(width * 10) / 10,
+                height: Math.round(height * 10) / 10,
+            }];
+        })""",
+        MIN_TOUCH_TARGET,
+    )
 
 
 with sync_playwright() as p:
@@ -166,25 +205,7 @@ with sync_playwright() as p:
                             full_page=True,
                         )
                     if viewport["width"] <= 390:
-                        targets = page.locator(
-                            "button, [role='button'], select, input:not([type='hidden']), summary"
-                        ).evaluate_all(
-                            """elements => elements
-                              .filter(element => {
-                                const rect = element.getBoundingClientRect();
-                                const style = getComputedStyle(element);
-                                return rect.width > 0 && rect.height > 0 &&
-                                  style.visibility !== 'hidden' && style.display !== 'none' &&
-                                  (rect.width < 40 || rect.height < 40);
-                              })
-                              .map(element => ({
-                                name: element.getAttribute('aria-label') ||
-                                  element.innerText || element.getAttribute('name') ||
-                                  element.tagName,
-                                width: Math.round(element.getBoundingClientRect().width),
-                                height: Math.round(element.getBoundingClientRect().height),
-                              }))"""
-                        )
+                        targets = undersized_touch_targets(page)
                         small_targets.extend(
                             {
                                 **target,
@@ -194,6 +215,16 @@ with sync_playwright() as p:
                             }
                             for target in targets
                         )
+
+                    if role == "superadmin" and path == "/superadmin/system" and viewport["width"] <= 390:
+                        label = page.locator("label").filter(has_text="Aktifkan Fonnte")
+                        if label.is_visible():
+                            checkbox = label.get_by_role("checkbox")
+                            was_checked = checkbox.is_checked()
+                            label.get_by_text("Aktifkan Fonnte", exact=False).click()
+                            assert checkbox.is_checked() != was_checked, "Fonnte label did not toggle"
+                            label.get_by_text("Aktifkan Fonnte", exact=False).click()
+                            assert checkbox.is_checked() == was_checked, "Fonnte label did not toggle back"
 
                 if path == config["landing"]:
                     page.keyboard.press("Tab")
@@ -240,10 +271,6 @@ with sync_playwright() as p:
     assert not hydration_warnings, f"Hydration warnings: {hydration_warnings}"
     browser.close()
 
-print(
-    f"PASS: {len(checked)} role/surface/theme visits; "
-    "5 viewports, reduced motion, first-tab keyboard focus, no page overflow or browser errors."
-)
 target_groups = {}
 for target in small_targets:
     key = (
@@ -257,10 +284,16 @@ for target in small_targets:
 for (role, path, viewport), targets in sorted(target_groups.items()):
     examples = ", ".join(
         f"{name} {width}x{height}"
-        for name, width, height in sorted(targets)[:3]
+        for name, width, height in sorted(targets)
     )
     print(
-        f"Small targets (<40px): {role} {path} at {viewport}px "
+        f"Small targets (<44px): {role} {path} at {viewport}px "
         f"({len(targets)} unique); examples: {examples}"
     )
 print(f"Sanitized QA screenshots: {OUT}")
+assert not target_groups, f"Touch targets below 44x44 CSS pixels in {len(target_groups)} role/surface/viewport groups"
+
+print(
+    f"PASS: {len(checked)} role/surface/theme visits; "
+    "5 viewports, 44x44 touch targets at 375 and 390 CSS px, no overflow or browser errors."
+)
