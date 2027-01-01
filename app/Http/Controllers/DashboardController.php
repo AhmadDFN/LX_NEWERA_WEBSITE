@@ -326,9 +326,9 @@ class DashboardController
         if (! Schema::hasTable('calendar_events')) {
             return [];
         }
-        $manage = Gate::allows('create', ScrimMatch::class);
+        $manage = Gate::allows('create', ScrimMatch::class) && Schema::hasTable('scrim_matches');
         $query = $this->visibleEvents($division);
-        if (Schema::hasTable('scrim_matches')) {
+        if ($manage) {
             $query->with('scrimMatch:id,calendar_event_id,opponent');
         }
         if ($upcoming) {
@@ -340,11 +340,11 @@ class DashboardController
         return $query->orderBy('id')
             ->get(['id', 'title', 'category', 'starts_at'])
             ->map(function (CalendarEvent $e) use ($manage): array {
-                $linked = $e->scrimMatch;
+                $linked = $manage ? $e->scrimMatch : null;
                 $calendar = '/calendar?date='.$e->starts_at->setTimezone(CalendarEvent::TIMEZONE)->toDateString().'&event='.$e->id;
                 $title = $e->category === 'scrim' ? 'Scrim LX' : (string) $e->title;
                 $href = $calendar;
-                if ($manage && $linked) {
+                if ($linked) {
                     $title = trim((string) $linked->opponent) !== '' ? 'Scrim · '.$linked->opponent : (string) $e->title;
                     $href = '/management/scrims/'.$linked->id;
                 }

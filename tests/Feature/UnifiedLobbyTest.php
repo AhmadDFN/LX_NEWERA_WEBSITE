@@ -7,9 +7,22 @@ use App\Models\ScrimMatch;
 use App\Models\Team;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
 use Inertia\Testing\AssertableInertia as Assert;
 
 uses(RefreshDatabase::class);
+
+it('keeps calendar links available before the scrim tables exist', function () {
+    $this->travelTo(now('UTC')->parse('2026-12-01 16:00:00 UTC'));
+    $event = CalendarEvent::create(['title' => 'Training', 'category' => 'training', 'starts_at' => now('UTC')->addHour(), 'ends_at' => now('UTC')->addHours(2), 'status' => 'confirmed']);
+    Schema::rename('scrim_matches', 'unavailable_scrim_matches');
+    try {
+        $this->actingAs(User::factory()->create(['role' => 'management']))->get('/dashboard')->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('agenda.0.href', "/calendar?date=2026-12-02&event={$event->id}"));
+    } finally {
+        Schema::rename('unavailable_scrim_matches', 'scrim_matches');
+    }
+})->skip(fn () => config('database.default') !== 'sqlite', 'Transactional schema change requires SQLite.');
 
 it('separates visible upcoming events from activity and links to the event in WIB', function () {
     $this->travelTo(now('UTC')->parse('2026-12-01 16:00:00 UTC'));
