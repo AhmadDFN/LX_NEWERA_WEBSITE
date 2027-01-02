@@ -13,6 +13,7 @@
     let lenis: Lenis;
     let navbarLogo = $state<HTMLImageElement>();
     let scrolled = $state(false);
+    let waypointHidden = $state(false);
     const isHome = $derived(page.url.split(/[?#]/, 1)[0] === '/');
     const tick = (time: number) => lenis?.raf(time * 1000);
     let track: (() => () => void) | undefined = $state();
@@ -60,6 +61,7 @@
     });
     let isProgrammaticScroll = false;
     let unlockTimer: number;
+    let jumpUntil = 0;
     function scrollToSection(sectionId: string) {
         const el = document.getElementById(sectionId);
 
@@ -81,6 +83,9 @@
 
         clearTimeout(unlockTimer);
         isProgrammaticScroll = true;
+        // Lenis settles within this window; keep the bar during its own jumps.
+        jumpUntil = performance.now() + 1600;
+        waypointHidden = false;
         const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
         if (lenis) {
@@ -165,8 +170,18 @@
                     ?.focus({ preventScroll: true });
             }
         }
+        let lastY = window.scrollY;
         const updateHeader = () => {
-            scrolled = window.scrollY > 16;
+            const y = Math.max(0, window.scrollY);
+            scrolled = y > 16;
+
+            if (!scrolled || performance.now() < jumpUntil) {
+                waypointHidden = false;
+                lastY = y;
+            } else if (Math.abs(y - lastY) > 8) {
+                waypointHidden = y > lastY;
+                lastY = y;
+            }
         };
         updateHeader();
         window.addEventListener('scroll', updateHeader, { passive: true });
@@ -252,17 +267,25 @@
             >
                 <Link
                     aria-current={isHome ? 'page' : undefined}
+                    data-active={isHome && active === 'hero'}
                     class="nav-link"
                     href="/">HOME</Link
                 >
-                <a class="nav-link" href={sectionHref('community')}>COMMUNITY</a
-                >
-                <a class="nav-link" href={sectionHref('pengurus')}>PENGURUS</a>
-                <a class="nav-link" href={sectionHref('legacy')}>LEGACY</a>
+                {#each ['community', 'pengurus', 'legacy'] as id (id)}
+                    {@const current = isHome && active === id}
+                    <a
+                        class="nav-link uppercase"
+                        aria-current={current ? 'location' : undefined}
+                        data-active={current}
+                        href={sectionHref(id)}>{id}</a
+                    >
+                {/each}
                 <Link
                     aria-current={page.url.startsWith('/roster')
                         ? 'page'
                         : undefined}
+                    data-active={page.url.startsWith('/roster') ||
+                        (isHome && active === 'roster-preview')}
                     class="nav-link"
                     href="/roster">ROSTER</Link
                 >
@@ -361,7 +384,9 @@
         </nav>
         <nav
             aria-label="Waypoint mobile"
-            class="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 z-40 flex w-[min(350px,calc(100vw-24px))] -translate-x-1/2 items-center justify-between gap-2 rounded-xl shadow-[0_14px_34px_rgba(2,6,23,0.85)] border border-white/14 bg-[#060914]/90 px-3.5 backdrop-blur-xl xl:hidden"
+            class="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 z-40 flex w-[min(350px,calc(100vw-24px))] -translate-x-1/2 items-center justify-between gap-2 rounded-xl shadow-[0_14px_34px_rgba(2,6,23,0.85)] border border-white/14 bg-[#060914]/90 px-3.5 backdrop-blur-xl transition-[translate,opacity] duration-200 has-focus-visible:translate-y-0 has-focus-visible:opacity-100 motion-reduce:transition-none xl:hidden {waypointHidden
+                ? 'pointer-events-none translate-y-[200%] opacity-0 has-focus-visible:pointer-events-auto'
+                : ''}"
         >
             <span
                 class="font-mono text-[10px] font-bold tracking-widest text-yellow-200"
@@ -517,7 +542,7 @@
     }
 
     .nav-link:hover,
-    :global(.nav-link[aria-current='page']) {
+    :global(.nav-link[data-active='true']) {
         color: rgb(103 232 249);
     }
 
@@ -535,7 +560,7 @@
     }
 
     .nav-link:hover::after,
-    :global(.nav-link[aria-current='page']::after) {
+    :global(.nav-link[data-active='true']::after) {
         transform: scaleX(1);
     }
 

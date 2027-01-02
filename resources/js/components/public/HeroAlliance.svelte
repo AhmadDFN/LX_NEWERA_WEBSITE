@@ -61,8 +61,10 @@
         }
     }
 
+    // Desktop keeps the hero copy visible; the mini card opens the panel.
     function autoOpen() {
         if (
+            !mobile ||
             !campaign ||
             alreadySeen(campaign.id) ||
             document.hidden ||

@@ -85,6 +85,7 @@ jobs:
           "$RUNNER_TEMP/calendar-venv/bin/python" tests/Browser/alliance_hero_qa.py
           "$RUNNER_TEMP/calendar-venv/bin/python" tests/Browser/scrim_builder_qa.py
           "$RUNNER_TEMP/calendar-venv/bin/python" tests/Browser/lobby_qa.py
+          "$RUNNER_TEMP/calendar-venv/bin/python" tests/Browser/public_pages_qa.py
           # This script counts every player and media item, so it starts from the first seed alone.
           cp "$RUNNER_TEMP/lx-calendar-qa-start.sqlite" "$DB_DATABASE"
           "$RUNNER_TEMP/calendar-venv/bin/python" tests/Browser/roster_media_qa.py
@@ -100,5 +101,6 @@ jobs:
             ${{ runner.temp }}/lx-scrim-browser/
             ${{ runner.temp }}/lx-lobby-browser/
             ${{ runner.temp }}/lx-roster-media-browser/
+            ${{ runner.temp }}/lx-public-browser/
           if-no-files-found: ignore
           retention-days: 7
