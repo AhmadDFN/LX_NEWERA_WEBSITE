@@ -2,17 +2,22 @@
     import { onMount, untrack } from 'svelte';
     import type { Draft, Pick } from '@/lib/draft';
     import type { DropFilm, Playing } from '@/lib/drop/film';
+    import type { DraftSound } from '@/lib/drop/sound';
 
     let {
         draft,
         lite,
         idle,
+        full,
+        sound,
         onslow,
         onfail,
     }: {
         draft: Draft;
         lite: boolean;
         idle: string;
+        full: boolean;
+        sound: DraftSound;
         onslow: (lite: boolean) => void;
         onfail: () => void;
     } = $props();
@@ -54,6 +59,7 @@
                 lite,
                 aspect: box.clientWidth / box.clientHeight,
                 onphase: (text) => (phase = text),
+                onsound: (cue, seconds) => sound.play(cue, seconds),
                 onslow,
                 onlost: onfail,
             });
@@ -98,7 +104,9 @@
 <div
     bind:this={box}
     data-film={film ? (phase ? 'playing' : 'ready') : 'loading'}
-    class="relative aspect-4/5 max-h-[68svh] w-full overflow-hidden rounded-lg border border-lx-gold/30 bg-lx-canvas sm:aspect-16/10"
+    class="relative w-full overflow-hidden bg-lx-canvas {full
+        ? 'h-full'
+        : 'aspect-4/5 max-h-[68svh] rounded-lg border border-lx-gold/30 sm:aspect-16/10'}"
 >
     <canvas bind:this={canvas} class="block size-full" aria-hidden="true"
     ></canvas>

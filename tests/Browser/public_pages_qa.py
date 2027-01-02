@@ -196,6 +196,17 @@ with sync_playwright() as p:
             page.get_by_role("button", name="Lewati").click()
             expect(page.get_by_text(f"Sisa {38 - left} pemain")).to_be_visible()
         page.get_by_role("button", name="Campur").click()
+        # Full screen keeps its own controls, and its last button leads back to the page.
+        page.get_by_role("button", name="Layar penuh", exact=True).click()
+        expect(page.locator("[data-full=true]")).to_be_visible()
+        expect(page.get_by_role("button", name="Putar", exact=True)).to_be_in_viewport()
+        sound = page.get_by_role("button", name="Suara animasi")
+        expect(sound).to_have_attribute("aria-pressed", "true")
+        sound.click()
+        expect(sound).to_have_attribute("aria-pressed", "false")
+        shot(page, f"draft-{width}-full")
+        page.get_by_role("button", name="Keluar dari layar penuh").click()
+        expect(page.locator("[data-full=false]")).to_be_visible()
         # One wave is one player for each of the ten teams.
         page.get_by_role("button", name="Putar semua").click()
         page.get_by_role("button", name="Berhenti").click()

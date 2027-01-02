@@ -1,6 +1,10 @@
 <script lang="ts">
     import { gsap } from 'gsap';
-    import { onDestroy, tick } from 'svelte';
+    import Maximize from 'lucide-svelte/icons/maximize';
+    import Minimize from 'lucide-svelte/icons/minimize';
+    import Volume2 from 'lucide-svelte/icons/volume-2';
+    import VolumeX from 'lucide-svelte/icons/volume-x';
+    import { onDestroy, tick, untrack } from 'svelte';
     import { prefersReducedMotion } from 'svelte/motion';
     import {
         allTeams,
@@ -15,6 +19,7 @@
     import type { DraftSession } from '@/lib/draftSession.svelte';
     import { STYLES } from '@/lib/drop/layout';
     import type { Style } from '@/lib/drop/layout';
+    import { DraftSound } from '@/lib/drop/sound';
     import ConfirmButton from './ConfirmButton.svelte';
     import DropStage from './DropStage.svelte';
     import ReelStage from './ReelStage.svelte';
@@ -22,6 +27,7 @@
 
     const VIEW_KEY = 'lx-draft-view';
     const STYLE_KEY = 'lx-draft-style';
+    const SOUND_KEY = 'lx-draft-sound';
     const styles = { mix: 'Campur', ...STYLES };
     const views = { full: '3D penuh', lite: '3D ringan', flat: 'Tanpa 3D' };
     type View = keyof typeof views;
@@ -32,6 +38,11 @@
     let frame: HTMLElement;
     let view = $state<View>(saved(VIEW_KEY, views, 'full'));
     let style = $state<Style | 'mix'>(saved(STYLE_KEY, styles, 'mix'));
+    let loud = $state(
+        saved<'on' | 'off'>(SOUND_KEY, { on: '', off: '' }, 'on') === 'on',
+    );
+    const sound = new DraftSound(untrack(() => loud));
+    let full = $state(false);
     let shown: Style | undefined;
     let running = $state(false);
     let auto = $state(false);
@@ -53,6 +64,13 @@
     const canDraw = $derived(
         session.reserves.length > 0 &&
             openTeams.some((team) => targetId === null || team.id === targetId),
+    );
+    const finished = $derived(
+        !running &&
+            !auto &&
+            session.draft.players.length > 0 &&
+            !canDraw &&
+            targetId === null,
     );
     const idle = $derived(
         session.last.length === 1
@@ -117,6 +135,57 @@
         session.notice = reason;
     }
 
+    function setSound(on: boolean) {
+        loud = on;
+        sound.on = on;
+        remember(SOUND_KEY, on ? 'on' : 'off');
+    }
+
+    async function openFull() {
+        full = true;
+
+        try {
+            await frame.requestFullscreen({ navigationUI: 'hide' });
+        } catch {
+            // iPhones only give full screen to videos. A popover lies above
+            // the whole page too, below the bars of the browser.
+            try {
+                frame.popover = 'manual';
+                frame.showPopover();
+            } catch {
+                // An older browser: the fixed frame has to do.
+            }
+
+            document.documentElement.style.overflow = 'hidden';
+        }
+    }
+
+    async function closeFull() {
+        if (document.fullscreenElement) {
+            await document.exitFullscreen();
+        }
+
+        leftFull();
+    }
+
+    async function showResult() {
+        await closeFull();
+        ondone();
+    }
+
+    /** Also after the back button or Escape, which close it by themselves. */
+    async function leftFull() {
+        if (!full) {
+            return;
+        }
+
+        full = false;
+        frame.removeAttribute('popover');
+        document.documentElement.style.overflow = '';
+        await tick();
+        frame.scrollIntoView({ block: 'nearest' });
+    }
+
     async function spin() {
         // The result is fixed here; the stage below only shows it.
         const wave = auto && view !== 'flat' && !still;
@@ -147,6 +216,8 @@
                 style: shown,
                 last: !nextPick(after, session.mode),
             });
+        } else {
+            sound.play('lock');
         }
 
         if (gone) {
@@ -170,6 +241,7 @@
     /** On a phone the buttons can push the stage half out of view. */
     function press(all: boolean) {
         auto = all;
+        sound.wake();
         frame.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
         start();
     }
@@ -179,10 +251,15 @@
         pause?.kill();
     }
 
+    function skip() {
+        sound.stop();
+        stage?.finish();
+    }
+
     async function skipToResult() {
         stop();
 
-        stage?.finish();
+        skip();
         await current;
 
         session.update(drawAll(session.draft, session.mode, targetId));
@@ -192,8 +269,28 @@
     onDestroy(() => {
         gone = true;
         pause?.kill();
+        sound.close();
+    });
+    // An effect, because this must not run on the server.
+    $effect(() => () => {
+        document.documentElement.style.overflow = '';
     });
 </script>
+
+<svelte:document
+    onfullscreenchange={() => {
+        if (!document.fullscreenElement) {
+            void leftFull();
+        }
+    }}
+/>
+<svelte:window
+    onkeydown={(event) => {
+        if (full && event.key === 'Escape') {
+            void closeFull();
+        }
+    }}
+/>
 
 <div class="grid items-start gap-5 lg:grid-cols-[1.6fr_1fr]">
     <section class="nx-card min-w-0 p-4 sm:p-5" aria-labelledby="draft-arena">
@@ -244,103 +341,167 @@
                 : 'Setiap nama yang tersisa punya peluang yang sama.'}
         </p>
 
-        <div bind:this={frame} class="mt-4 scroll-mt-20 lg:scroll-mt-32">
-            {#if still || view === 'flat'}
-                <ReelStage
-                    bind:this={stage}
-                    {idle}
-                    highlight={session.last.length === 1}
-                />
-            {:else}
-                <DropStage
-                    bind:this={stage}
-                    draft={session.draft}
-                    lite={view === 'lite'}
-                    {idle}
-                    onslow={(lite) =>
-                        lite
-                            ? stepDown(
-                                  'flat',
-                                  'Gerakan masih tersendat, jadi Arena memakai tampilan tanpa 3D.',
-                              )
-                            : stepDown(
-                                  'lite',
-                                  'Gerakan tersendat, jadi Arena memakai 3D ringan.',
-                              )}
-                    onfail={() =>
-                        stepDown(
-                            'flat',
-                            'Perangkat ini belum bisa menampilkan 3D, jadi Arena memakai tampilan tanpa 3D.',
-                        )}
-                />
-            {/if}
-        </div>
-        <p
-            aria-live="polite"
-            class="mt-3 min-h-6 text-sm wrap-anywhere {last
-                ? 'text-slate-100'
-                : 'text-slate-400'}"
+        <div
+            bind:this={frame}
+            data-full={full}
+            class={full
+                ? 'fixed inset-0 z-100 m-0 flex size-full max-h-none max-w-none flex-col border-0 bg-lx-canvas p-0 text-slate-100'
+                : 'mt-4 scroll-mt-20 lg:scroll-mt-32'}
         >
-            {#if session.last.length > 1}
-                <strong class="text-yellow-200"
-                    >{session.last.length} pemain</strong
+            <div
+                class="relative {full
+                    ? 'flex min-h-0 grow flex-col justify-center'
+                    : ''}"
+            >
+                {#if still || view === 'flat'}
+                    <ReelStage
+                        bind:this={stage}
+                        {idle}
+                        highlight={session.last.length === 1}
+                        {sound}
+                    />
+                {:else}
+                    <DropStage
+                        bind:this={stage}
+                        draft={session.draft}
+                        lite={view === 'lite'}
+                        {idle}
+                        {full}
+                        {sound}
+                        onslow={(lite) =>
+                            lite
+                                ? stepDown(
+                                      'flat',
+                                      'Gerakan masih tersendat, jadi Arena memakai tampilan tanpa 3D.',
+                                  )
+                                : stepDown(
+                                      'lite',
+                                      'Gerakan tersendat, jadi Arena memakai 3D ringan.',
+                                  )}
+                        onfail={() =>
+                            stepDown(
+                                'flat',
+                                'Perangkat ini belum bisa menampilkan 3D, jadi Arena memakai tampilan tanpa 3D.',
+                            )}
+                    />
+                {/if}
+                <div
+                    class="absolute top-[max(0.5rem,env(safe-area-inset-top))] right-[max(0.5rem,env(safe-area-inset-right))] z-20 flex gap-2"
                 >
-                masuk ke timnya masing-masing.
-            {:else if last}
-                <strong class="text-yellow-200">{last.player.name}</strong>
-                masuk {last.team.name}, {factionOf(last.team.id)}.
-            {/if}
-        </p>
+                    <button
+                        type="button"
+                        class="nx-pill size-11 bg-lx-canvas/70 p-0"
+                        aria-label="Suara animasi"
+                        aria-pressed={loud}
+                        title={loud ? 'Matikan suara' : 'Nyalakan suara'}
+                        onclick={() => setSound(!loud)}
+                    >
+                        {#if loud}<Volume2 class="size-5" />{:else}<VolumeX
+                                class="size-5"
+                            />{/if}
+                    </button>
+                    <button
+                        type="button"
+                        class="nx-pill size-11 bg-lx-canvas/70 p-0"
+                        aria-label={full
+                            ? 'Keluar dari layar penuh'
+                            : 'Layar penuh'}
+                        title={full ? 'Keluar dari layar penuh' : 'Layar penuh'}
+                        onclick={full ? closeFull : openFull}
+                    >
+                        {#if full}<Minimize class="size-5" />{:else}<Maximize
+                                class="size-5"
+                            />{/if}
+                    </button>
+                </div>
+            </div>
+            <div
+                class={full
+                    ? 'px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))]'
+                    : ''}
+            >
+                <p
+                    aria-live="polite"
+                    class="mt-3 min-h-6 text-sm wrap-anywhere {last
+                        ? 'text-slate-100'
+                        : 'text-slate-400'}"
+                >
+                    {#if session.last.length > 1}
+                        <strong class="text-yellow-200"
+                            >{session.last.length} pemain</strong
+                        >
+                        masuk ke timnya masing-masing.
+                    {:else if last}
+                        <strong class="text-yellow-200"
+                            >{last.player.name}</strong
+                        >
+                        masuk {last.team.name}, {factionOf(last.team.id)}.
+                    {/if}
+                </p>
 
-        <div class="mt-3 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-            {#if running}
-                <button
-                    type="button"
-                    class="nx-btn nx-btn-cyan col-span-2 sm:min-w-32"
-                    onclick={() => stage?.finish()}>Lewati</button
-                >
-            {:else}
-                <button
-                    type="button"
-                    class="nx-btn nx-btn-cyan col-span-2 sm:min-w-32"
-                    disabled={!canDraw || auto}
-                    onclick={() => press(false)}>Putar</button
-                >
-            {/if}
-            {#if auto}
-                <button
-                    type="button"
-                    class="nx-btn nx-btn-danger"
-                    onclick={stop}>Berhenti</button
-                >
-            {:else}
-                <button
-                    type="button"
-                    class="nx-btn"
-                    disabled={!canDraw || running}
-                    onclick={() => press(true)}>Putar semua</button
-                >
-            {/if}
-            <button
-                type="button"
-                class="nx-btn"
-                disabled={!canDraw && !running}
-                onclick={skipToResult}>Langsung hasil</button
-            >
-            <button
-                type="button"
-                class="nx-pill"
-                aria-pressed={fast}
-                onclick={() => (fast = !fast)}>Cepat</button
-            >
-            <ConfirmButton
-                label="Ulang dari awal"
-                confirm="Ya, kosongkan tim"
-                disabled={running ||
-                    auto ||
-                    session.reserves.length === session.draft.players.length}
-                onconfirm={() => session.clearSeats()}
-            />
+                <div class="mt-3 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+                    {#if running}
+                        <button
+                            type="button"
+                            class="nx-btn nx-btn-cyan col-span-2 sm:min-w-32"
+                            onclick={skip}>Lewati</button
+                        >
+                    {:else}
+                        <button
+                            type="button"
+                            class="nx-btn nx-btn-cyan col-span-2 sm:min-w-32"
+                            disabled={!canDraw || auto}
+                            onclick={() => press(false)}>Putar</button
+                        >
+                    {/if}
+                    {#if auto}
+                        <button
+                            type="button"
+                            class="nx-btn nx-btn-danger"
+                            onclick={stop}>Berhenti</button
+                        >
+                    {:else}
+                        <button
+                            type="button"
+                            class="nx-btn"
+                            disabled={!canDraw || running}
+                            onclick={() => press(true)}>Putar semua</button
+                        >
+                    {/if}
+                    {#if !full}
+                        <button
+                            type="button"
+                            class="nx-btn"
+                            disabled={!canDraw && !running}
+                            onclick={skipToResult}>Langsung hasil</button
+                        >
+                    {/if}
+                    <button
+                        type="button"
+                        class="nx-pill"
+                        aria-pressed={fast}
+                        onclick={() => (fast = !fast)}>Cepat</button
+                    >
+                    {#if !full}
+                        <ConfirmButton
+                            label="Ulang dari awal"
+                            confirm="Ya, kosongkan tim"
+                            disabled={running ||
+                                auto ||
+                                session.reserves.length ===
+                                    session.draft.players.length}
+                            onconfirm={() => session.clearSeats()}
+                        />
+                    {/if}
+                    {#if full && finished}
+                        <button
+                            type="button"
+                            class="nx-btn nx-btn-gold col-span-2"
+                            onclick={showResult}>Lihat hasil</button
+                        >
+                    {/if}
+                </div>
+            </div>
         </div>
         {#if !still}
             {#if view !== 'flat'}
@@ -377,11 +538,11 @@
                 </div>
             </fieldset>
         {/if}
-        {#if !running && !auto && session.draft.players.length && !canDraw && targetId === null}
+        {#if finished && !full}
             <button
                 type="button"
                 class="nx-btn nx-btn-gold mt-5 w-full sm:w-auto"
-                onclick={ondone}>Lihat hasil</button
+                onclick={showResult}>Lihat hasil</button
             >
         {/if}
     </section>
