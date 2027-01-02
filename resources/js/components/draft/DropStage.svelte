@@ -107,7 +107,9 @@
         const size = new ResizeObserver(() =>
             film?.resize(box.clientWidth, box.clientHeight),
         );
-        const sight = new IntersectionObserver(([entry]) => {
+        const sight = new IntersectionObserver((entries) => {
+            // A slow device reports several changes at once; the last one holds.
+            const entry = entries[entries.length - 1];
             visible = entry.isIntersecting;
 
             if (film) {

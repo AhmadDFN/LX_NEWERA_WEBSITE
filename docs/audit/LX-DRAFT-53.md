@@ -32,6 +32,8 @@ ESLint, Prettier, dan tipe bersih. Tes frontend 38/38. `draft_film.py` lulus 5/5
 
 Beban puncak per frame sesudah fase F: Radar 1 pemain 70 draw call, Roda 10 pemain 118, Kartu 24 pemain di layar 390 px 116. Segitiga paling banyak sekitar 58 ribu. FPS perangkat belum diukur.
 
+Layar gelap yang muncul sekali pada film 10 pemain berasal dari `DropStage`: saat perangkat lambat melaporkan dua perubahan posisi sekaligus, yang dipakai justru laporan lama, sehingga film tidak digambar. Sekarang laporan terakhir yang dipakai. Diuji dengan laporan ganda buatan: gelap sebelum perbaikan, normal sesudahnya.
+
 ## Masih terbuka
 
 1. Uji di HP Android dan iPhone: kelancaran, suara, rotasi, panas.
