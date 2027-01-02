@@ -39,7 +39,7 @@
         select.value = '';
 
         if (player && team) {
-            session.seat(player, team);
+            session.seat([{ player, team, candidates: [] }]);
         }
     }
 

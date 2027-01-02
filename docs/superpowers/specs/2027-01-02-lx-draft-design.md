@@ -2,7 +2,7 @@
 
 Memindahkan Team Randomizer dari Google Sites ke situs LX NEWERA sebagai halaman publik 3D.
 
-- **Status:** konsep **Film operasi** dipilih pada 2 Januari 2027. Tahap 1 dikerjakan di `staging`.
+- **Status:** konsep **Film operasi** dipilih pada 2 Januari 2027. Tahap 1 selesai di `staging`. Tahap 2 disetujui dan sebagian kodenya ada di `feat/lx-draft-tahap-2`; lihat [rencana tahap 2](../plans/2027-01-02-lx-draft-tahap-2.md).
 - **Disusun:** 2 Januari 2027, dari halaman asli dan kode `staging` (`be2253b`)
 - **Sketsa:** disimpan di luar repo
 

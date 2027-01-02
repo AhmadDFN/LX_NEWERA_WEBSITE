@@ -27,6 +27,7 @@
     let pause: gsap.core.Tween | undefined;
     let pending: Pick | null = null;
 
+    const last = $derived(session.last.at(0));
     const targetId = $derived(target === '' ? null : Number(target));
     const openTeams = $derived(
         session.teams.filter(
@@ -53,7 +54,7 @@
         }
 
         running = true;
-        session.last = null;
+        session.last = [];
 
         if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
             settle();
@@ -94,7 +95,7 @@
             return;
         }
 
-        session.seat(pending.player, pending.team);
+        session.seat([pending]);
         pending = null;
 
         if (auto && canDraw) {
@@ -122,7 +123,7 @@
         }
 
         session.update(drawAll(session.draft, session.mode, targetId));
-        session.last = null;
+        session.last = [];
         reel = [];
     }
 
@@ -200,11 +201,11 @@
             {:else}
                 <div class="grid h-full place-items-center px-4 text-center">
                     <p
-                        class="truncate max-w-full text-2xl font-black {session.last
+                        class="truncate max-w-full text-2xl font-black {last
                             ? 'text-yellow-200'
                             : 'text-slate-300'}"
                     >
-                        {session.last?.player.name ??
+                        {last?.player.name ??
                             (session.draft.players.length === 0
                                 ? 'Belum ada pemain'
                                 : session.reserves.length === 0
@@ -218,17 +219,13 @@
         </div>
         <p
             aria-live="polite"
-            class="mt-3 min-h-6 text-sm wrap-anywhere {session.last
+            class="mt-3 min-h-6 text-sm wrap-anywhere {last
                 ? 'text-slate-100'
                 : 'text-slate-400'}"
         >
-            {#if session.last}
-                <strong class="text-yellow-200"
-                    >{session.last.player.name}</strong
-                >
-                masuk {session.last.team.name}, {factionOf(
-                    session.last.team.id,
-                )}.
+            {#if last}
+                <strong class="text-yellow-200">{last.player.name}</strong>
+                masuk {last.team.name}, {factionOf(last.team.id)}.
             {/if}
         </p>
 

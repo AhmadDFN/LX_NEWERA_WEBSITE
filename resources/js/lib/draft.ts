@@ -198,21 +198,62 @@ function pickOne<T>(items: T[], source: Source) {
     return items[randomIndex(items.length, source)];
 }
 
-export function drawAll(
+/** Every pick until players or seats run out, in the order they are drawn. */
+function drawPicks(
+    draft: Draft,
+    mode: Mode,
+    targetId: number | null,
+    source: Source,
+): Pick[] {
+    const working = { ...draft, seats: { ...draft.seats } };
+    const picks: Pick[] = [];
+    let pick = nextPick(working, mode, targetId, source);
+
+    while (pick) {
+        picks.push(pick);
+        working.seats[pick.player.id] = pick.team.id;
+        pick = nextPick(working, mode, targetId, source);
+    }
+
+    return picks;
+}
+
+export const seatPicks = (draft: Draft, picks: Pick[]): Draft => ({
+    ...draft,
+    seats: {
+        ...draft.seats,
+        ...Object.fromEntries(
+            picks.map(({ player, team }) => [player.id, team.id]),
+        ),
+    },
+});
+
+export const drawAll = (
     draft: Draft,
     mode: Mode,
     targetId: number | null = null,
     source: Source = secureSource,
-): Draft {
-    const result = { ...draft, seats: { ...draft.seats } };
-    let pick = nextPick(result, mode, targetId, source);
+) => seatPicks(draft, drawPicks(draft, mode, targetId, source));
 
-    while (pick) {
-        result.seats[pick.player.id] = pick.team.id;
-        pick = nextPick(result, mode, targetId, source);
+/**
+ * One player for each open team. The wave is taken from a full draw, so a
+ * draft played in waves is as fair as one that is drawn at once.
+ */
+export function nextWave(
+    draft: Draft,
+    mode: Mode,
+    targetId: number | null = null,
+    source: Source = secureSource,
+): Pick[] {
+    const first = new Map<number, Pick>();
+
+    for (const pick of drawPicks(draft, mode, targetId, source)) {
+        if (!first.has(pick.team.id)) {
+            first.set(pick.team.id, pick);
+        }
     }
 
-    return result;
+    return [...first.values()];
 }
 
 /** Drops seats and leaders that no longer fit after a team or player change. */

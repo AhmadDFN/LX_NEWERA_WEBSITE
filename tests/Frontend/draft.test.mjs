@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-    allTeams, draftText, drawAll, emptyDraft, nextPick, parseNames, randomIndex,
-    reserves, restoreDraft, seated, swapSeats, tidy,
+    allTeams, draftText, drawAll, emptyDraft, nextPick, nextWave, parseNames, randomIndex,
+    reserves, restoreDraft, seated, seatPicks, swapSeats, tidy,
 } from '../../resources/js/lib/draft.ts';
+import { padLayout } from '../../resources/js/lib/drop/layout.ts';
 
 const withPlayers = (total, pros) => ({
     ...emptyDraft(),
@@ -142,4 +143,56 @@ test('copied text lists leaders, Pro marks on request, and reserves', () => {
     assert.match(text, /Tim A: Contoh 1 \(Leader\) \(Pro\), Contoh 2/);
     assert.match(text, /Cadangan: Contoh 3/);
     assert.doesNotMatch(draftText(draft, false, ''), /\(Pro\)/);
+});
+
+test('a wave holds one player for each open team and never repeats a name', () => {
+    for (const [total, pros] of [[40, 10], [19, 6], [55, 23], [3, 1]]) {
+        let draft = withPlayers(total, pros);
+        let waves = 0;
+
+        for (let wave = nextWave(draft, 'balanced'); wave.length; wave = nextWave(draft, 'balanced')) {
+            assert.equal(new Set(wave.map((p) => p.team.id)).size, wave.length);
+            assert.equal(new Set(wave.map((p) => p.player.id)).size, wave.length);
+            draft = seatPicks(draft, wave);
+            waves++;
+            assert.ok(spread(factionCount(draft, (p) => p.pro)) <= 1);
+        }
+
+        assert.equal(Object.keys(draft.seats).length, Math.min(total, 40));
+        assert.ok(allTeams(draft).every((t) => seated(draft, t.id).length <= t.slots));
+        assert.ok(allTeams(draft).every((t) => Math.abs(seated(draft, t.id).filter((p) => p.pro).length - pros / 10) < 1));
+        assert.equal(waves, Math.ceil(Math.min(total, 40) / 10));
+    }
+});
+
+test('waves give every player the same chance in full random mode', () => {
+    const counts = Array(12).fill(0);
+    const draft = { ...withPlayers(12, 4), factions: [{ id: 1, name: 'F', teams: [{ id: 1, name: 'A', slots: 2 }, { id: 2, name: 'B', slots: 3 }] }] };
+
+    for (let i = 0; i < 6000; i++) {
+        const first = seatPicks(draft, nextWave(draft, 'random'));
+        const second = seatPicks(first, nextWave(first, 'random'));
+        Object.keys(second.seats).forEach((id) => counts[id - 1]++);
+    }
+
+    assertEven(counts, 60);
+});
+
+test('a wave respects the chosen team', () => {
+    const wave = nextWave(withPlayers(12, 2), 'balanced', 4);
+    assert.deepEqual(wave.map((p) => p.team.id), [4]);
+});
+
+test('landing pads never overlap, for the default and the largest draft', () => {
+    const large = { ...emptyDraft(), factions: [1, 2, 3, 4].map((f) => ({ id: f, name: `F${f}`, teams: Array.from({ length: 12 }, (_, i) => ({ id: f * 100 + i, name: 'T', slots: 20 })) })) };
+
+    for (const draft of [emptyDraft(), large]) {
+        for (const columns of [3, 6]) {
+            const pads = padLayout(draft, columns);
+            assert.equal(pads.length, allTeams(draft).length);
+            pads.forEach((a, i) => pads.slice(i + 1).forEach((b) => assert.ok(Math.hypot(a.x - b.x, a.z - b.z) >= 7)));
+        }
+    }
+
+    assert.deepEqual(padLayout({ ...emptyDraft(), factions: [] }, 3), []);
 });
