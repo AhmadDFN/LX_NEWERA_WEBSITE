@@ -274,6 +274,21 @@ function cardTexture(text: string | null, gold: boolean, font: string) {
     context.fillStyle = fill;
     context.fillRect(0, 0, 288, 384);
     context.strokeStyle = main;
+    const foil = context.createLinearGradient(0, 0, 288, 160);
+    foil.addColorStop(0, 'rgba(255,255,255,0)');
+    foil.addColorStop(0.36, 'rgba(255,255,255,0.12)');
+    foil.addColorStop(0.37, 'rgba(255,255,255,0.025)');
+    foil.addColorStop(0.8, 'rgba(255,255,255,0)');
+    context.fillStyle = foil;
+    context.fillRect(6, 6, 276, 372);
+    context.fillStyle = main;
+
+    for (const x of [6, 250]) {
+for (const y of [6, 370]) {
+context.fillRect(x, y, 32, 8);
+}
+}
+
     context.lineWidth = 4;
     context.strokeRect(6, 6, 276, 372);
     context.globalAlpha = 0.35;
@@ -426,6 +441,24 @@ function cardRow(stage: Stage, timeline: gsap.core.Timeline, picks: Pick[]) {
     const move = { scroll: 0, out: 0, drop: 0, way: 0 };
     const distance = fit(CARD.width * 2.5, CARD.height * 1.9, stage.aspect);
     const stop = 2.55;
+
+    if (!stage.lite) {
+        const glint = new Mesh(
+            new PlaneGeometry(CARD.width - 0.15, 0.045),
+            flat('#fff6c7', 0.8),
+        );
+        glint.position.set(0, 1.68, 0.09);
+        glint.visible = false;
+        drawn.group.add(glint);
+        timeline
+            .set(glint, { visible: true }, stop + 0.43)
+            .to(
+                glint.position,
+                { y: -1.68, duration: 0.49, ease: 'sine.inOut' },
+                stop + 0.43,
+            )
+            .set(glint, { visible: false }, stop + 0.92);
+    }
 
     let passed = 0;
     const place = () => {
@@ -742,7 +775,7 @@ function wheel(stage: Stage, timeline: gsap.core.Timeline, picks: Pick[]) {
     );
     const hub = new Mesh(
         new CylinderGeometry(0.9, 1.1, 0.5, 6),
-        steel('#d4af37'),
+        flat('#f6c765'),
     );
     hub.rotation.x = Math.PI / 2;
     hub.position.z = 0.25;
@@ -757,7 +790,7 @@ function wheel(stage: Stage, timeline: gsap.core.Timeline, picks: Pick[]) {
 
     const lamps = Array.from({ length: 24 }, (_, index) => {
         const lamp = new Mesh(
-            new BoxGeometry(0.06, 0.32, 0.06),
+            new BoxGeometry(0.09, 0.27, 0.06),
             flat(index % 2 ? '#fff7d6' : '#22d3ee'),
         );
         const angle = (index / 24) * Math.PI * 2;
@@ -771,7 +804,7 @@ function wheel(stage: Stage, timeline: gsap.core.Timeline, picks: Pick[]) {
 
         return lamp;
     });
-    const pointer = new Mesh(new ConeGeometry(0.42, 1.2, 4), flat('#ffce64'));
+    const pointer = new Mesh(new ConeGeometry(0.34, 0.96, 4), flat('#ffce64'));
     pointer.rotation.z = Math.PI / 2;
     pointer.position.set(ROOM.x + R + 0.55, ROOM.y, ROOM.z + 0.5);
     pointer.visible = single;
@@ -788,6 +821,12 @@ function wheel(stage: Stage, timeline: gsap.core.Timeline, picks: Pick[]) {
         Math.PI * 2 * 6 -
         winner * slice +
         (single ? (Math.random() - 0.5) * slice * 0.6 : 0);
+    // Orient labels for the final camera without flipping during the spin.
+    sectors.forEach(({ plate }, index) => {
+        if (Math.cos(index * slice + end) < 0) {
+plate.rotation.z += Math.PI;
+}
+    });
     const distance = fit(R * 2 + 2.6, R * 2 + 3.2, stage.aspect);
     const view = { way: 0, near: 0 };
     const stop = 3;
@@ -808,6 +847,7 @@ function wheel(stage: Stage, timeline: gsap.core.Timeline, picks: Pick[]) {
                     // A little lower, so the status line stays clear of the rim.
                     look.set(ROOM.x + view.near * 2.3, ROOM.y - 0.5, ROOM.z);
                     // The pointer clicks over each edge, and the lamps chase.
+                    badge.rotation.z = -disc.rotation.z;
                     const edge = disc.rotation.z / slice + 0.5;
 
                     if (Math.floor(edge) !== passed) {
