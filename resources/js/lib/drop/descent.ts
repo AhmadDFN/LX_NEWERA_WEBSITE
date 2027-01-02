@@ -55,7 +55,7 @@ export function descent(
         placed.set(pick.team.id, order + 1);
         const actor = operator(
             factionColor(team.pad.faction),
-            single && !stage.lite,
+            !stage.lite && picks.length <= 10,
         );
         actor.group.visible = false;
         const name = label(pick.player.name, GOLD, stage.font);
@@ -361,6 +361,24 @@ export function descent(
         const touch = landing + (single ? 0 : (index / actors.length) * 0.4);
         const tint = factionColor(team.pad.faction);
 
+        const spine = actor.body.getObjectByName('chest');
+        if (spine) {
+            timeline
+                .to(spine.rotation, { x: 0.26, z: 0.1, duration: 0.48 }, leave)
+                .to(
+                    spine.rotation,
+                    { x: 0.05, z: 0, duration: 0.36 },
+                    touch - 0.42,
+                )
+                .to(spine.rotation, { x: 0.54, duration: 0.14 }, touch)
+                .to(spine.rotation, { x: 0, duration: 0.47 }, touch + 0.14);
+            for (const suffix of ['L', 'R']) {
+                const elbow = actor.body.getObjectByName('elbow' + suffix)!;
+                timeline
+                    .to(elbow.rotation, { x: -0.72, duration: 0.45 }, leave)
+                    .to(elbow.rotation, { x: -0.25, duration: 0.42 }, touch);
+            }
+        }
         // Spread on exit, draw in to brake, absorb contact with both knees.
         for (const { arm, thigh, calf, side } of actor.limbs) {
             const spread = single ? 1.36 : 0.38;
@@ -398,12 +416,12 @@ export function descent(
         }
 
         if (single) {
-timeline.to(
+            timeline.to(
                 group.rotation,
                 { y: 0, duration: home - landing, ease: 'sine.inOut' },
                 touch,
             );
-}
+        }
 
         timeline
             .to(actor.body.position, { y: -0.24, duration: 0.12 }, touch)

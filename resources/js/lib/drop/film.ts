@@ -14,6 +14,7 @@ import {
     Points,
     PerspectiveCamera,
     Scene,
+    SkinnedMesh,
     Sprite,
     SpriteMaterial,
     Vector3,
@@ -555,6 +556,7 @@ function release(root: Object3D, keep?: Texture) {
             return;
         }
 
+        if (item instanceof SkinnedMesh) item.skeleton.dispose();
         if (!(item instanceof Sprite)) {
             item.geometry.dispose();
         }

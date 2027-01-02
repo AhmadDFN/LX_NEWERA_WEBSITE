@@ -21,6 +21,8 @@ import {
     SRGBColorSpace,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { GOLD } from './stage';
 
 const metal = (color: string) =>
@@ -208,8 +210,41 @@ export const operatorShape = () =>
     ]);
 export const insignia = () => block(0.58, 0.15, 0.43, 0, 1.22, 0);
 
+let source: Group | undefined;
+export async function preloadOperator() {
+    if (source) return;
+    try {
+        const model = await new GLTFLoader().loadAsync(
+            new URL('./vanguard.glb', import.meta.url).href,
+        );
+        source = model.scene;
+    } catch {
+        /* Keep the articulated low-cost rig on failed asset loads. */
+    }
+}
+
+function rig() {
+    if (!source) return;
+    const body = clone(source);
+    const limbs = sides.map((side) => {
+        const suffix = side < 0 ? 'L' : 'R';
+        return {
+            side,
+            arm: body.getObjectByName('arm' + suffix)!,
+            thigh: body.getObjectByName('thigh' + suffix)!,
+            calf: body.getObjectByName('shin' + suffix)!,
+        };
+    });
+    return { body, limbs };
+}
 export function operator(color: string, detailed: boolean) {
     const group = new Group();
+    const model = detailed ? rig() : undefined;
+    const { body, limbs } = model ?? lightOperator(color);
+    group.add(body);
+    return { ...thrusters(group, color), body, limbs };
+}
+function lightOperator(color: string) {
     const body = new Group();
     const suit = metal('#30465c');
     const armour = metal('#8ca4b9');
@@ -275,23 +310,9 @@ export function operator(color: string, detailed: boolean) {
         ),
     );
 
-    if (detailed) {
-body.add(
-            new Mesh(
-                mergeGeometries(
-                    sides.flatMap((side) => [
-                        block(0.065, 0.42, 0.05, side * 0.16, 1.21, 0.21),
-                        block(0.155, 0.18, 0.11, side * 0.125, 1.02, 0.23),
-                        block(0.065, 0.18, 0.14, side * 0.18, 1.6, 0),
-                        block(0.19, 0.12, 0.21, side * 0.14, 0.6, 0.04),
-                    ]),
-                ),
-                metal('#172536'),
-            ),
-        );
+    return { body, limbs };
 }
-
-    group.add(body);
+function thrusters(group: Group, color: string) {
     const flame = new Mesh(
         new CylinderGeometry(0.05, 0.3, 5, 10, 1, true),
         new MeshBasicMaterial({
@@ -321,7 +342,7 @@ body.add(
     jets.visible = false;
     group.add(flame, jets);
 
-    return { group, body, limbs, flame, jets };
+    return { group, flame, jets };
 }
 
 /** An invented cargo plane. The nose points to -z and the ramp is at the back. */
