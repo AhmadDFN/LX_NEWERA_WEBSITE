@@ -11,10 +11,33 @@ Dilihat di Chromium dengan WebGL perangkat lunak. Nilai auditor 6,5 dari target 
 | Fase | Isi | Status |
 | --- | --- | --- |
 | A | Roda tanpa layar kosong. Nama panjang dibungkus atau dipotong di tengah. Papan penutup di atas papan tim. Teks film berbahasa Indonesia tanpa nomor versi. Hasil undian tetap berlaku bila pengguna pindah langkah atau memuat ulang halaman. ESLint dan Prettier bersih. | Selesai |
-| B | Gerak lari, terjun, mendarat, dan diam | Berikutnya |
-| C | Adegan banyak pemain | Terbuka |
-| D | Detail karakter, warna fraksi, palka | Terbuka |
-| E | Durasi, tes akhir | Terbuka |
+| B | Kerangka baru dengan tulang kaki dan kulit yang menyatu di siku, lutut, dan pinggang. Telapak terkunci ke ramp lewat `gait.ts`. Pendaratan satu lutut, lalu berdiri dan menoleh. Percikan rendah dan melebar. | Selesai |
+| C | Skuad keluar berpasangan, sampai 10 pemain berlari, lalu terbang dalam formasi. Kamera mundur mengikuti rasio layar. Gelombang lebih besar memakai sosok statis untuk sisanya. | Selesai |
+| D | Warna fraksi di bahu dan helm, sisi luar palka, lampu palka kecil, warna baju lebih terang. | Selesai |
+| E | Intro dan jeda dipendekkan, tes akhir, catatan ini. | Selesai |
+
+Film pertama satu pemain: Radar 12,3 detik (sebelumnya 13), Roda 13,8 (14,8). Film berikutnya sekitar 0,8 detik lebih pendek.
+
+## Berkas
+
+- `gait.ts`: hitungan kaki dan langkah, tanpa Three.js. Diuji `tests/Frontend/draft-gait.test.mjs`.
+- `pose.ts`: `run()` dan `kneel()` menggerakkan tulang. Hanya menampilkan, tidak memilih pemain.
+- `descent.ts`: urutan pesawat, lari, terjun, mendarat. `EDGE` dan `floorAt` mengikuti ukuran ramp di `world.ts`. Ubah keduanya bersama.
+- `scripts/lx-operator.mjs` menulis `vanguard.glb`. Ukuran tulang harus sama dengan `LEG` di `gait.ts`.
+
+## Bukti
+
+ESLint, Prettier, dan tipe bersih. Tes frontend 38/38. `draft_film.py` lulus 5/5 dan `public_pages_qa.py` lulus di Chromium lokal dengan WebGL perangkat lunak. Dilihat pada 390, 640, 740, 960, dan 1000 px, juga 3D ringan dan gelombang 24 pemain.
+
+Beban puncak per frame: 1 pemain 83 draw call, 10 pemain 138, 24 pemain 319. Segitiga paling banyak sekitar 79 ribu. FPS perangkat belum diukur.
+
+## Masih terbuka
+
+1. Uji di HP Android dan iPhone: kelancaran, suara, rotasi, panas.
+2. `public/lx-build` belum dibangun ulang. Lakukan sesudah commit source, sebelum PR ke staging: build rilis, `hostinger-assets.mjs stamp` dan `verify`, lalu commit terpisah.
+3. `tests/Frontend` tidak dijalankan oleh workflow CI mana pun. Jalankan `node --test tests/Frontend/*.test.mjs` sendiri.
+4. Kandidat menuju 9/10 sesudah umpan balik owner: bentuk karakter lebih halus, sosok statis pada gelombang besar, dan variasi gerak mendarat.
+5. Merge, deploy, dan rilis menunggu persetujuan owner. Rollback manual di `deploy-production.yml` membuat ID transaksi baru, sedangkan `remote_deploy.sh` mencari cadangan dengan ID lama. Perbaiki sebelum rilis.
 
 ## Aturan hasil undian
 

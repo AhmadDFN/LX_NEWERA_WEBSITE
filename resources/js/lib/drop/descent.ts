@@ -656,7 +656,14 @@ export function descent(
                 );
         }
 
-        land(stage, timeline, touch, team, puff);
+        land(
+            stage,
+            timeline,
+            touch,
+            team,
+            puff,
+            picks.length > RUNNERS ? 2 : 7,
+        );
         shockwave(
             cast,
             timeline,
@@ -765,6 +772,7 @@ function land(
     at: number,
     { pad, beam }: Team,
     puff: Texture,
+    clouds: number,
 ) {
     const power = (beam.material as ShaderMaterial).uniforms.power;
     timeline
@@ -774,7 +782,9 @@ function land(
         .to(power, { value: 0, duration: 0.9 }, at + 0.5)
         .set(beam, { visible: false }, at + 1.45);
 
-    for (let i = 0; i < (stage.lite ? 3 : 7); i++) {
+    const count = stage.lite ? Math.min(3, clouds) : clouds;
+
+    for (let i = 0; i < count; i++) {
         const dust = new Sprite(
             new SpriteMaterial({
                 map: puff,
@@ -784,7 +794,7 @@ function land(
                 depthWrite: false,
             }),
         );
-        const angle = (i / 7) * Math.PI * 2;
+        const angle = (i / count) * Math.PI * 2;
         dust.position.set(pad.x, 0.8, pad.z);
         stage.cast.add(dust);
         timeline

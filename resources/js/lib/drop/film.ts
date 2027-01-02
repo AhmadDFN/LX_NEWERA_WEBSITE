@@ -351,13 +351,13 @@ export class DropFilm {
             puff: this.#puff,
             teams: this.#pads,
         });
-        const intro = opening ? 0.98 : 0.02;
+        const intro = opening ? 0.78 : 0.02;
         film.call(() => stage.shot('scan'), undefined, intro)
             .add(select, intro)
             // The wheel leaves the stage by itself; the others hold the name.
             .add(
                 drop,
-                intro + select.duration() + (style === 'wheel' ? -0.3 : 0.28),
+                intro + select.duration() + (style === 'wheel' ? -0.3 : 0.05),
             );
 
         if (last) {

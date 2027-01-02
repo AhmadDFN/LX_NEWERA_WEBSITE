@@ -304,9 +304,6 @@ export function operator(color: string, detailed: boolean) {
             accent,
         ),
     );
-    model.chest.add(
-        new Mesh(block(0.2, 0.035, 0.012, 0, 0.34, -0.312), accent),
-    );
     group.add(model.body);
 
     return { ...thrusters(group, color), ...model };
@@ -596,10 +593,41 @@ export function cargoPlane(radar = false) {
         }
     }
 
+    // The outside of the closed hatch faces the camera before it opens.
+    const shell = new MeshStandardMaterial({
+        color: '#4f6579',
+        emissive: '#16232f',
+        roughness: 0.7,
+        metalness: 0.1,
+    });
+    ramp.add(
+        new Mesh(
+            mergeGeometries([
+                block(1.86, 0.05, 2.52, 0, -0.09, 1.3),
+                ...[0.5, 1.02, 1.54, 2.06].map((z) =>
+                    block(1.62, 0.05, 0.07, 0, -0.13, z),
+                ),
+                ...sides.map((side) =>
+                    block(0.09, 0.07, 2.4, side * 0.8, -0.13, 1.3),
+                ),
+            ]),
+            shell,
+        ),
+        new Mesh(
+            mergeGeometries(
+                [-2, -1, 0, 1, 2].map((i) =>
+                    new BoxGeometry(0.12, 0.03, 0.3)
+                        .rotateY(0.6)
+                        .translate(i * 0.3, -0.135, 2.34),
+                ),
+            ),
+            glow('#e0a13c'),
+        ),
+    );
     plane.add(ramp);
 
-    const lamp = new Mesh(new SphereGeometry(0.2, 10, 8), glow('#ef4444'));
-    lamp.position.set(0, 1.85, 5);
+    const lamp = new Mesh(new SphereGeometry(0.085, 10, 8), glow('#ef4444'));
+    lamp.position.set(0, 1.46, 5);
 
     for (const side of sides) {
         const strip = new Mesh(
