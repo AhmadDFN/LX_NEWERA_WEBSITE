@@ -7,7 +7,14 @@
 
 ## Update 2 Januari 2027 WIB
 
-- **LX Draft (pengacak tim publik, `/draft`):** owner memilih konsep Film operasi dan menyetujui tahap 1 (fungsi 2D, tanpa database, tanpa dependency baru). Desain dan tahap berikutnya ada di [spesifikasi](superpowers/specs/2027-01-02-lx-draft-design.md). Tahap 1 sudah di `staging` ([#139](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/pull/139)). Owner menyetujui tahap 2 (Three.js) pada 2 Januari 2027, dan film 3D selesai di `feat/lx-draft-tahap-2` ([rencana dan hasil](superpowers/plans/2027-01-02-lx-draft-tahap-2.md)). Tahap 3, layar penuh, dan suara juga sudah di `staging` ([hasil](superpowers/plans/2027-01-02-lx-draft-tahap-3.md)). Berikutnya tahap 4: [serah terima](01-phases/HANDOFF_2027-01-02_LX_DRAFT.md).
+### LX Draft 4.1 — verifikasi staging dan UJI
+
+[PR #146](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/pull/146) menyatukan impor dan ekspor CSV, poster PNG dan Radar. [PR #147](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/pull/147) masuk ke staging di `5f767d0` sesudah CI 8/8, termasuk [MySQL dan aset Linux](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/actions/runs/53318017791) dan [browser](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/actions/runs/53318017794). Acuan desain ada di [spesifikasi](superpowers/specs/2027-01-02-lx-draft-design.md) dan [rencana 4.1](superpowers/plans/2027-01-02-lx-draft-4-1.md).
+
+- Pengujian lokal meluluskan 36 tes Node dan 436 tes Pest. Tiga tes khusus MySQL dilewati secara lokal. Uji ekspor 200 nama sepanjang 40 karakter dengan BO4 lulus pada enam lebar layar. Lihat [audit animasi](audit/LX-DRAFT-ANIMASI.md).
+- UJI menjalankan `5f767d0`. Verifikasi 97/97 hash aset dan 9/9 skrip Playwright lulus dalam satu putaran, termasuk public_pages dan IMP07 112/112. Data demo dipulihkan dan hash baris INSERT cocok dengan cadangan. Akses publik /draft kembali 200. Tidak ada migrasi, dependency baru, promosi main, atau deploy produksi.
+- Aktifkan Map Draw pada langkah Pemain. Hasil diundi lokal dari 23 nama map publik. BO2 dan BO4 berarti jumlah game tetap. Detonation hanya punya tiga map. Aturan Scrim Builder tetap terpisah. Replay mempertahankan hasil.
+- Verifikasi HP fisik, termasuk suara, rotasi, kinerja GPU dan iPhone, masih terbuka. XLSX belum termasuk. Handoff lama dipertahankan sebagai [riwayat](01-phases/HANDOFF_2027-01-02_LX_DRAFT.md).
 
 **LX-CLEAN-01** dikerjakan Codex atas persetujuan owner. Bukti di bagian ini menggantikan inventaris PR Desember. Belum ada persetujuan deploy produksi.
 
