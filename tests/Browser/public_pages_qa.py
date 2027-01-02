@@ -187,6 +187,47 @@ with sync_playwright() as p:
     assert not any("QA_PRIVATE" in item for item in sent)
     page.context.close()
 
+    # Both spreadsheet variants must produce the same roster before the map draw.
+    for width, sample in [(375, '"Nama,Tipe"\n"A,Pro"\n"B,Normal"'), (390, 'Nama\nA;Pro\nB;Normal')]:
+        page = visit(browser, width, 844, "/draft")
+        page.locator("input[type=file]").set_input_files(
+            {"name": "sheet.csv", "mimeType": "text/csv", "buffer": sample.encode()})
+        page.get_by_role("button", name="Tambahkan 2 pemain").click()
+        expect(page.get_by_text("2 pemain, 1 Pro, 0/40 slot terisi")).to_be_visible()
+        page.get_by_label("Aktifkan Map Draw").check()
+        page.get_by_role("button", name="Lanjut ke Arena").click()
+        page.get_by_role("button", name="Langsung hasil").click()
+        page.get_by_role("button", name="Lanjut ke Map Draw").click()
+        page.get_by_label("Mode permainan").select_option("detonation")
+        page.get_by_role("button", name="BO4").click()
+        expect(page.get_by_role("button", name="Undi semua map")).to_be_disabled()
+        page.get_by_label("Mode permainan").select_option("operation")
+        page.get_by_text("Pool map", exact=False).click()
+        page.get_by_label("Zero Dam").uncheck()
+        page.get_by_role("button", name="Undi satu map").click()
+        page.get_by_role("button", name="Undi sisanya").click()
+        expect(page.get_by_role("dialog")).to_have_count(0)
+        picks = page.evaluate("JSON.parse(localStorage.getItem('lx-draft-maps-v1')).picks")
+        assert len(set(picks)) == 4 and 'Zero Dam' not in picks
+        assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
+        shot(page, f"map-draw-{width}")
+        page.reload(wait_until="networkidle")
+        page.get_by_role("button", name="3. Map Draw").click()
+        for name in picks:
+            expect(page.get_by_role("group", name="Urutan map")).to_contain_text(name)
+        page.get_by_role("button", name="Undi ulang seri").click()
+        expect(page.get_by_text("Riwayat undian (1)")).to_be_visible()
+        page.get_by_role("button", name="Lihat hasil").click()
+        expect(page.get_by_text("Operation · BO4 (4 game tetap)")).to_be_visible()
+        with page.expect_download() as csv:
+            page.get_by_role("button", name="Unduh CSV").click()
+        text = csv.value.path().read_text(encoding="utf-8-sig")
+        assert '"Map 4"' in text and 'Operation · BO4' in text and "Zero Dam" not in text
+        with page.expect_download() as png:
+            page.get_by_role("button", name="Unduh PNG").click()
+        assert png.value.path().read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
+        page.context.close()
+
     browser.close()
 
     # The 3D film, drawn in software. The slowed clocks stand in for a real graphics card
@@ -258,6 +299,35 @@ with sync_playwright() as p:
     page.get_by_role("button", name="Putar", exact=True).click()
     expect(page.get_by_text("Sisa 39 pemain")).to_be_visible()
     page.context.close()
+    browser.close()
+
+    # Keep the compositor on Chromium defaults when exercising the CSS fallback.
+    browser = p.chromium.launch(args=["--enable-unsafe-swiftshader"])
+    for quality, script in [("light", ""), ("full", no_webgl)]:
+        page = visit(browser, 390, 844, "/draft", motion="no-preference", script=script)
+        page.get_by_label("Aktifkan Map Draw").check()
+        page.get_by_role("button", name="3. Map Draw").click()
+        page.get_by_label("Kualitas animasi map").select_option(quality)
+        page.get_by_role("button", name="BO3").click()
+        page.get_by_role("button", name="Undi satu map").click()
+        dialog = page.get_by_role("dialog", name="Film undian map")
+        expect(dialog).to_be_visible()
+        before = page.evaluate("localStorage.getItem('lx-draft-maps-v1')")
+        dialog.get_by_role("button", name="Layar penuh").click()
+        dialog.get_by_role("button", name="Bisukan").click()
+        dialog.get_by_role("button", name="Lewati").click()
+        page.get_by_role("button", name="Putar ulang film").click()
+        expect(dialog).to_be_visible()
+        page.keyboard.press("Escape")
+        expect(dialog).not_to_be_visible()
+        assert before == page.evaluate("localStorage.getItem('lx-draft-maps-v1')")
+        if quality == "full":
+            page.get_by_role("button", name="Undi sisanya").click()
+            expect(dialog.get_by_text("Peta 02 / 03")).to_be_visible(timeout=15000)
+            expect(dialog.get_by_text("Peta 03 / 03")).to_be_visible()
+            expect(dialog).not_to_be_visible(timeout=6000)
+        page.context.close()
+
     browser.close()
 
 assert not errors, errors

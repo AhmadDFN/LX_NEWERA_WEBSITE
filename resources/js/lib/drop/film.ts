@@ -92,6 +92,7 @@ export class DropFilm {
     #lite: boolean;
     #frames: number[] = [];
     #before = 0;
+    #lastDraw = 0;
     #dirty = true;
     /** Set by the page: nothing is drawn while the stage is off screen. */
     visible = true;
@@ -232,11 +233,20 @@ export class DropFilm {
     setLite(lite: boolean) {
         this.#lite = lite;
         this.#frames = [];
-        this.#renderer.setPixelRatio(lite ? 1 : Math.min(devicePixelRatio, 2));
+        this.#resolution(this.#renderer.domElement.clientWidth);
         this.#clouds.children.forEach((cloud, index) => {
             cloud.visible = !lite || index % 4 === 0;
         });
         this.#dirty = true;
+    }
+
+    #resolution(width: number) {
+        const limit = this.#lite ? 1 : width < 640 ? 1.5 : 2;
+        const ratio = Math.min(devicePixelRatio, limit);
+
+        if (ratio !== this.#renderer.getPixelRatio()) {
+            this.#renderer.setPixelRatio(ratio);
+        }
     }
 
     resize(width: number, height: number) {
@@ -244,6 +254,7 @@ export class DropFilm {
             return;
         }
 
+        this.#resolution(width);
         this.#renderer.setSize(width, height, false);
         this.#camera.aspect = width / height;
         this.#camera.updateProjectionMatrix();
@@ -381,6 +392,18 @@ export class DropFilm {
         this.#options.onshot(null);
         this.#clouds.visible = false;
         this.#showTeams();
+        // Keep only the latest labels on the board, even after the final wave.
+        const names = this.#cast.children.filter(
+            (actor) => actor.userData.stays,
+        );
+        this.#cast.remove(...names);
+        this.#clearCast();
+
+        for (const label of names) {
+            label.visible = true;
+        }
+
+        this.#cast.add(...names);
         this.#eye.copy(this.#boardEye);
         this.#look.set(0, 0, 0);
         Object.assign(this.#lens, { fov: FOV, roll: 0, shake: 0 });
@@ -424,10 +447,15 @@ export class DropFilm {
 
         if (this.#timeline) {
             this.#measure(gap);
-        } else if (this.#lite && !this.#dirty) {
+        } else if (
+            !this.#dirty &&
+            (this.#lite || now - this.#lastDraw < 1000 / 15)
+        ) {
+            // Only the slow idle drift needs repainting between draws.
             return;
         }
 
+        this.#lastDraw = now;
         this.#follow?.();
         this.#camera.position.copy(this.#eye);
 
@@ -504,7 +532,7 @@ export class DropFilm {
         );
         this.#timeline?.kill();
         this.#timeline = null;
-        release(this.#scene);
+        release(this.#scene, this.#puff);
         this.#puff.dispose();
         this.#renderer.dispose();
         this.#renderer.forceContextLoss();
@@ -514,6 +542,7 @@ export class DropFilm {
 }
 
 function release(root: Object3D, keep?: Texture) {
+    const maps = new Set<Texture>();
     root.traverse((item) => {
         if (!(
             item instanceof Mesh ||
@@ -532,16 +561,21 @@ function release(root: Object3D, keep?: Texture) {
             item.dispose();
         }
 
-        if (item instanceof Sprite && item.material.map !== keep) {
-            item.material.map?.dispose();
-        }
-
         for (const material of [item.material].flat()) {
-            if (material instanceof MeshBasicMaterial) {
-                material.map?.dispose();
+            if (
+                (material instanceof MeshBasicMaterial ||
+                    material instanceof SpriteMaterial) &&
+                material.map &&
+                material.map !== keep
+            ) {
+                maps.add(material.map);
             }
 
             material.dispose();
         }
     });
+
+    for (const map of maps) {
+        map.dispose();
+    }
 }

@@ -63,6 +63,8 @@ export function previewCsv(
     let first = true;
     let delimiter = ',';
     let whole = false;
+    const separator = (line: string) =>
+        line.replace(/"(?:[^"]|"")*"/g, '').match(/[,;\t]/)?.[0];
 
     for (const [index, line] of lines.entries()) {
         if (!line.replace(/[;,\t]/g, '').trim()) {
@@ -70,17 +72,28 @@ export function previewCsv(
         }
 
         if (first) {
-            const unquoted = line.replace(/"(?:[^"]|"")*"/g, '');
-            delimiter = unquoted.match(/[,;\t]/)?.[0] ?? ',';
+            const explicit = separator(line);
+            whole = /^\s*"nama\s*,\s*tipe"\s*;*\s*$/i.test(line);
+            delimiter = explicit ?? ',';
+
+            // A single-cell heading gives no clue about the sheet's separator.
+            if (!explicit && (whole || /^\s*"?nama"?\s*$/i.test(line))) {
+                for (const data of lines.slice(index + 1)) {
+                    const detected = separator(data);
+
+                    if (detected) {
+                        delimiter = detected;
+                        break;
+                    }
+                }
+            }
         }
 
         let cells = trimmed(fields(line, delimiter));
 
-        // Excel in Indonesia splits on semicolons, so our own template opens
-        // there as one cell and comes back with the whole row in quotes.
-        if (delimiter !== ',' && cells?.length === 1) {
-            whole ||= first && /^nama\s*,\s*tipe$/i.test(cells[0]);
-            cells = whole ? trimmed(fields(cells[0], ',')) : cells;
+        // Excel may save the entire template as one quoted cell per row.
+        if (whole && cells?.length === 1) {
+            cells = trimmed(fields(cells[0], ','));
         }
 
         const name = (cells?.[0] ?? '').replace(/\s+/g, ' ');
@@ -175,7 +188,11 @@ function quote(value: string) {
 
     return '"' + safe.replaceAll('"', '""') + '"';
 }
-export function resultsCsv(draft: Draft, showPro: boolean) {
+export function resultsCsv(
+    draft: Draft,
+    showPro: boolean,
+    summary: string[] = [],
+) {
     const rows = [
         ['Fraksi', 'Tim', 'Nama', 'Leader', ...(showPro ? ['Tipe'] : [])],
     ];
@@ -189,6 +206,20 @@ export function resultsCsv(draft: Draft, showPro: boolean) {
                 p.leader ? 'Ya' : '',
                 ...(showPro ? [p.pro ? 'Pro' : 'Normal'] : []),
             ]);
+        }
+    }
+
+    if (summary.length) {
+        rows[0].push(
+            'Seri',
+            ...summary.slice(1).map((_, i) => 'Map ' + (i + 1)),
+        );
+        const series = summary.map((line, i) =>
+            i === 0 ? line : line.replace(/^\d+\. /, ''),
+        );
+
+        for (const row of rows.slice(1)) {
+            row.push(...series);
         }
     }
 

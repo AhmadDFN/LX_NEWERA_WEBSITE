@@ -497,7 +497,10 @@
                         <button
                             type="button"
                             class="nx-btn nx-btn-gold col-span-2"
-                            onclick={showResult}>Lihat hasil</button
+                            onclick={showResult}
+                            >{session.withMaps
+                                ? 'Lanjut ke Map Draw'
+                                : 'Lihat hasil'}</button
                         >
                     {/if}
                 </div>
@@ -542,7 +545,10 @@
             <button
                 type="button"
                 class="nx-btn nx-btn-gold mt-5 w-full sm:w-auto"
-                onclick={showResult}>Lihat hasil</button
+                onclick={showResult}
+                >{session.withMaps
+                    ? 'Lanjut ke Map Draw'
+                    : 'Lihat hasil'}</button
             >
         {/if}
     </section>

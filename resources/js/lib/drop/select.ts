@@ -465,6 +465,7 @@ function cardRow(stage: Stage, timeline: gsap.core.Timeline, picks: Pick[]) {
             () => {
                 const face = drawn.face.material;
                 face.map = gold;
+                own.dispose();
                 chosen(stage, picks);
             },
             undefined,
@@ -620,15 +621,26 @@ function cardDeal(stage: Stage, timeline: gsap.core.Timeline, picks: Pick[]) {
 
     timeline.call(() => stage.sound('whoosh'), undefined, turn - 0.05);
     timeline.call(() => chosen(stage, picks), undefined, turn + 0.3);
-    burst(cast, timeline, turn + 0.25, [ROOM.x, ROOM.y, ROOM.z + 1], {
-        colors: SPARKS,
-        count: stage.lite ? 50 : 180,
-        reach: distance * 1.3,
-        lift: distance * 0.5,
-        gravity: 9,
-        size: distance * 0.025,
-        seconds: 1.3,
-    });
+
+    // Keep the sparks behind the faces so every row stays readable.
+    for (const side of [-1, 1]) {
+        burst(
+            cast,
+            timeline,
+            turn + (side < 0 ? 0.25 : 0.4),
+            [ROOM.x + (side * columns * gap.x) / 2, ROOM.y, ROOM.z - 1],
+            {
+                colors: SPARKS,
+                count: stage.lite ? 14 : 48,
+                reach: Math.min(distance * 0.55, 8),
+                lift: distance * 0.4,
+                gravity: 9,
+                size: distance * 0.014,
+                seconds: 0.65,
+            },
+        );
+    }
+
     timeline.to({}, { duration: 1.45 }, turn);
 }
 

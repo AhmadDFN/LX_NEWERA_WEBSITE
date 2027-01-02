@@ -5,7 +5,7 @@ const palette = ['#5be7ff', '#ffcd68', '#ad9dff', '#78f4ba', '#bdc8d8'];
 const unit = 496;
 
 // Pack complete teams into the shortest column. Split a large reserve list into cards.
-export function posterLayout(draft: Draft) {
+export function posterLayout(draft: Draft, lines = 0) {
     const cards = groups(draft).flatMap((group) => {
         if (group.players.length <= 20) {
             return [group];
@@ -25,7 +25,7 @@ export function posterLayout(draft: Draft) {
         cards.length,
         draft.players.length > 72 || cards.length > 16 ? 3 : 2,
     );
-    const ends = Array<number>(Math.max(columns, 1)).fill(168);
+    const ends = Array<number>(Math.max(columns, 1)).fill(168 + lines * 34);
     const boxes = cards.map((card) => {
         const column = ends.indexOf(Math.min(...ends));
         const y = ends[column];
@@ -42,8 +42,12 @@ export function posterLayout(draft: Draft) {
     };
 }
 
-export async function renderPng(draft: Draft, showPro: boolean) {
-    const { width, height, boxes } = posterLayout(draft);
+export async function renderPng(
+    draft: Draft,
+    showPro: boolean,
+    summary: string[] = [],
+) {
+    const { width, height, boxes } = posterLayout(draft, summary.length);
     const canvas = document.createElement('canvas');
     const scale = Math.min(
         1.5,
@@ -122,6 +126,18 @@ export async function renderPng(draft: Draft, showPro: boolean) {
         '#b9cadb',
         500,
         true,
+    );
+
+    summary.forEach((line, i) =>
+        label(
+            line,
+            32,
+            178 + i * 34,
+            width - 64,
+            24,
+            i ? '#fff' : '#69e7fb',
+            700,
+        ),
     );
 
     for (const { x, y, h, players, team, index, slots, faction } of boxes) {

@@ -89,3 +89,31 @@ test('CSV protects spreadsheet cells, marks leader and reserves and hides Pro on
     assert.doesNotMatch(csv, /Tipe|Pro|Normal/);
     assert.match(resultsCsv(draft, true), /"Pro"/);
 });
+
+test('quoted single-column templates keep types without adding the heading', () => {
+    const rows = preview('"Nama,Tipe"\n"A,Pro"\n"B,Normal"');
+    assert.deepEqual(
+        rows.map((r) => [r.name, r.pro]),
+        [
+            ['A', true],
+            ['B', false],
+        ],
+    );
+    assert.throws(() => preview('"Nama,Tipe"'), /Belum/);
+});
+test('a name-only heading infers separator from the data outside quotes', () => {
+    for (const sep of [';', '\t', ',']) {
+        const rows = preview(
+            'Nama\n\n"A, B"' + sep + 'Pro\nC' + sep + 'Normal',
+        );
+        assert.deepEqual(
+            rows.map((r) => [r.name, r.pro]),
+            [
+                ['A, B', true],
+                ['C', false],
+            ],
+        );
+    }
+
+    assert.equal(preview('Nama\n"A; B"')[0].name, 'A; B');
+});
