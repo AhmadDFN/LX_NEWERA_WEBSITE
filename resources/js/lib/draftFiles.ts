@@ -41,6 +41,15 @@ function fields(line: string, delimiter: string) {
     return quoted ? null : [...cells, value.trim()];
 }
 
+/** Spreadsheets pad short rows with empty cells at the end. */
+function trimmed(cells: string[] | null) {
+    while (cells && cells.length > 1 && !cells.at(-1)) {
+        cells.pop();
+    }
+
+    return cells;
+}
+
 export function previewCsv(
     text: string,
     players: Player[],
@@ -53,9 +62,10 @@ export function previewCsv(
     const lines = text.replace(/^\uFEFF/, '').split(/\r\n?|\n/);
     let first = true;
     let delimiter = ',';
+    let whole = false;
 
     for (const [index, line] of lines.entries()) {
-        if (!line.trim()) {
+        if (!line.replace(/[;,\t]/g, '').trim()) {
             continue;
         }
 
@@ -64,7 +74,15 @@ export function previewCsv(
             delimiter = unquoted.match(/[,;\t]/)?.[0] ?? ',';
         }
 
-        const cells = fields(line, delimiter);
+        let cells = trimmed(fields(line, delimiter));
+
+        // Excel in Indonesia splits on semicolons, so our own template opens
+        // there as one cell and comes back with the whole row in quotes.
+        if (delimiter !== ',' && cells?.length === 1) {
+            whole ||= first && /^nama\s*,\s*tipe$/i.test(cells[0]);
+            cells = whole ? trimmed(fields(cells[0], ',')) : cells;
+        }
+
         const name = (cells?.[0] ?? '').replace(/\s+/g, ' ');
         const type = cells?.[1]?.toLowerCase() ?? '';
         const header =

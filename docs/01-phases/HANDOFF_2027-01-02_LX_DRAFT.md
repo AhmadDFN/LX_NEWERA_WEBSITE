@@ -1,6 +1,16 @@
 # Serah terima LX NEWERA: LX Draft
 
-Keadaan per 2 Januari 2027, sekitar pukul 19.40 WIB. Tahap 1 sampai 3, layar penuh, dan suara selesai. Semuanya ada di `staging` dan berjalan di situs uji. Owner sudah mencoba dan menyatakan cocok. Berikutnya tahap 4.
+Keadaan per 2 Januari 2027, sekitar pukul 21.45 WIB. Tahap 1 sampai 3, layar penuh, dan suara ada di `staging` dan situs uji.
+
+Tahap 4 dikerjakan di `feat/lx-draft-gabungan`, yang menyatukan PR #144 (CSV dan PNG) dan PR #145 (tampilan Radar baru), ditambah perbaikan:
+
+- Pada Kartu dan Roda, pesawat selalu mulai melintas dari titik yang sama. Sebelumnya arahnya bergantung pada film sebelumnya.
+- Impor CSV menerima kolom kosong di ujung baris, dan templat yang terbuka sebagai satu kolom di Excel berbahasa Indonesia.
+- Nama panjang di PNG dipotong pada spasi, bukan di tengah kata.
+
+Berkas Excel (.xlsx) belum ada dan menunggu keputusan owner. Usulannya `fflate` 0.8.4 (MIT, tanpa dependency turunan, sekitar 6 KB gzip, `npm audit` bersih) dengan pembaca dan penulis XML kecil buatan sendiri, dimuat hanya saat tombolnya ditekan. Uji di HP asli juga masih tersisa; daftarnya ada di [audit animasi](../audit/LX-DRAFT-ANIMASI.md).
+
+> Prompt di bawah ditulis sebelum PR #144 dan #145 dan disimpan sebagai riwayat. Jangan menjalankannya lagi.
 
 ## Prompt untuk agen berikutnya
 

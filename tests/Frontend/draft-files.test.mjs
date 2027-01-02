@@ -22,6 +22,29 @@ test('CSV handles UTF-8, embedded separators, quote escapes and optional Pro', (
     assert.equal(preview('B\tNormal')[0].name, 'B');
     assert.throws(() => preview(template), /Belum/);
 });
+test('CSV from a spreadsheet keeps its players', () => {
+    const read = (text) => preview(text).map((r) => [r.name, r.pro, r.reason]);
+    const expected = [
+        ['Andi', true, ''],
+        ['Budi', false, ''],
+    ];
+    // Empty cells at the end of a row are not extra columns.
+    assert.deepEqual(
+        read('Nama;Tipe;;\nAndi;Pro;;\nBudi;;;\n;;;\n').slice(0, 2),
+        expected,
+    );
+    // The template opened as one column, then filled in either way.
+    assert.deepEqual(read('"Nama,Tipe";\nAndi;Pro\nBudi;\n'), expected);
+    assert.deepEqual(
+        read('"Nama,Tipe";\n"Andi,Pro";\n"Budi,Normal";\n'),
+        expected,
+    );
+    // Without that header a comma stays part of the name.
+    assert.deepEqual(
+        read('Nama;Tipe\n"Andi, B";Pro\n"Budi, C";\n').map((r) => r[0]),
+        ['Andi, B', 'Budi, C'],
+    );
+});
 test('CSV records rejected lines, keeps existing names and respects capacity', () => {
     const players = Array.from({ length: 199 }, (_, id) => ({
         id,

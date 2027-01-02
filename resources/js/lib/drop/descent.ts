@@ -144,13 +144,9 @@ export function descent(
         stage.follow(() => {
             const wide = stage.aspect < 1 ? 1.35 : 1;
 
-            if (radar) {
-                const approach = (46 - plane.position.z) / 44;
-                eye.set(-14 * wide, HEIGHT - 6 + approach * 9, -14 * wide);
-                lens.roll = 0.12 - approach * 0.21;
-            } else {
-                eye.set(-19 * wide, HEIGHT - 6, -24 * wide);
-            }
+            const approach = (46 - plane.position.z) / 44;
+            eye.set(-14 * wide, HEIGHT - 6 + approach * 9, -14 * wide);
+            lens.roll = 0.12 - approach * 0.21;
 
             look.set(0, HEIGHT, plane.position.z - 3);
 
@@ -181,27 +177,19 @@ export function descent(
         0,
     );
 
-    // The plane is reused. Start each Radar pass from the same point, even
-    // after a skip, instead of tweening from the previous flight's endpoint.
-    if (radar) {
-        timeline.fromTo(
-            plane.position,
-            { z: 46 },
-            {
-                z: 2,
-                duration: behind - 0.15,
-                ease: 'none',
-                immediateRender: false,
-            },
-            0.15,
-        );
-    } else {
-        timeline.to(
-            plane.position,
-            { z: 2, duration: behind, ease: 'none' },
-            0.01,
-        );
-    }
+    // The plane is reused. Start each pass from the same point, instead of
+    // tweening from where the previous film left it.
+    timeline.fromTo(
+        plane.position,
+        { z: 46 },
+        {
+            z: 2,
+            duration: behind - 0.15,
+            ease: 'none',
+            immediateRender: false,
+        },
+        0.15,
+    );
 
     timeline.fromTo(
         lens,

@@ -166,7 +166,13 @@ export async function renderPng(draft: Draft, showPro: boolean) {
 
             if (ctx.measureText(p.name).width > available * 1.2) {
                 const chars = Array.from(p.name);
-                const mid = Math.ceil(chars.length / 2);
+                const half = Math.ceil(chars.length / 2);
+                // Break at the space nearest the middle, or through a long word.
+                const mid =
+                    chars
+                        .flatMap((char, at) => (char === ' ' ? [at + 1] : []))
+                        .sort((a, b) => Math.abs(a - half) - Math.abs(b - half))
+                        .find((at) => Math.abs(at - half) < half / 2) ?? half;
                 label(
                     chars.slice(0, mid).join(''),
                     x + 54,
