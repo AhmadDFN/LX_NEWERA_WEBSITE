@@ -21,7 +21,7 @@ import {
     SRGBColorSpace,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { GOLD } from './stage';
 
@@ -224,6 +224,8 @@ let source: Group | undefined;
 export async function preloadOperator() {
     if (source) return;
     try {
+        const { GLTFLoader } =
+            await import('three/addons/loaders/GLTFLoader.js');
         const model = await new GLTFLoader().loadAsync(
             new URL('./vanguard.glb', import.meta.url).href,
         );

@@ -55,7 +55,7 @@ export function descent(
         placed.set(pick.team.id, order + 1);
         const actor = operator(
             factionColor(team.pad.faction),
-            !stage.lite && picks.length <= 10,
+            !stage.lite && (index === 0 || picks.length <= 10),
         );
         actor.group.visible = false;
         const name = label(pick.player.name, GOLD, stage.font);
@@ -484,7 +484,7 @@ export function descent(
                 touch + 0.12,
             );
 
-        if (!stage.lite) {
+        if (!stage.lite && picks.length <= 10) {
             const shadow = new Mesh(
                 new PlaneGeometry(2.4, 2.4),
                 new MeshBasicMaterial({

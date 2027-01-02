@@ -33,6 +33,12 @@ async ([style,count,lite,skip])=>{
         draft,lite,idle:'',full:false,sound:{play(){}},onslow(){},onfail(){errors.push('WebGL failed')}
     }});
     await new Promise(resolve=>requestAnimationFrame(resolve));
+    if(!lite){
+        const {preloadOperator,operator}=await import('/resources/js/lib/drop/world.ts');
+        await preloadOperator();
+        const rig=operator('#abcdef',true);
+        if(!rig.body.getObjectByName('chest')?.isBone)errors.push('Missing GLB skeleton');
+    }
     const observer=new MutationObserver(()=>{
         const el=document.querySelector('[data-shot]');
         if(!el || shots.at(-1)===el.dataset.shot)return;
@@ -58,7 +64,7 @@ try:
         page.on('pageerror',lambda e: problems.append(str(e)))
         page.on('console',lambda m: problems.append(m.text) if m.type=='error' else None)
         page.goto(url+'probe')
-        for case in [('radar',1,False,False),('cards',10,True,False),('wheel',1,False,False),('radar',1,True,True)]:
+        for case in [('radar',1,False,False),('cards',10,True,False),('cards',10,False,False),('wheel',1,False,False),('radar',1,True,True)]:
             page.set_viewport_size(dict(width=390 if case[2] else 960,height=560))
             result=page.evaluate(RUN,case)
             print(case,result,problems,flush=True)

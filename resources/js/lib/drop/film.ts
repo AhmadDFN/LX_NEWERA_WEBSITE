@@ -237,16 +237,25 @@ export class DropFilm {
     setLite(lite: boolean) {
         this.#lite = lite;
         this.#frames = [];
-        this.#resolution(this.#renderer.domElement.clientWidth);
+        this.#resolution(
+            this.#renderer.domElement.clientWidth,
+            this.#renderer.domElement.clientHeight,
+        );
         this.#clouds.children.forEach((cloud, index) => {
-            cloud.visible = !lite || index % 4 === 0;
+            cloud.visible = lite ? index % 5 === 0 : index % 3 !== 0;
         });
         this.#dirty = true;
     }
 
-    #resolution(width: number) {
+    #resolution(width: number, height: number) {
         const limit = this.#lite ? 1 : width < 640 ? 1.5 : 2;
-        const ratio = Math.min(devicePixelRatio, limit);
+        // Limit fill rate on high-DPI devices, including landscape tablets.
+        const budget = this.#lite ? 820000 : 2100000;
+        const ratio = Math.min(
+            devicePixelRatio,
+            limit,
+            Math.sqrt(budget / Math.max(1, width * height)),
+        );
 
         if (ratio !== this.#renderer.getPixelRatio()) {
             this.#renderer.setPixelRatio(ratio);
@@ -258,7 +267,7 @@ export class DropFilm {
             return;
         }
 
-        this.#resolution(width);
+        this.#resolution(width, height);
         this.#renderer.setSize(width, height, false);
         this.#camera.aspect = width / height;
         this.#camera.updateProjectionMatrix();
