@@ -73,6 +73,7 @@ export function terrain(flat: number, segments: number) {
     return new Mesh(
         geometry,
         new ShaderMaterial({
+            uniforms: { airborne: { value: 0 } },
             vertexShader: `
                 varying vec3 vPlace;
                 varying vec3 vNormal2;
@@ -88,6 +89,7 @@ export function terrain(flat: number, segments: number) {
                 varying vec3 vPlace;
                 varying vec3 vNormal2;
                 varying float vDepth;
+                uniform float airborne;
                 float line(float value) {
                     float width = max(fwidth(value), 0.0001);
                     return 1.0 - min(abs(fract(value - 0.5) - 0.5) / width, 1.0);
@@ -101,6 +103,14 @@ export function terrain(flat: number, segments: number) {
                     float grid = max(line(vPlace.x / 5.0), line(vPlace.z / 5.0));
                     color += vec3(0.05, 0.45, 0.55) * (contour * 0.55 + grid * 0.07);
                     color = mix(color, vec3(0.002, 0.012, 0.024), smoothstep(70.0, 190.0, vDepth));
+                    // Restore contour lines only when the tactical board returns.
+                    vec3 ridge = mix(vec3(.009,.024,.045),vec3(.115,.174,.213),height);
+                    ridge *= .42 + light * .85;
+                    float edge = pow(max(dot(normalize(vNormal2),normalize(vec3(.84,.26,-.52))),0.),3.);
+                    ridge += edge * vec3(.36,.16,.051) * height;
+                    float haze = smoothstep(8.,125.,vDepth) * .82;
+                    ridge = mix(ridge,vec3(.135,.208,.262),haze);
+                    color = mix(color,ridge,airborne);
                     gl_FragColor = vec4(color, 1.0);
                     #include <colorspace_fragment>
                 }`,
@@ -126,7 +136,7 @@ export function sky() {
                     vec3 low = vec3(0.01, 0.07, 0.1);
                     vec3 high = vec3(0.001, 0.004, 0.012);
                     vec3 color = mix(low, high, smoothstep(-0.05, 0.45, vHeight));
-                    color += vec3(0.16, 0.09, 0.02) * exp(-abs(vHeight - 0.02) * 16.0);
+                    color += vec3(.41,.18,.055) * exp(-abs(vHeight - .015) * 10.);
                     gl_FragColor = vec4(color, 1.0);
                     #include <colorspace_fragment>
                 }`,

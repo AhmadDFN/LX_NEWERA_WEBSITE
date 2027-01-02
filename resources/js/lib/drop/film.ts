@@ -74,6 +74,7 @@ export class DropFilm {
     readonly #plane = cargoPlane();
     #transport?: ReturnType<typeof cargoPlane>;
     readonly #clouds = new Group();
+    readonly #ground: ReturnType<typeof terrain>;
     readonly #puff: Texture;
     readonly #operators: InstancedMesh;
     readonly #bands: InstancedMesh;
@@ -150,9 +151,10 @@ export class DropFilm {
             const cloud = new Sprite(
                 new SpriteMaterial({
                     map: this.#puff,
-                    color: i % 3 ? '#7ea6b8' : '#a9c6d2',
+                    color:
+                        i % 5 === 0 ? '#ffc989' : i % 3 ? '#7898ac' : '#d8ecfa',
                     transparent: true,
-                    opacity: 0.4,
+                    opacity: i % 5 === 0 ? 0.25 : 0.43,
                     depthWrite: false,
                 }),
             );
@@ -162,7 +164,7 @@ export class DropFilm {
             cloud.scale.set(size * 1.7, size, 1);
             cloud.position.set(
                 Math.cos(angle) * far,
-                21 + Math.random() * 12,
+                18 + Math.random() * 20,
                 Math.sin(angle) * far,
             );
             this.#clouds.add(cloud);
@@ -173,9 +175,10 @@ export class DropFilm {
         moon.position.set(-30, 60, 30);
         const rim = new DirectionalLight('#ffb84d', 1.3);
         rim.position.set(40, 12, -50);
+        this.#ground = terrain(this.#reach + 3, options.lite ? 80 : 150);
         this.#scene.add(
             sky(),
-            terrain(this.#reach + 3, options.lite ? 80 : 150),
+            this.#ground,
             new HemisphereLight('#8fd3e8', '#0b1a26', 1.1),
             moon,
             rim,
@@ -483,6 +486,10 @@ export class DropFilm {
 
         this.#camera.lookAt(this.#look);
         this.#camera.rotateZ(roll);
+        this.#ground.material.uniforms.airborne.value = this.#clouds.visible
+            ? 1
+            : 0;
+        if (this.#clouds.visible) this.#clouds.rotation.y = time * 0.014;
         this.#renderer.render(this.#scene, this.#camera);
         this.#dirty = false;
     };
