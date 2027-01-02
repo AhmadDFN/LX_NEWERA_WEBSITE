@@ -9,7 +9,6 @@ import {
     CylinderGeometry,
     DoubleSide,
     Group,
-    LatheGeometry,
     Mesh,
     MeshBasicMaterial,
     MeshStandardMaterial,
@@ -20,8 +19,8 @@ import {
     Sprite,
     SpriteMaterial,
     SRGBColorSpace,
-    Vector2,
 } from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GOLD } from './stage';
 
 const metal = (color: string) =>
@@ -179,28 +178,120 @@ export function landingPad(color: string) {
     return { pad, beam };
 }
 
-/** One closed outline turned around its axis, so a whole team is one draw call. */
-export const podShape = () =>
-    new LatheGeometry(
-        [
-            [0, 0],
-            [0.34, 0.06],
-            [0.44, 0.24],
-            [0.44, 0.34],
-            [0.36, 0.42],
-            [0.36, 0.86],
-            [0.2, 1.16],
-            [0, 1.24],
-        ].map(([x, y]) => new Vector2(x, y)),
-        10,
+/** Local +Z faces the camera. Merge rigid pieces to bound draw calls per wave. */
+const block = (
+    w: number,
+    h: number,
+    d: number,
+    x: number,
+    y: number,
+    z: number,
+) => new BoxGeometry(w, h, d).translate(x, y, z);
+const helmet = () =>
+    new SphereGeometry(0.185, 10, 7).scale(1, 1.12, 1.06).translate(0, 1.63, 0);
+const vest = () =>
+    new CylinderGeometry(0.315, 0.225, 0.61, 8)
+        .scale(1, 1, 0.68)
+        .translate(0, 1.1, 0);
+const sides = [-1, 1];
+
+// Static board silhouettes share two instanced meshes for the entire roster.
+export const operatorShape = () =>
+    mergeGeometries([
+        helmet(),
+        vest(),
+        ...sides.flatMap((side) => [
+            block(0.18, 0.83, 0.21, side * 0.14, 0.415, 0),
+            block(0.14, 0.61, 0.19, side * 0.34, 1.06, 0),
+            block(0.2, 0.15, 0.32, side * 0.14, 0.075, 0.04),
+        ]),
+    ]);
+export const insignia = () => block(0.58, 0.15, 0.43, 0, 1.22, 0);
+
+export function operator(color: string, detailed: boolean) {
+    const group = new Group();
+    const body = new Group();
+    const suit = metal('#30465c');
+    const armour = metal('#8ca4b9');
+    const accent = glow(color);
+    const limbs = sides.map((side) => {
+        const arm = new Group();
+        arm.position.set(side * 0.33, 1.32, 0);
+        arm.add(
+            new Mesh(
+                mergeGeometries([
+                    block(0.17, 0.36, 0.19, 0, -0.13, 0),
+                    block(0.15, 0.33, 0.17, 0, -0.45, 0.065).rotateX(-0.16),
+                ]),
+                suit,
+            ),
+            new Mesh(block(0.19, 0.08, 0.22, 0, -0.085, 0), accent),
+        );
+        const thigh = new Group();
+        thigh.position.set(side * 0.14, 0.84, 0);
+        thigh.add(new Mesh(block(0.205, 0.44, 0.23, 0, -0.19, 0), suit));
+        const calf = new Group();
+        calf.position.y = -0.4;
+        calf.add(
+            new Mesh(
+                mergeGeometries([
+                    block(0.18, 0.36, 0.19, 0, -0.18, 0),
+                    block(0.21, 0.16, 0.32, 0, -0.36, 0.045),
+                    block(0.2, 0.15, 0.09, 0, -0.04, 0.11),
+                ]),
+                suit,
+            ),
+        );
+        thigh.add(calf);
+        body.add(arm, thigh);
+
+        return { side, arm, thigh, calf };
+    });
+    body.add(
+        new Mesh(
+            mergeGeometries([
+                helmet(),
+                vest(),
+                block(0.44, 0.21, 0.29, 0, 0.82, 0),
+                block(0.44, 0.57, 0.22, 0, 1.16, -0.23),
+            ]),
+            suit,
+        ),
+        new Mesh(
+            mergeGeometries([
+                block(0.32, 0.095, 0.11, 0, 1.64, 0.153),
+                block(0.31, 0.045, 0.05, 0, 1.26, 0.22),
+            ]),
+            glow(GOLD),
+        ),
+        new Mesh(
+            mergeGeometries([
+                block(0.44, 0.36, 0.11, 0, 1.17, 0.16),
+                ...sides.map((side) =>
+                    block(0.22, 0.18, 0.27, side * 0.32, 1.35, 0),
+                ),
+            ]),
+            armour,
+        ),
     );
 
-export const podBand = () => new CylinderGeometry(0.385, 0.385, 0.13, 10);
+    if (detailed) {
+body.add(
+            new Mesh(
+                mergeGeometries(
+                    sides.flatMap((side) => [
+                        block(0.065, 0.42, 0.05, side * 0.16, 1.21, 0.21),
+                        block(0.155, 0.18, 0.11, side * 0.125, 1.02, 0.23),
+                        block(0.065, 0.18, 0.14, side * 0.18, 1.6, 0),
+                        block(0.19, 0.12, 0.21, side * 0.14, 0.6, 0.04),
+                    ]),
+                ),
+                metal('#172536'),
+            ),
+        );
+}
 
-export function pod(color: string) {
-    const group = new Group();
-    const band = new Mesh(podBand(), glow(color));
-    band.position.y = 0.66;
+    group.add(body);
     const flame = new Mesh(
         new CylinderGeometry(0.05, 0.3, 5, 10, 1, true),
         new MeshBasicMaterial({
@@ -212,7 +303,7 @@ export function pod(color: string) {
             side: DoubleSide,
         }),
     );
-    flame.position.y = 3.6;
+    flame.position.set(0, 4.05, -0.26);
     // Brake jets, lit just before the landing.
     const jets = new Group();
 
@@ -223,14 +314,14 @@ export function pod(color: string) {
         );
         jet.material.color.set('#fff3c4');
         jet.material.opacity = 0.85;
-        jet.position.set(x, -0.85, 0);
+        jet.position.set(x * 0.55, 0.07, -0.28);
         jets.add(jet);
     }
 
     jets.visible = false;
-    group.add(new Mesh(podShape(), metal('#d6dee8')), band, flame, jets);
+    group.add(flame, jets);
 
-    return { group, flame, jets };
+    return { group, body, limbs, flame, jets };
 }
 
 /** An invented cargo plane. The nose points to -z and the ramp is at the back. */
@@ -385,6 +476,15 @@ export function cargoPlane(radar = false) {
 
     const lamp = new Mesh(new SphereGeometry(0.2, 10, 8), glow('#ef4444'));
     lamp.position.set(0, 1.85, 5);
+
+    for (const side of sides) {
+        const strip = new Mesh(
+            block(0.07, 1.38, 0.07, side * 1.12, 0, 5.12),
+            lamp.material,
+        );
+        plane.add(strip);
+    }
+
     plane.add(lamp);
 
     for (const x of [-8, -4.4, 4.4, 8]) {

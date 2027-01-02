@@ -16,7 +16,7 @@ import { seatSpot } from './layout';
 import type { Pad } from './layout';
 import { factionColor, GOLD } from './stage';
 import type { Stage } from './stage';
-import { label, pod } from './world';
+import { label, operator } from './world';
 import type { cargoPlane } from './world';
 
 export type Team = { pad: Pad; beam: Mesh; name: Sprite; taken: number };
@@ -53,7 +53,10 @@ export function descent(
 
         const order = placed.get(pick.team.id) ?? 0;
         placed.set(pick.team.id, order + 1);
-        const actor = pod(factionColor(team.pad.faction));
+        const actor = operator(
+            factionColor(team.pad.faction),
+            single && !stage.lite,
+        );
         actor.group.visible = false;
         const name = label(pick.player.name, GOLD, stage.font);
         name.position.set(team.pad.x, 1, team.pad.z + 0.9);
@@ -69,9 +72,9 @@ export function descent(
                 spot: seatSpot(team.pad, team.taken + order),
                 // Two rows, so a wave leaves the ramp as a group.
                 start: new Vector3(
-                    ((index % 5) - (Math.min(picks.length, 5) - 1) / 2) * 0.5,
-                    -0.6 - Math.floor(index / 5) * 0.2,
-                    6.4 + Math.floor(index / 5) * 1.1,
+                    ((index % 5) - (Math.min(picks.length, 5) - 1) / 2) * 0.86,
+                    -1.45 - Math.floor(index / 5) * 0.35,
+                    7.7 + Math.floor(index / 5) * 1.6,
                 ),
             },
         ];
@@ -94,13 +97,13 @@ export function descent(
     const leave = 2.15;
     const fall = 2.6;
     const landing = single ? 4.35 : 4.1;
-    const home = landing + (single ? 1.5 : 0.5);
+    const home = landing + (single ? 1.85 : 1.35);
 
     // The fly-by: the camera waits in the air and the plane roars past.
     // A distant, warm light behind the aircraft silhouettes the wings.
     const sunset = new Group();
 
-    if (radar && !stage.lite) {
+    if (!stage.lite) {
         for (const [width, height, opacity] of [
             [90, 55, 0.52],
             [90, 2, 0.58],
@@ -126,9 +129,9 @@ export function descent(
     const fly = () => {
         if (radar) {
             sunset.visible = true;
-            stage.shot('flight');
         }
 
+        stage.shot('flight');
         before.forEach((item) => (item.visible = false));
         stage.teams(null);
         clouds.visible = plane.visible = back.visible = true;
@@ -150,7 +153,7 @@ export function descent(
 
             look.set(0, HEIGHT, plane.position.z - 3);
 
-            if (radar && !stage.lite) {
+            if (!stage.lite) {
                 sunset.position
                     .copy(look)
                     .sub(eye)
@@ -208,7 +211,8 @@ export function descent(
     timeline.call(
         () => {
             sunset.visible = false;
-            stage.phase('Palka terbuka');
+            stage.shot('bay');
+            stage.phase('Membuka palka');
             stage.sound('ready');
             lens.shake = 0.035;
             lens.roll = 0;
@@ -254,7 +258,7 @@ export function descent(
             {
                 x: 0.28,
                 duration: 0.7,
-                ease: radar ? 'power2.inOut' : 'bounce.out',
+                ease: 'power2.inOut',
             },
             behind + 0.2,
         )
@@ -262,9 +266,7 @@ export function descent(
             () => {
                 lamp.material.color.set('#22c55e');
 
-                if (single || radar) {
-                    stage.shot('jump');
-                }
+                stage.shot('jump');
 
                 stage.phase('Lampu hijau, terjun');
                 stage.sound('go');
@@ -310,15 +312,15 @@ export function descent(
                 const join = MathUtils.smoothstep(way, 0, 0.28);
 
                 if (single) {
-                    // Circles the pod on the way down and on around the pad.
-                    const angle = 0.25 + way * 1.3 - orbit.angle;
-                    const far = 9.5 - way * 0.5 + orbit.near;
+                    // Circles the operator on the way down and on around the pad.
+                    const angle = 0.25 + way * 1.05 - orbit.angle;
+                    const far = 6.6 - way * 1.3 + orbit.near;
                     eye.set(
                         at.x + Math.sin(angle) * far,
-                        at.y + 5.6 - way * 2.2,
+                        at.y + 3.8 - way * 2.1,
                         at.z + Math.cos(angle) * far,
                     );
-                    look.set(at.x, at.y + 0.7 - way * 0.3, at.z);
+                    look.set(at.x, at.y + 0.92, at.z);
                     eye.lerpVectors(from, eye, join);
                 } else {
                     const pull = MathUtils.smoothstep(way, 0.35, 1);
@@ -359,7 +361,59 @@ export function descent(
         const touch = landing + (single ? 0 : (index / actors.length) * 0.4);
         const tint = factionColor(team.pad.faction);
 
-        if (radar && !stage.lite) {
+        // Spread on exit, draw in to brake, absorb contact with both knees.
+        for (const { arm, thigh, calf, side } of actor.limbs) {
+            const spread = single ? 1.36 : 0.38;
+            timeline
+                .to(
+                    arm.rotation,
+                    { z: side * spread, x: -0.28, duration: 0.39 },
+                    leave,
+                )
+                .to(
+                    arm.rotation,
+                    { z: side * 0.25, x: -0.48, duration: 0.38 },
+                    touch - 0.45,
+                )
+                .to(
+                    arm.rotation,
+                    { z: side * 0.12, x: 0, duration: 0.42 },
+                    touch + 0.12,
+                )
+                .to(
+                    thigh.rotation,
+                    { x: side * 0.29 - 0.24, duration: 0.32 },
+                    leave,
+                )
+                .to(calf.rotation, { x: 0.64, duration: 0.32 }, leave)
+                .to(thigh.rotation, { x: 0, duration: 0.24 }, touch - 0.28)
+                .to(calf.rotation, { x: 0, duration: 0.24 }, touch - 0.28)
+                .to(thigh.rotation, { x: -0.78, duration: 0.12 }, touch)
+                .to(calf.rotation, { x: 1.56, duration: 0.12 }, touch)
+                .to(
+                    [thigh.rotation, calf.rotation],
+                    { x: 0, duration: 0.36, ease: 'sine.inOut' },
+                    touch + 0.12,
+                );
+        }
+
+        if (single) {
+timeline.to(
+                group.rotation,
+                { y: 0, duration: home - landing, ease: 'sine.inOut' },
+                touch,
+            );
+}
+
+        timeline
+            .to(actor.body.position, { y: -0.24, duration: 0.12 }, touch)
+            .to(
+                actor.body.position,
+                { y: 0, duration: 0.36, ease: 'sine.inOut' },
+                touch + 0.12,
+            );
+
+        if (!stage.lite) {
             const shadow = new Mesh(
                 new PlaneGeometry(2.4, 2.4),
                 new MeshBasicMaterial({
@@ -399,13 +453,17 @@ export function descent(
             )
             .to(
                 group.rotation,
-                { x: -0.5, duration: fall - leave, ease: 'sine.out' },
+                { x: 0.65, duration: fall - leave, ease: 'sine.out' },
                 leave + 0.01,
             )
-            .to(group.rotation, { x: 0, duration: 0.6 }, fall)
+            .to(group.rotation, { x: 0, duration: 0.5 }, touch - 0.65)
             .to(
                 group.rotation,
-                { y: Math.PI * 5, duration: touch - fall, ease: 'power1.out' },
+                {
+                    y: single ? 1.12 : 0,
+                    duration: touch - fall,
+                    ease: 'power1.out',
+                },
                 fall,
             )
             .to(
@@ -413,7 +471,7 @@ export function descent(
                 { y: 3.4, duration: touch - fall - 0.35, ease: 'power1.in' },
                 fall,
             )
-            // The jets catch the pod just above the pad.
+            // The jets catch the operator just above the pad.
             .to(
                 group.position,
                 { y: 0.5, duration: 0.35, ease: 'power2.out' },
@@ -486,7 +544,7 @@ export function descent(
         });
     });
 
-    // The pods of a wave land close together, so a few sounds stand for all.
+    // The operators of a wave land close together, so a few sounds stand for all.
     const heard = single ? 1 : Math.min(actors.length, 5);
 
     for (let i = 0; i < heard; i++) {
@@ -496,13 +554,19 @@ export function descent(
             .call(() => stage.sound('thud'), undefined, touch);
     }
 
-    if (roster || radar) {
-        timeline.call(
-            () => stage.shot('land'),
-            undefined,
-            landing + (single ? 0.12 : 0.4),
-        );
-    }
+    timeline.call(
+        () => {
+            stage.shot('impact');
+            stage.phase('Mendarat');
+        },
+        undefined,
+        landing,
+    );
+    timeline.call(
+        () => stage.shot('land'),
+        undefined,
+        landing + (single ? 0.46 : 0.66),
+    );
 
     const rise = { way: 0 };
     timeline
@@ -514,7 +578,7 @@ export function descent(
                         : 'Semua mendarat',
                 ),
             undefined,
-            landing + 0.05,
+            landing + (single ? 0.46 : 0.66),
         )
         .fromTo(
             lens,
@@ -527,7 +591,7 @@ export function descent(
         timeline.to(
             orbit,
             {
-                angle: 1.5,
+                angle: 1.3,
                 near: 2.4,
                 duration: home - landing + 0.1,
                 ease: 'sine.inOut',
@@ -623,6 +687,7 @@ export function celebration(
     const list = [...teams.values()];
     timeline.call(
         () => {
+            stage.shot('complete');
             stage.phase('Semua tim lengkap');
             stage.sound('party');
         },

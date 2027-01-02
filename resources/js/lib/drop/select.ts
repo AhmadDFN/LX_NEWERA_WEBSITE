@@ -60,6 +60,7 @@ const chosenText = (picks: Pick[]) =>
         : `${picks.length} pemain terpilih`;
 
 function chosen(stage: Stage, picks: Pick[]) {
+    stage.shot('identified');
     stage.phase(chosenText(picks));
     stage.sound('lock');
 }

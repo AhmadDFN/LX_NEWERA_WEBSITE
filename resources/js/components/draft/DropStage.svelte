@@ -2,6 +2,7 @@
     import { onMount, untrack } from 'svelte';
     import type { Draft, Pick } from '@/lib/draft';
     import type { DropFilm, Playing } from '@/lib/drop/film';
+    import { STYLES } from '@/lib/drop/layout';
     import type { DraftSound } from '@/lib/drop/sound';
     import type { RadarShot } from '@/lib/drop/stage';
 
@@ -24,7 +25,18 @@
     } = $props();
 
     let shot = $state<RadarShot>(null);
-    let radar = $state(false);
+    let mode = $state('');
+    const titles = {
+        init: 'Mission initialization',
+        scan: 'Selection',
+        identified: 'Player identified',
+        flight: 'Aircraft approach',
+        bay: 'Cargo bay opening',
+        jump: 'Tactical deployment',
+        impact: 'Landing impact',
+        land: 'Team assigned',
+        complete: 'Squad complete',
+    };
     let manifest = $state.raw<Pick[]>([]);
     let box: HTMLElement;
     let canvas: HTMLCanvasElement;
@@ -41,7 +53,7 @@
         await ready;
 
         if (!skipped && !gone) {
-            radar = playing.style === 'radar';
+            mode = STYLES[playing.style];
             manifest = picks;
             await film?.play(picks, playing);
             manifest = [];
@@ -127,20 +139,38 @@
     <canvas bind:this={canvas} class="block size-full" aria-hidden="true"
     ></canvas>
     {#if shot}
-        <div class="overlay" class:telemetry={radar} aria-hidden="true">
-            {#if radar}
-                <div class="tag">
-                    <strong>LX</strong> / {shot === 'scan'
-                        ? 'RADAR'
-                        : shot === 'flight'
-                          ? 'AIRLIFT'
-                          : shot === 'jump'
-                            ? 'DROP'
-                            : 'LANDED'}
+        <div class="overlay" data-shot={shot} aria-hidden="true">
+            <div class="tag">
+                <strong>LX 5.0</strong> / {shot === 'scan'
+                    ? mode
+                    : titles[shot]}
+            </div>
+            {#if shot === 'init' || shot === 'complete'}
+                <div class="mission">
+                    <small>LUXURY ELITE &nbsp; / &nbsp; NEW ERA</small>
+                    <b>{shot === 'init' ? 'MISSION START' : 'SQUAD COMPLETE'}</b
+                    >
+                    <i></i>
                 </div>
-                {#if shot === 'flight'}
-                    <div class="sweep"></div>
-                {/if}
+            {:else if shot === 'identified'}
+                <div class="identity">
+                    <small>{mode} &nbsp; / &nbsp; LOCKED</small>
+                    {#if manifest.length <= 10}
+                        <div class:wave={manifest.length > 1}>
+                            {#each manifest as pick (pick.player.id)}
+                                <b>{pick.player.name}</b>
+                            {/each}
+                        </div>
+                    {:else}
+                        <b>{manifest.length} pemain terpilih</b>
+                    {/if}
+                </div>
+            {:else if shot === 'flight'}
+                <div class="sweep"></div>
+            {:else if shot === 'bay'}
+                <div class="signal">STANDBY</div>
+            {:else if shot === 'impact'}
+                <div class="impact"></div>
             {/if}
             {#if shot === 'jump' && manifest.length === 1}
                 <div class="callsign">{manifest[0].player.name}</div>
@@ -165,6 +195,96 @@
 </div>
 
 <style>
+    .tag,
+    .signal,
+    small {
+        text-transform: uppercase;
+    }
+    .mission,
+    .identity,
+    .signal {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        text-align: center;
+        width: min(90%, 600px);
+        background: linear-gradient(110deg, #03111fef, #0b2541f5);
+        padding: clamp(8px, 3cqh, 22px);
+        border-block: 1px solid #f7d281;
+        box-shadow: 0 12px 45px #0007;
+        animation: lock 0.18s ease-out both;
+    }
+    .mission {
+        top: 46%;
+    }
+    .overlay[data-shot='complete'] .mission {
+        top: 26%;
+        padding: 1.5cqh;
+    }
+    .mission i {
+        display: block;
+        height: 2px;
+        background: #68dcff;
+        transform-origin: left;
+        animation: load 0.5s ease-out both;
+    }
+    .overlay small {
+        font: 700 clamp(9px, 2.1cqw, 13px) monospace;
+        letter-spacing: 0.18em;
+        color: #83eaff;
+    }
+    .overlay b {
+        display: block;
+        font-weight: 900;
+        font-size: clamp(15px, min(5cqw, 7cqh), 34px);
+        letter-spacing: 0.03em;
+        color: #ffe2a1;
+        overflow-wrap: anywhere;
+        margin: 1cqh 0;
+    }
+    .wave {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0 8px;
+    }
+    .wave b {
+        font-size: clamp(10px, min(3.2cqw, 4cqh), 19px);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .signal {
+        top: 76%;
+        width: auto;
+        color: #ffae94;
+        border-color: #ff7756;
+        padding: 5px 14px;
+        letter-spacing: 0.15em;
+    }
+    .impact {
+        position: absolute;
+        inset: 0;
+        box-shadow: inset 0 0 10cqh #ffcc78aa;
+        animation: fade 0.4s ease-out both;
+    }
+    @keyframes fade {
+        to {
+            opacity: 0;
+        }
+    }
+    @keyframes load {
+        from {
+            transform: scaleX(0);
+        }
+    }
+    @keyframes lock {
+        from {
+            opacity: 0;
+            transform: translate(-50%, -50%) scale(0.94);
+        }
+    }
+
     .overlay {
         position: absolute;
         inset: 0;

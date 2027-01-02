@@ -34,8 +34,8 @@ import {
     cargoPlane,
     label,
     landingPad,
-    podBand,
-    podShape,
+    insignia,
+    operatorShape,
     puffTexture,
     sky,
     terrain,
@@ -74,7 +74,7 @@ export class DropFilm {
     #transport?: ReturnType<typeof cargoPlane>;
     readonly #clouds = new Group();
     readonly #puff: Texture;
-    readonly #pods: InstancedMesh;
+    readonly #operators: InstancedMesh;
     readonly #bands: InstancedMesh;
     readonly #font: string;
     /** Everything that belongs to one film and is thrown away after it. */
@@ -125,8 +125,8 @@ export class DropFilm {
             this.#scene.add(mesh, name);
         }
 
-        this.#pods = new InstancedMesh(
-            podShape(),
+        this.#operators = new InstancedMesh(
+            operatorShape(),
             new MeshStandardMaterial({
                 color: '#d6dee8',
                 roughness: 0.5,
@@ -135,12 +135,12 @@ export class DropFilm {
             LIMITS.players,
         );
         this.#bands = new InstancedMesh(
-            podBand(),
+            insignia(),
             new MeshBasicMaterial(),
             LIMITS.players,
         );
-        // The pods move between films, so the first bounds would be wrong.
-        this.#pods.frustumCulled = this.#bands.frustumCulled = false;
+        // The operators move between films, so the first bounds would be wrong.
+        this.#operators.frustumCulled = this.#bands.frustumCulled = false;
 
         this.#puff = puffTexture();
         this.#plane.plane.visible = false;
@@ -178,7 +178,7 @@ export class DropFilm {
             new HemisphereLight('#8fd3e8', '#0b1a26', 1.1),
             moon,
             rim,
-            this.#pods,
+            this.#operators,
             this.#bands,
             this.#plane.plane,
             this.#clouds,
@@ -189,7 +189,7 @@ export class DropFilm {
         gsap.ticker.add(this.#tick);
     }
 
-    /** The pods that stand on the pads before and after a film. */
+    /** The operators that stand on the pads before and after a film. */
     seats(draft: Draft) {
         const place = new Object3D();
         const tint = new Color();
@@ -203,8 +203,8 @@ export class DropFilm {
                 place.position.set(spot.x, 0.5, spot.z);
                 place.scale.setScalar(spot.scale);
                 place.updateMatrix();
-                this.#pods.setMatrixAt(index, place.matrix);
-                place.position.y += 0.66 * spot.scale;
+                this.#operators.setMatrixAt(index, place.matrix);
+
                 place.updateMatrix();
                 this.#bands.setMatrixAt(index, place.matrix);
                 this.#bands.setColorAt(
@@ -214,15 +214,15 @@ export class DropFilm {
             }
         }
 
-        this.#pods.count = this.#bands.count = index;
-        this.#pods.instanceMatrix.needsUpdate = true;
+        this.#operators.count = this.#bands.count = index;
+        this.#operators.instanceMatrix.needsUpdate = true;
         this.#bands.instanceMatrix.needsUpdate = true;
 
         if (this.#bands.instanceColor) {
             this.#bands.instanceColor.needsUpdate = true;
         }
 
-        // The landed pods are part of the board now; only the names stay.
+        // The landed operators are part of the board now; only the names stay.
         for (const actor of this.#cast.children) {
             actor.visible = actor.userData.stays === true;
         }
@@ -313,13 +313,14 @@ export class DropFilm {
         const radar = style === 'radar';
         const stage = this.#stage(radar);
 
-        if (radar && !this.#lite && !this.#transport) {
+        if (!this.#lite && !this.#transport) {
             this.#transport = cargoPlane(true);
             this.#transport.plane.visible = false;
             this.#scene.add(this.#transport.plane);
         }
 
-        stage.shot(radar ? 'scan' : null);
+        stage.shot('init');
+        stage.phase('Inisialisasi misi');
         const film = gsap.timeline({ onComplete: () => this.#end() });
         const select = gsap.timeline();
         const drop = gsap.timeline();
@@ -327,14 +328,15 @@ export class DropFilm {
         selections[style](stage, select, picks);
         descent(stage, drop, picks, {
             plane:
-                radar && !stage.lite && this.#transport
-                    ? this.#transport
-                    : this.#plane,
+                !stage.lite && this.#transport ? this.#transport : this.#plane,
             clouds: this.#clouds,
             puff: this.#puff,
             teams: this.#pads,
         });
-        film.add(select, 0).add(drop, select.duration() - 0.1);
+        const intro = 0.68;
+        film.call(() => stage.shot('scan'), undefined, intro)
+            .add(select, intro)
+            .add(drop, intro + select.duration() + 0.28);
 
         if (last) {
             const party = gsap.timeline();
