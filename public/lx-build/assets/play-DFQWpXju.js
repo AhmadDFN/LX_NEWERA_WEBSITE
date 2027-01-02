@@ -1,1 +1,0 @@
-import{$ as e,C as t,M as n,k as r,lt as i,ut as a,xt as o}from"./app-jTNS61Al.js";function s(s,c){let l=r(c,[`children`,`$$slots`,`$$events`,`$$legacy`]),u=[[`polygon`,{points:`6 3 20 12 6 21 6 3`}]];t(s,n({name:`play`},()=>l,{get iconNode(){return u},children:(t,n)=>{var r=a(),s=o(r);e(s,c,`default`,{},null),i(t,r)},$$slots:{default:!0}}))}export{s as t};

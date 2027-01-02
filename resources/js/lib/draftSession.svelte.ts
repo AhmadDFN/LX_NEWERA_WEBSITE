@@ -6,10 +6,11 @@ import {
     parseNames,
     reserves,
     restoreDraft,
+    seatPicks,
     shuffle,
     tidy,
 } from './draft';
-import type { Draft, Mode, Player, Team } from './draft';
+import type { Draft, Mode, Pick, Player, Team } from './draft';
 
 const STORAGE_KEY = 'lx-draft-v1';
 
@@ -17,7 +18,8 @@ const STORAGE_KEY = 'lx-draft-v1';
 export class DraftSession {
     draft = $state.raw<Draft>(emptyDraft());
     mode = $state<Mode>('balanced');
-    last = $state.raw<{ player: Player; team: Team } | null>(null);
+    /** The players seated by the latest draw. */
+    last = $state.raw<Pick[]>([]);
     notice = $state('');
     duplicates = $state.raw<{ name: string; pro: boolean }[]>([]);
     saved = $state(true);
@@ -114,7 +116,7 @@ export class DraftSession {
     }
 
     clearPlayers() {
-        this.last = null;
+        this.last = [];
         this.duplicates = [];
         this.update({ players: [] });
         this.notice = 'Semua nama dihapus dari perangkat ini.';
@@ -185,7 +187,7 @@ export class DraftSession {
     }
 
     resetTeams() {
-        this.last = null;
+        this.last = [];
         this.update({
             factions: emptyDraft().factions,
             seats: {},
@@ -206,9 +208,9 @@ export class DraftSession {
         this.notice = 'Posisi tim diacak.';
     }
 
-    seat(player: Player, team: Team) {
-        this.last = { player, team };
-        this.update({ seats: { ...this.draft.seats, [player.id]: team.id } });
+    seat(picks: Pick[]) {
+        this.last = picks;
+        this.update(seatPicks(this.draft, picks));
     }
 
     unseat(id: number) {
@@ -218,7 +220,7 @@ export class DraftSession {
     }
 
     clearSeats() {
-        this.last = null;
+        this.last = [];
         this.update({ seats: {}, leaders: {} });
     }
 

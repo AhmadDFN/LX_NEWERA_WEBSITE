@@ -30,7 +30,9 @@
                 {#each faction.teams as team (team.id)}
                     {@const members = seated(session.draft, team.id)}
                     <li
-                        class="nx-raised p-3 {session.last?.team.id === team.id
+                        class="nx-raised p-3 {session.last.some(
+                            (pick) => pick.team.id === team.id,
+                        )
                             ? 'border-yellow-300!'
                             : ''}"
                     >

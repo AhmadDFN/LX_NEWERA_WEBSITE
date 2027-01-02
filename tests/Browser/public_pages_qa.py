@@ -35,8 +35,9 @@ def seed():
     assert done.returncode == 0 and "Exception" not in done.stdout, done.stdout[-600:] + done.stderr[-600:]
 
 
-def visit(browser, width, height, path, campaign=None):
-    context = browser.new_context(viewport={"width": width, "height": height}, reduced_motion="reduce", has_touch=width < 1024)
+def visit(browser, width, height, path, campaign=None, motion="reduce", script=""):
+    context = browser.new_context(viewport={"width": width, "height": height}, reduced_motion=motion, has_touch=width < 1024)
+    context.add_init_script(script)
     context.route("**/alliance/featured", lambda route: route.fulfill(json={"campaign": campaign}))
     page = context.new_page()
     page.set_default_timeout(12000)
@@ -159,6 +160,53 @@ with sync_playwright() as p:
         page.get_by_role("button", name="Ya, hapus semua").click()
         expect(page.get_by_text("0 pemain, 0 Pro, 0/40 slot terisi")).to_be_visible()
         page.context.close()
+    browser.close()
+
+    # The 3D film, drawn in software. The slowed clocks stand in for a real graphics card
+    # and keep a film running long enough to press its buttons.
+    browser = p.chromium.launch(args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
+    steady = "const now = performance.now.bind(performance); performance.now = () => now() / 50;" \
+        "const date = Date.now.bind(Date), start = date(); Date.now = () => start + (date() - start) / 6;"
+    no_webgl = """const get = HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext = function (kind, ...rest) {
+            return kind.startsWith('webgl') ? null : get.call(this, kind, ...rest);
+        };"""
+
+    def arena(width, height, script):
+        page = visit(browser, width, height, "/draft", motion="no-preference", script=script)
+        page.get_by_role("button", name="Isi 40 contoh").click()
+        page.get_by_role("button", name="Lanjut ke Arena").click()
+        return page
+
+    for width, height in [(360, 740), (1366, 768)]:
+        page = arena(width, height, steady)
+        expect(page.locator("[data-film=ready]")).to_be_visible(timeout=30000)
+        page.get_by_role("button", name="Putar", exact=True).click()
+        expect(page.locator("[data-film=playing]")).to_be_visible()
+        shot(page, f"draft-{width}-film")
+        page.get_by_role("button", name="Lewati").click()
+        expect(page.get_by_text("Sisa 39 pemain")).to_be_visible()
+        # One wave is one player for each of the ten teams.
+        page.get_by_role("button", name="Putar semua").click()
+        page.get_by_role("button", name="Berhenti").click()
+        page.get_by_role("button", name="Lewati").click()
+        expect(page.get_by_text("Sisa 29 pemain")).to_be_visible()
+        # Leaving a film half-way keeps the seats that were already filled.
+        page.get_by_role("button", name="Putar", exact=True).click()
+        page.get_by_role("button", name="3. Hasil").click()
+        expect(page.get_by_text("11/40 slot terisi")).to_be_visible()
+        page.get_by_role("button", name="2. Arena").click()
+        page.get_by_role("button", name="Langsung hasil").click()
+        expect(page.get_by_role("region", name="Isi tim").get_by_text("20 pemain, 5 Pro")).to_have_count(2)
+        assert page.evaluate("document.documentElement.scrollWidth === innerWidth"), width
+        shot(page, f"draft-{width}-board")
+        page.context.close()
+
+    page = arena(390, 844, no_webgl)
+    expect(page.get_by_text("Arena memakai tampilan tanpa 3D")).to_be_visible(timeout=30000)
+    page.get_by_role("button", name="Putar", exact=True).click()
+    expect(page.get_by_text("Sisa 39 pemain")).to_be_visible()
+    page.context.close()
     browser.close()
 
 assert not errors, errors

@@ -1,0 +1,419 @@
+import {
+    AdditiveBlending,
+    BackSide,
+    BoxGeometry,
+    CanvasTexture,
+    CapsuleGeometry,
+    CircleGeometry,
+    Color,
+    CylinderGeometry,
+    DoubleSide,
+    Group,
+    LatheGeometry,
+    Mesh,
+    MeshBasicMaterial,
+    MeshStandardMaterial,
+    PlaneGeometry,
+    RingGeometry,
+    ShaderMaterial,
+    SphereGeometry,
+    Sprite,
+    SpriteMaterial,
+    SRGBColorSpace,
+    Vector2,
+} from 'three';
+
+export const FACTION_COLORS = ['#22d3ee', '#facc15', '#a78bfa', '#34d399'];
+export const GOLD = '#fde68a';
+
+const metal = (color: string) =>
+    new MeshStandardMaterial({
+        color,
+        roughness: 0.55,
+        metalness: 0.35,
+        flatShading: true,
+    });
+const glow = (color: string, opacity = 1) =>
+    new MeshBasicMaterial({
+        color,
+        transparent: opacity < 1,
+        opacity,
+        depthWrite: opacity === 1,
+        side: DoubleSide,
+    });
+
+/** Hills around a flat landing area; the lines follow the height like a map. */
+export function terrain(flat: number, segments: number) {
+    const size = 260;
+    const geometry = new PlaneGeometry(size, size, segments, segments);
+    geometry.rotateX(-Math.PI / 2);
+    const position = geometry.attributes.position;
+
+    for (let i = 0; i < position.count; i++) {
+        const x = position.getX(i);
+        const z = position.getZ(i);
+        const rise = Math.min(
+            1,
+            Math.max(0, (Math.hypot(x, z) - flat) / (size / 2 - flat)),
+        );
+        const ridge =
+            1 -
+            Math.abs(
+                Math.sin(x * 0.055 + Math.sin(z * 0.04) * 1.7) *
+                    Math.cos(z * 0.06 + Math.sin(x * 0.03)),
+            );
+        position.setY(
+            i,
+            Math.sqrt(rise) *
+                (ridge * ridge * 26 + Math.sin(x * 0.19 + z * 0.13) * 1.6 + 2),
+        );
+    }
+
+    geometry.computeVertexNormals();
+
+    return new Mesh(
+        geometry,
+        new ShaderMaterial({
+            vertexShader: `
+                varying vec3 vPlace;
+                varying vec3 vNormal2;
+                varying float vDepth;
+                void main() {
+                    vPlace = position;
+                    vNormal2 = normal;
+                    vec4 eye = modelViewMatrix * vec4(position, 1.0);
+                    vDepth = -eye.z;
+                    gl_Position = projectionMatrix * eye;
+                }`,
+            fragmentShader: `
+                varying vec3 vPlace;
+                varying vec3 vNormal2;
+                varying float vDepth;
+                float line(float value) {
+                    float width = max(fwidth(value), 0.0001);
+                    return 1.0 - min(abs(fract(value - 0.5) - 0.5) / width, 1.0);
+                }
+                void main() {
+                    float height = clamp(vPlace.y / 24.0, 0.0, 1.0);
+                    vec3 color = mix(vec3(0.004, 0.016, 0.028), vec3(0.03, 0.11, 0.15), height);
+                    float light = max(dot(normalize(vNormal2), normalize(vec3(-0.5, 0.7, 0.4))), 0.0);
+                    color *= 0.35 + light * 1.1;
+                    float contour = line(vPlace.y / 1.8) * smoothstep(0.3, 1.2, vPlace.y);
+                    float grid = max(line(vPlace.x / 5.0), line(vPlace.z / 5.0));
+                    color += vec3(0.05, 0.45, 0.55) * (contour * 0.55 + grid * 0.07);
+                    color = mix(color, vec3(0.002, 0.012, 0.024), smoothstep(70.0, 190.0, vDepth));
+                    gl_FragColor = vec4(color, 1.0);
+                    #include <colorspace_fragment>
+                }`,
+        }),
+    );
+}
+
+export function sky() {
+    return new Mesh(
+        new SphereGeometry(240, 24, 16),
+        new ShaderMaterial({
+            side: BackSide,
+            depthWrite: false,
+            vertexShader: `
+                varying float vHeight;
+                void main() {
+                    vHeight = normalize(position).y;
+                    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+                }`,
+            fragmentShader: `
+                varying float vHeight;
+                void main() {
+                    vec3 low = vec3(0.01, 0.07, 0.1);
+                    vec3 high = vec3(0.001, 0.004, 0.012);
+                    vec3 color = mix(low, high, smoothstep(-0.05, 0.45, vHeight));
+                    color += vec3(0.16, 0.09, 0.02) * exp(-abs(vHeight - 0.02) * 16.0);
+                    gl_FragColor = vec4(color, 1.0);
+                    #include <colorspace_fragment>
+                }`,
+        }),
+    );
+}
+
+export function landingPad(color: string) {
+    const pad = new Group();
+    const base = new Mesh(
+        new CylinderGeometry(2.5, 2.9, 0.5, 6),
+        metal('#1b2a3a'),
+    );
+    base.position.y = 0.25;
+    const edge = new Mesh(new RingGeometry(2.1, 2.3, 6, 1), glow(color));
+    edge.rotation.set(-Math.PI / 2, 0, Math.PI / 6);
+    edge.position.y = 0.52;
+    const centre = new Mesh(new RingGeometry(0.5, 0.6, 24), glow(color, 0.5));
+    centre.rotation.x = -Math.PI / 2;
+    centre.position.y = 0.52;
+    const beam = new Mesh(
+        new CylinderGeometry(2, 2, 12, 24, 1, true),
+        new ShaderMaterial({
+            transparent: true,
+            depthWrite: false,
+            side: DoubleSide,
+            blending: AdditiveBlending,
+            uniforms: {
+                tint: { value: new Color(color) },
+                power: { value: 0 },
+            },
+            vertexShader: `
+                varying float vUp;
+                void main() {
+                    vUp = uv.y;
+                    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+                }`,
+            fragmentShader: `
+                uniform vec3 tint;
+                uniform float power;
+                varying float vUp;
+                void main() {
+                    gl_FragColor = vec4(tint * power * pow(1.0 - vUp, 2.5) * 0.55, 1.0);
+                }`,
+        }),
+    );
+    beam.position.y = 6.5;
+    beam.visible = false;
+    pad.add(base, edge, centre, beam);
+
+    return { pad, beam };
+}
+
+/** One closed outline turned around its axis, so a whole team is one draw call. */
+export const podShape = () =>
+    new LatheGeometry(
+        [
+            [0, 0],
+            [0.34, 0.06],
+            [0.44, 0.24],
+            [0.44, 0.34],
+            [0.36, 0.42],
+            [0.36, 0.86],
+            [0.2, 1.16],
+            [0, 1.24],
+        ].map(([x, y]) => new Vector2(x, y)),
+        10,
+    );
+
+export const podBand = () => new CylinderGeometry(0.385, 0.385, 0.13, 10);
+
+export function pod(color: string) {
+    const group = new Group();
+    const band = new Mesh(podBand(), glow(color));
+    band.position.y = 0.66;
+    const flame = new Mesh(
+        new CylinderGeometry(0.05, 0.3, 5, 10, 1, true),
+        new MeshBasicMaterial({
+            color,
+            transparent: true,
+            opacity: 0.22,
+            blending: AdditiveBlending,
+            depthWrite: false,
+            side: DoubleSide,
+        }),
+    );
+    flame.position.y = 3.6;
+    group.add(new Mesh(podShape(), metal('#d6dee8')), band, flame);
+
+    return { group, flame };
+}
+
+/** An invented cargo plane. The nose points to -z and the ramp is at the back. */
+export function cargoPlane() {
+    const plane = new Group();
+    const hull = metal('#33465a');
+    const dark = metal('#1d2b3a');
+    const box = (
+        size: [number, number, number],
+        at: [number, number, number],
+        material = hull,
+    ) => {
+        const mesh = new Mesh(new BoxGeometry(...size), material);
+        mesh.position.set(...at);
+        plane.add(mesh);
+
+        return mesh;
+    };
+    const body = new Mesh(new CapsuleGeometry(1.7, 10, 6, 14), hull);
+    body.rotation.x = Math.PI / 2;
+    body.position.z = -3;
+    plane.add(body);
+    const tail = new Mesh(
+        new CylinderGeometry(1.62, 1.78, 3.6, 14, 1, true),
+        metal('#33465a'),
+    );
+    tail.rotation.x = Math.PI / 2;
+    tail.position.z = 3.1;
+    const frame = new Mesh(new RingGeometry(1.3, 1.62, 14), dark);
+    frame.position.z = 4.9;
+    const cabin = new Mesh(new CircleGeometry(1.32, 14), glow('#ffe7a3'));
+    cabin.position.z = 4.6;
+    plane.add(tail, frame, cabin);
+    box([24, 0.28, 2.9], [0, 1.6, -3.4], dark);
+    box([0.35, 3.6, 2.2], [0, 3, 3.3], dark);
+    box([8.4, 0.22, 1.7], [0, 4.7, 3.6], dark);
+
+    const props = [-8, -4.4, 4.4, 8].map((x) => {
+        const engine = new Mesh(new CylinderGeometry(0.5, 0.36, 2.6, 10), hull);
+        engine.rotation.x = -Math.PI / 2;
+        engine.position.set(x, 1.3, -4.6);
+        const blades = new Group();
+        blades.position.set(x, 1.3, -6);
+        blades.add(
+            new Mesh(new CircleGeometry(1.35, 20), glow('#9fdcec', 0.12)),
+            new Mesh(new BoxGeometry(2.6, 0.14, 0.05), dark),
+            new Mesh(new BoxGeometry(0.14, 2.6, 0.05), dark),
+        );
+        plane.add(engine, blades);
+
+        return blades;
+    });
+
+    for (const [x, color] of [
+        [-12, '#ef4444'],
+        [12, '#22c55e'],
+    ] as const) {
+        const lamp = new Mesh(new SphereGeometry(0.16, 8, 6), glow(color));
+        lamp.position.set(x, 1.6, -3.4);
+        plane.add(lamp);
+    }
+
+    const ramp = new Group();
+    ramp.position.set(0, -1.1, 4.85);
+    const plate = new Mesh(new BoxGeometry(1.9, 0.14, 2.6), dark);
+    plate.position.z = 1.3;
+    ramp.add(plate);
+    plane.add(ramp);
+
+    return { plane, props, ramp };
+}
+
+/** A soft round texture for clouds and landing dust. */
+export function puffTexture() {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 128;
+    const context = canvas.getContext('2d')!;
+
+    for (let i = 0; i < 9; i++) {
+        const angle = (i / 8) * Math.PI * 2;
+        const x = 64 + (i < 8 ? Math.cos(angle) * 20 : 0);
+        const y = 64 + (i < 8 ? Math.sin(angle) * 14 : 0);
+        const shade = context.createRadialGradient(x, y, 0, x, y, 40);
+        shade.addColorStop(0, 'rgba(255,255,255,0.3)');
+        shade.addColorStop(1, 'rgba(255,255,255,0)');
+        context.fillStyle = shade;
+        context.fillRect(0, 0, 128, 128);
+    }
+
+    return new CanvasTexture(canvas);
+}
+
+/** The rotating sweep of the radar phase, drawn flat over the map. */
+export function radarDisc(radius: number) {
+    const mesh = new Mesh(
+        new CircleGeometry(radius, 64),
+        new ShaderMaterial({
+            transparent: true,
+            depthTest: false,
+            depthWrite: false,
+            blending: AdditiveBlending,
+            uniforms: { angle: { value: 0 }, power: { value: 1 } },
+            vertexShader: `
+                varying vec2 vPlace;
+                void main() {
+                    vPlace = uv * 2.0 - 1.0;
+                    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+                }`,
+            fragmentShader: `
+                uniform float angle;
+                uniform float power;
+                varying vec2 vPlace;
+                float ring(float value, float at) {
+                    return 1.0 - smoothstep(0.0, max(fwidth(value), 0.0001) * 1.5, abs(value - at));
+                }
+                void main() {
+                    float far = length(vPlace);
+                    float behind = fract((angle - atan(vPlace.y, vPlace.x)) / 6.2831853);
+                    float beam = pow(1.0 - behind, 7.0) * 0.55 + smoothstep(0.994, 1.0, 1.0 - behind) * 0.6;
+                    float lines = ring(far, 0.33) + ring(far, 0.66) + ring(far, 0.985) * 2.0;
+                    lines += (1.0 - smoothstep(0.0, 0.004, min(abs(vPlace.x), abs(vPlace.y)))) * 0.6;
+                    vec3 color = vec3(0.06, 0.75, 0.85) * (beam + lines * 0.25);
+                    gl_FragColor = vec4(color * power * step(far, 1.0), 1.0);
+                }`,
+        }),
+    );
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.y = 1;
+    mesh.renderOrder = 5;
+
+    return mesh;
+}
+
+/** The corners that close in on a chosen name. */
+export function lockFrame() {
+    const mesh = new Mesh(
+        new RingGeometry(1.5, 1.68, 4, 1),
+        new MeshBasicMaterial({
+            color: GOLD,
+            transparent: true,
+            opacity: 0,
+            depthTest: false,
+            side: DoubleSide,
+        }),
+    );
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.renderOrder = 7;
+
+    return mesh;
+}
+
+/** Text as a sprite, 6 wide and 1.5 high at scale 1. Long names shrink, then cut. */
+export function label(text: string, color: string, font: string) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 384;
+    canvas.height = 96;
+    const context = canvas.getContext('2d')!;
+    const width = (size: number, value = text) => {
+        context.font = `800 ${size}px ${font}`;
+
+        return context.measureText(value).width;
+    };
+    let size = 62;
+
+    while (size > 40 && width(size) > 368) {
+        size -= 2;
+    }
+
+    const letters = Array.from(text);
+    let shown = text;
+
+    while (letters.length > 1 && width(size, shown) > 368) {
+        letters.pop();
+        shown = `${letters.join('').trimEnd()}…`;
+    }
+
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
+    context.lineJoin = 'round';
+    context.lineWidth = 12;
+    context.strokeStyle = 'rgba(2,6,18,0.9)';
+    context.strokeText(shown, 192, 50);
+    context.fillStyle = color;
+    context.fillText(shown, 192, 50);
+    const map = new CanvasTexture(canvas);
+    map.colorSpace = SRGBColorSpace;
+    const sprite = new Sprite(
+        new SpriteMaterial({
+            map,
+            transparent: true,
+            depthTest: false,
+            depthWrite: false,
+        }),
+    );
+    sprite.scale.set(6, 1.5, 1);
+    sprite.renderOrder = 8;
+
+    return sprite;
+}
