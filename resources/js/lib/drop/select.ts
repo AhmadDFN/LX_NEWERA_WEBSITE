@@ -78,7 +78,7 @@ function radar(stage: Stage, timeline: gsap.core.Timeline, picks: Pick[]) {
     const single = picks.length === 1;
     const disc = radarDisc(radius);
     const angle = (disc.material as ShaderMaterial).uniforms.angle;
-    const blips = shownNames(picks, stage.aspect < 1 ? 9 : 14);
+    const blips = shownNames(picks, stage.aspect < 1 ? 7 : 11);
     const size = (radius / 15) * (blips.length > 16 ? 0.62 : 0.95);
     const lock = 1.7;
     const camera = { tilt: 0.85, near: 1 };
@@ -97,7 +97,9 @@ function radar(stage: Stage, timeline: gsap.core.Timeline, picks: Pick[]) {
                     Math.cos(camera.tilt) * far,
                     Math.sin(camera.tilt) * far + 0.01,
                 );
-                look.copy(target).multiplyScalar((1 - camera.near) * 1.6);
+                look.copy(target).multiplyScalar(
+                    MathUtils.smoothstep(1 - camera.near, 0, 0.57),
+                );
                 eye.x += look.x;
                 eye.z += look.z;
             });
@@ -205,7 +207,7 @@ function radar(stage: Stage, timeline: gsap.core.Timeline, picks: Pick[]) {
     if (single) {
         timeline.to(
             camera,
-            { near: 0.5, duration: 0.75, ease: 'power2.inOut' },
+            { near: 0.43, duration: 0.75, ease: 'power2.inOut' },
             lock,
         );
         burst(cast, timeline, lock, [target.x, 2, target.z], {
@@ -269,7 +271,7 @@ function cardTexture(text: string | null, gold: boolean, font: string) {
     context.fillStyle = fill;
     context.fillRect(0, 0, 288, 384);
     context.strokeStyle = main;
-    context.lineWidth = 8;
+    context.lineWidth = 4;
     context.strokeRect(6, 6, 276, 372);
     context.globalAlpha = 0.35;
     context.lineWidth = 2;
@@ -291,7 +293,26 @@ function cardTexture(text: string | null, gold: boolean, font: string) {
         context.fillText('LX', 144, 196);
     } else {
         context.font = `800 40px ${font}`;
-        context.fillText('LX', 144, 58);
+        context.textAlign = 'left';
+        context.fillText('LX', 24, 43);
+        context.font = 'bold 15px monospace';
+        context.fillText('OPERATOR  /  ID', 94, 42);
+        context.fillRect(23, 76, 242, 2);
+        context.fillRect(23, 302, 242, 2);
+        for (let i = 0; i < 31; i++) {
+            context.fillRect(24 + i * 4, 326, i % 3 === 0 ? 3 : 1, 26);
+        }
+        context.textAlign = 'center';
+        context.fillText(gold ? 'LOCKED' : 'ACTIVE', 213, 340);
+        context.globalAlpha = 0.16;
+        context.beginPath();
+        context.arc(144, 147, 42, 0, 2 * Math.PI);
+        context.fill();
+        context.beginPath();
+        context.ellipse(144, 254, 86, 62, 0, Math.PI, 2 * Math.PI);
+        context.fill();
+        context.fillRect(58, 254, 172, 23);
+        context.globalAlpha = 1;
         // At most three lines; a word that is still too long is cut.
         let size = 52;
         let lines: string[] = [];
@@ -332,7 +353,7 @@ function cardTexture(text: string | null, gold: boolean, font: string) {
                 ),
             );
         context.fillStyle = main;
-        context.fillRect(94, 332, 100, 6);
+        context.fillRect(24, 86, 34, 5);
     }
 
     const map = new CanvasTexture(canvas);
@@ -663,7 +684,7 @@ function wheel(stage: Stage, timeline: gsap.core.Timeline, picks: Pick[]) {
     disc.position.copy(ROOM);
     const size = Math.min(0.62, (slice * 3.5) / 1.35);
     const sectors = parts.map(({ name }, index) => {
-        const color = ['#0e3a4c', '#08202f', '#3d2f0a'][
+        const color = ['#0e3447', '#081826', '#123047'][
             parts.length % 3 === 1 && index === parts.length - 1 ? 1 : index % 3
         ];
         const sector = new Mesh(
@@ -711,7 +732,7 @@ function wheel(stage: Stage, timeline: gsap.core.Timeline, picks: Pick[]) {
             flatShading: true,
         });
     const rim = new Mesh(
-        new TorusGeometry(R + 0.2, 0.28, 8, 64),
+        new TorusGeometry(R + 0.2, 0.12, 8, 80),
         steel('#d4af37'),
     );
     const hub = new Mesh(
@@ -731,7 +752,7 @@ function wheel(stage: Stage, timeline: gsap.core.Timeline, picks: Pick[]) {
 
     const lamps = Array.from({ length: 24 }, (_, index) => {
         const lamp = new Mesh(
-            new BoxGeometry(0.2, 0.2, 0.2),
+            new BoxGeometry(0.06, 0.32, 0.06),
             flat(index % 2 ? '#fff7d6' : '#22d3ee'),
         );
         const angle = (index / 24) * Math.PI * 2;
@@ -740,13 +761,21 @@ function wheel(stage: Stage, timeline: gsap.core.Timeline, picks: Pick[]) {
             Math.sin(angle) * (R + 0.2),
             0.3,
         );
+        lamp.rotation.z = angle - Math.PI / 2;
         disc.add(lamp);
 
         return lamp;
     });
-    const pointer = new Mesh(new ConeGeometry(0.42, 1.2, 4), steel('#ef4444'));
+    const pointer = new Mesh(new ConeGeometry(0.42, 1.2, 4), flat('#ffce64'));
     pointer.rotation.z = Math.PI / 2;
     pointer.position.set(ROOM.x + R + 0.55, ROOM.y, ROOM.z + 0.5);
+    pointer.visible = single;
+    const bezel = new Mesh(
+        new RingGeometry(R + 0.44, R + 0.48, 96),
+        flat('#71d7ef', 0.65),
+    );
+    bezel.position.z = 0.04;
+    disc.add(bezel);
     cast.add(disc, pointer);
 
     const winner = parts.findIndex((part) => part.hit);
@@ -828,14 +857,19 @@ function wheel(stage: Stage, timeline: gsap.core.Timeline, picks: Pick[]) {
         timeline
             .to(
                 sector.material.color,
-                { r: 0.75, g: 0.45, b: 0.03, duration: 0.15 },
+                {
+                    r: single ? 0.75 : 0.03,
+                    g: single ? 0.45 : 0.22,
+                    b: single ? 0.03 : 0.3,
+                    duration: 0.15,
+                },
                 at,
             )
             .to(
                 plate.scale,
                 {
-                    x: size * 1.25,
-                    y: size * 1.25,
+                    x: size * (single ? 1.15 : 1),
+                    y: size * (single ? 1.15 : 1),
                     duration: 0.35,
                     ease: 'back.out(3)',
                 },

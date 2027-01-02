@@ -156,7 +156,7 @@
                     >
                     <i></i>
                 </div>
-            {:else if shot === 'identified'}
+            {:else if shot === 'identified' && manifest.length > 1}
                 <div class="identity">
                     <small>{mode} &nbsp; / &nbsp; LOCKED</small>
                     {#if manifest.length <= 10}
@@ -192,6 +192,7 @@
         </div>
     {/if}
     <p
+        class:locked={shot === 'identified' && manifest.length === 1}
         class="nx-data pointer-events-none absolute inset-x-0 bottom-0 truncate bg-linear-to-t from-lx-canvas to-transparent px-4 pt-8 pb-3 text-center text-sm text-cyan-100"
     >
         {film ? phase || idle : 'Menyiapkan arena 3D'}
@@ -199,6 +200,19 @@
 </div>
 
 <style>
+    .locked {
+        font-weight: 800;
+        color: #ffdf8d;
+        font-size: clamp(14px, 1.4vw, 20px);
+        white-space: normal;
+        overflow-wrap: anywhere;
+        background: linear-gradient(transparent, #030d19 46%);
+        text-shadow: 0 2px 5px black;
+    }
+    .overlay[data-shot='identified'] .tag {
+        color: #ffdf8d;
+    }
+
     .overlay[data-shot='flight']::after,
     .overlay[data-shot='bay']::after,
     .overlay[data-shot='jump']::after {
