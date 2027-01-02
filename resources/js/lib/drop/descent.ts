@@ -606,12 +606,12 @@ export function descent(
         );
         burst(cast, timeline, touch, [spot.x, 0.7, spot.z], {
             colors: [tint, '#ffffff', GOLD],
-            count: single ? (stage.lite ? 40 : 140) : stage.lite ? 10 : 34,
-            reach: radar ? 4.5 : 9,
+            count: single ? (stage.lite ? 24 : 76) : stage.lite ? 5 : 12,
+            reach: single ? 3.9 : 2.5,
             lift: 11,
             gravity: 16,
-            size: single ? 0.2 : 0.42,
-            seconds: radar ? 0.52 : 1.2,
+            size: single ? 0.12 : 0.1,
+            seconds: 0.68,
         });
     });
 
@@ -653,7 +653,7 @@ export function descent(
         )
         .fromTo(
             lens,
-            { shake: single ? 0.3 : 0.22 },
+            { shake: single ? 0.19 : 0.14 },
             { shake: 0, duration: 0.5, immediateRender: false },
             landing,
         );
@@ -747,18 +747,27 @@ function land(
     }
 }
 
-/** The last seat is filled: the pads light up in turn and paper rains down. */
+/** The last seat is filled: sweep across the lit pads. */
 export function celebration(
     stage: Stage,
     timeline: gsap.core.Timeline,
     teams: Map<number, Team>,
 ) {
     const { cast, reach, lite } = stage;
-    const colors = ['#22d3ee', '#facc15', '#fde68a', '#ffffff', '#a78bfa'];
+    const colors = ['#f7b33c', '#ffdf99', '#fff8d8'];
+    const reveal = { way: 0 };
+    timeline.to(reveal, { way: 1, ease: 'sine.inOut', duration: 3.2 }, 0);
     const list = [...teams.values()];
     timeline.call(
         () => {
             stage.shot('complete');
+            stage.teams();
+            stage.follow(() => {
+                const arc = Math.sin(reveal.way * Math.PI);
+                stage.eye.copy(stage.boardEye).multiplyScalar(1 + 0.11 * arc);
+                stage.eye.x += arc * reach * 0.21;
+                stage.look.set(0, 0, 0);
+            });
             stage.phase('Semua tim lengkap');
             stage.sound('party');
         },
@@ -792,17 +801,17 @@ export function celebration(
     for (const [at, x] of [
         [0.1, -0.75],
         [0.35, 0.75],
-        [0.8, 0],
+        [0.86, -0.94],
     ]) {
         burst(cast, timeline, at, [x * reach, 1, x ? reach * 0.5 : 0], {
             colors,
-            count: lite ? 70 : 260,
+            count: lite ? 14 : 42,
             reach: reach * 1.1,
-            lift: reach * 2.3,
+            lift: reach * 1.3,
             gravity: reach * 0.75,
-            size: reach * 0.026,
+            size: Math.min(0.12, reach * 0.006),
             seconds: 3,
-            paper: true,
+            paper: false,
         });
     }
 

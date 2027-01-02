@@ -252,8 +252,29 @@
         top: 46%;
     }
     .overlay[data-shot='complete'] .mission {
-        top: 26%;
+        top: 16%;
+        max-width: 54%;
         padding: 1.5cqh;
+    }
+    .overlay[data-shot='complete'] .mission b {
+        font-size: clamp(12px, min(4cqw, 5cqh), 28px);
+        margin: 0.35cqh 0;
+    }
+    .overlay[data-shot='complete'] .mission small {
+        font-size: clamp(8px, 1.5cqw, 11px);
+    }
+    .overlay[data-shot='complete'] .tag {
+        display: none;
+    }
+    .overlay[data-shot='complete'] .mission i {
+        height: 1px;
+        background: #ffcf65;
+    }
+    @container (max-width:480px) {
+        .overlay[data-shot='complete'] .mission {
+            top: 24%;
+            max-width: 80%;
+        }
     }
     .mission i {
         display: block;
