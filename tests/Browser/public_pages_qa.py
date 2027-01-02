@@ -160,6 +160,33 @@ with sync_playwright() as p:
         page.get_by_role("button", name="Ya, hapus semua").click()
         expect(page.get_by_text("0 pemain, 0 Pro, 0/40 slot terisi")).to_be_visible()
         page.context.close()
+    page = visit(browser, 390, 844, "/draft")
+    sent = []
+    page.on("request", lambda req: sent.append(req.url + (req.post_data or "")))
+    with page.expect_download() as template:
+        page.get_by_role("button", name="Unduh templat CSV").click()
+    assert template.value.path().read_text(encoding="utf-8-sig").strip() == "Nama,Tipe"
+    sample = 'Nama;Tipe\nQA_PRIVATE;Pro\nqa_private;Normal\nSKIP;wrong\n"Nama, B";Normal'
+    page.locator('input[type=file]').set_input_files(
+        {"name": "pemain.csv", "mimeType": "text/csv", "buffer": sample.encode()})
+    expect(page.get_by_text("2 siap ditambahkan · 2 dilewati")).to_be_visible()
+    expect(page.get_by_text("0 pemain, 0 Pro, 0/40 slot terisi")).to_be_visible()
+    page.get_by_role("button", name="Tambahkan 2 pemain").click()
+    expect(page.get_by_text("2 pemain, 1 Pro, 0/40 slot terisi")).to_be_visible()
+    page.get_by_role("button", name="Lanjut ke Arena").click()
+    page.get_by_role("button", name="Langsung hasil").click()
+    page.get_by_role("button", name="Lihat hasil").click()
+    page.get_by_label("Tampilkan tanda Pro").uncheck()
+    with page.expect_download() as csv:
+        page.get_by_role("button", name="Unduh CSV").click()
+    text = csv.value.path().read_text(encoding="utf-8-sig")
+    assert 'QA_PRIVATE' in text and '"Nama, B"' in text and 'Pro' not in text and 'SKIP' not in text
+    with page.expect_download() as png:
+        page.get_by_role("button", name="Unduh PNG").click()
+    assert png.value.path().read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
+    assert not any("QA_PRIVATE" in item for item in sent)
+    page.context.close()
+
     browser.close()
 
     # The 3D film, drawn in software. The slowed clocks stand in for a real graphics card
@@ -191,10 +218,13 @@ with sync_playwright() as p:
             page.get_by_role("button", name=style, exact=True).click()
             page.get_by_role("button", name="Putar", exact=True).click()
             expect(page.locator("[data-film=playing]")).to_be_visible()
+            hud = page.locator("[data-film] .telemetry")
+            expect(hud).to_have_count(1 if style == "Radar" else 0)
             page.wait_for_timeout(1500)
             shot(page, f"draft-{width}-{style.lower()}")
             page.get_by_role("button", name="Lewati").click()
             expect(page.get_by_text(f"Sisa {38 - left} pemain")).to_be_visible()
+            expect(hud).to_have_count(0)
         page.get_by_role("button", name="Campur").click()
         # Full screen keeps its own controls, and its last button leads back to the page.
         page.get_by_role("button", name="Layar penuh", exact=True).click()

@@ -4,6 +4,7 @@
     import X from 'lucide-svelte/icons/x';
     import { draftText, seated, swapSeats } from '@/lib/draft';
     import type { Player } from '@/lib/draft';
+    import { download, resultsCsv } from '@/lib/draftFiles';
     import type { DraftSession } from '@/lib/draftSession.svelte';
 
     let { session }: { session: DraftSession } = $props();
@@ -40,6 +41,23 @@
 
         if (player && team) {
             session.seat([{ player, team, candidates: [] }]);
+        }
+    }
+
+    let exporting = $state(false);
+    async function png() {
+        exporting = true;
+        const draft = session.draft;
+        const withPro = showPro;
+
+        try {
+            const { renderPng } = await import('@/lib/draftPng');
+            download('LX-Draft.png', await renderPng(draft, withPro));
+        } catch {
+            session.notice =
+                'PNG gagal dibuat. Coba unduh CSV atau salin hasil.';
+        } finally {
+            exporting = false;
         }
     }
 
@@ -135,6 +153,22 @@
                 onclick={copy}>Salin untuk WA/Discord</button
             >
         </div>
+    </div>
+    <div class="mt-3 flex flex-wrap gap-2">
+        <button
+            type="button"
+            class="nx-btn"
+            disabled={!session.draft.players.length}
+            onclick={() =>
+                download('LX-Draft.csv', resultsCsv(session.draft, showPro))}
+            >Unduh CSV</button
+        >
+        <button
+            type="button"
+            class="nx-btn nx-btn-cyan"
+            disabled={exporting || !session.draft.players.length}
+            onclick={png}>{exporting ? 'Menyiapkan…' : 'Unduh PNG'}</button
+        >
     </div>
     {#if manualText}
         <textarea

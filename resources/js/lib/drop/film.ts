@@ -29,7 +29,7 @@ import type { Style } from './layout';
 import { selections } from './select';
 import type { Cue } from './sound';
 import { factionColor } from './stage';
-import type { Stage } from './stage';
+import type { RadarShot, Stage } from './stage';
 import {
     cargoPlane,
     label,
@@ -45,6 +45,7 @@ type Options = {
     lite: boolean;
     /** Width over height of the stage, for the rows of the board. */
     aspect: number;
+    onshot: (shot: RadarShot) => void;
     onphase: (text: string) => void;
     onsound: (cue: Cue, seconds?: number) => void;
     /** The picture stutters, also in the light version when `lite` is true. */
@@ -70,6 +71,7 @@ export class DropFilm {
     readonly #pads = new Map<number, Team>();
     readonly #reach: number;
     readonly #plane = cargoPlane();
+    #transport?: ReturnType<typeof cargoPlane>;
     readonly #clouds = new Group();
     readonly #puff: Texture;
     readonly #pods: InstancedMesh;
@@ -297,14 +299,26 @@ export class DropFilm {
         this.#frames = [];
         this.#skipping = false;
         this.#aspect = this.#camera.aspect;
-        const stage = this.#stage();
+        const radar = style === 'radar';
+        const stage = this.#stage(radar);
+
+        if (radar && !this.#lite && !this.#transport) {
+            this.#transport = cargoPlane(true);
+            this.#transport.plane.visible = false;
+            this.#scene.add(this.#transport.plane);
+        }
+
+        stage.shot(radar ? 'scan' : null);
         const film = gsap.timeline({ onComplete: () => this.#end() });
         const select = gsap.timeline();
         const drop = gsap.timeline();
         this.#timeline = film;
         selections[style](stage, select, picks);
         descent(stage, drop, picks, {
-            plane: this.#plane,
+            plane:
+                radar && !stage.lite && this.#transport
+                    ? this.#transport
+                    : this.#plane,
             clouds: this.#clouds,
             puff: this.#puff,
             teams: this.#pads,
@@ -323,8 +337,10 @@ export class DropFilm {
         return new Promise((resolve) => (this.#done = resolve));
     }
 
-    #stage(): Stage {
+    #stage(radar: boolean): Stage {
         return {
+            radar,
+            shot: this.#options.onshot,
             cast: this.#cast,
             font: this.#font,
             aspect: this.#camera.aspect,
@@ -357,6 +373,12 @@ export class DropFilm {
         this.#timeline = null;
         this.#follow = null;
         this.#plane.plane.visible = false;
+
+        if (this.#transport) {
+            this.#transport.plane.visible = false;
+        }
+
+        this.#options.onshot(null);
         this.#clouds.visible = false;
         this.#showTeams();
         this.#eye.copy(this.#boardEye);
