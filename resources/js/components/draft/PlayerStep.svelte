@@ -3,6 +3,7 @@
     import { LIMITS, nameKey } from '@/lib/draft';
     import type { DraftSession } from '@/lib/draftSession.svelte';
     import ConfirmButton from './ConfirmButton.svelte';
+    import CsvImport from './CsvImport.svelte';
 
     let { session }: { session: DraftSession } = $props();
     let text = $state('');
@@ -65,6 +66,7 @@
             >
         {/if}
     </div>
+    <CsvImport {session} />
     {#if session.duplicates.length}
         <div
             role="status"

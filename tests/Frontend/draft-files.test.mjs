@@ -1,0 +1,68 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { emptyDraft, LIMITS, nameKey } from '../../resources/js/lib/draft.ts';
+import {
+    previewCsv,
+    resultsCsv,
+    template,
+} from '../../resources/js/lib/draftFiles.ts';
+
+const preview = (text, players = []) =>
+    previewCsv(text, players, LIMITS, nameKey);
+test('CSV handles UTF-8, embedded separators, quote escapes and optional Pro', () => {
+    const rows = preview(template + '"José, ""A""",Pro\r\n東京,\r\n');
+    assert.deepEqual(
+        rows.map((r) => [r.name, r.pro, r.reason]),
+        [
+            ['José, "A"', true, ''],
+            ['東京', false, ''],
+        ],
+    );
+    assert.equal(preview('Nama;Tipe\nA;pro')[0].pro, true);
+    assert.equal(preview('B\tNormal')[0].name, 'B');
+    assert.throws(() => preview(template), /Belum/);
+});
+test('CSV records rejected lines, keeps existing names and respects capacity', () => {
+    const players = Array.from({ length: 199 }, (_, id) => ({
+        id,
+        name: 'P' + id,
+        pro: false,
+    }));
+    const rows = preview(
+        'p1\n,pro\na,b,c\n"bad\n' +
+            'z'.repeat(41) +
+            '\nPemain,maybe\nSatu\nsatu\nDua',
+        players,
+    );
+    assert.deepEqual(
+        rows.map((r) => r.reason),
+        [
+            'Nama duplikat',
+            'Nama kosong',
+            'Lebih dari dua kolom',
+            'Tanda kutip salah',
+            'Nama terlalu panjang',
+            'Tipe tidak dikenal',
+            '',
+            'Nama duplikat',
+            'Daftar penuh',
+        ],
+    );
+    assert.equal(players.length, 199);
+    assert.throws(() => preview('a\n'.repeat(1001)), /1.000/);
+});
+test('CSV protects spreadsheet cells, marks leader and reserves and hides Pro on request', () => {
+    const draft = emptyDraft();
+    draft.players = [
+        { id: 1, name: '=1+2', pro: true },
+        { id: 2, name: '"A",B', pro: false },
+    ];
+    draft.seats[1] = 1;
+    draft.leaders[1] = 1;
+    draft.factions[0].teams[0].name = ' @cmd';
+    const csv = resultsCsv(draft, false);
+    assert.ok(csv.includes(`"' @cmd","'=1+2","Ya"`));
+    assert.ok(csv.includes('"Cadangan","""A"",B"'));
+    assert.doesNotMatch(csv, /Tipe|Pro|Normal/);
+    assert.match(resultsCsv(draft, true), /"Pro"/);
+});

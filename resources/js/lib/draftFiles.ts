@@ -1,0 +1,195 @@
+import type { Draft, Player } from './draft';
+
+export type Entry = Pick<Player, 'name' | 'pro'>;
+type Row = Entry & { line: number; reason: string };
+export const template = '\uFEFFNama,Tipe\r\n';
+
+// One player per physical line. Keep a malformed quote from swallowing later players.
+function fields(line: string, delimiter: string) {
+    const cells: string[] = [];
+    let value = '',
+        quoted = false,
+        closed = false;
+
+    for (let i = 0; i < line.length; i++) {
+        const c = line[i];
+
+        if (quoted) {
+            if (c !== '"') {
+                value += c;
+            } else if (line[i + 1] === '"') {
+                value += '"';
+                i++;
+            } else {
+                quoted = false;
+                closed = true;
+            }
+        } else if (c === delimiter) {
+            cells.push(value.trim());
+            value = '';
+            closed = false;
+        } else if (c === '"' && !value.trim() && !closed) {
+            value = '';
+            quoted = true;
+        } else if (c === '"' || (closed && c.trim())) {
+            return null;
+        } else {
+            value += c;
+        }
+    }
+
+    return quoted ? null : [...cells, value.trim()];
+}
+
+export function previewCsv(
+    text: string,
+    players: Player[],
+    limits: { players: number; name: number },
+    key: (name: string) => string,
+) {
+    const seen = new Set(players.map((p) => key(p.name)));
+    const rows: Row[] = [];
+    let room = limits.players - players.length;
+    const lines = text.replace(/^\uFEFF/, '').split(/\r\n?|\n/);
+    let first = true;
+    let delimiter = ',';
+
+    for (const [index, line] of lines.entries()) {
+        if (!line.trim()) {
+            continue;
+        }
+
+        if (first) {
+            const unquoted = line.replace(/"(?:[^"]|"")*"/g, '');
+            delimiter = unquoted.match(/[,;\t]/)?.[0] ?? ',';
+        }
+
+        const cells = fields(line, delimiter);
+        const name = (cells?.[0] ?? '').replace(/\s+/g, ' ');
+        const type = cells?.[1]?.toLowerCase() ?? '';
+        const header =
+            first &&
+            /^nama$/i.test(name) &&
+            (!type || type === 'tipe') &&
+            cells &&
+            cells.length <= 2;
+        first = false;
+
+        if (header) {
+            continue;
+        }
+
+        let reason = '';
+
+        if (!cells) {
+            reason = 'Tanda kutip salah';
+        } else if (cells.length > 2) {
+            reason = 'Lebih dari dua kolom';
+        } else if (!name) {
+            reason = 'Nama kosong';
+        } else if (name.length > limits.name) {
+            reason = 'Nama terlalu panjang';
+        } else if (!['', 'pro', 'normal'].includes(type)) {
+            reason = 'Tipe tidak dikenal';
+        } else if (seen.has(key(name))) {
+            reason = 'Nama duplikat';
+        } else if (room <= 0) {
+            reason = 'Daftar penuh';
+        } else {
+            seen.add(key(name));
+            room--;
+        }
+
+        rows.push({
+            name: name.slice(0, limits.name + 1),
+            pro: type === 'pro',
+            line: index + 1,
+            reason,
+        });
+
+        if (rows.length > 1000) {
+            throw new Error('Maksimal 1.000 baris per berkas.');
+        }
+    }
+
+    if (!rows.length) {
+        throw new Error('Belum ada data pemain di berkas ini.');
+    }
+
+    return rows;
+}
+
+export function groups(draft: Draft) {
+    const result = draft.factions.flatMap((faction, index) =>
+        faction.teams.map((team) => ({
+            faction: faction.name,
+            index,
+            team: team.name,
+            slots: team.slots,
+            players: draft.players
+                .filter((p) => draft.seats[p.id] === team.id)
+                .map((p) => ({
+                    ...p,
+                    leader: draft.leaders[team.id] === p.id,
+                })),
+        })),
+    );
+    const rest = draft.players.filter((p) => draft.seats[p.id] === undefined);
+
+    if (rest.length) {
+        result.push({
+            faction: '',
+            index: 4,
+            team: 'Cadangan',
+            slots: rest.length,
+            players: rest.map((p) => ({ ...p, leader: false })),
+        });
+    }
+
+    return result;
+}
+
+function quote(value: string) {
+    // A quoted cell can still be interpreted as a formula by a spreadsheet.
+    const safe = /^[\s\p{Cc}\p{Cf}]*[=+@\-＝＋＠－]/u.test(value)
+        ? "'" + value
+        : value;
+
+    return '"' + safe.replaceAll('"', '""') + '"';
+}
+export function resultsCsv(draft: Draft, showPro: boolean) {
+    const rows = [
+        ['Fraksi', 'Tim', 'Nama', 'Leader', ...(showPro ? ['Tipe'] : [])],
+    ];
+
+    for (const group of groups(draft)) {
+        for (const p of group.players) {
+            rows.push([
+                group.faction,
+                group.team,
+                p.name,
+                p.leader ? 'Ya' : '',
+                ...(showPro ? [p.pro ? 'Pro' : 'Normal'] : []),
+            ]);
+        }
+    }
+
+    return (
+        '\uFEFF' +
+        rows.map((row) => row.map(quote).join(',')).join('\r\n') +
+        '\r\n'
+    );
+}
+export function download(name: string, file: Blob | string) {
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(
+        typeof file === 'string'
+            ? new Blob([file], { type: 'text/csv;charset=utf-8' })
+            : file,
+    );
+    link.download = name;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+}
