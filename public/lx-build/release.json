@@ -1,9 +1,9 @@
 {
-  "revision": "8a4e3458ad8cd181810da400af9c84dbec96348a",
+  "revision": "0818acd87f3f9a49cdcdef285aaad0ad0ba3eac3",
   "sourceChecksum": "59111f902c6313d71f796f51a5edba8f9f633bde96d29f0de2ae48cc69f9aeef",
   "files": {
     "fonts-manifest.json": "3a0e1685cad13bf35ba7ff33e2f8cdcdb63de8e13c05f633ed04979233f43bf5",
-    "manifest.json": "916219aecc7a81521e82b219735aa2a809a9387974f7b8f68841791583c0cbe1",
+    "manifest.json": "cd7d1466249fcdedef9e29c470cf6d3fff644b0fe46c6d8d53c54d3b90c3dafc",
     "assets/Accounts-BO2w3AGt.js": "46a7cbb0e0d9ab1e75e538869c5fab30682c16c010a9c93081cbad970f3a170c",
     "assets/AllianceCampaignPreview-BlYZdpJS.js": "74baba8de985d9c2824edbfa6e1e3744d3f1edf947a7c78993c2748bd16cb7b3",
     "assets/AllianceCampaigns-A1d4_l0J.js": "7ba71c68fc64c37147a1a855b200b205b1ccd41c52073cb2fcb975c851f3931e",
@@ -61,7 +61,7 @@
     "assets/Workspace-DseehQDP.js": "f1faa8d1e13ff7a84db17f39a0d8389b80cf037eebadfd8febc0889ba5db96a7",
     "assets/app-BA0h0v-i.js": "02b459ba91ef0498ac16b182e0efcdec93c6170d84efb781cd7e2e3fe74a130c",
     "assets/app-Bt6nVcC7.css": "4af0b2999af51c1750a3bc8c476cb8146b1f9eae059f1bbe41f82e587a571d71",
-    "assets/app-LrUcrN85.css": "bd6d0d15a8b4c59e9cd47c49cfcb1608d27322050635c5cf58be71764031764f",
+    "assets/app-Dp5uB-0t.css": "c449539e5900836d8845d8697f3f1f7be0bf357f40c960db6f8ebc81d2666e0a",
     "assets/battlePerformance-BSoDTAAE.js": "97b6972cd0c5045cf7424fb2958f2501deb5a9c2c350561dca5724ff2cae01bb",
     "assets/check-BOJKJLcu.js": "5b1fcb8703f2b2fabbb3df45bb1a159a5f71e57450181373e6df42e044b7d212",
     "assets/confirm-BR8hnNGH.js": "36bc82b810213c12a8a2bd48d92b61fe98ffca6d7490adbaea6ccca1bed61a67",
