@@ -1,0 +1,1 @@
+import{$ as e,C as t,M as n,dt as r,k as i,ut as a,wt as o}from"./app-CyXtTpJX.js";function s(s,c){let l=i(c,[`children`,`$$slots`,`$$events`,`$$legacy`]),u=[[`path`,{d:`M18 6 6 18`}],[`path`,{d:`m6 6 12 12`}]];t(s,n({name:`x`},()=>l,{get iconNode(){return u},children:(t,n)=>{var i=r(),s=o(i);e(s,c,`default`,{},null),a(t,i)},$$slots:{default:!0}}))}export{s as t};
