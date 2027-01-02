@@ -7,6 +7,11 @@ hosting: Business Web Hosting (PHP + MySQL + Static Vite Build)
 
 # AGENTS.md — Instruksi Kerja AI
 
+## Mulai dari `staging`, bukan `main` (baca pertama)
+- `main` adalah aplikasi final dan sumber rilis untuk `luxuryelite.web.id`. `staging` adalah tempat kerja dimulai dan tampil di `uji.luxuryelite.web.id`.
+- Jika Anda membaca berkas ini di branch `main`, jangan mulai bekerja atau membuat branch dari sini. Jalankan `git fetch origin staging`, lalu mulai dari `origin/staging` dan ikuti `AGENTS.md` di sana.
+- Perubahan hanya mengalir `staging` → `main`. Jangan commit langsung ke `main` kecuali owner memintanya secara eksplisit.
+
 ## Guardrail
 - Untuk UI publik utama (`MainLayout`, `Home`, `Roster`, dan sub-komponennya), wajib baca skill `astra-core-ui` di `.agents/skills/astra-core-ui/SKILL.md` dan jalankan satu tahap per perintah user.
 - Ikuti `superpowers`: `brainstorming` → `writing-plans` → `executing-plans`. Jangan menulis kode sebelum rencana sub-fase disetujui user.
