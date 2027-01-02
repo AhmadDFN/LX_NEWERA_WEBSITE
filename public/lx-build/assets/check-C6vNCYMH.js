@@ -1,1 +1,0 @@
-import{C as e,M as t,Q as n,bt as r,ct as i,k as a,lt as o}from"./app-h7DtdbSO.js";function s(s,c){let l=a(c,[`children`,`$$slots`,`$$events`,`$$legacy`]),u=[[`path`,{d:`M20 6 9 17l-5-5`}]];e(s,t({name:`check`},()=>l,{get iconNode(){return u},children:(e,t)=>{var a=o(),s=r(a);n(s,c,`default`,{},null),i(e,a)},$$slots:{default:!0}}))}export{s as t};
