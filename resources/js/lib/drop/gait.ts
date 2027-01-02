@@ -2,7 +2,7 @@
  * Leg maths for the operator, in metres. Heights go up and depths go forward.
  * A planted foot keeps its place on the floor while the body passes over it.
  */
-export const LEG = { thigh: 0.435, shin: 0.375, hip: 0.91, ankle: 0.1 };
+export const LEG = { thigh: 0.424, shin: 0.436, hip: 0.942, ankle: 0.082 };
 
 const clamp = (value: number, low: number, high: number) =>
     Math.min(high, Math.max(low, value));

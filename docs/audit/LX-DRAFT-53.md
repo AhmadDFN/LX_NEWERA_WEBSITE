@@ -15,6 +15,7 @@ Dilihat di Chromium dengan WebGL perangkat lunak. Nilai auditor 6,5 dari target 
 | C | Skuad keluar berpasangan, sampai 10 pemain berlari, lalu terbang dalam formasi. Kamera mundur mengikuti rasio layar. Gelombang lebih besar memakai sosok statis untuk sisanya. | Selesai |
 | D | Warna fraksi di bahu dan helm, sisi luar palka, lampu palka kecil, warna baju lebih terang. | Selesai |
 | E | Intro dan jeda dipendekkan, tes akhir, catatan ini. | Selesai |
+| F | Operator LX baru: tubuh manusia berlisensi CC0, seragam dan perlengkapan asli LX, warna fraksi di lengan, helm, rompi, dan tas. Dua tingkat detail. Lihat [LX-OPERATOR](LX-OPERATOR.md). | Selesai |
 
 Film pertama satu pemain: Radar 12,3 detik (sebelumnya 13), Roda 13,8 (14,8). Film berikutnya sekitar 0,8 detik lebih pendek.
 
@@ -23,20 +24,20 @@ Film pertama satu pemain: Radar 12,3 detik (sebelumnya 13), Roda 13,8 (14,8). Fi
 - `gait.ts`: hitungan kaki dan langkah, tanpa Three.js. Diuji `tests/Frontend/draft-gait.test.mjs`.
 - `pose.ts`: `run()` dan `kneel()` menggerakkan tulang. Hanya menampilkan, tidak memilih pemain.
 - `descent.ts`: urutan pesawat, lari, terjun, mendarat. `EDGE` dan `floorAt` mengikuti ukuran ramp di `world.ts`. Ubah keduanya bersama.
-- `scripts/lx-operator.mjs` menulis `vanguard.glb`. Ukuran tulang harus sama dengan `LEG` di `gait.ts`.
+- `scripts/lx-operator.mjs` menulis `vanguard.glb` dan `vanguard-far.glb`. Ukuran tulang harus sama dengan `LEG` di `gait.ts`.
 
 ## Bukti
 
 ESLint, Prettier, dan tipe bersih. Tes frontend 38/38. `draft_film.py` lulus 5/5 dan `public_pages_qa.py` lulus di Chromium lokal dengan WebGL perangkat lunak. Dilihat pada 390, 640, 740, 960, dan 1000 px, juga 3D ringan dan gelombang 24 pemain.
 
-Beban puncak per frame: 1 pemain 83 draw call, 10 pemain 138, 24 pemain 319. Segitiga paling banyak sekitar 79 ribu. FPS perangkat belum diukur.
+Beban puncak per frame sesudah fase F: Radar 1 pemain 70 draw call, Roda 10 pemain 118, Kartu 24 pemain di layar 390 px 116. Segitiga paling banyak sekitar 58 ribu. FPS perangkat belum diukur.
 
 ## Masih terbuka
 
 1. Uji di HP Android dan iPhone: kelancaran, suara, rotasi, panas.
 2. `public/lx-build` belum dibangun ulang. Lakukan sesudah commit source, sebelum PR ke staging: build rilis, `hostinger-assets.mjs stamp` dan `verify`, lalu commit terpisah.
 3. `tests/Frontend` tidak dijalankan oleh workflow CI mana pun. Jalankan `node --test tests/Frontend/*.test.mjs` sendiri.
-4. Kandidat menuju 9/10 sesudah umpan balik owner: bentuk karakter lebih halus, sosok statis pada gelombang besar, dan variasi gerak mendarat.
+4. Kandidat menuju 9/10 sesudah umpan balik owner: sosok statis pada gelombang besar, dan variasi gerak mendarat.
 5. Merge, deploy, dan rilis menunggu persetujuan owner. Rollback manual di `deploy-production.yml` membuat ID transaksi baru, sedangkan `remote_deploy.sh` mencari cadangan dengan ID lama. Perbaiki sebelum rilis.
 
 ## Aturan hasil undian

@@ -68,7 +68,10 @@ export function descent(
         const color = factionColor(team.pad.faction);
         const actor =
             index < RUNNERS
-                ? operator(color, !stage.lite)
+                ? operator(
+                      color,
+                      stage.lite ? 'light' : single ? 'near' : 'far',
+                  )
                 : distantOperator(color);
         actor.group.visible = false;
         const name = label(pick.player.name, GOLD, stage.font);

@@ -36,7 +36,7 @@ async ([style,count,lite,skip])=>{
     if(!lite){
         const {preloadOperator,operator}=await import('/resources/js/lib/drop/world.ts');
         await preloadOperator();
-        const rig=operator('#abcdef',true);
+        const rig=operator('#abcdef','near');
         if(!rig.body.getObjectByName('chest')?.isBone)errors.push('Missing GLB skeleton');
     }
     const observer=new MutationObserver(()=>{

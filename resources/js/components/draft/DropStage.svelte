@@ -132,6 +132,13 @@
     $effect(() => {
         const light = lite;
         untrack(() => film)?.setLite(light);
+
+        // Full 3D chosen later still needs the operator.
+        if (!light && untrack(() => film)) {
+            void import('@/lib/drop/world').then(({ preloadOperator }) =>
+                preloadOperator(),
+            );
+        }
     });
 </script>
 

@@ -15,6 +15,7 @@ import {
     PlaneGeometry,
     RingGeometry,
     ShaderMaterial,
+    SkinnedMesh,
     SphereGeometry,
     Sprite,
     SpriteMaterial,
@@ -240,25 +241,114 @@ export const operatorShape = () =>
     ]);
 export const insignia = () => block(0.58, 0.15, 0.43, 0, 1.22, 0);
 
-let source: Group | undefined;
-export async function preloadOperator() {
-    if (source) {
+/**
+ * The operator comes from two files with the same joints: one for a close look
+ * and one with fewer triangles for a wave. To use another model, replace the
+ * files and keep the joint names and the mesh names Cloth, Accent and Lens.
+ * See docs/audit/LX-OPERATOR.md.
+ */
+const models: { near?: Group; far?: Group } = {};
+
+/** Cloth gets a quiet camouflage and a weave that stay in place when it moves. */
+function dress(material: MeshStandardMaterial) {
+    material.onBeforeCompile = (shader) => {
+        shader.vertexShader = shader.vertexShader
+            .replace('void main() {', 'varying vec3 vRest;\nvoid main() {')
+            .replace(
+                '#include <begin_vertex>',
+                '#include <begin_vertex>\nvRest = position;',
+            );
+        shader.fragmentShader = shader.fragmentShader
+            .replace(
+                'void main() {',
+                `varying vec3 vRest;
+                float speck(vec3 p) {
+                    p = fract(p * .1031);
+                    p += dot(p, p.yzx + 33.33);
+                    return fract((p.x + p.y) * p.z);
+                }
+                float patches(vec3 p) {
+                    vec3 i = floor(p), f = fract(p);
+                    f = f * f * (3. - 2. * f);
+                    vec2 o = vec2(0., 1.);
+                    return mix(
+                        mix(mix(speck(i), speck(i + o.yxx), f.x),
+                            mix(speck(i + o.xyx), speck(i + o.yyx), f.x), f.y),
+                        mix(mix(speck(i + o.xxy), speck(i + o.yxy), f.x),
+                            mix(speck(i + o.xyy), speck(i + o.yyy), f.x), f.y),
+                        f.z);
+                }
+                void main() {`,
+            )
+            .replace(
+                '#include <color_fragment>',
+                `#include <color_fragment>
+                vec3 cell = floor(vRest * 150.) / 150. + 7.;
+                float shape = patches(cell * vec3(13., 9., 13.)) * .7
+                    + patches(cell * 31.) * .3;
+                diffuseColor.rgb *= shape < .42 ? .6 : shape > .6 ? 1.42 : 1.;
+                float weave = sin(vRest.y * 900.) * sin((vRest.x + vRest.z) * 900.);
+                float close = 1. - smoothstep(.0006, .0025, fwidth(vRest.y));
+                diffuseColor.rgb *= 1. + .1 * weave * close;`,
+            );
+    };
+}
+
+async function fetchModel(size: 'near' | 'far') {
+    if (models[size]) {
         return;
     }
 
     try {
         const { GLTFLoader } =
             await import('three/addons/loaders/GLTFLoader.js');
-        const model = await new GLTFLoader().loadAsync(
-            new URL('./vanguard.glb', import.meta.url).href,
-        );
-        source = model.scene;
+        const url =
+            size === 'near'
+                ? new URL('./vanguard.glb', import.meta.url)
+                : new URL('./vanguard-far.glb', import.meta.url);
+        const { scene } = await new GLTFLoader().loadAsync(url.href);
+        scene.traverse((item) => {
+            if (item instanceof SkinnedMesh) {
+                // Every copy uses this geometry, so a film must not release it.
+                item.userData.shared = true;
+                // The bounds are those of the first pose.
+                item.frustumCulled = false;
+
+                if (item.name === 'Cloth') {
+                    dress(item.material);
+                } else if (item.name === 'Lens') {
+                    item.material.emissive.set('#8a5b10');
+                }
+            }
+        });
+        models[size] = scene;
     } catch {
-        /* Keep the articulated low-cost rig on failed asset loads. */
+        // The box figure below takes over when a file does not arrive.
     }
 }
 
-function rig(): Body | undefined {
+/** Waits for the close model. The one for waves may come a little later. */
+export async function preloadOperator() {
+    const far = fetchModel('far');
+    await fetchModel('near');
+    void far;
+}
+
+/** Frees what the graphics card holds; the files stay for the next arena. */
+export function releaseOperators() {
+    for (const model of Object.values(models)) {
+        model.traverse((item) => {
+            if (item instanceof SkinnedMesh) {
+                item.geometry.dispose();
+                item.material.dispose();
+            }
+        });
+    }
+}
+
+function rig(size: 'near' | 'far'): Body | undefined {
+    const source = models[size] ?? models.near;
+
     if (!source) {
         return;
     }
@@ -285,25 +375,29 @@ function rig(): Body | undefined {
     };
 }
 
-export function operator(color: string, detailed: boolean) {
+/** `far` has fewer triangles for a wave, and `light` is made of boxes. */
+export function operator(color: string, size: 'near' | 'far' | 'light') {
     const group = new Group();
-    const model = (detailed && rig()) || lightOperator();
     const accent = glow(color);
+    const real = size === 'light' ? undefined : rig(size);
+    const model = real ?? lightOperator();
 
-    // The colour of the faction, where it shows from every side.
-    for (const { arm } of model.limbs) {
-        arm.add(new Mesh(block(0.172, 0.032, 0.207, 0, -0.05, 0), accent));
+    if (real) {
+        const marks = real.body.getObjectByName('Accent');
+
+        if (marks instanceof SkinnedMesh) {
+            marks.material = accent;
+        }
+    } else {
+        for (const { arm } of model.limbs) {
+            arm.add(new Mesh(block(0.172, 0.032, 0.207, 0, -0.05, 0), accent));
+        }
+
+        model.head.add(
+            new Mesh(block(0.05, 0.012, 0.25, 0, 0.3, -0.01), accent),
+        );
     }
 
-    model.head.add(
-        new Mesh(
-            mergeGeometries([
-                block(0.05, 0.012, 0.25, 0, 0.278, -0.01),
-                block(0.05, 0.12, 0.012, 0, 0.2, -0.158),
-            ]),
-            accent,
-        ),
-    );
     group.add(model.body);
 
     return { ...thrusters(group, color), ...model };
@@ -417,15 +511,15 @@ function thrusters(group: Group, color: string) {
     // Brake jets, lit just before the landing.
     const jets = new Group();
 
-    for (const x of [-0.3, 0.3]) {
+    for (const x of [-0.172, 0.172]) {
         const jet = new Mesh(
-            new CylinderGeometry(0.13, 0.03, 1.7, 8, 1, true),
+            new CylinderGeometry(0.035, 0.1, 1.7, 10, 1, true),
             flame.material.clone(),
         );
         jet.material.uniforms.tint.value.set('#fff3c4');
         jet.material.uniforms.power.value = 1.35;
         jet.material.uniforms.reverseFlow.value = 1;
-        jet.position.set(x * 0.55, 0.07, -0.28);
+        jet.position.set(x, 0.27, -0.24);
         jets.add(jet);
     }
 

@@ -82,7 +82,7 @@ export function run(
 
 /** Standing at 0, down on one knee with a fist to the floor at 1. */
 export function kneel({ body, chest, head, limbs }: Body, low: number) {
-    const drop = 0.385 * low;
+    const drop = 0.43 * low;
     body.position.set(0, -drop, 0);
 
     for (const limb of limbs) {

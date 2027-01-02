@@ -38,6 +38,7 @@ import {
     insignia,
     operatorShape,
     puffTexture,
+    releaseOperators,
     sky,
     terrain,
 } from './world';
@@ -565,6 +566,7 @@ export class DropFilm {
         this.#timeline?.kill();
         this.#timeline = null;
         release(this.#scene, this.#puff);
+        releaseOperators();
         this.#puff.dispose();
         this.#renderer.dispose();
         this.#renderer.forceContextLoss();
@@ -589,7 +591,9 @@ function release(root: Object3D, keep?: Texture) {
             item.skeleton.dispose();
         }
 
-        if (!(item instanceof Sprite)) {
+        const shared = item.userData.shared === true;
+
+        if (!(item instanceof Sprite) && !shared) {
             item.geometry.dispose();
         }
 
@@ -607,7 +611,10 @@ function release(root: Object3D, keep?: Texture) {
                 maps.add(material.map);
             }
 
-            material.dispose();
+            // Of a shared model only the faction colour is its own.
+            if (!shared || material instanceof MeshBasicMaterial) {
+                material.dispose();
+            }
         }
     });
 
