@@ -48,6 +48,14 @@ UJI menjalankan `d105a7a`. Migrasi foto map berhasil pada MariaDB dummy, 90/90 h
 
 Kandidat promosi [PR #134](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/pull/134) dari staging ke main disiapkan untuk keputusan owner. Main tetap `051046c` pada saat verifikasi. Tidak ada deployment produksi.
 
+### UJI setelah PR #136 dan akses untuk orang
+
+[PR #136](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/pull/136) masuk staging pada `9fb2d7a` setelah 8/8 pemeriksaan lulus. Owner menyetujui deploy ke UJI. UJI menjalankan `9fb2d7a`, tanpa migrasi, dengan 90/90 hash aset cocok. Beranda, roster, rekrutmen, dan login dirender 200 dari dalam server. Delapan skrip Playwright belum diulang di UJI.
+
+Owner juga menyetujui login sandi agar UJI dapat dibuka dari HP. Pintu masuknya folder `public_html/akses/`, yang dilindungi Password Protect Directories di hPanel. Owner membuat sandinya sendiri. Setelah login, browser mendapat cookie selama 30 hari. Kunci untuk skrip QA tetap berlaku. Tanpa kunci, cookie, atau sandi, semua alamat menjawab 403.
+
+Saat deploy berikutnya, pertahankan `public_html/.htaccess`, `public_html/akses/`, `.uji-access`, dan `.uji-cookie` di host. Keempatnya tidak ada di Git dan isinya tidak boleh dicatat. Konfigurasi akses sebelumnya ada di `uji-access-backup-20270102`. Menghapus `.uji-cookie` tidak memutus sesi; ganti nilainya di file itu dan `.htaccess` sekaligus.
+
 ## Riwayat 26 Desember 2026
 
 - **Baseline `main` dan rilis produksi:** `4271435580a8345a0769e1633194e4d88973d528` (LX NEXUS tahap 2, PR [#123](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/pull/123)). Owner menyetujui merge dan production GO pada 26 Des. Dry-run [51980245226](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/actions/runs/51980245226) PASS. Deploy [51980387868](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/actions/runs/51980387868) PASS (snapshot, deploy, smoke; `allow_migrations=false`).
