@@ -1,0 +1,1 @@
+import{$ as e,C as t,M as n,k as r,lt as i,ut as a,xt as o}from"./app-jTNS61Al.js";function s(s,c){let l=r(c,[`children`,`$$slots`,`$$events`,`$$legacy`]),u=[[`path`,{d:`M20 6 9 17l-5-5`}]];t(s,n({name:`check`},()=>l,{get iconNode(){return u},children:(t,n)=>{var r=a(),s=o(r);e(s,c,`default`,{},null),i(t,r)},$$slots:{default:!0}}))}export{s as t};
