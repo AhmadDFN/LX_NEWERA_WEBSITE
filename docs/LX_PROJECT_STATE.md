@@ -48,13 +48,17 @@ UJI menjalankan `d105a7a`. Migrasi foto map berhasil pada MariaDB dummy, 90/90 h
 
 Kandidat promosi [PR #134](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/pull/134) dari staging ke main disiapkan untuk keputusan owner. Main tetap `051046c` pada saat verifikasi. Tidak ada deployment produksi.
 
-### UJI setelah PR #136 dan akses untuk orang
+### UJI setelah PR #136, dibuka tanpa sandi
 
-[PR #136](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/pull/136) masuk staging pada `9fb2d7a` setelah 8/8 pemeriksaan lulus. Owner menyetujui deploy ke UJI. UJI menjalankan `9fb2d7a`, tanpa migrasi, dengan 90/90 hash aset cocok. Beranda, roster, rekrutmen, dan login dirender 200 dari dalam server. Delapan skrip Playwright belum diulang di UJI.
+[PR #136](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/pull/136) masuk staging pada `9fb2d7a` setelah 8/8 pemeriksaan lulus. Owner menyetujui deploy ke UJI. UJI menjalankan `9fb2d7a`, tanpa migrasi, dengan 90/90 hash aset cocok. Delapan skrip Playwright belum diulang di UJI.
 
-Owner juga menyetujui login sandi agar UJI dapat dibuka dari HP. Pintu masuknya folder `public_html/akses/`, yang dilindungi Password Protect Directories di hPanel. Owner membuat sandinya sendiri. Setelah login, browser mendapat cookie selama 30 hari. Kunci untuk skrip QA tetap berlaku. Tanpa kunci, cookie, atau sandi, semua alamat menjawab 403.
+Pada 2 Januari 2027 owner memilih membuka UJI tanpa sandi. Siapa pun yang tahu alamatnya dapat melihat situs dan halaman login. Sebelum dibuka sudah diperiksa: debug mati, hanya ada akun fixture QA, tidak ada data anggota asli, dan file rahasia menjawab 403 atau 404. Ketujuh perbaikan lalu dilihat langsung pada lebar 500 px dan 1366 px. Lebar 360 dan 390 px hanya diuji oleh CI.
 
-Saat deploy berikutnya, pertahankan `public_html/.htaccess`, `public_html/akses/`, `.uji-access`, dan `.uji-cookie` di host. Keempatnya tidak ada di Git dan isinya tidak boleh dicatat. Konfigurasi akses sebelumnya ada di `uji-access-backup-20270102`. Menghapus `.uji-cookie` tidak memutus sesi; ganti nilainya di file itu dan `.htaccess` sekaligus.
+Mesin pencari tetap ditolak lewat header `X-Robots-Tag: noindex, nofollow` dan `robots.txt`. Pertahankan keduanya, `public_html/.htaccess`, dan `.uji-access` saat deploy berikutnya. Jangan mengisi UJI dengan data anggota asli selama situsnya terbuka.
+
+Untuk mengunci lagi agar hanya skrip QA yang bisa masuk, jalankan `uji-kunci.php kunci` dengan PHP 8.3 di folder domain UJI pada host. Argumen `buka` membukanya kembali. Skrip ini ada di luar `public_html` dan tidak ada di Git. Konfigurasi lama tersimpan di `uji-access-backup-20270102`.
+
+UJI berisi data contoh bernama "Contoh". Jalankan `uji-data-contoh/hapus.php` di host sebelum skrip QA yang menghitung pemain atau tim. Opsi `--coba` hanya menampilkan apa yang akan dihapus.
 
 ## Riwayat 26 Desember 2026
 
