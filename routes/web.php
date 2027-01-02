@@ -37,6 +37,7 @@ use Illuminate\Support\Facades\Storage;
 Route::get('/', HomeController::class)->name('home');
 Route::get('/recruitment', RecruitmentController::class)->name('recruitment.index');
 Route::get('/roster', RosterController::class)->name('roster.index');
+Route::inertia('/draft', 'Draft')->name('draft.index');
 
 Route::get('/sponsor-logos/{file}', function (string $file) {
     $path = 'sponsor-logos/'.$file;

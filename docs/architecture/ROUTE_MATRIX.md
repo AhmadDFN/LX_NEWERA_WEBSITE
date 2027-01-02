@@ -20,6 +20,7 @@ W=web; A=W+auth; P=EnsurePrivilegedAuthentication; M=A+EnsureRole(management,sup
 |GET|`/settings/appearance`|A|INERTIA settings/Appearance|routes/settings.php:29|
 |GET|`/`|W|HomeController@__invoke|routes/web.php:35|
 |GET|`/roster`|W|RosterController@__invoke|routes/web.php:36|
+|GET|`/draft`|W|INERTIA Draft|routes/web.php:39|
 |GET|`/sponsor-logos/{file}`|W|Closure|routes/web.php:38|
 |GET|`/alliance-media/{campaign}`|W|AllianceCampaignController@publicMedia|routes/web.php:46|
 |GET|`/alliance/featured`|W|Closure|routes/web.php:47|

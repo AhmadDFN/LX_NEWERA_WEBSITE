@@ -271,3 +271,8 @@ it('excludes private profile fields from public roster props and separates manag
         ->missing('membersByCategory.all.0.vehicle_specialties')
     );
 });
+
+it('opens LX Draft for guests and accepts no player names', function () {
+    $this->get('/draft')->assertOk()->assertInertia(fn (Assert $page) => $page->component('Draft'));
+    $this->post('/draft', ['players' => ['Contoh']])->assertMethodNotAllowed();
+});

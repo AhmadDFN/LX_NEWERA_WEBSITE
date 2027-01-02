@@ -125,7 +125,41 @@ with sync_playwright() as p:
         expect(page.get_by_text("Username, email, atau kata sandi tidak cocok.")).to_be_visible()
         shot(page, f"login-{width}")
         page.context.close()
+
+    for width, height in [(360, 740), (390, 844), (768, 1024), (1024, 768), (1366, 768)]:
+        page = visit(browser, width, height, "/draft")
+        fits = lambda: page.evaluate("document.documentElement.scrollWidth === innerWidth")
+        sent = []
+        page.on("request", lambda request: sent.append(request.url))
+        page.get_by_label("Tulis satu nama per baris").fill(
+            "\n".join(f"QA {i:02d}{', Pro' if i <= 6 else ''}" for i in range(1, 20)) + "\nQA 19")
+        page.get_by_role("button", name="Tambah", exact=True).click()
+        expect(page.get_by_text("19 pemain, 6 Pro, 0/40 slot terisi")).to_be_visible()
+        expect(page.get_by_text("Sudah ada dan belum ditambahkan: QA 19")).to_be_visible()
+        page.get_by_role("button", name="Lewati").click()
+        assert fits(), width
+        shot(page, f"draft-{width}-players")
+        page.get_by_role("button", name="Lanjut ke Arena").click()
+        page.get_by_role("button", name="Putar", exact=True).click()
+        expect(page.get_by_text("Sisa 18 pemain")).to_be_visible()
+        assert fits(), width
+        shot(page, f"draft-{width}-arena")
+        page.get_by_role("button", name="Langsung hasil").click()
+        # Six Pro players over two factions are always three and three.
+        expect(page.get_by_role("region", name="Isi tim").get_by_text("pemain, 3 Pro")).to_have_count(2)
+        page.get_by_role("button", name="Lihat hasil").click()
+        page.get_by_role("button", name="Jadikan QA 01 leader").click()
+        expect(page.get_by_text("Leader", exact=True)).to_be_visible()
+        assert fits(), width
+        shot(page, f"draft-{width}-result")
+        assert not any("QA" in url for url in sent), sent
+        page.reload(wait_until="networkidle")
+        expect(page.get_by_text("19 pemain, 6 Pro, 19/40 slot terisi")).to_be_visible()
+        page.get_by_role("button", name="Hapus semua").click()
+        page.get_by_role("button", name="Ya, hapus semua").click()
+        expect(page.get_by_text("0 pemain, 0 Pro, 0/40 slot terisi")).to_be_visible()
+        page.context.close()
     browser.close()
 
 assert not errors, errors
-print("PASS: public Home, roster, and login at phone and laptop widths.")
+print("PASS: public Home, roster, login, and LX Draft at phone and laptop widths.")
