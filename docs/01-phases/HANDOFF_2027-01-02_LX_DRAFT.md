@@ -1,8 +1,6 @@
 # Serah terima LX NEWERA: LX Draft
 
-> **Sudah digantikan.** Setelah catatan ini ditulis, owner memutuskan tahap 2 diteruskan oleh Claude. Tahap 2 selesai; lihat [rencana tahap 2](../superpowers/plans/2027-01-02-lx-draft-tahap-2.md). Jangan menjalankan prompt di bawah. Bagian lain tetap berlaku sebagai latar belakang.
-
-Keadaan per 2 Januari 2027, sekitar pukul 18.00 WIB.
+Keadaan per 2 Januari 2027, sekitar pukul 19.40 WIB. Tahap 1 sampai 3, layar penuh, dan suara selesai. Semuanya ada di `staging` dan berjalan di situs uji. Owner sudah mencoba dan menyatakan cocok. Berikutnya tahap 4.
 
 ## Prompt untuk agen berikutnya
 
@@ -11,40 +9,39 @@ Salin seluruh isi kotak ini ke sesi baru.
 ```text
 Lanjutkan pengerjaan LX Draft di repo https://github.com/AhmadDFN/LX_NEWERA_WEBSITE. Jawab saya dalam bahasa Indonesia yang singkat.
 
-LX Draft adalah halaman publik /draft untuk mengacak pemain ke dalam tim. Stack: Laravel 13, Inertia, Svelte 5 Runes, TypeScript, Tailwind 4, GSAP. Konsep yang saya pilih adalah "Film operasi": nama terpilih lewat radar, lalu pemain diterjunkan dari pesawat ke landasan timnya. Tahap 1 (fungsi dan tampilan 2D) sudah ada di staging. Saya sudah menyetujui tahap 2 dan pemakaian Three.js.
+LX Draft adalah halaman publik /draft untuk mengacak pemain ke dalam tim. Stack: Laravel 13, Inertia, Svelte 5 Runes, TypeScript, Tailwind 4, GSAP, Three.js. Tahap 1 sampai 3, layar penuh, dan suara sudah selesai di staging dan situs uji. Saya sudah mencobanya dan cocok. Jangan membuat ulang bagian itu.
 
 MULAI
-1. git fetch origin, lalu lanjutkan branch feat/lx-draft-tahap-2. Jangan mulai dari main. Gabungkan origin/staging terbaru ke branch itu jika staging sudah maju.
+1. git fetch origin, lalu buat branch baru feat/lx-draft-tahap-4 dari origin/staging terbaru. Jangan mulai dari main.
 2. Baca berurutan:
    - AGENTS.md
    - docs/01-phases/HANDOFF_2027-01-02_LX_DRAFT.md
    - docs/superpowers/specs/2027-01-02-lx-draft-design.md
-   - docs/superpowers/plans/2027-01-02-lx-draft-tahap-2.md
-   - resources/js/lib/draft.ts, resources/js/lib/draftSession.svelte.ts, resources/js/lib/drop/layout.ts
-   - resources/js/components/draft/ArenaStep.svelte
+   - docs/superpowers/plans/2027-01-02-lx-draft-tahap-3.md
+   - resources/js/lib/draft.ts dan resources/js/lib/draftSession.svelte.ts
+   - resources/js/components/draft/PlayerStep.svelte dan ResultStep.svelte
 
-KERJAKAN: hanya tahap 2
-- Film 3D dengan pemilihan Radar, penerjunan, pendaratan, dan papan tim.
-- "Putar semua" per gelombang dengan nextWave(), satu pemain untuk tiap tim. Target 40 pemain sekitar 30 detik.
-- Tombol Cepat dan Lewati.
-- Versi ringan yang aktif otomatis saat gerakan tersendat dan bisa dipilih lewat tombol.
-- Versi 2D jika WebGL tidak tersedia. Hasil langsung tampil jika perangkat meminta gerak dikurangi.
-- Three.js dimuat hanya saat Arena dibuka. Tambahan unduhan di bawah 250 KB setelah dikompresi.
-Kartu, Roda, suara, konfeti, Excel, dan PNG adalah tahap 3 dan 4. Jangan dikerjakan sekarang.
+KERJAKAN: hanya tahap 4
+- Impor daftar pemain dari Excel atau CSV di langkah Pemain, dengan templat yang bisa diunduh. Tampilkan dulu nama yang terbaca, termasuk baris yang dilewati dan alasannya, sebelum ditambahkan.
+- Unduh hasil sebagai Excel di langkah Hasil.
+- Unduh hasil sebagai gambar PNG bergaya LX NEXUS yang enak dibagikan di WhatsApp dan Discord. Gambar dibuat di browser. Ikuti pilihan sembunyikan tanda PRO.
+- Siapkan daftar singkat untuk saya coba di HP asli: 3D penuh dan ringan, layar penuh, suara, impor, dan unduh.
+Excel perlu satu pustaka tambahan. Sebutkan nama, ukuran, dan hasil pemeriksaan keamanannya, lalu tunggu izin saya sebelum memasangnya. Muat pustaka itu hanya saat tombolnya ditekan.
 
 ATURAN
 - Hasil ditentukan sebelum animasi. Jangan mengubah aturan keadilan di draft.ts tanpa bertanya.
-- Nama pemain tetap di browser dan tidak dikirim ke server.
-- Bentuk 3D dibuat sendiri. Jangan memakai logo, karakter, atau musik Delta Force.
+- Nama pemain tetap di browser dan tidak dikirim ke server. Berkas impor juga dibaca di browser.
+- Batas 200 pemain tetap berlaku. Isi berkas impor tidak tepercaya: jangan menjalankan rumusnya, dan saat mengunduh Excel, tulis nama sebagai teks, bukan rumus.
+- Bentuk 3D dan suara dibuat sendiri. Jangan memakai logo, karakter, atau musik Delta Force.
 - Repo ini publik. Jangan menulis sandi, token, lokasi server, atau data anggota.
 
 UJI
-- node --test tests/Frontend/*.test.mjs
+- node --test tests/Frontend/*.test.mjs (tidak dijalankan CI)
 - npm run format:check, npm run lint:check, npm run types:check
 - php artisan test --filter=PublicPagesTest
-- Tambahkan tes browser untuk film, karena tes yang ada memakai gerak dikurangi.
-- Lihat sendiri hasilnya di lebar 360, 390, 768, dan 1366 piksel, termasuk draft terbesar dan tanpa WebGL.
-- Bangun ulang public/lx-build seperti di rencana tahap 2. CI menolak aset lama.
+- Tambahkan uji impor dan unduh ke tests/Browser/public_pages_qa.py
+- Lihat sendiri hasilnya di lebar 360, 390, 768, dan 1366 piksel, termasuk draft terbesar dan nama yang panjang.
+- Commit sumber dulu, lalu php artisan view:clear, npm run build, node scripts/hostinger-assets.mjs stamp, node scripts/hostinger-assets.mjs verify, dan commit public/lx-build. CI menolak aset lama.
 
 SELESAI
 Buat PR ke staging. Laporkan apa yang bisa saya coba, apa yang belum diperiksa, dan ukuran tambahan unduhannya.
@@ -53,8 +50,7 @@ TANYA SAYA DULU sebelum:
 - menggabungkan PR ke staging atau main,
 - merilis ke situs utama atau memperbarui situs uji,
 - menjalankan migrasi database,
-- menambah dependency selain three dan @types/three,
-- memulai tahap 3.
+- menambah dependency.
 ```
 
 ## Alur kerja
@@ -70,52 +66,45 @@ Situs uji tidak mengikuti `staging` secara otomatis. Yang memperbaruinya perlu a
 
 Halaman ini menggantikan Team Randomizer di Google Sites. Tidak ada database, dan nama hanya tersimpan di browser pengunjung.
 
-### Tahap 1: selesai
-
-Ada di `staging` lewat [PR #139](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/pull/139), dan sudah berjalan di situs uji.
-
-- Halaman `/draft` dan menu LX DRAFT di laptop, HP, dan kaki halaman
-- Pengisian pemain, Pro atau Normal, fraksi, tim, dan slot
-- Pengacakan Seimbang dan Acak penuh, dengan gulungan nama 2D
-- Leader, tukar, keluarkan, isi manual, cadangan, dan salin untuk WA/Discord
-
-### Tahap 2: dijeda
-
-Kodenya ada di `feat/lx-draft-tahap-2`, belum digabung dan belum ada PR.
-
-- **Selesai:** Three.js terpasang, perhitungan gelombang, susunan landasan, dan tesnya.
-- **Setengah jadi:** `DraftSession` sudah bisa menerima banyak pemain sekaligus, tetapi Arena masih memutar satu per satu.
-- **Belum dimulai:** adegan 3D, Radar, kamera, versi ringan, pilihan tampilan, tombol Lewati, dan tes browser untuk film.
-
-`public/lx-build` di branch ini masih milik tahap 1, jadi harus dibangun ulang sebelum PR.
-
-### Tahap 3 dan 4: belum disetujui
-
-- **Tahap 3:** Kartu, Roda, suara, dan konfeti
-- **Tahap 4:** impor dan unduh Excel, PNG, dan uji di HP asli
+| Bagian | Isi | Masuk lewat |
+|---|---|---|
+| Tahap 1 | Halaman, menu, pemain, tim, pengacakan, dan hasil | PR #139 |
+| Tahap 2 | Film 3D, Putar semua per gelombang, 3D ringan, dan Tanpa 3D | PR #140 |
+| Tahap 3 | Radar, Kartu, Roda, Campur, efek terjun, dan konfeti | PR #141 |
+| Tambahan | Layar penuh dan suara | PR #142 |
+| Tahap 4 | Impor dan unduh Excel, gambar PNG, dan uji di HP asli | Belum dimulai |
 
 ### Berkas penting
 
 | Berkas | Isi |
 |---|---|
 | `resources/js/pages/Draft.svelte` | Halaman dan tiga langkahnya |
-| `resources/js/components/draft/` | Pemain, tim, Arena, dan hasil |
+| `resources/js/components/draft/ArenaStep.svelte` | Tombol, pilihan animasi, layar penuh, dan urutan putaran |
+| `resources/js/components/draft/DropStage.svelte` | Panggung 3D; `ReelStage.svelte` untuk Tanpa 3D |
 | `resources/js/lib/draft.ts` | Aturan pengacakan, tanpa tampilan |
 | `resources/js/lib/draftSession.svelte.ts` | Isi draft dan penyimpanan di browser |
-| `resources/js/lib/drop/layout.ts` | Susunan landasan 3D |
+| `resources/js/lib/drop/film.ts` | Kanvas, kamera, dan urutan adegan |
+| `resources/js/lib/drop/select.ts` | Adegan Radar, Kartu, dan Roda |
+| `resources/js/lib/drop/descent.ts` | Penerjunan, pendaratan, dan penutup |
+| `resources/js/lib/drop/fx.ts` | Percikan, konfeti, gelombang kejut, dan angin |
+| `resources/js/lib/drop/sound.ts` | Semua suara, dibuat langsung oleh browser |
 | `tests/Frontend/draft.test.mjs` | Tes pengacakan |
 | `tests/Browser/public_pages_qa.py` | Tes halaman di browser |
 
 ### Keputusan
 
 - Pengacak memakai `crypto.getRandomValues`, dan hasil ditentukan sebelum animasi.
-- Mode Seimbang membagi Pro antar fraksi, lalu antar tim.
+- Mode Seimbang membagi Pro antar fraksi, lalu antar tim. Satu gelombang diambil dari satu pengacakan penuh supaya tetap adil.
 - Batasnya 200 pemain, 4 fraksi, 12 tim per fraksi, dan 20 slot per tim.
-- Satu gelombang diambil dari satu pengacakan penuh supaya tetap adil.
+- Campur adalah animasi bawaan dan tidak mengulang animasi yang sama dua kali berturut-turut.
+- Suara menyala secara bawaan dan berbunyi setelah Putar ditekan. Rencana awal menyebut mati; ini diubah karena owner meminta suara, dan owner menyatakan cocok. Tombol suara di bagian atas situs adalah hal lain.
+- iPhone tidak mengizinkan layar penuh untuk halaman, jadi arena menutupi halaman.
 
-### Yang belum diperiksa dan kendala
+### Batas yang diketahui
 
-- Belum pernah dicoba di HP asli. Lebar 360 sampai 1366 piksel hanya diperiksa di browser komputer.
+- Owner mencoba 3D penuh di HP Android tanpa tersendat. iPhone dan HP kelas bawah belum pernah dicoba.
+- Pilihan animasi tidak tampil pada Tanpa 3D, yang selalu memakai gulungan nama.
+- Jika perangkat meminta gerak dikurangi, hasil langsung tampil tanpa film.
 - Tes di `tests/Frontend` tidak dijalankan CI, jadi jalankan sendiri.
 - View yang sudah dikompilasi mengubah isi CSS. Jalankan `php artisan view:clear` sebelum build.
 
