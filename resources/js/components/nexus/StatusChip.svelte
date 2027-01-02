@@ -1,15 +1,17 @@
 <script module lang="ts">
     export const statusLabels: Record<string, string> = {
-        BID: 'Bid masuk',
+        BOOKING: 'Booking',
+        BID: 'Draf',
         NEGOTIABLE: 'Negosiasi',
-        PENDING: 'Pending',
-        CONFIRMED: 'Confirmed',
+        PENDING: 'Diajukan',
+        CONFIRMED: 'Terkonfirmasi',
         LIVE: 'Live',
-        COMPLETED: 'Completed',
+        COMPLETED: 'Selesai',
         CANCELLED: 'Dibatalkan',
         DECLINED: 'Ditutup',
     };
     const tones: Record<string, string> = {
+        BOOKING: 'amber',
         BID: 'cyan',
         NEGOTIABLE: 'amber',
         PENDING: 'amber',

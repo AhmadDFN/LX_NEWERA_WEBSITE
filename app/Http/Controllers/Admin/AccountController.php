@@ -24,6 +24,9 @@ class AccountController
     {
         $roles = RolePreview::effective($request) === UserRole::Superadmin ? ['user', 'management'] : ['user'];
 
+        $requestedRole = $request->query('role');
+        $accountRole = in_array($requestedRole, $roles, true) ? $requestedRole : null;
+
         $ownerArea = $request->segment(1) === 'superadmin' && RolePreview::effective($request) === UserRole::Superadmin;
         $ownerProfile = $ownerArea ? $request->user()->playerProfile()->with(['placements', 'gameAccounts'])->first() : null;
 
@@ -32,7 +35,11 @@ class AccountController
             'ownerProfileAction' => $ownerArea ? '/superadmin/accounts/'.$request->user()->id.'/profile' : null,
             'unlinkedStaff' => $ownerArea && Schema::hasColumn('player_profiles', 'official_staff_key') ? PlayerProfile::whereNull('user_id')->whereNotNull('official_staff_key')
                 ->with(['placements', 'gameAccounts'])->orderBy('staff_display_order')->orderBy('ign')->get() : [],
-            'accounts' => User::query()->whereIn('role', $roles)->when(in_array('management', $roles, true), fn ($q) => $q->with(['playerProfile.placements', 'playerProfile.gameAccounts']))->orderBy('username')->paginate(25, ['id', 'name', 'username', 'role', 'is_active', 'email']),
+            'accountRole' => $accountRole,
+            'accounts' => User::query()->whereIn('role', $accountRole ? [$accountRole] : $roles)
+                ->when(in_array('management', $roles, true), fn ($q) => $q->with(['playerProfile.placements', 'playerProfile.gameAccounts']))
+                ->orderBy('username')->paginate(25, ['id', 'name', 'username', 'role', 'is_active', 'email'])
+                ->appends(['role' => $accountRole]),
             'rosterOptions' => $request->segment(1) === 'superadmin' ? ['divisions' => Division::with('teams:id,division_id,name')->get(['id', 'slug', 'name']), 'classes' => RosterData::CLASSES, 'vehicles' => RosterData::VEHICLES] : null,
             'base' => '/'.$request->segment(1).'/accounts', 'roles' => $roles,
         ]);

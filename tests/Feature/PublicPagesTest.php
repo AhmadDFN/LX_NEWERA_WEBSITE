@@ -1,5 +1,6 @@
 <?php
 
+use Carbon\CarbonImmutable;
 use Inertia\Testing\AssertableInertia as Assert;
 
 it('serves the branded landing with safe empty state while Part 1B tables are absent', function () {
@@ -41,7 +42,7 @@ it('serves page props needed to render the landing empty states and closed CTA',
     );
 });
 
-it('maps verified achievements, events, and sponsors to the public page shape', function () {
+it('maps editorial content while ignoring the legacy public events table', function () {
     Schema::create('achievements', function ($table) {
         $table->id();
         $table->string('title');
@@ -66,9 +67,55 @@ it('maps verified achievements, events, and sponsors to the public page shape', 
 
     $this->get(route('home'))->assertOk()->assertInertia(fn (Assert $page) => $page
         ->where('achievements.0.source', 'https://example.test/evidence')
-        ->where('upcomingEvents.0.date', '2026-12-10')
+        ->where('upcomingEvents', [])
         ->where('sponsors.0.logoUrl', asset('images/partner.webp'))
     );
+});
+
+it('shows only upcoming or ongoing confirmed Scrim slots without private fields', function () {
+    $this->travelTo(CarbonImmutable::parse('2027-01-02 13:00:00 UTC'));
+
+    Schema::create('calendar_events', function ($table) {
+        $table->id();
+        $table->string('category');
+        $table->string('status');
+        $table->dateTime('starts_at');
+        $table->dateTime('ends_at');
+        $table->string('title');
+        $table->string('opponent');
+        $table->string('notes');
+    });
+
+    $slot = [
+        'category' => 'scrim',
+        'status' => 'confirmed',
+        'starts_at' => '2027-01-02 12:30:00',
+        'ends_at' => '2027-01-02 14:00:00',
+        'title' => 'Internal-title',
+        'opponent' => 'Private-opponent',
+        'notes' => 'Private-notes',
+    ];
+    DB::table('calendar_events')->insert([
+        $slot,
+        $slot,
+        array_replace($slot, ['starts_at' => '2027-01-03 16:00:00', 'ends_at' => '2027-01-03 18:00:00']),
+        array_replace($slot, ['status' => 'tentative']),
+        array_replace($slot, ['status' => 'cancelled']),
+        array_replace($slot, ['status' => 'completed']),
+        array_replace($slot, ['category' => 'meeting']),
+        array_replace($slot, ['ends_at' => '2027-01-02 12:45:00']),
+        array_replace($slot, ['starts_at' => '2027-03-01 12:30:00', 'ends_at' => '2027-03-01 14:00:00']),
+    ]);
+
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('upcomingEvents', [
+            ['startsAt' => '2027-01-02T19:30', 'endsAt' => '2027-01-02T21:00'],
+            ['startsAt' => '2027-01-03T23:00', 'endsAt' => '2027-01-04T01:00'],
+        ]))
+        ->assertDontSee('Private-opponent')
+        ->assertDontSee('Internal-title')
+        ->assertDontSee('Private-notes');
 });
 
 it('keeps recruitment closed when the form URL column is absent', function () {

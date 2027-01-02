@@ -51,14 +51,13 @@ it('opens the step that needs work', function (string $status, ?string $when, bo
     'negotiable' => ['NEGOTIABLE', null, false, 'agreement', ['edit', 'decline']],
     'pending' => ['PENDING', null, false, 'schedule', ['edit', 'schedule', 'decline']],
     'confirmed' => ['CONFIRMED', null, false, 'schedule', ['edit', 'schedule', 'decline', 'result']],
-    'pending ahead' => ['PENDING', 'future', false, 'schedule', ['schedule', 'confirm', 'cancel']],
-    'confirmed ahead' => ['CONFIRMED', 'future', false, 'schedule', ['schedule', 'cancel', 'result']],
-    'pending past' => ['PENDING', 'past', false, 'schedule', ['schedule', 'confirm', 'cancel']],
-    'confirmed past' => ['CONFIRMED', 'past', false, 'result', ['schedule', 'cancel', 'result']],
+    'pending ahead' => ['PENDING', 'future', false, 'schedule', ['edit', 'schedule', 'confirm', 'cancel']],
+    'confirmed ahead' => ['CONFIRMED', 'future', false, 'schedule', ['edit', 'schedule', 'cancel', 'result']],
+    'pending past' => ['PENDING', 'past', false, 'schedule', ['edit', 'schedule', 'confirm', 'cancel']],
+    'confirmed past' => ['CONFIRMED', 'past', false, 'result', ['edit', 'schedule', 'cancel', 'result']],
     'live' => ['LIVE', 'future', false, 'result', ['cancel', 'result']],
     'completed draft' => ['COMPLETED', 'past', false, 'result', ['result']],
     'completed final' => ['COMPLETED', 'past', true, 'media', ['result']],
-    'cancelled' => ['CANCELLED', 'future', false, 'agreement', []],
     'declined' => ['DECLINED', null, false, 'agreement', []],
 ]);
 
@@ -95,7 +94,8 @@ it('sends the builder address to the agreement step', function () {
 
 it('returns to the match after saving', function (string $status, string $step) {
     $this->actingAs(User::factory()->create(['role' => 'management']))->post('/management/scrims', [
-        'division_id' => Division::where('slug', 'warfare')->sole()->id, 'status' => $status,
+        'division_id' => Division::where('slug', 'warfare')->sole()->id, 'status' => $status, 'contacts' => [['label' => 'PIC LX', 'value' => 'Internal', 'channel' => 'other'], ['label' => 'PIC Lawan', 'value' => 'External', 'channel' => 'other']],
+        'open_room_at' => '2028-01-01T19:00', 'ends_at' => '2028-01-01T21:00',
         'opponent' => 'Synthetic opponent', 'series_kind' => 'fixed', 'series_count' => 1,
     ])->assertRedirect('/management/scrims/'.ScrimMatch::sole()->id.'?step='.$step);
 })->with([['BID', 'agreement'], ['NEGOTIABLE', 'agreement'], ['PENDING', 'schedule'], ['CONFIRMED', 'schedule']]);

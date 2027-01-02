@@ -1,10 +1,46 @@
 # LX Project Control — Single Source of Truth
 
-**Checkpoint:** 26 Desember 2026 (WIB) — status terbaru ada di "Update 26 Desember"; bagian lama tetap sebagai riwayat  
+**Checkpoint:** 2 Januari 2027 (WIB). Catatan sebelumnya dipertahankan sebagai riwayat.
+
 **Repository:** [AhmadDFN/LX_NEWERA_WEBSITE](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE)  
 **Status:** Consolidated operational register; verified facts and recommended task assignments below. Not authorization for production, merge, destructive cleanup, new dependencies, or feature implementation beyond approved subphases.
 
-**Update 26 Desember 2026 (WIB, bukti terverifikasi):** bagian ini adalah status terbaru dan menggantikan poin di bawah yang bertentangan.
+## Update 2 Januari 2027 WIB
+
+**LX-CLEAN-01** dikerjakan Codex atas persetujuan owner. Bukti di bagian ini menggantikan inventaris PR Desember. Belum ada persetujuan deploy produksi.
+
+- `main` di `051046c` melalui [#125](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/pull/125). Pool 23 map, akses agenda, fallback tanpa tabel scrim, dan pembaruan lockfile. [Tes](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/actions/runs/53203264460) dan [Playwright setelah merge](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/actions/runs/53203264430) lulus.
+- `staging` mengintegrasikan [#126](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/pull/126) pada `c6457eb`, identik dengan kandidat `bf9e4fe` dari `chore/lx-clean-01-staging`. Delapan pemeriksaan lulus termasuk [PHP, MySQL dan aset](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/actions/runs/53203743890) serta [tujuh skrip Playwright](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/actions/runs/53203743904) dengan database sementara. Worktree LX-qa-125 meluluskan IMP07 112/112, Pest 426 lulus dan 3 khusus MySQL dilewati di SQLite, 5.152 assertion.
+- Produksi `luxuryelite.web.id` masih `f66be10` (#124). Pemeriksaan tamu meluluskan empat halaman publik pada tujuh lebar layar, tujuh pengalihan ke login, dan 87/87 hash berkas. Tidak menguji akun produksi. Belum ada deploy atau migrasi dari #125 ataupun #126.
+- Draft #23, #24, #26, #27, #28, #30, #31, #32, #33 dan #34 ditutup karena seluruh commit sudah masuk main. [Audit #22](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/pull/22) tersimpan di `352a765`. Penolakan permanen Discord sudah masuk review dan diuji. Homepage masih membaca tabel events terpisah. Konfirmasi kebijakan publikasi sebelum menghubungkan data kalender privat.
+- #126 menggantikan #4 dan #6 (Rollup 4.69.3), #5 (Stylistic 6.1.2), #7 (Sonner 1.2.3), #11 (pin Actions), #48 dan #111 sampai #114 (lima update Composer diselesaikan bersama tanpa downgrade). #3 ditunda karena @eslint/js 10 membutuhkan ESLint 10 sedangkan proyek memakai 9.
+- WIP lokal untuk portal, roster, dan kalender tetap terpisah dari staging. Bahas kompatibilitas kode skuad lama termasuk ALPHA dan BRAVO sebelum membatasi pilihan ke 1 sampai 5. Langkah rilis berikutnya memerlukan keputusan owner, dry run, backup terverifikasi, dan inventaris migrasi `2026_12_31_000001_seed_scrim_map_pools` yang bersifat forward-only.
+
+### Alur branch yang disetujui owner
+
+Alur kerja LX adalah branch fitur/perbaikan/dokumentasi dari `origin/staging` → PR ke `staging` → PR promosi dari `staging` ke `main`. Owner menetapkan `staging` sebagai baseline stabil untuk pekerjaan baru. Catat SHA yang diuji sebelum promosi dan jalankan verifikasi rilis sesuai cakupan. SHA di `staging`, `main`, UJI, dan produksi dapat berbeda.
+
+### Verifikasi Hostinger UJI
+
+Owner menyetujui deploy staging ke `uji.luxuryelite.web.id`. UJI menjalankan `0b70196` dengan PHP 8.3.38, MariaDB 12.3.4, storage dan kredensial khusus UJI. Uji HTTP memverifikasi TLS, pembatasan akses (403 tanpa kredensial), dan 87/87 hash aset. Fixture berasal dari suite QA. Integrasi Discord, iZuna, Fonnte, dan pengiriman email eksternal dinonaktifkan atau tidak diberi kredensial.
+
+Tujuh dari delapan skrip Playwright lulus di UJI. Calendar, Dashboard, Alliance, Alliance Hero, Lobby, Roster/Media, dan IMP07 (112/112) lulus. Scrim Builder gagal saat mengklik Jadwalkan di kalender untuk nama lawan 120 karakter. MariaDB mengembalikan SQLSTATE 22001 karena proyeksi menambahkan awalan delapan karakter ke `calendar_events.title` yang berkapasitas 120. Simpan nama lawan lengkap, batasi judul turunan sesuai skema, dan tambahkan tes MySQL untuk batas 120 karakter sebelum mengulang suite. Ada kontrol 32–38 px di beberapa halaman pengelolaan pada viewport 375–390 px. CI SQLite tidak menangkap batas kolom MariaDB.
+
+Run ini memakai origin Hostinger dengan nama TLS UJI karena resolver runner belum konsisten. Fixture database dikembalikan ke baseline setelah suite. Log dan screenshot tersimpan lokal di `D:/LX-UJI-QA-0b70196`. Status UJI belum memenuhi target 8/8.
+
+### Perbaikan judul kalender di UJI
+
+[PR #129](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/pull/129) mengoreksi proyeksi judul jadwal Scrim dan masuk staging pada `4054a60` setelah 8/8 pemeriksaan CI lulus. Judul dibatasi 120 karakter UTF-8. Nama lawan tetap lengkap pada match dan event. MariaDB 12.3.4 dengan mode ketat mereproduksi SQLSTATE 22001 untuk ASCII dan multibyte sebelum perbaikan. Setelah perbaikan, 9 tes proyeksi lulus dengan 100 assertion.
+
+UJI menjalankan `4054a60`. Smoke test, pembatasan akses, dan 87/87 hash aset terverifikasi. Kedelapan skrip Playwright lulus termasuk alur Scrim dengan nama lawan 120 karakter dan IMP07 112/112. Fixture MariaDB UJI dikembalikan ke baseline. Log dan screenshot tersedia di `D:/LX-UJI-QA-scrim-title`. Temuan kontrol sentuh dari verifikasi sebelumnya tetap tercatat.
+
+### Verifikasi area sentuh Dashboard di UJI
+
+[PR #131](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/pull/131) masuk staging pada `9202d54` setelah 8/8 pemeriksaan CI lulus. Kontrol aksi dan formulir dalam layout autentikasi memiliki area sentuh minimum 44 × 44 CSS px pada lebar mobile. Pemeriksaan Dashboard menetapkan batas ini pada 375 dan 390 CSS px, termasuk verifikasi label checkbox Fonnte. Sebelum perbaikan, audit gagal pada 20 kombinasi peran, rute, dan lebar. Setelah perbaikan, 38 kunjungan peran, halaman, dan tema lulus pada lima lebar tanpa overflow atau error browser. Pembanding Akun di 1440 px identik piksel demi piksel.
+
+UJI menjalankan `9202d54`. HTTPS, pembatasan akses, dan 87/87 hash aset terverifikasi. Kedelapan skrip Playwright lulus, termasuk Scrim Builder dan IMP07 112/112. Fixture MariaDB UJI dikembalikan ke baseline. Log dan screenshot tersimpan di `D:/LX-UJI-QA-dashboard-touch`.
+
+## Riwayat 26 Desember 2026
 
 - **Baseline `main` dan rilis produksi:** `4271435580a8345a0769e1633194e4d88973d528` (LX NEXUS tahap 2, PR [#123](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/pull/123)). Owner menyetujui merge dan production GO pada 26 Des. Dry-run [51980245226](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/actions/runs/51980245226) PASS. Deploy [51980387868](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/actions/runs/51980387868) PASS (snapshot, deploy, smoke; `allow_migrations=false`).
 - **Verifikasi publik sesudah deploy `4271435`:** `lx-build/release.json` = `4271435…`, 82/82 hash aset cocok dengan `main`; `/`, `/roster`, `/recruitment`, `/login` = 200; `/dashboard`, `/scrims`, `/battle-records`, `/management`, `/superadmin`, `/calendar`, dan halaman match sebagai tamu diarahkan ke `/login`; `.env`, `.git/HEAD`, dan `storage/app/private/` = 403. Tampilan setelah login belum dicek di produksi.

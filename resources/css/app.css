@@ -1016,6 +1016,31 @@ html:not(.dark) .lx-dashboard-shell {
     outline-offset: 2px;
 }
 
+@media (width < 768px) {
+    .lx-nexus-shell
+        :where(
+            button,
+            [role='button'],
+            a.lx-action,
+            a.nx-btn,
+            a.nx-pill,
+            a.lx-module-tab,
+            select,
+            textarea,
+            input:not([type='hidden'], [type='checkbox'], [type='radio']),
+            summary,
+            label:has(input:is([type='checkbox'], [type='radio']))
+        ):not(.sr-only) {
+        min-inline-size: 44px;
+        min-block-size: 44px;
+    }
+
+    .lx-nexus-shell input[type='file']::file-selector-button {
+        min-inline-size: 44px;
+        min-block-size: 44px;
+    }
+}
+
 /* Tabs inside a module share the pill of the reference. */
 .lx-module-tabs {
     display: flex;

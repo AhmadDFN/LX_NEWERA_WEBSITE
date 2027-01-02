@@ -14,8 +14,8 @@ OUT.mkdir(exist_ok=True)
 SIZES = [(390, 844), (768, 1024), (1024, 768), (1366, 768), (1440, 900)]
 USERS = {"iRzell": 8, "qa-calendar-manager": 8, "qa-calendar-member": 5}
 OLD_PATHS = {
-    "/management/scrims/records?tab=matches": "Scrim Center & RSVP", "/management/players": "Roster & Tim",
-    "/management/staff": "Akun & Pengurus", "/superadmin/accounts": "Akun & Pengurus",
+    "/management/scrims/records?tab=matches": "Scrim Center & RSVP", "/management/players": "Anggota & Tim",
+    "/management/staff": "Akun & Profil Pengurus", "/superadmin/accounts": "Akun & Profil Pengurus",
     "/superadmin/content": "Konten Publik", "/management/settings": "Konten Publik",
     "/management/logs": "Sistem", "/superadmin/system": "Sistem",
 }

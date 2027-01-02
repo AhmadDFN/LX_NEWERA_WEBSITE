@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Schema;
 
 class ScrimMatch extends Model
 {
-    public const STATUSES = ['BID', 'NEGOTIABLE', 'PENDING', 'CONFIRMED', 'LIVE', 'COMPLETED', 'CANCELLED', 'DECLINED'];
+    public const STATUSES = ['BOOKING', 'BID', 'NEGOTIABLE', 'PENDING', 'CONFIRMED', 'LIVE', 'COMPLETED', 'CANCELLED', 'DECLINED'];
 
     public const MEMBER_VISIBLE_STATUSES = ['CONFIRMED', 'LIVE', 'COMPLETED'];
 

@@ -32,7 +32,7 @@ test('modules are numbered and grouped like the approved mockup', () => {
         ['Core Hub', 'Operations', 'People & Roster', 'Public & Governance']);
     assert.deepEqual(groups.flatMap((g) => g.items).map((m) => `${m.code} ${m.title}`), [
         '01 Lobby & Command Hub', '02 Scrim Center & RSVP', '03 Jadwal LX (WIB)',
-        '04 Battle Records & WR', '05 Roster & Tim', '06 Akun & Pengurus',
+        '04 Battle Records & WR', '05 Anggota & Tim', '06 Akun & Profil Pengurus',
         '07 Konten Publik', '08 Sistem']);
     assert.deepEqual(modules('user').map((m) => m.code), ['01', '02', '03', '04', '05']);
 });
@@ -48,6 +48,7 @@ test('old addresses keep exactly one active module and tab', () => {
         ['/management/accounts', 'accounts', 'accounts'],
         ['/superadmin/accounts?page=2', 'accounts', 'accounts'],
         ['/management/staff', 'accounts', 'staff'],
+        ['/superadmin/accounts?role=management', 'accounts', 'staff-accounts'],
         ['/superadmin/content', 'public', 'content'],
         ['/management/settings', 'public', 'recruitment'],
         ['/management/alliance/campaigns', 'public', 'alliance'],

@@ -136,6 +136,16 @@
             }
 
             const result: Result = await res.json();
+
+            if (result.series_kind === 'zenaf') {
+                while (result.games.length < 9) {
+                    result.games.push({
+                        game_number: result.games.length + 1,
+                        status: 'pending',
+                    });
+                }
+            }
+
             data = result;
             history = undefined;
             dirty = false;
@@ -164,10 +174,9 @@
 
 <section class="min-w-0 space-y-4" aria-label="Hasil pertandingan">
     {#if data}
-        {#if !data.series_kind || (data.mode === 'operation' && data.series_kind !== 'fixed')}
+        {#if !data.series_kind || (data.mode === 'operation' && !['fixed', 'zenaf'].includes(data.series_kind))}
             <p class="text-sm text-[var(--nexus-text-muted)]">
-                Format seri belum diatur di langkah Kesepakatan. Operation
-                memerlukan seri Fixed.
+                Format seri belum diatur di langkah Kesepakatan.
             </p>
         {:else}
             <div class="flex flex-wrap items-center justify-between gap-3">
@@ -182,6 +191,13 @@
                     >{data.finalized ? 'Final' : 'Belum final'}</span
                 >
             </div>
+            {#if data.series_kind === 'zenaf'}
+                <p class="text-sm">
+                    Zenaf · 6 tim · target 40 poin. Setelah room selesai, catat
+                    semua gim yang dimainkan (maksimal 9), peringkat dan poin
+                    LX. Tim lain bisa mencapai target lebih dulu.
+                </p>
+            {/if}
             <form
                 class="space-y-4"
                 oninput={() => (dirty = true)}
@@ -192,11 +208,16 @@
                 }}
             >
                 <label class="flex flex-wrap items-center gap-3"
-                    ><span class="nx-label">Gim yang dimainkan</span><select
-                        class="nx-field w-20"
-                        bind:value={played}
+                    ><span class="nx-label"
+                        >{data.series_kind === 'zenaf'
+                            ? 'BO aktual · jumlah gim'
+                            : 'Gim yang dimainkan'}</span
+                    ><select class="nx-field w-20" bind:value={played}
                         >{#each data.games as g (g.game_number)}<option
-                                value={g.game_number}>{g.game_number}</option
+                                value={g.game_number}
+                                >{data.series_kind === 'zenaf'
+                                    ? 'BO'
+                                    : ''}{g.game_number}</option
                             >{/each}</select
                     ></label
                 >
@@ -233,7 +254,9 @@
                                             class="nx-field w-20 text-center font-mono"
                                             type="number"
                                             min="1"
-                                            max="999"
+                                            max={data.series_kind === 'zenaf'
+                                                ? 6
+                                                : 999}
                                             required
                                             bind:value={g.placement}
                                         /></label

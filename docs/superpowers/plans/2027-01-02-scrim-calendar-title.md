@@ -1,0 +1,9 @@
+# Rencana perbaikan judul kalender Scrim Builder
+
+Baseline staging `0b70196`. Bukti UJI memakai MariaDB 12.3.4 dan mencatat SQLSTATE 22001 pada nama lawan 120 karakter.
+
+1. Tambah tes Pest di `tests/Feature/Phase2B/CalendarProjectionEngineTest.php`. Gunakan helper match yang ada, pengguna management, dan rute PUT schedule. Pakai nama 120 karakter ASCII dan kasus multibyte 120 karakter. Pastikan judul hasil persis sama dengan 120 karakter pertama dari judul berawalan Scrim, nama lawan utuh pada match dan calendar event, status tentative, serta penjadwalan ulang memperbarui event yang sama. Periksa nama biasa dan fallback tanpa lawan melalui fixture tes yang ada.
+2. Jalankan regresi sebelum perbaikan pada schema MariaDB sementara di UJI melalui CLI terisolasi dengan artefak aplikasi di luar webroot. Pastikan tes gagal pada SQLSTATE 22001. Pakai user/schema khusus tes saja dan verifikasi target lewat SELECT DATABASE(), VERSION(), serta mode SQL sebelum Pest.
+3. Di `app/Services/CalendarProjectionEngine.php`, batasi judul turunan ke 120 karakter dengan `mb_substr(..., 0, 120, 'UTF-8')`. Pertahankan nilai penuh pada kolom opponent. Jalur create dan update memakai array atribut yang sama. Perbaikan hanya pada proyeksi, tanpa migrasi.
+4. Ulangi tes pada MariaDB, kemudian jalankan Pest, Pint, dan build. Suite Phase2B juga masuk job MySQL 8.4 yang sudah tersedia. Bangun ulang aset rilis Hostinger dari commit kandidat karena checksum mencakup app/. Buka PR ke staging dan merge setelah seluruh pemeriksaan hijau.
+5. Deploy SHA merge ke UJI. Verifikasi gate, HTTPS, SHA, aset, database tujuan, lalu reset fixture QA dan jalankan delapan skrip Playwright dengan harness UJI. Catat hasil per skrip, termasuk seluruh skenario Scrim Builder dan 112 pemeriksaan IMP07. Pulihkan fixture baseline. Jika deploy gagal, pulihkan rilis UJI sebelumnya. Simpan bukti melalui LX Project Control.

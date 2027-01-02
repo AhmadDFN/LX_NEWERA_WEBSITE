@@ -22,6 +22,9 @@ final class ScrimTiming
 
     public static function deadline(ScrimMatch $match): ?CarbonImmutable
     {
+        if ($match->series_kind === 'zenaf') {
+            return null;
+        }
         $open = $match->calendarEvent?->starts_at?->toImmutable();
         $start = self::start($match);
         if (! $open || ! $start || $start->lt($open) || ! $match->calendarEvent->ends_at?->gt($start)) {

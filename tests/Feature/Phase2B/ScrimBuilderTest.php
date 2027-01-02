@@ -134,7 +134,7 @@ it('writes a safe audit payload without contacts, notes or room details', functi
         ->and(json_encode($log->changes))->not->toContain('private_contact', 'notes', 'room_password');
 });
 
-it('enforces optimistic version, one-request semantics and refuses linked matches', function () {
+it('enforces optimistic version, one-request semantics and requires complete details to change linked matches', function () {
     $match = ScrimMatch::query()->create(phase2bBuilderPayload(['version' => 1]));
     $manager = phase2bBuilderManager();
 
@@ -170,7 +170,7 @@ it('enforces optimistic version, one-request semantics and refuses linked matche
     $this->putJson('/management/scrims/'.$match->id, phase2bBuilderPayload([
         'version' => 2,
         'status' => 'PENDING',
-    ]))->assertSessionHasErrors('status');
+    ]))->assertSessionHasErrors(['contacts', 'open_room_at']);
 });
 
 it('denies members, View As Member and guests from builder mutations', function () {

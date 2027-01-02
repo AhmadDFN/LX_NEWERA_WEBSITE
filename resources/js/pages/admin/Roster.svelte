@@ -286,9 +286,7 @@
                 {/each}
             </div>
         </div>
-        <div
-            class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 [overflow-wrap:anywhere]"
-        >
+        <div class="grid min-w-0 gap-2 [overflow-wrap:anywhere]">
             {#each profiles.data as player (player.id)}
                 <PlayerCard {player} open={() => (panel = { player })} />
             {:else}

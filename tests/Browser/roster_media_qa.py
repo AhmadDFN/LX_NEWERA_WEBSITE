@@ -125,7 +125,11 @@ def roster(page):
     dialog.get_by_label("UID Delta Force").fill("QA-UID-30")
     save.click()
     expect(dialog).to_have_count(0)
-    expect(page.get_by_role("button", name=re.compile("QA 30 Baru"))).to_contain_text("QA-UID-30")
+    page.get_by_role("button", name=re.compile("QA 30 Baru")).click()
+    section("Identitas").click()
+    expect(dialog.get_by_label("UID Delta Force")).to_have_value("QA-UID-30")
+    page.keyboard.press("Escape")
+    expect(dialog).to_have_count(0)
 
     # A new player opens on Identitas and lands in the directory.
     page.get_by_role("button", name="+ Tambah Pemain").click()
@@ -258,9 +262,7 @@ def media(page, member):
     expect(cards).to_have_count(1)
 
     closed = tinker("echo App\\Models\\ScrimMatch::where('opponent', 'QA Batal')->value('id');")
-    page.goto(f"{BASE}/management/scrims/{closed}?step=media")
-    expect(vault).to_contain_text("Match ditutup")
-    expect(vault.get_by_role("button", name="Simpan media")).to_have_count(0)
+    assert page.request.get(f"{BASE}/management/scrims/{closed}?step=media").status == 404
 
     # Members see the approved one only, without status or controls.
     member.goto(BASE + "/battle-records/media")

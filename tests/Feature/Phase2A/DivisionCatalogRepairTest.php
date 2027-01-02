@@ -40,8 +40,8 @@ it('repairs an empty division catalog and permits scrim creation while Discord i
 
     foreach (Division::all() as $division) {
         $this->post('/management/calendar', [
-            'title' => 'QA scrim '.$division->slug,
-            'category' => 'scrim',
+            'title' => 'QA training '.$division->slug,
+            'category' => 'internal',
             'division_id' => $division->id,
             'team_id' => null,
             'pic_user_id' => null,

@@ -72,77 +72,81 @@
                 {matchTime(match)}
             </p>
         </div>
-        <div class="grid items-center gap-4 lg:grid-cols-11">
-            <div class="flex min-w-0 items-center gap-3.5 lg:col-span-4">
-                <span
-                    class="size-12 shrink-0 overflow-hidden rounded-lg border border-[#d4af37]/60 bg-[#020612]"
+        {#if match.series === 'Zenaf'}
+            <p class="text-lg font-semibold">Jadwal Operation · Zenaf</p>
+        {:else}
+            <div class="grid items-center gap-4 lg:grid-cols-11">
+                <div class="flex min-w-0 items-center gap-3.5 lg:col-span-4">
+                    <span
+                        class="size-12 shrink-0 overflow-hidden rounded-lg border border-[#d4af37]/60 bg-[#020612]"
+                    >
+                        <img
+                            src="/images/logo-lx.png"
+                            alt=""
+                            class="size-full scale-125 object-cover"
+                        />
+                    </span>
+                    <div class="min-w-0">
+                        <p class="nx-data nx-tone text-[11px]" data-tone="gold">
+                            TIM LX
+                        </p>
+                        <p class="text-lg leading-tight font-bold uppercase">
+                            {match.team ?? 'LX'}
+                        </p>
+                        {#if match.rsvp && match.quota}<p
+                                class="nx-data text-[var(--nexus-text-muted)]"
+                            >
+                                {match.rsvp.counts.IN}/{match.quota} siap hadir
+                            </p>{/if}
+                    </div>
+                </div>
+                <div
+                    class="border-y border-[var(--nx-hairline)] py-3 text-center lg:col-span-3 lg:border-x lg:border-y-0 lg:py-0"
+                    data-testid="countdown"
                 >
-                    <img
-                        src="/images/logo-lx.png"
-                        alt=""
-                        class="size-full scale-125 object-cover"
-                    />
-                </span>
-                <div class="min-w-0">
-                    <p class="nx-data nx-tone text-[11px]" data-tone="gold">
-                        TIM LX
-                    </p>
-                    <p class="text-lg leading-tight font-bold uppercase">
-                        {match.team ?? 'LX'}
-                    </p>
-                    {#if match.rsvp && match.quota}<p
-                            class="nx-data text-[var(--nexus-text-muted)]"
+                    {#if countdown.clock}
+                        <p class="nx-eyebrow">
+                            T-minus{countdown.days ? ` ${countdown.days}` : ''}
+                        </p>
+                        <p
+                            role="timer"
+                            class="font-mono text-3xl font-bold text-[var(--nexus-cyan)]"
                         >
-                            {match.rsvp.counts.IN}/{match.quota} siap hadir
-                        </p>{/if}
-                </div>
-            </div>
-            <div
-                class="border-y border-[var(--nx-hairline)] py-3 text-center lg:col-span-3 lg:border-x lg:border-y-0 lg:py-0"
-                data-testid="countdown"
-            >
-                {#if countdown.clock}
-                    <p class="nx-eyebrow">
-                        T-minus{countdown.days ? ` ${countdown.days}` : ''}
-                    </p>
+                            {countdown.clock}
+                        </p>
+                    {:else}
+                        <p class="font-semibold">{countdown.text}</p>
+                    {/if}
                     <p
-                        role="timer"
-                        class="font-mono text-3xl font-bold text-[var(--nexus-cyan)]"
+                        class="nx-data nx-tone text-[11px] uppercase"
+                        data-tone={rsvp.tone}
                     >
-                        {countdown.clock}
-                    </p>
-                {:else}
-                    <p class="font-semibold">{countdown.text}</p>
-                {/if}
-                <p
-                    class="nx-data nx-tone text-[11px] uppercase"
-                    data-tone={rsvp.tone}
-                >
-                    {rsvp.text}
-                </p>
-            </div>
-            <div
-                class="flex min-w-0 items-center gap-3.5 lg:col-span-4 lg:justify-end lg:text-right"
-            >
-                <span
-                    class="flex size-12 shrink-0 items-center justify-center rounded-lg border border-[#22d3ee]/50 bg-[#020612] font-mono text-sm font-bold text-[#22d3ee] lg:order-2"
-                    aria-hidden="true">VS</span
-                >
-                <div class="min-w-0">
-                    <p class="nx-data nx-tone text-[11px]" data-tone="cyan">
-                        LAWAN
-                    </p>
-                    <p
-                        class="text-lg leading-tight font-bold [overflow-wrap:anywhere] uppercase"
-                    >
-                        {match.opponent}
-                    </p>
-                    <p class="nx-data text-[var(--nexus-text-muted)]">
-                        Open Room {match.open_room_wib ?? '—'} WIB
+                        {rsvp.text}
                     </p>
                 </div>
+                <div
+                    class="flex min-w-0 items-center gap-3.5 lg:col-span-4 lg:justify-end lg:text-right"
+                >
+                    <span
+                        class="flex size-12 shrink-0 items-center justify-center rounded-lg border border-[#22d3ee]/50 bg-[#020612] font-mono text-sm font-bold text-[#22d3ee] lg:order-2"
+                        aria-hidden="true">VS</span
+                    >
+                    <div class="min-w-0">
+                        <p class="nx-data nx-tone text-[11px]" data-tone="cyan">
+                            LAWAN
+                        </p>
+                        <p
+                            class="text-lg leading-tight font-bold [overflow-wrap:anywhere] uppercase"
+                        >
+                            {match.opponent}
+                        </p>
+                        <p class="nx-data text-[var(--nexus-text-muted)]">
+                            Open Room {match.open_room_wib ?? '—'} WIB
+                        </p>
+                    </div>
+                </div>
             </div>
-        </div>
+        {/if}
         {#if footer}
             <div
                 class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--nx-hairline)] pt-4"

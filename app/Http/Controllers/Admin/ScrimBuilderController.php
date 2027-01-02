@@ -48,7 +48,7 @@ class ScrimBuilderController
     {
         return redirect()->route('management.scrims.show', [
             'match' => $saved->id,
-            'step' => in_array($saved->status, ['PENDING', 'CONFIRMED'], true) ? 'schedule' : 'agreement',
+            'step' => in_array($saved->status, ['BOOKING', 'PENDING', 'CONFIRMED'], true) ? 'schedule' : 'agreement',
         ]);
     }
 
@@ -58,7 +58,7 @@ class ScrimBuilderController
             'match_id' => (int) $match->id,
             'version' => (int) $match->version,
             'status' => (string) $match->status,
-            'calendar_event_id' => null,
+            'calendar_event_id' => $match->calendar_event_id,
             'start_game_at' => ScrimTiming::start($match)?->toISOString(),
         ];
     }

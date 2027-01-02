@@ -23,7 +23,9 @@ export type MatchSummary = {
 };
 
 export const matchName = (match: MatchSummary) =>
-    `${match.team ?? 'LX'} vs ${match.opponent}`;
+    match.series === 'Zenaf'
+        ? 'Operation · Zenaf'
+        : `${match.team ?? 'LX'} vs ${match.opponent}`;
 
 export const matchTime = (match: MatchSummary) =>
     match.date_wib
@@ -31,6 +33,14 @@ export const matchTime = (match: MatchSummary) =>
         : 'Belum ada tanggal';
 
 export function rsvpState(match: MatchSummary): { text: string; tone: string } {
+    if (match.series === 'Zenaf') {
+        return { text: 'Jadwal Zenaf', tone: 'cyan' };
+    }
+
+    if (match.status === 'BOOKING') {
+        return { text: 'Slot dipesan', tone: 'amber' };
+    }
+
     if (match.status === 'LIVE') {
         return { text: 'Sedang berlangsung', tone: 'cyan' };
     }

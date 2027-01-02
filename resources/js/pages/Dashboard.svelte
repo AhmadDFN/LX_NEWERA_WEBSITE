@@ -70,6 +70,11 @@
         } | null;
     } = $props();
 
+    const role = $derived(page.props.auth.effectiveRole);
+    const canManagePeople = $derived(
+        role === 'management' || role === 'superadmin',
+    );
+
     const shortDate = new Intl.DateTimeFormat('id-ID', {
         day: 'numeric',
         month: 'short',
@@ -220,6 +225,27 @@
         title="Luxury Elite Tactical Overview"
         actions={pendingWork ? create : undefined}
     />
+
+    {#if canManagePeople}
+        <nav aria-label="Anggota dan akun" class="flex flex-wrap gap-2">
+            <Link href="/management/roster" class="nx-btn"
+                >Anggota &amp; Tim</Link
+            >
+            {#if role === 'superadmin'}
+                <Link href="/superadmin/accounts" class="nx-btn"
+                    >Akun Login</Link
+                >
+                <Link href="/superadmin/accounts?role=management" class="nx-btn"
+                    >Akun Pengurus</Link
+                >
+            {:else}
+                <Link href="/management/accounts" class="nx-btn"
+                    >Akun Anggota</Link
+                >
+            {/if}
+            <Link href="/management/staff" class="nx-btn">Profil Pengurus</Link>
+        </nav>
+    {/if}
 
     {#if nextMatch}
         {#snippet footer()}

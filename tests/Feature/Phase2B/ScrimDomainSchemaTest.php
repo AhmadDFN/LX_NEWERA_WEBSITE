@@ -50,7 +50,7 @@ it('creates only the foundational Scrim tables with status and version fields', 
     expect(Schema::hasTable('scrim_contacts'))->toBeTrue();
     expect(Schema::hasColumns('scrim_contacts', ['scrim_match_id', 'division_id', 'position', 'channel', 'label', 'value']))->toBeTrue();
     expect(Schema::hasColumns('scrim_media', ['scrim_match_id', 'scrim_game_id', 'path', 'vod_url']))->toBeTrue();
-    expect(ScrimMatch::STATUSES)->toBe(['BID', 'NEGOTIABLE', 'PENDING', 'CONFIRMED', 'LIVE', 'COMPLETED', 'CANCELLED', 'DECLINED'])
+    expect(ScrimMatch::STATUSES)->toBe(['BOOKING', 'BID', 'NEGOTIABLE', 'PENDING', 'CONFIRMED', 'LIVE', 'COMPLETED', 'CANCELLED', 'DECLINED'])
         ->and(ScrimMatch::query()->count())->toBe(0)
         ->and(ScrimMap::query()->where('is_active', true)->count())->toBe(23);
 });

@@ -2,6 +2,7 @@
     type Division = { id: number; slug: string; name: string };
     type Team = { id: number; division_id: number; name: string };
     type MapOption = {
+        photo: string | null;
         id: number;
         division_id: number;
         slug: string;
@@ -18,6 +19,7 @@
         value: string;
     };
     type MatchDraft = {
+        scheduled: boolean;
         id: number;
         version: number;
         status: string;
@@ -54,6 +56,7 @@
     import { untrack } from 'svelte';
     import { SvelteDate } from 'svelte/reactivity';
     import { statusLabels } from '@/components/nexus/StatusChip.svelte';
+    import MapPicker from './MapPicker.svelte';
 
     let {
         builder,
@@ -82,9 +85,21 @@
     );
     let teamId = $state<number | null>(initial.draft?.team_id ?? null);
     let opponent = $state(initial.draft?.opponent ?? '');
-    let status = $state(initial.draft?.status ?? 'BID');
-    let openRoomAt = $state(initial.draft?.open_room_at ?? '');
-    let endsAt = $state(initial.draft?.ends_at ?? '');
+    let status = $state(
+        ['BID', 'NEGOTIABLE'].includes(initial.draft?.status ?? '')
+            ? 'BOOKING'
+            : (initial.draft?.status ?? 'PENDING'),
+    );
+    const selectedDay = untrack(() =>
+        new URLSearchParams(page.url.split('?')[1]).get('date'),
+    );
+    let openRoomAt = $state(
+        initial.draft?.open_room_at ??
+            (selectedDay ? selectedDay + 'T20:00' : ''),
+    );
+    let endsAt = $state(
+        initial.draft?.ends_at ?? (selectedDay ? selectedDay + 'T22:00' : ''),
+    );
     let seriesKind = $state<'fixed' | 'bo'>(
         initial.draft?.series_kind === 'bo' ? 'bo' : 'fixed',
     );
@@ -92,13 +107,44 @@
         initial.draft?.series_count ?? initial.draft?.games.length ?? 2,
     );
     let notes = $state(initial.draft?.negotiation_notes ?? '');
-    let contacts = $state<Contact[]>(
-        (initial.draft?.contacts ?? []).map((contact) => ({
-            channel: contact.channel,
-            label: contact.label ?? '',
-            value: contact.value,
-        })),
+    const zenaf = $derived(
+        builder.divisions.find((d) => d.id === divisionId)?.slug ===
+            'operation',
     );
+    const statusOptions = $derived(
+        builder.statuses.includes(status)
+            ? builder.statuses.slice(
+                  Math.max(
+                      0,
+                      builder.statuses.indexOf(initial.draft?.status ?? ''),
+                  ),
+              )
+            : [status],
+    );
+    const requiredPics = ['PIC LX', 'PIC Lawan'];
+    const existingContacts = initial.draft?.contacts ?? [];
+    let contacts = $state<Contact[]>([
+        ...requiredPics.map((label) => {
+            const pic = existingContacts.find(
+                (contact) => contact.label === label,
+            );
+
+            return {
+                label,
+                channel: pic?.channel ?? 'other',
+                value: pic?.value ?? '',
+            };
+        }),
+        ...existingContacts
+            .filter(
+                (contact, index) =>
+                    !requiredPics.includes(contact.label ?? '') ||
+                    existingContacts.findIndex(
+                        (item) => item.label === contact.label,
+                    ) !== index,
+            )
+            .map((contact) => ({ ...contact, label: contact.label ?? '' })),
+    ]);
     let games = $state<Game[]>(
         (initial.draft?.games ?? []).map((game, index) => ({
             game_number: game.game_number,
@@ -162,7 +208,7 @@
 
         for (let index = 0; index < count; index++) {
             const previous = games[index];
-            const sibling = games[index - 1];
+            const sibling = next[index - 1];
             next.push({
                 game_number: index + 1,
                 scrim_map_id: previous?.scrim_map_id ?? null,
@@ -228,9 +274,10 @@
             <legend class="sr-only">Kesepakatan match</legend>
             <div class="grid min-w-0 gap-4 sm:grid-cols-2">
                 <label class="min-w-0"
-                    >{@render field('Lawan')}<input
+                    >{@render field(zenaf ? 'Lawan (opsional)' : 'Lawan')}<input
                         class="nx-field"
                         name="opponent"
+                        required={!zenaf}
                         maxlength="120"
                         bind:value={opponent}
                     /></label
@@ -240,7 +287,7 @@
                         class="nx-field"
                         bind:value={status}
                     >
-                        {#each builder.statuses.includes(status) ? builder.statuses : [status] as option (option)}
+                        {#each statusOptions as option (option)}
                             <option value={option}
                                 >{statusLabels[option] ?? option}</option
                             >
@@ -250,6 +297,7 @@
                 <label class="min-w-0"
                     >{@render field('Divisi')}<select
                         class="nx-field"
+                        disabled={initial.draft?.scheduled}
                         bind:value={divisionId}
                         onchange={() => {
                             teamId = null;
@@ -264,131 +312,156 @@
                         {/each}
                     </select></label
                 >
-                <label class="min-w-0"
-                    >{@render field('Tim LX (opsional)')}<select
-                        class="nx-field"
-                        bind:value={teamId}
+                {#if !zenaf}
+                    <label class="min-w-0"
+                        >{@render field('Tim LX (opsional)')}<select
+                            class="nx-field"
+                            disabled={initial.draft?.scheduled}
+                            bind:value={teamId}
+                        >
+                            <option value={null}>Tanpa tim</option>
+                            {#each availableTeams as team (team.id)}
+                                <option value={team.id}>{team.name}</option>
+                            {/each}
+                        </select></label
                     >
-                        <option value={null}>Tanpa tim</option>
-                        {#each availableTeams as team (team.id)}
-                            <option value={team.id}>{team.name}</option>
-                        {/each}
-                    </select></label
-                >
-                <label class="min-w-0"
-                    >{@render field('Format seri')}<select
-                        class="nx-field"
-                        bind:value={seriesKind}
+                    <label class="min-w-0"
+                        >{@render field('Format seri')}<select
+                            class="nx-field"
+                            bind:value={seriesKind}
+                        >
+                            {#each builder.series as option (option)}
+                                <option value={option}
+                                    >{option === 'fixed'
+                                        ? 'Fixed (semua gim dimainkan)'
+                                        : 'Best-of (ganjil, mayoritas)'}</option
+                                >
+                            {/each}
+                        </select></label
                     >
-                        {#each builder.series as option (option)}
-                            <option value={option}
-                                >{option === 'fixed'
-                                    ? 'Fixed (semua gim dimainkan)'
-                                    : 'Best-of (ganjil, mayoritas)'}</option
-                            >
-                        {/each}
-                    </select></label
-                >
-                <label class="min-w-0"
-                    >{@render field('Jumlah gim')}<input
-                        class="nx-field"
-                        type="number"
-                        min="1"
-                        max="9"
-                        step={seriesKind === 'bo' ? 2 : 1}
-                        bind:value={seriesCount}
-                        onchange={() => syncGames(gameCount())}
-                    /></label
-                >
+                    <label class="min-w-0"
+                        >{@render field('Jumlah gim')}<input
+                            class="nx-field"
+                            type="number"
+                            min="1"
+                            max="9"
+                            step={seriesKind === 'bo' ? 2 : 1}
+                            bind:value={seriesCount}
+                            onchange={() => {
+                                if (games.length) {
+                                    syncGames(gameCount());
+                                }
+                            }}
+                        /></label
+                    >
+                {:else}<p class="text-sm">
+                        OPS Zenaf · 6 tim per room. Isi jumlah gim (BO) di Hasil
+                        setelah room selesai.
+                    </p>{/if}
             </div>
 
-            <section
-                class="min-w-0 space-y-3 border-t border-[var(--nx-hairline)] pt-5"
-                aria-labelledby="agreement-maps"
-            >
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <h3 id="agreement-maps" class="font-semibold">
-                        Map & sisi per gim
-                    </h3>
-                    {#if editable && !games.length}
-                        <button
-                            type="button"
-                            class="nx-btn"
-                            onclick={() => syncGames(gameCount())}
-                            >Atur per gim</button
-                        >
-                    {/if}
-                </div>
-                {#if availableMaps.length === 0}
-                    <p
-                        class="text-sm text-[var(--nexus-text-muted)]"
-                        data-state="no-maps"
+            {#if !zenaf}<section
+                    class="min-w-0 space-y-3 border-t border-[var(--nx-hairline)] pt-5"
+                    aria-labelledby="agreement-maps"
+                >
+                    <div
+                        class="flex flex-wrap items-center justify-between gap-2"
                     >
-                        Pool map divisi ini belum tersedia. Match tetap dapat
-                        disimpan tanpa map.
-                    </p>
-                {/if}
-                {#if games.length > 0}
-                    <ul class="space-y-2" aria-label="Rencana gim">
-                        {#each games as game, index (index)}
-                            <li
-                                class="nx-raised grid gap-3 p-3 sm:grid-cols-[5rem_1fr_1fr] sm:items-end"
+                        <h3 id="agreement-maps" class="font-semibold">
+                            Map & sisi per gim
+                        </h3>
+                        {#if editable && !games.length}
+                            <button
+                                type="button"
+                                class="nx-btn"
+                                onclick={() => syncGames(gameCount())}
+                                >Atur per gim</button
                             >
-                                <span class="nx-data font-bold sm:pb-2.5"
-                                    >GIM {game.game_number}</span
+                        {/if}
+                    </div>
+                    {#if availableMaps.length}
+                        <MapPicker
+                            maps={availableMaps}
+                            warfare={builder.divisions.find(
+                                (d) => d.id === divisionId,
+                            )?.slug === 'warfare'}
+                            {games}
+                            choose={(index, id) =>
+                                (games[index].scrim_map_id = id)}
+                        />
+                    {/if}
+                    {#if availableMaps.length === 0}
+                        <p
+                            class="text-sm text-[var(--nexus-text-muted)]"
+                            data-state="no-maps"
+                        >
+                            Pool map divisi ini belum tersedia. Match tetap
+                            dapat disimpan tanpa map.
+                        </p>
+                    {/if}
+                    {#if games.length > 0}
+                        <ul class="space-y-2" aria-label="Rencana gim">
+                            {#each games as game, index (index)}
+                                <li
+                                    class="nx-raised grid gap-3 p-3 sm:grid-cols-[5rem_1fr_1fr] sm:items-end"
                                 >
-                                <label class="min-w-0"
-                                    >{@render field('Map')}<select
-                                        class="nx-field"
-                                        name={`games[${index}][scrim_map_id]`}
-                                        bind:value={game.scrim_map_id}
-                                        disabled={availableMaps.length === 0}
+                                    <span class="nx-data font-bold sm:pb-2.5"
+                                        >GIM {game.game_number}</span
                                     >
-                                        <option value={null}
-                                            >Belum dipilih</option
+                                    <label class="min-w-0"
+                                        >{@render field('Map')}<select
+                                            class="nx-field"
+                                            name={`games[${index}][scrim_map_id]`}
+                                            bind:value={game.scrim_map_id}
+                                            disabled={availableMaps.length ===
+                                                0}
                                         >
-                                        {#each availableMaps as map (map.id)}
-                                            <option value={map.id}
-                                                >{map.name}</option
+                                            <option value={null}
+                                                >Belum dipilih</option
                                             >
-                                        {/each}
-                                    </select></label
-                                >
-                                <label class="min-w-0"
-                                    >{@render field('Sisi LX')}<select
-                                        class="nx-field"
-                                        name={`games[${index}][side]`}
-                                        bind:value={game.side}
+                                            {#each availableMaps as map (map.id)}
+                                                <option value={map.id}
+                                                    >{map.name}</option
+                                                >
+                                            {/each}
+                                        </select></label
                                     >
-                                        <option value="attack">LX Attack</option
+                                    <label class="min-w-0"
+                                        >{@render field('Sisi LX')}<select
+                                            class="nx-field"
+                                            name={`games[${index}][side]`}
+                                            bind:value={game.side}
                                         >
-                                        <option value="defend">LX Defend</option
-                                        >
-                                    </select></label
-                                >
-                                <input
-                                    type="hidden"
-                                    name={`games[${index}][game_number]`}
-                                    value={game.game_number}
-                                />
-                            </li>
-                        {/each}
-                    </ul>
-                {/if}
-            </section>
+                                            <option value="attack"
+                                                >LX Attack</option
+                                            >
+                                            <option value="defend"
+                                                >LX Defend</option
+                                            >
+                                        </select></label
+                                    >
+                                    <input
+                                        type="hidden"
+                                        name={`games[${index}][game_number]`}
+                                        value={game.game_number}
+                                    />
+                                </li>
+                            {/each}
+                        </ul>
+                    {/if}
+                </section>{/if}
 
             <section
                 class="min-w-0 space-y-3 border-t border-[var(--nx-hairline)] pt-5"
                 aria-labelledby="agreement-time"
             >
-                <h3 id="agreement-time" class="font-semibold">
-                    Usulan waktu (WIB, opsional)
-                </h3>
+                <h3 id="agreement-time" class="font-semibold">Jadwal (WIB)</h3>
                 <div class="grid min-w-0 gap-4 sm:grid-cols-3">
                     <label class="min-w-0"
-                        >{@render field('Open Room')}<input
+                        >{@render field(zenaf ? 'Mulai' : 'Open Room')}<input
                             class="nx-field"
                             type="datetime-local"
+                            required
                             name="open_room_at"
                             bind:value={openRoomAt}
                         /></label
@@ -397,18 +470,20 @@
                         >{@render field('Selesai')}<input
                             class="nx-field"
                             type="datetime-local"
+                            required
                             name="ends_at"
                             bind:value={endsAt}
                         /></label
                     >
-                    <div class="min-w-0">
-                        {@render field(
-                            `Start Game (+${builder.startIntervalMinutes} menit)`,
-                        )}
-                        <p class="nx-data py-2.5" data-start-game>
-                            {startGameAt.replace('T', ' ') || '—'}
-                        </p>
-                    </div>
+                    {#if !zenaf}
+                        <div class="min-w-0">
+                            {@render field(
+                                `Start Game (+${builder.startIntervalMinutes} menit)`,
+                            )}
+                            <p class="nx-data py-2.5" data-start-game>
+                                {startGameAt.replace('T', ' ') || '—'}
+                            </p>
+                        </div>{/if}
                 </div>
             </section>
 
@@ -421,14 +496,21 @@
                         Kontak PIC & catatan
                     </h3>
                     <p class="text-sm text-[var(--nexus-text-muted)]">
-                        Hanya terlihat oleh pengurus dan tersimpan terenkripsi.
+                        PIC adalah kontak koordinasi. Semua pengurus bisa
+                        memperbarui scrim ini. Kontak dan catatan disimpan
+                        terenkripsi dan hanya terlihat oleh pengurus.
                     </p>
                 </div>
                 {#if contacts.length > 0}
                     <ul class="space-y-2" aria-label="Kontak privat">
-                        {#each contacts as contact, index (index)}
+                        {#each zenaf ? contacts.slice(0, 1) : contacts as contact, index (index)}
                             <li
-                                class="nx-raised grid gap-3 p-3 md:grid-cols-[9rem_10rem_minmax(0,1fr)_auto] md:items-end"
+                                class={[
+                                    'nx-raised grid gap-3 p-3 md:items-end',
+                                    index < 2
+                                        ? 'md:grid-cols-[9rem_minmax(0,1fr)]'
+                                        : 'md:grid-cols-[9rem_10rem_minmax(0,1fr)_auto]',
+                                ]}
                             >
                                 <label class="min-w-0"
                                     >{@render field('Kanal')}<select
@@ -443,24 +525,35 @@
                                         {/each}
                                     </select></label
                                 >
-                                <label class="min-w-0"
-                                    >{@render field('Label')}<input
-                                        class="nx-field"
-                                        maxlength="80"
+                                {#if index < 2}
+                                    <input
+                                        type="hidden"
                                         name={`contacts[${index}][label]`}
-                                        bind:value={contact.label}
-                                    /></label
-                                >
+                                        value={contact.label}
+                                    />
+                                {:else}
+                                    <label class="min-w-0"
+                                        >{@render field('Label')}<input
+                                            class="nx-field"
+                                            maxlength="80"
+                                            name={`contacts[${index}][label]`}
+                                            bind:value={contact.label}
+                                        /></label
+                                    >
+                                {/if}
                                 <label class="min-w-0"
-                                    >{@render field('Kontak')}<input
+                                    >{@render field(
+                                        index < 2 ? contact.label : 'Kontak',
+                                    )}<input
                                         class="nx-field"
                                         maxlength="120"
                                         autocomplete="off"
+                                        required
                                         name={`contacts[${index}][value]`}
                                         bind:value={contact.value}
                                     /></label
                                 >
-                                {#if editable}<button
+                                {#if editable && index >= 2}<button
                                         type="button"
                                         class="nx-btn"
                                         onclick={() => removeContact(index)}
@@ -472,7 +565,7 @@
                         {/each}
                     </ul>
                 {/if}
-                {#if editable}
+                {#if editable && !zenaf}
                     <button
                         type="button"
                         class="nx-btn"
@@ -482,7 +575,7 @@
                     >
                 {/if}
                 <label class="block min-w-0"
-                    >{@render field('Catatan negosiasi')}<textarea
+                    >{@render field('Catatan privat')}<textarea
                         class="nx-field min-h-24"
                         maxlength="2000"
                         name="negotiation_notes"
@@ -511,9 +604,13 @@
                         class="nx-btn nx-btn-cyan"
                         disabled={processing || busy || divisionId === null}
                     >
-                        {['PENDING', 'CONFIRMED'].includes(status)
-                            ? 'Simpan & lanjut ke jadwal'
-                            : 'Simpan kesepakatan'}
+                        {builder.match
+                            ? 'Simpan perubahan'
+                            : status === 'BOOKING'
+                              ? 'Simpan booking'
+                              : status === 'PENDING'
+                                ? 'Ajukan Scrim'
+                                : 'Simpan jadwal'}
                     </button>
                 </div>
             {/if}

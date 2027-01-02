@@ -24,6 +24,7 @@ class ScrimMatchController
         $model = ScrimMatch::query()->select('scrim_matches.*')->withFinalized()
             ->with(['division:id,slug,name', 'team:id,name', 'calendarEvent'])->findOrFail($match);
         Gate::authorize('update', $model);
+        abort_if($model->status === 'CANCELLED', 404);
 
         $now = CarbonImmutable::now('UTC');
         $past = ScrimMatchSummary::past($model, $now);
@@ -50,7 +51,7 @@ class ScrimMatchController
         return match (true) {
             $match->status === 'COMPLETED' => $match->finalized ? 'media' : 'result',
             $match->status === 'LIVE', $match->status === 'CONFIRMED' && $past => 'result',
-            in_array($match->status, ['PENDING', 'CONFIRMED'], true) => 'schedule',
+            in_array($match->status, ['BOOKING', 'PENDING', 'CONFIRMED'], true) => 'schedule',
             default => 'agreement',
         };
     }
@@ -62,11 +63,11 @@ class ScrimMatchController
         $open = ! $scheduled && in_array($match->status, ['BID', 'NEGOTIABLE', 'PENDING', 'CONFIRMED'], true);
 
         return [
-            'edit' => $open,
+            'edit' => $open || in_array($match->status, ['BOOKING', 'PENDING', 'CONFIRMED'], true) && ($match->series_kind === 'zenaf' || $match->division->slug !== 'operation'),
             'decline' => $open,
-            'schedule' => in_array($match->status, ['PENDING', 'CONFIRMED'], true),
+            'schedule' => in_array($match->status, ['BOOKING', 'PENDING', 'CONFIRMED'], true),
             'confirm' => $scheduled && $match->status === 'PENDING',
-            'cancel' => $scheduled && in_array($match->status, ['PENDING', 'CONFIRMED', 'LIVE'], true),
+            'cancel' => $scheduled && in_array($match->status, ['BOOKING', 'PENDING', 'CONFIRMED', 'LIVE'], true),
             'result' => in_array($match->status, ['CONFIRMED', 'LIVE', 'COMPLETED'], true),
         ];
     }

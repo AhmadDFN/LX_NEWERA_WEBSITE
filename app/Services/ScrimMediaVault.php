@@ -90,7 +90,7 @@ class ScrimMediaVault
         ActivityLogger::record($request, 'scrim', 'scrim.media.'.$action, 'Scrim media '.$action, 'scrim_media', $media->id, [], $media->only('scrim_match_id', 'scrim_game_id', 'kind'));
     }
 
-    private function webp(UploadedFile $file): string
+    public function webp(UploadedFile $file, ?int $maxSide = null): string
     {
         abort_unless(function_exists('imagewebp') && function_exists('imagecreatefromstring'), 503);
         $invalid = ValidationException::withMessages(['file' => 'Gambar tidak valid.']);
@@ -104,6 +104,13 @@ class ScrimMediaVault
             throw $invalid;
         }
         imagepalettetotruecolor($image);
+        if ($maxSide && max($info[0], $info[1]) > $maxSide) {
+            $ratio = $maxSide / max($info[0], $info[1]);
+            $image = imagescale($image, max(1, (int) round($info[0] * $ratio)), max(1, (int) round($info[1] * $ratio)));
+            if (! $image) {
+                throw $invalid;
+            }
+        }
         $bytes = $this->encode($image, 90);
         if (! $bytes || strlen($bytes) > 8388608 || ! @getimagesizefromstring($bytes)) {
             throw $invalid;

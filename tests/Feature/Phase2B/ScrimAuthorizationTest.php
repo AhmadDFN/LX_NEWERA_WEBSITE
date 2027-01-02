@@ -241,6 +241,7 @@ it('keeps privileged authentication enforcement and exposes only the protected s
         ->filter(fn ($route) => array_intersect(['POST', 'PUT', 'PATCH', 'DELETE'], $route->methods()) !== []);
     $expected = [
         'management/scrims',
+        'management/scrims/maps/{map}',
         'management/scrims/{match}',
         'management/scrims/{match}/cancel',
         'management/scrims/{match}/confirm',

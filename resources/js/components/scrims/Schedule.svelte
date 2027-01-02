@@ -81,6 +81,13 @@
 </script>
 
 <div class="space-y-4">
+    {#if match.status === 'BOOKING'}
+        <Link
+            class="nx-btn nx-btn-cyan"
+            href={`/management/scrims/${match.id}?step=agreement`}
+            >Buka kesepakatan untuk mengajukan</Link
+        >
+    {/if}
     {#if match.can.confirm}
         <div
             class="nx-raised flex flex-wrap items-center justify-between gap-3 p-4"
@@ -105,8 +112,9 @@
             <span
                 >{match.status === 'CANCELLED'
                     ? 'Jadwal yang dibatalkan'
-                    : 'Terjadwal'} · {match.date_wib} · Open Room {match.open_room_wib}
-                · Start Game {match.start_game_wib} WIB</span
+                    : 'Terjadwal'} · {match.date_wib} · {match.open_room_wib} WIB
+                {#if match.series !== 'Zenaf'}· Start Game {match.start_game_wib}
+                    WIB{/if}</span
             >
             {#key match.calendar_date}<Link
                     href={`/calendar?date=${match.calendar_date}&event=${match.calendar_event_id}`}
@@ -114,13 +122,17 @@
                     >Lihat di Jadwal LX →</Link
                 >{/key}
         </p>
-        <Readiness {match} detail />
+        {#if match.series !== 'Zenaf'}<Readiness {match} detail />{/if}
     {/if}
     {#if match.can.schedule}
         <form onsubmit={schedule} class="min-w-0 space-y-4">
             <div class="grid min-w-0 gap-4 sm:grid-cols-2">
                 <label class="min-w-0"
-                    ><span class="nx-label">Open Room (WIB)</span><input
+                    ><span class="nx-label"
+                        >{match.series === 'Zenaf'
+                            ? 'Mulai (WIB)'
+                            : 'Open Room (WIB)'}</span
+                    ><input
                         class="nx-field mt-1"
                         name="open_room_at"
                         type="datetime-local"
@@ -138,14 +150,18 @@
                     /></label
                 >
             </div>
-            <label class="flex min-h-11 items-center gap-2 text-sm md:min-h-0">
-                <input
-                    type="checkbox"
-                    class="size-4 accent-[var(--nexus-cyan)]"
-                    bind:checked={manualStart}
-                />
-                Atur Start Game secara manual (otomatis: Open Room +{interval} menit)
-            </label>
+            {#if match.series !== 'Zenaf'}<label
+                    class="flex min-h-11 items-center gap-2 text-sm md:min-h-0"
+                >
+                    <input
+                        type="checkbox"
+                        class="size-4 accent-[var(--nexus-cyan)]"
+                        bind:checked={manualStart}
+                    />
+                    Atur Start Game secara manual (otomatis: Open Room +{interval}
+                    menit)
+                </label>
+            {/if}
             {#if manualStart}
                 <div class="grid min-w-0 gap-4 sm:grid-cols-2">
                     <label class="min-w-0"
