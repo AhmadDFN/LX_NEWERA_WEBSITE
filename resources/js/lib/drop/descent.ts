@@ -98,6 +98,7 @@ export function descent(
         lens.roll = 0;
         lens.fov = FOV;
         stage.phase('Mendekati zona terjun');
+        stage.sound('engine', fall + 0.6);
         stage.follow(() => {
             const wide = stage.aspect < 1 ? 1.35 : 1;
             eye.set(-19 * wide, HEIGHT - 6, -24 * wide);
@@ -129,6 +130,7 @@ export function descent(
     timeline.call(
         () => {
             stage.phase('Palka terbuka');
+            stage.sound('ready');
             lens.shake = 0.035;
             stage.follow(() => {
                 const sway = ride.way;
@@ -165,10 +167,12 @@ export function descent(
             () => {
                 lamp.material.color.set('#22c55e');
                 stage.phase('Lampu hijau, terjun');
+                stage.sound('go');
             },
             undefined,
             leave - 0.25,
         );
+    timeline.call(() => stage.sound('ramp'), undefined, behind + 0.2);
     gusts.forEach((gust, index) => {
         const { run, power } = (gust.material as ShaderMaterial).uniforms;
         const from = index ? fall : 0;
@@ -200,6 +204,7 @@ export function descent(
             up.visible = true;
             stage.teams(single ? picks[0].team.id : undefined);
             stage.phase('Menembus awan');
+            stage.sound('wind', landing - fall);
             stage.follow(() => {
                 const at = centre();
                 const way = dive.way;
@@ -348,6 +353,16 @@ export function descent(
         });
     });
 
+    // The pods of a wave land close together, so a few sounds stand for all.
+    const heard = single ? 1 : Math.min(actors.length, 5);
+
+    for (let i = 0; i < heard; i++) {
+        const touch = landing + (i / heard) * (single ? 0 : 0.4);
+        timeline
+            .call(() => stage.sound('jet'), undefined, touch - 0.45)
+            .call(() => stage.sound('thud'), undefined, touch);
+    }
+
     const rise = { way: 0 };
     timeline.eventCallback('onUpdate', () => {
         const landed = timeline.time() >= landing + 0.05;
@@ -408,6 +423,7 @@ export function descent(
         () => {
             last.copy(eye);
             seen.copy(look);
+            stage.sound('whoosh');
             clouds.visible = false;
             stage.teams();
             stage.follow(() => {
@@ -485,7 +501,14 @@ export function celebration(
     const { cast, reach, lite } = stage;
     const colors = ['#22d3ee', '#facc15', '#fde68a', '#ffffff', '#a78bfa'];
     const list = [...teams.values()];
-    timeline.call(() => stage.phase('Semua tim lengkap'), undefined, 0);
+    timeline.call(
+        () => {
+            stage.phase('Semua tim lengkap');
+            stage.sound('party');
+        },
+        undefined,
+        0,
+    );
 
     list.forEach(({ pad, beam }, index) => {
         const at = (index / list.length) * 0.9;

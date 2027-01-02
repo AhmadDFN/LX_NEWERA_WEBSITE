@@ -6,6 +6,7 @@ import {
     HemisphereLight,
     InstancedMesh,
     LineSegments,
+    MathUtils,
     Mesh,
     MeshBasicMaterial,
     MeshStandardMaterial,
@@ -26,6 +27,7 @@ import type { Team } from './descent';
 import { padColumns, padLayout, seatSpot } from './layout';
 import type { Style } from './layout';
 import { selections } from './select';
+import type { Cue } from './sound';
 import { factionColor } from './stage';
 import type { Stage } from './stage';
 import {
@@ -44,6 +46,7 @@ type Options = {
     /** Width over height of the stage, for the rows of the board. */
     aspect: number;
     onphase: (text: string) => void;
+    onsound: (cue: Cue, seconds?: number) => void;
     /** The picture stutters, also in the light version when `lite` is true. */
     onslow: (lite: boolean) => void;
     onlost: () => void;
@@ -81,6 +84,9 @@ export class DropFilm {
     #follow: (() => void) | null = null;
     #timeline: gsap.core.Timeline | null = null;
     #done: (() => void) | null = null;
+    /** The shape of the stage when the film was made. */
+    #aspect = 1;
+    #skipping = false;
     #lite: boolean;
     #frames: number[] = [];
     #before = 0;
@@ -247,6 +253,8 @@ export class DropFilm {
         }
 
         this.#dirty = true;
+        // A new size empties the canvas, so draw before it shows.
+        this.#tick(gsap.ticker.time);
     }
 
     /** Moves the board camera back until every pad and its name is in view. */
@@ -287,6 +295,8 @@ export class DropFilm {
     play(picks: Pick[], { fast, style, last }: Playing): Promise<void> {
         this.#clearCast();
         this.#frames = [];
+        this.#skipping = false;
+        this.#aspect = this.#camera.aspect;
         const stage = this.#stage();
         const film = gsap.timeline({ onComplete: () => this.#end() });
         const select = gsap.timeline();
@@ -325,6 +335,13 @@ export class DropFilm {
             boardEye: this.#boardEye,
             lens: this.#lens,
             phase: this.#options.onphase,
+            sound: (cue, seconds = 1) => {
+                // A skip runs through every scene that is left at once.
+                if (!this.#skipping) {
+                    const speed = this.#timeline?.timeScale() ?? 1;
+                    this.#options.onsound(cue, seconds / speed);
+                }
+            },
             follow: (step) => (this.#follow = step),
             teams: (only) => this.#showTeams(only),
             cut: (timeline, at, change) => this.#cut(timeline, at, change),
@@ -332,6 +349,7 @@ export class DropFilm {
     }
 
     finish() {
+        this.#skipping = true;
         this.#timeline?.progress(1);
     }
 
@@ -396,7 +414,8 @@ export class DropFilm {
             this.#camera.position.x += Math.sin(time * 0.35) * 1.1;
         }
 
-        const { fov, roll, shake } = this.#lens;
+        const { roll, shake } = this.#lens;
+        const fov = this.#fov();
 
         if (shake) {
             this.#camera.position.x += (Math.random() - 0.5) * shake;
@@ -413,6 +432,22 @@ export class DropFilm {
         this.#renderer.render(this.#scene, this.#camera);
         this.#dirty = false;
     };
+
+    /** Full screen on a phone can make the stage narrower in the middle of a film. */
+    #fov() {
+        const { fov } = this.#lens;
+        const { aspect } = this.#camera;
+
+        if (!this.#timeline || aspect >= this.#aspect) {
+            return fov;
+        }
+
+        const half = Math.tan(MathUtils.degToRad(fov / 2));
+
+        return MathUtils.radToDeg(
+            2 * Math.atan((half * this.#aspect) / aspect),
+        );
+    }
 
     /** Looks at a second of film at a time; single long frames don't count. */
     #measure(gap: number) {

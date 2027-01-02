@@ -1,4 +1,5 @@
 import type { Group, Vector3 } from 'three';
+import type { Cue } from './sound';
 
 export const GOLD = '#fde68a';
 export const FACTION_COLORS = ['#22d3ee', '#facc15', '#a78bfa', '#34d399'];
@@ -19,6 +20,8 @@ export type Stage = {
     boardEye: Vector3;
     lens: { fov: number; roll: number; shake: number };
     phase: (text: string) => void;
+    /** `seconds` only matters for the sounds that fill a scene. */
+    sound: (cue: Cue, seconds?: number) => void;
     /** Runs before each picture, for a camera that moves with something. */
     follow: (step: (() => void) | null) => void;
     /** All team names, only one, or none with null. */

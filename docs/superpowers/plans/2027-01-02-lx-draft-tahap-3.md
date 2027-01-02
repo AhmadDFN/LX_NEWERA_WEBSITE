@@ -23,6 +23,12 @@ Hasil acak tetap ditentukan sebelum animasi. Tidak ada dependency baru dan nama 
 
 ## Belum ada
 
-- Suara, karena belum diminta lagi oleh owner
 - Kartu dan Roda untuk tampilan Tanpa 3D, yang tetap memakai gulungan nama
 - Tahap 4: Excel, PNG, dan uji di HP lain
+
+## Tambahan: layar penuh dan suara
+
+Owner memintanya setelah mencoba pilihan animasi.
+
+- **Layar penuh:** tombol di sudut panggung. Putar, Putar semua, Cepat, Lewati, dan Lihat hasil tetap ada di dalamnya. Keluar lewat tombol, Escape, atau tombol kembali di HP. iPhone tidak mengizinkan layar penuh untuk halaman, jadi panggung dibuka menutupi halaman.
+- **Suara:** dibuat langsung oleh browser di `drop/sound.ts`, tanpa berkas audio dan tanpa musik orang lain. Menyala secara bawaan, baru berbunyi setelah Putar ditekan, dan pilihan mati atau nyala tersimpan di perangkat. Lewati menghentikan suara.

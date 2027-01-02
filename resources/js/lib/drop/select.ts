@@ -59,6 +59,11 @@ const chosenText = (picks: Pick[]) =>
         ? `${picks[0].player.name} terpilih`
         : `${picks.length} pemain terpilih`;
 
+function chosen(stage: Stage, picks: Pick[]) {
+    stage.phase(chosenText(picks));
+    stage.sound('lock');
+}
+
 /** Each scene adds itself to an empty timeline; its length is its own. */
 export const selections: Record<
     Style,
@@ -116,6 +121,7 @@ function radar(stage: Stage, timeline: gsap.core.Timeline, picks: Pick[]) {
 
     for (const at of [0.15, 0.75, 1.35]) {
         shockwave(cast, timeline, at, [0, 1.2, 0], '#22d3ee', radius);
+        timeline.call(() => stage.sound('ping'), undefined, at);
     }
 
     blips.forEach(({ name: text, hit }, index) => {
@@ -212,7 +218,7 @@ function radar(stage: Stage, timeline: gsap.core.Timeline, picks: Pick[]) {
         });
     }
 
-    timeline.call(() => stage.phase(chosenText(picks)), undefined, lock);
+    timeline.call(() => chosen(stage, picks), undefined, lock);
     timeline.to({}, { duration: 0.95 }, lock);
 }
 
@@ -394,7 +400,13 @@ function cardRow(stage: Stage, timeline: gsap.core.Timeline, picks: Pick[]) {
     const distance = fit(CARD.width * 2.5, CARD.height * 1.9, stage.aspect);
     const stop = 2.55;
 
+    let passed = 0;
     const place = () => {
+        if (Math.round(move.scroll) !== passed) {
+            passed = Math.round(move.scroll);
+            stage.sound('tick');
+        }
+
         row.forEach(({ group }, index) => {
             const angle = (index - move.scroll) * 0.275;
             group.visible = Math.abs(angle) < 1.7;
@@ -453,7 +465,7 @@ function cardRow(stage: Stage, timeline: gsap.core.Timeline, picks: Pick[]) {
             () => {
                 const face = drawn.face.material;
                 face.map = gold;
-                stage.phase(chosenText(picks));
+                chosen(stage, picks);
             },
             undefined,
             stop + 0.12,
@@ -503,6 +515,7 @@ function cardDeal(stage: Stage, timeline: gsap.core.Timeline, picks: Pick[]) {
         .call(
             () => {
                 stage.follow(null);
+                stage.sound('shuffle', 0.95);
                 look.set(ROOM.x, ROOM.y - 0.5, ROOM.z);
             },
             undefined,
@@ -526,6 +539,17 @@ function cardDeal(stage: Stage, timeline: gsap.core.Timeline, picks: Pick[]) {
             { roll: 0, duration: 1.7, ease: 'power2.inOut' },
             0,
         );
+
+    // A big wave deals faster than an ear can follow.
+    const heard = Math.min(picks.length, 12);
+
+    for (let i = 0; i < heard; i++) {
+        timeline.call(
+            () => stage.sound('flick'),
+            undefined,
+            deal + (i / heard) * picks.length * step,
+        );
+    }
 
     picks.forEach((pick, index) => {
         const { group } = card(cardTexture(pick.player.name, true, font), back);
@@ -594,7 +618,8 @@ function cardDeal(stage: Stage, timeline: gsap.core.Timeline, picks: Pick[]) {
             );
     });
 
-    timeline.call(() => stage.phase(chosenText(picks)), undefined, turn + 0.3);
+    timeline.call(() => stage.sound('whoosh'), undefined, turn - 0.05);
+    timeline.call(() => chosen(stage, picks), undefined, turn + 0.3);
     burst(cast, timeline, turn + 0.25, [ROOM.x, ROOM.y, ROOM.z + 1], {
         colors: SPARKS,
         count: stage.lite ? 50 : 180,
@@ -719,6 +744,7 @@ function wheel(stage: Stage, timeline: gsap.core.Timeline, picks: Pick[]) {
     const distance = fit(R * 2 + 2.6, R * 2 + 3.2, stage.aspect);
     const view = { way: 0, near: 0 };
     const stop = 3;
+    let passed = 0;
 
     timeline
         .call(
@@ -736,6 +762,12 @@ function wheel(stage: Stage, timeline: gsap.core.Timeline, picks: Pick[]) {
                     look.set(ROOM.x + view.near * 2.3, ROOM.y - 0.5, ROOM.z);
                     // The pointer clicks over each edge, and the lamps chase.
                     const edge = disc.rotation.z / slice + 0.5;
+
+                    if (Math.floor(edge) !== passed) {
+                        passed = Math.floor(edge);
+                        stage.sound('tick');
+                    }
+
                     pointer.rotation.z =
                         Math.PI / 2 +
                         (timeline.time() < stop
@@ -763,7 +795,7 @@ function wheel(stage: Stage, timeline: gsap.core.Timeline, picks: Pick[]) {
             { z: end, duration: stop, ease: 'power3.out' },
             0,
         )
-        .call(() => stage.phase(chosenText(picks)), undefined, stop);
+        .call(() => chosen(stage, picks), undefined, stop);
 
     sectors.forEach(({ sector, plate }, index) => {
         const lit = single ? index === winner : parts[index].hit;

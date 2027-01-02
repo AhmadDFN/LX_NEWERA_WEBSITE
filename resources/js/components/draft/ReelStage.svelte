@@ -3,10 +3,15 @@
     import { onMount, tick } from 'svelte';
     import { randomIndex } from '@/lib/draft';
     import type { Pick } from '@/lib/draft';
+    import type { DraftSound } from '@/lib/drop/sound';
 
     const ROWS = 22;
 
-    let { idle, highlight }: { idle: string; highlight: boolean } = $props();
+    let {
+        idle,
+        highlight,
+        sound,
+    }: { idle: string; highlight: boolean; sound: DraftSound } = $props();
     let root: HTMLElement;
     let strip = $state<HTMLElement>();
     let reel = $state.raw<string[]>([]);
@@ -28,6 +33,7 @@
         }
 
         const row = strip.scrollHeight / ROWS;
+        let passed = 0;
         await new Promise<void>((resolve) => {
             done = resolve;
             context.add(() => {
@@ -38,11 +44,20 @@
                         y: -row * (ROWS - 3),
                         duration: fast ? 0.45 : 1.8,
                         ease: 'power3.out',
+                        onUpdate() {
+                            const at = Math.round(this.ratio * (ROWS - 3));
+
+                            if (at !== passed) {
+                                passed = at;
+                                sound.play('tick');
+                            }
+                        },
                         onComplete: resolve,
                     },
                 );
             });
         });
+        sound.play('lock');
         reel = [];
     }
 
