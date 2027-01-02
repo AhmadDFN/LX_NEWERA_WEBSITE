@@ -1,6 +1,15 @@
 import type { gsap } from 'gsap';
-import { MathUtils, Sprite, SpriteMaterial, Vector3 } from 'three';
-import type { Group, LineSegments, ShaderMaterial, Texture, Mesh } from 'three';
+import {
+    Group,
+    Mesh,
+    MeshBasicMaterial,
+    PlaneGeometry,
+    MathUtils,
+    Sprite,
+    SpriteMaterial,
+    Vector3,
+} from 'three';
+import type { LineSegments, ShaderMaterial, Texture } from 'three';
 import type { Pick } from '../draft';
 import { burst, shockwave, wind } from './fx';
 import { seatSpot } from './layout';
@@ -32,6 +41,8 @@ export function descent(
     const { plane, props, ramp, lamp, escorts } = craft;
     const before = [...cast.children];
     const single = picks.length === 1;
+    const { radar } = stage;
+    const roster = radar && picks.length <= 10;
     const placed = new Map<number, number>();
     const actors = picks.flatMap((pick, index) => {
         const team = teams.get(pick.team.id);
@@ -86,7 +97,38 @@ export function descent(
     const home = landing + (single ? 1.5 : 0.5);
 
     // The fly-by: the camera waits in the air and the plane roars past.
-    stage.cut(timeline, 0, () => {
+    // A distant, warm light behind the aircraft silhouettes the wings.
+    const sunset = new Group();
+
+    if (radar && !stage.lite) {
+        for (const [width, height, opacity] of [
+            [90, 55, 0.52],
+            [90, 2, 0.58],
+            [13, 13, 0.95],
+        ]) {
+            const flare = new Sprite(
+                new SpriteMaterial({
+                    map: puff,
+                    color: '#ffb05c',
+                    opacity,
+                    transparent: true,
+                    depthWrite: false,
+                }),
+            );
+            flare.scale.set(width, height, 1);
+            sunset.add(flare);
+        }
+
+        sunset.visible = false;
+        cast.add(sunset);
+    }
+
+    const fly = () => {
+        if (radar) {
+            sunset.visible = true;
+            stage.shot('flight');
+        }
+
         before.forEach((item) => (item.visible = false));
         stage.teams(null);
         clouds.visible = plane.visible = back.visible = true;
@@ -101,37 +143,87 @@ export function descent(
         stage.sound('engine', fall + 0.6);
         stage.follow(() => {
             const wide = stage.aspect < 1 ? 1.35 : 1;
-            eye.set(-19 * wide, HEIGHT - 6, -24 * wide);
+
+            if (radar) {
+                const approach = (46 - plane.position.z) / 44;
+                eye.set(-14 * wide, HEIGHT - 6 + approach * 9, -14 * wide);
+                lens.roll = 0.12 - approach * 0.21;
+            } else {
+                eye.set(-19 * wide, HEIGHT - 6, -24 * wide);
+            }
+
             look.set(0, HEIGHT, plane.position.z - 3);
+
+            if (radar && !stage.lite) {
+                sunset.position
+                    .copy(look)
+                    .sub(eye)
+                    .normalize()
+                    .multiplyScalar(126)
+                    .add(eye);
+                sunset.position.x -= 24;
+                sunset.position.y += 12;
+            }
+
             back.position.copy(eye);
         });
-    });
-    timeline
-        .to(
-            props.map((blades) => blades.rotation),
-            { z: '+=130', duration: landing, ease: 'none' },
-            0,
-        )
-        .to(plane.position, { z: 2, duration: behind, ease: 'none' }, 0.01)
-        .fromTo(
-            lens,
-            { shake: 0 },
+    };
+
+    if (radar) {
+        timeline.call(fly, undefined, 0.15);
+    } else {
+        stage.cut(timeline, 0, fly);
+    }
+
+    timeline.to(
+        props.map((blades) => blades.rotation),
+        { z: '+=130', duration: landing, ease: 'none' },
+        0,
+    );
+
+    // The plane is reused. Start each Radar pass from the same point, even
+    // after a skip, instead of tweening from the previous flight's endpoint.
+    if (radar) {
+        timeline.fromTo(
+            plane.position,
+            { z: 46 },
             {
-                shake: 0.16,
-                duration: behind * 0.8,
-                ease: 'power2.in',
+                z: 2,
+                duration: behind - 0.15,
+                ease: 'none',
                 immediateRender: false,
             },
-            0.1,
+            0.15,
         );
+    } else {
+        timeline.to(
+            plane.position,
+            { z: 2, duration: behind, ease: 'none' },
+            0.01,
+        );
+    }
+
+    timeline.fromTo(
+        lens,
+        { shake: 0 },
+        {
+            shake: 0.16,
+            duration: behind * 0.8,
+            ease: 'power2.in',
+            immediateRender: false,
+        },
+        0.1,
+    );
 
     // Behind the plane: red lamp, ramp, green lamp, jump.
     const ride = { way: 0 };
     timeline.call(
         () => {
+            sunset.visible = false;
             stage.phase('Palka terbuka');
             stage.sound('ready');
             lens.shake = 0.035;
+            lens.roll = 0;
             stage.follow(() => {
                 const sway = ride.way;
                 eye.set(
@@ -139,7 +231,18 @@ export function descent(
                     HEIGHT + 4.2 - sway * 1.8,
                     plane.position.z + 19 - sway * 4.5,
                 );
-                look.set(0, HEIGHT - 0.2, plane.position.z + 3);
+
+                if (radar) {
+                    eye.set(
+                        -6.5 + 6 * sway,
+                        HEIGHT + 3.1 - 2.8 * sway,
+                        plane.position.z + 18 - 6.5 * sway,
+                    );
+                    look.set(0, HEIGHT - 0.15, plane.position.z + 4.5);
+                } else {
+                    look.set(0, HEIGHT - 0.2, plane.position.z + 3);
+                }
+
                 back.position.copy(eye);
             });
         },
@@ -160,12 +263,21 @@ export function descent(
         .to(ride, { way: 1, duration: 1.4, ease: 'power2.out' }, behind + 0.01)
         .to(
             ramp.rotation,
-            { x: 0.28, duration: 0.7, ease: 'bounce.out' },
+            {
+                x: 0.28,
+                duration: 0.7,
+                ease: radar ? 'power2.inOut' : 'bounce.out',
+            },
             behind + 0.2,
         )
         .call(
             () => {
                 lamp.material.color.set('#22c55e');
+
+                if (radar) {
+                    stage.shot('jump');
+                }
+
                 stage.phase('Lampu hijau, terjun');
                 stage.sound('go');
             },
@@ -186,7 +298,7 @@ export function descent(
             for (const actor of actors) {
                 actor.group.visible = true;
                 actor.group.position.copy(actor.start).add(plane.position);
-                actor.name.visible = single;
+                actor.name.visible = single && !radar;
             }
         },
         undefined,
@@ -202,7 +314,7 @@ export function descent(
             from.copy(eye);
             back.visible = false;
             up.visible = true;
-            stage.teams(single ? picks[0].team.id : undefined);
+            stage.teams(roster ? null : single ? picks[0].team.id : undefined);
             stage.phase('Menembus awan');
             stage.sound('wind', landing - fall);
             stage.follow(() => {
@@ -259,6 +371,34 @@ export function descent(
         const { group, flame, jets, name, pop, spot, team } = actor;
         const touch = landing + (single ? 0 : (index / actors.length) * 0.4);
         const tint = factionColor(team.pad.faction);
+
+        if (radar && !stage.lite) {
+            const shadow = new Mesh(
+                new PlaneGeometry(2.4, 2.4),
+                new MeshBasicMaterial({
+                    map: puff,
+                    color: '#020611',
+                    transparent: true,
+                    depthWrite: false,
+                    opacity: 0,
+                }),
+            );
+            shadow.rotation.x = -Math.PI / 2;
+            shadow.position.set(spot.x, 0.54, spot.z);
+            cast.add(shadow);
+            timeline.to(
+                shadow.material,
+                { opacity: 0.92, duration: 0.36 },
+                touch - 0.36,
+            );
+            timeline.fromTo(
+                shadow.scale,
+                { x: 1.6, y: 1.6 },
+                { x: spot.scale, y: spot.scale, duration: 0.36 },
+                touch - 0.36,
+            );
+        }
+
         timeline
             .to(
                 group.position,
@@ -321,7 +461,7 @@ export function descent(
                 touch - 0.45,
             )
             .set(jets, { visible: false }, touch + 0.05)
-            .call(() => (name.visible = true), undefined, touch)
+            .call(() => (name.visible = !roster), undefined, touch)
             .fromTo(
                 pop,
                 { size: 2.1 },
@@ -345,11 +485,11 @@ export function descent(
         burst(cast, timeline, touch, [spot.x, 0.7, spot.z], {
             colors: [tint, '#ffffff', GOLD],
             count: single ? (stage.lite ? 40 : 140) : stage.lite ? 10 : 34,
-            reach: 9,
+            reach: radar ? 4.5 : 9,
             lift: 11,
             gravity: 16,
             size: single ? 0.2 : 0.42,
-            seconds: 1.2,
+            seconds: radar ? 0.52 : 1.2,
         });
     });
 
@@ -361,6 +501,14 @@ export function descent(
         timeline
             .call(() => stage.sound('jet'), undefined, touch - 0.45)
             .call(() => stage.sound('thud'), undefined, touch);
+    }
+
+    if (radar) {
+        timeline.call(
+            () => stage.shot('land'),
+            undefined,
+            landing + (single ? 0.12 : 0.4),
+        );
     }
 
     const rise = { way: 0 };
@@ -425,7 +573,7 @@ export function descent(
             seen.copy(look);
             stage.sound('whoosh');
             clouds.visible = false;
-            stage.teams();
+            stage.teams(roster ? null : undefined);
             stage.follow(() => {
                 eye.lerpVectors(last, boardEye, rise.way);
                 look.copy(seen).multiplyScalar(1 - rise.way);

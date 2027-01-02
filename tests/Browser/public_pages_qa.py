@@ -191,10 +191,13 @@ with sync_playwright() as p:
             page.get_by_role("button", name=style, exact=True).click()
             page.get_by_role("button", name="Putar", exact=True).click()
             expect(page.locator("[data-film=playing]")).to_be_visible()
+            hud = page.locator("[data-film] .telemetry")
+            expect(hud).to_have_count(1 if style == "Radar" else 0)
             page.wait_for_timeout(1500)
             shot(page, f"draft-{width}-{style.lower()}")
             page.get_by_role("button", name="Lewati").click()
             expect(page.get_by_text(f"Sisa {38 - left} pemain")).to_be_visible()
+            expect(hud).to_have_count(0)
         page.get_by_role("button", name="Campur").click()
         # Full screen keeps its own controls, and its last button leads back to the page.
         page.get_by_role("button", name="Layar penuh", exact=True).click()

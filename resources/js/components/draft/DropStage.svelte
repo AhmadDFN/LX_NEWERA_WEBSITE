@@ -3,6 +3,7 @@
     import type { Draft, Pick } from '@/lib/draft';
     import type { DropFilm, Playing } from '@/lib/drop/film';
     import type { DraftSound } from '@/lib/drop/sound';
+    import type { RadarShot } from '@/lib/drop/stage';
 
     let {
         draft,
@@ -21,6 +22,9 @@
         onslow: (lite: boolean) => void;
         onfail: () => void;
     } = $props();
+
+    let shot = $state<RadarShot>(null);
+    let manifest = $state.raw<Pick[]>([]);
     let box: HTMLElement;
     let canvas: HTMLCanvasElement;
     let film = $state.raw<DropFilm | null>(null);
@@ -35,7 +39,10 @@
         await ready;
 
         if (!skipped) {
+            manifest = playing.style === 'radar' ? picks : [];
             await film?.play(picks, playing);
+            manifest = [];
+            shot = null;
         }
 
         phase = '';
@@ -58,6 +65,7 @@
             film = new DropFilm(canvas, draft, {
                 lite,
                 aspect: box.clientWidth / box.clientHeight,
+                onshot: (value) => (shot = value),
                 onphase: (text) => (phase = text),
                 onsound: (cue, seconds) => sound.play(cue, seconds),
                 onslow,
@@ -110,9 +118,178 @@
 >
     <canvas bind:this={canvas} class="block size-full" aria-hidden="true"
     ></canvas>
+    {#if shot}
+        <div class="telemetry" aria-hidden="true">
+            <div class="tag">
+                <strong>LX</strong> / {shot === 'scan'
+                    ? 'RADAR'
+                    : shot === 'flight'
+                      ? 'AIRLIFT'
+                      : shot === 'jump'
+                        ? 'DROP'
+                        : 'LANDED'}
+            </div>
+            {#if shot === 'flight'}
+                <div class="sweep"></div>
+            {/if}
+            {#if shot === 'jump' && manifest.length === 1}
+                <div class="callsign">{manifest[0].player.name}</div>
+            {:else if shot === 'land' && manifest.length <= 10}
+                <div class="roster" class:solo={manifest.length === 1}>
+                    {#each manifest as pick (pick.player.id)}
+                        <div class="entry">
+                            <strong>{pick.player.name}</strong><span
+                                >{pick.team.name}</span
+                            >
+                        </div>
+                    {/each}
+                </div>
+            {/if}
+        </div>
+    {/if}
     <p
         class="nx-data pointer-events-none absolute inset-x-0 bottom-0 truncate bg-linear-to-t from-lx-canvas to-transparent px-4 pt-8 pb-3 text-center text-sm text-cyan-100"
     >
         {film ? phase || idle : 'Menyiapkan arena 3D'}
     </p>
 </div>
+
+<style>
+    .telemetry {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        container-type: size;
+        background: radial-gradient(
+            ellipse at center,
+            transparent 51%,
+            #02101f70
+        );
+        font:
+            600 12px/1.15 system-ui,
+            sans-serif;
+        color: #effaff;
+    }
+    .tag {
+        position: absolute;
+        left: 4%;
+        top: 22px;
+        letter-spacing: 0.14em;
+        font: bold clamp(9px, 2.6cqw, 12px) monospace;
+        text-shadow: 0 1px 3px #020617;
+    }
+    .tag strong {
+        color: #ffda81;
+        border-bottom: 2px solid;
+        padding-bottom: 3px;
+    }
+    .sweep {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+            175deg,
+            transparent 35%,
+            #43ddea80 47%,
+            #fff3be 50%,
+            transparent 51%
+        );
+        animation: pass 0.34s ease-out both;
+    }
+    .callsign,
+    .roster {
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 90%;
+        text-align: center;
+    }
+    .callsign {
+        top: max(56px, 16%);
+        color: #ffe19b;
+        font-size: clamp(14px, 4cqw, 25px);
+        overflow-wrap: anywhere;
+        text-shadow:
+            0 2px 4px #000,
+            0 0 12px #000;
+    }
+    .roster {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 4px;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        max-width: 660px;
+    }
+    .entry {
+        display: grid;
+        padding: clamp(1px, 1cqh, 9px) 7px;
+        background: linear-gradient(100deg, #061525f5, #0b2439ef);
+        border-left: 2px solid #54e4f8;
+        text-align: left;
+        font-size: clamp(10px, min(3.4cqw, 3.8cqh), 18px);
+        animation: reveal 0.22s ease-out both;
+    }
+    .entry strong,
+    .entry span {
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+    .entry span {
+        color: #7ce9ff;
+        font-size: 0.86em;
+        letter-spacing: 0.05em;
+    }
+    .solo {
+        display: block;
+        top: auto;
+        bottom: 14%;
+        transform: translateX(-50%);
+        max-width: 420px;
+    }
+    .solo .entry {
+        padding: 8px 12px;
+        border: 0;
+        border-bottom: 2px solid #ffcf65;
+        text-align: center;
+        font-size: clamp(14px, 4cqw, 23px);
+        background: linear-gradient(
+            90deg,
+            transparent,
+            #041222f7 15% 85%,
+            transparent
+        );
+    }
+    .solo .entry strong,
+    .solo .entry span {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+    .solo .entry span {
+        color: #ffdc86;
+    }
+    @container (min-aspect-ratio: 3/2) {
+        .roster:not(.solo) {
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            max-width: 1000px;
+        }
+    }
+    @keyframes pass {
+        from {
+            transform: translateY(-60%);
+        }
+        to {
+            transform: translateY(60%);
+        }
+    }
+    @keyframes reveal {
+        from {
+            opacity: 0;
+            transform: translateY(8px);
+        }
+        to {
+            opacity: 1;
+            transform: none;
+        }
+    }
+</style>
