@@ -48,7 +48,7 @@ test('users can not authenticate with invalid password', function () {
     $this->post(route('login.store'), [
         'login' => $user->email,
         'password' => 'wrong-password',
-    ]);
+    ])->assertSessionHasErrors(['login' => 'Username, email, atau kata sandi tidak cocok.']);
 
     $this->assertGuest();
 });

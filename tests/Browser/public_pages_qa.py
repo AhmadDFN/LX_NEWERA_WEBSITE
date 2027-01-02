@@ -1,0 +1,131 @@
+"""Disposable-database browser smoke for Home, the public roster, and the login page."""
+import os
+import subprocess
+from pathlib import Path
+
+from playwright.sync_api import expect, sync_playwright
+
+BASE = os.environ.get("LX_QA_BASE", "http://127.0.0.1:8091")
+TEMP = Path(os.environ["RUNNER_TEMP"])
+OUT = TEMP / "lx-public-browser"
+OUT.mkdir(exist_ok=True)
+CAMPAIGN = {
+    "id": "qa-public", "partnerName": "QA", "title": "QA Alliance", "mediaKind": "image",
+    "postId": None, "sourceUrl": None, "mediaUrl": None, "endsAt": None,
+}
+SEED = r"""
+$official = json_decode(file_get_contents(database_path('data/lx-official-1b4.json')), true);
+foreach ($official['legacy'] as $i => $row) {
+    DB::table('legacy_entries')->insert(Illuminate\Support\Arr::only($row, ['phase', 'title', 'body']) + ['is_verified' => true, 'display_order' => $i]);
+}
+foreach ($official['achievements'] as $row) {
+    DB::table('achievements')->insert(Illuminate\Support\Arr::only($row, ['title', 'source_url']) + ['is_verified' => true]);
+}
+$team = fn ($slug, $name) => App\Models\Division::where('slug', $slug)->sole()->teams()->create(['name' => $name]);
+$warfare = $team('warfare', 'QA Publik');
+$team('detonation', 'QA Tanpa Profil');
+App\Models\PlayerProfile::create(['ign' => 'QA Publik 1', 'pathway' => 'competitive', 'status' => 'active', 'publish_consent' => true])
+    ->placements()->create(['division_id' => $warfare->division_id, 'team_id' => $warfare->id, 'slot' => 'starter']);
+"""
+
+
+def seed():
+    assert os.environ["DB_CONNECTION"] == "sqlite" and Path(os.environ["DB_DATABASE"]).parent == TEMP
+    done = subprocess.run(["php", "artisan", "tinker", "--execute", SEED], capture_output=True, text=True)
+    assert done.returncode == 0 and "Exception" not in done.stdout, done.stdout[-600:] + done.stderr[-600:]
+
+
+def visit(browser, width, height, path, campaign=None):
+    context = browser.new_context(viewport={"width": width, "height": height}, reduced_motion="reduce", has_touch=width < 1024)
+    context.route("**/alliance/featured", lambda route: route.fulfill(json={"campaign": campaign}))
+    page = context.new_page()
+    page.set_default_timeout(12000)
+    page.on("pageerror", lambda error: errors.append(f"{width} {path}: {error}"))
+    page.goto(BASE + path, wait_until="networkidle")
+    assert page.evaluate("document.documentElement.scrollWidth === innerWidth"), (width, path)
+    return page
+
+
+def shot(page, name):
+    page.screenshot(path=str(OUT / f"{name}.png"))
+
+
+seed()
+errors = []
+with sync_playwright() as p:
+    browser = p.chromium.launch()
+    for width, height in [(360, 740), (390, 844)]:
+        page = visit(browser, width, height, "/")
+        bar = page.get_by_role("navigation", name="Waypoint mobile")
+        expect(bar).to_have_css("opacity", "1")
+        shot(page, f"home-{width}-top")
+        # Reading down hides the bar; scrolling back up returns it.
+        for _ in range(4):
+            page.mouse.wheel(0, 400)
+            page.wait_for_timeout(120)
+        expect(bar).to_have_css("opacity", "0")
+        expect(bar).to_have_css("pointer-events", "none")
+        shot(page, f"home-{width}-down")
+        page.mouse.wheel(0, -200)
+        expect(bar).to_have_css("opacity", "1")
+        # A jump from the bar keeps it on screen and moves its own marker.
+        bar.get_by_role("link", name="04 • LEGACY").tap()
+        expect(bar.get_by_role("link", name="04 • LEGACY")).to_have_attribute("aria-current", "location")
+        expect(bar).to_have_css("opacity", "1")
+        source = page.get_by_role("button", name="LIHAT SUMBER").first
+        source.scroll_into_view_if_needed()
+        page.wait_for_timeout(1700)
+        page.mouse.wheel(0, 120)
+        expect(bar).to_have_css("opacity", "0")
+        shot(page, f"home-{width}-legacy")
+        # Keyboard focus brings the hidden bar back.
+        page.keyboard.press("Tab")
+        bar.get_by_role("link", name="01 • HOME").focus()
+        expect(bar).to_have_css("opacity", "1")
+        page.context.close()
+
+    page = visit(browser, 1366, 768, "/", CAMPAIGN)
+    expect(page.get_by_role("button", name="Featured Alliance QA Alliance")).to_be_visible()
+    expect(page.locator("[data-alliance-panel]")).to_have_count(0)
+    expect(page.get_by_role("heading", name="Precision is Our Luxury.")).to_be_visible()
+    expect(page.get_by_role("link", name="INFO REKRUTMEN")).to_be_visible()
+    shot(page, "home-1366-top")
+    nav = page.get_by_role("navigation", name="Navigasi utama")
+    highlighted = nav.locator('[data-active="true"]')
+    expect(highlighted).to_have_text("HOME")
+    for section, label in [("community", "COMMUNITY"), ("pengurus", "PENGURUS"), ("legacy", "LEGACY"), ("roster-preview", "ROSTER"), ("hero", "HOME")]:
+        page.evaluate("id => window.scrollTo(0, document.getElementById(id).getBoundingClientRect().top + scrollY - 80)", section)
+        expect(highlighted).to_have_count(1)
+        expect(highlighted).to_have_text(label, ignore_case=True)
+        if section in ("pengurus", "legacy"):
+            page.wait_for_timeout(300)
+            shot(page, f"home-1366-{section}")
+    expect(page.get_by_text("7 DIVISI • 1 KELUARGA • 1 IDENTITAS")).to_be_attached()
+    expect(page.get_by_text("9 DIVISI")).to_have_count(0)
+    expect(page.get_by_text("Juara 3 — Turnamen Nasional Delta Force")).to_be_attached()
+    page.context.close()
+
+    for width, height in [(390, 844), (1366, 768)]:
+        page = visit(browser, width, height, "/roster")
+        teams = page.get_by_role("region", name="Format tim")
+        expect(teams).to_contain_text("1 profil publik")
+        expect(teams).to_contain_text("Belum ada profil publik.")
+        expect(teams.get_by_text("0/5")).to_have_count(0)
+        expect(teams.get_by_text("1/20")).to_have_count(0)
+        shot(page, f"roster-{width}")
+        page.context.close()
+
+        page = visit(browser, width, height, "/login")
+        for english in ("Username or Email", "Forgot your password?", "Remember me", "Log in"):
+            expect(page.get_by_text(english, exact=True)).to_have_count(0)
+        expect(page.get_by_role("link", name="Lupa kata sandi?")).to_be_visible()
+        page.get_by_label("Username atau email").fill("qa-tidak-ada")
+        page.locator("#password").fill("salah")
+        page.get_by_role("button", name="Masuk", exact=True).click()
+        expect(page.get_by_text("Username, email, atau kata sandi tidak cocok.")).to_be_visible()
+        shot(page, f"login-{width}")
+        page.context.close()
+    browser.close()
+
+assert not errors, errors
+print("PASS: public Home, roster, and login at phone and laptop widths.")

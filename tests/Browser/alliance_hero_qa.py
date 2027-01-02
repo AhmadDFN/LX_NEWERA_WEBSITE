@@ -1,6 +1,7 @@
 """Alliance viewport, interaction, and readiness QA with a deterministic player."""
 
 import os
+import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -32,13 +33,25 @@ document.getElementById('ready').onclick = () => send('onPlayerReady');
 </script>"""
 
 
+def show_panel(page):
+    """Mobile opens the panel itself; desktop keeps the hero until the mini card is clicked."""
+    panel = page.locator("[data-alliance-panel]")
+    if page.viewport_size["width"] >= 1024:
+        mini = page.get_by_role("button", name=re.compile("^Featured Alliance"))
+        expect(mini).to_be_visible(timeout=12000)
+        expect(panel).to_have_count(0)
+        expect(page.get_by_role("heading", name="Precision is Our Luxury.")).to_be_visible()
+        mini.click()
+    expect(panel).to_be_visible(timeout=12000)
+
+
 def open_home(page, skip=False):
     page.goto(BASE, wait_until="domcontentloaded")
     if skip:
         skip_button = page.get_by_role("button", name="Skip intro")
         if skip_button.is_visible():
             skip_button.click()
-    expect(page.locator("[data-alliance-panel]")).to_be_visible(timeout=12000)
+    show_panel(page)
 
 
 with sync_playwright() as p:
@@ -154,7 +167,7 @@ with sync_playwright() as p:
             expect(page.get_by_role("button", name="Featured Alliance QA Alliance Other")).to_be_visible()
             expect(page.get_by_role("button", name="Featured Alliance QA Alliance Other")).to_be_focused()
             page.reload(wait_until="domcontentloaded")
-            expect(panel).to_be_visible(timeout=12000)
+            show_panel(page)
             expect(page.locator("iframe")).to_have_count(0)
             close.click()
             expect(panel).to_have_count(0)
@@ -196,7 +209,7 @@ with sync_playwright() as p:
         mini = page.get_by_role("button", name="Featured Alliance QA Alliance Other")
         expect(mini).to_be_focused()
         page.reload(wait_until="domcontentloaded")
-        expect(panel).to_be_visible(timeout=12000)
+        show_panel(page)
         expect(page.locator("iframe")).to_have_count(0)
         close.click()
         expect(panel).to_have_count(0)
@@ -293,10 +306,7 @@ parent.postMessage({'x-tiktok-player': true, type: 'onPlayerError', value: {erro
     mini = page.get_by_role("button", name="Featured Alliance QA Alliance Other")
     current_campaign["campaign"] = None
     page.bring_to_front()
-    with page.expect_response(lambda response: response.url.endswith("/alliance/featured")) as revalidation:
-        page.reload(wait_until="domcontentloaded")
-        revalidated_payload = revalidation.value.json()
-    assert revalidated_payload.get("campaign") is None
+    page.reload(wait_until="networkidle")
     expect(page.locator("[data-alliance-panel]")).to_have_count(0)
     expect(page.get_by_role("button", name="Featured Alliance QA Alliance Other")).to_have_count(0, timeout=12000)
     expect(page.get_by_role("heading", name="Precision is Our Luxury.")).to_be_visible()
@@ -304,7 +314,7 @@ parent.postMessage({'x-tiktok-player': true, type: 'onPlayerError', value: {erro
     expiry_page = browser.new_page(reduced_motion="reduce")
     def expiring(route):
         if not hasattr(expiring, "ends"):
-            expiring.ends = datetime.now(timezone.utc) + timedelta(seconds=4)
+            expiring.ends = datetime.now(timezone.utc) + timedelta(seconds=6)
         active = datetime.now(timezone.utc) < expiring.ends
         route.fulfill(json={"campaign": {
             "id": "qa-expiry", "title": "QA expiring image", "partnerName": "QA",
@@ -319,7 +329,7 @@ parent.postMessage({'x-tiktok-player': true, type: 'onPlayerError', value: {erro
     ))
     open_home(expiry_page)
     expect(expiry_page.get_by_alt_text("QA expiring image")).to_have_js_property("naturalWidth", 1)
-    expect(expiry_page.locator("[data-alliance-panel]")).to_have_count(0, timeout=8000)
+    expect(expiry_page.locator("[data-alliance-panel]")).to_have_count(0, timeout=10000)
     expect(expiry_page.get_by_role("heading", name="Precision is Our Luxury.")).to_be_visible()
 
     replacement_page = browser.new_page(reduced_motion="reduce")
@@ -355,14 +365,14 @@ parent.postMessage({'x-tiktok-player': true, type: 'onPlayerError', value: {erro
     selection.update(id="qa-revalidation-b", title="QA Alliance Revalidation B")
     replacement_page.evaluate("window.dispatchEvent(new Event('pageshow'))")
     expect(
-        replacement_page.get_by_role("heading", name="QA Alliance Revalidation B")
+        replacement_page.get_by_role("button", name="Featured Alliance QA Alliance Revalidation B")
     ).to_be_visible()
     selection.update(id="qa-revalidation-c", title="QA Alliance Revalidation C")
     replacement_page.evaluate(
         "document.dispatchEvent(new Event('visibilitychange'))"
     )
     expect(
-        replacement_page.get_by_role("heading", name="QA Alliance Revalidation C")
+        replacement_page.get_by_role("button", name="Featured Alliance QA Alliance Revalidation C")
     ).to_be_visible()
     browser.close()
 

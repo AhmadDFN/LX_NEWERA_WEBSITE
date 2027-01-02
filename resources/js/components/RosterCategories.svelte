@@ -55,9 +55,10 @@
         {/each}
     </div>
     {#if divisions.length}
-        <section aria-label="Kuota per tim" class="space-y-2">
+        <section aria-label="Format tim" class="space-y-2">
             <p class="text-sm">
-                Kuota per tim · Hanya pemain dengan profil publik yang dihitung.
+                Hanya pemain yang menyetujui publikasi profil yang ditampilkan.
+                Jumlah ini bukan jumlah anggota tim.
             </p>
             <div class="grid gap-3 lg:grid-cols-3">
                 {#each divisions as division (division.key)}
@@ -69,40 +70,24 @@
                         <h2
                             class="flex flex-wrap justify-between gap-2 font-bold"
                         >
-                            {division.label}<span class="font-mono"
-                                >{main}+{reserve}</span
+                            {division.label}<span class="font-normal"
+                                >{main} inti + {reserve} cadangan</span
                             >
                         </h2>
                         {#each teamQuotas.filter((team) => team.division === division.key) as team (team.id)}
+                            {@const shown = team.starters + team.substitutes}
                             <div
                                 class="mt-3 space-y-1 border-t border-current/15 pt-3"
                             >
                                 <h3 class="font-semibold">{team.name}</h3>
-                                {#each [{ label: 'Starter', used: team.starters, max: main }, { label: 'Cadangan', used: team.substitutes, max: reserve }] as slot (slot.label)}
-                                    <div
-                                        class="flex flex-wrap justify-between gap-1"
-                                    >
-                                        {slot.label}<span class="font-mono"
-                                            >{slot.used}/{slot.max}{slot.used >
-                                            slot.max
-                                                ? ' · Over Capacity'
-                                                : ''}</span
-                                        >
-                                    </div>
-                                    <div
-                                        aria-hidden="true"
-                                        class="h-1 overflow-hidden rounded-full bg-current/15"
-                                    >
-                                        <div
-                                            class="h-full bg-cyan-400"
-                                            style:width={`${slot.max ? Math.min(100, (slot.used / slot.max) * 100) : 0}%`}
-                                        ></div>
-                                    </div>
-                                {/each}
-                                {#if division.key === 'warfare'}<p class="pt-2">
+                                <p>
+                                    {shown
+                                        ? `${shown} profil publik`
+                                        : 'Belum ada profil publik.'}
+                                </p>
+                                {#if team.squads.length}<p>
                                         Kode skuad: <span class="font-mono"
-                                            >{team.squads.join(' · ') ||
-                                                '—'}</span
+                                            >{team.squads.join(' · ')}</span
                                         >
                                     </p>{/if}
                             </div>
