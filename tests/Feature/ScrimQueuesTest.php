@@ -63,7 +63,7 @@ it('puts every unfinished match in exactly one work queue', function () {
     expect($found)->toBe($expected)
         ->and(ScrimQueues::counts(null))->toBe(['next' => 3, 'plan' => 5, 'result' => 5])
         ->and(ScrimQueues::counts('operation'))->toBe(['next' => 0, 'plan' => 0, 'result' => 0])
-        ->and(ScrimQueues::query('all', null, true)->count())->toBe(16);
+        ->and(ScrimQueues::query('all', null, true)->count())->toBe(14);
 });
 
 it('explains why a result is needed', function () {
@@ -108,7 +108,7 @@ it('filters by division, opponent and status, twenty per page', function () {
     foreach (range(1, 21) as $n) {
         queueScrim('BID', extra: ['opponent' => "Alpha {$n}"]);
     }
-    queueScrim('CANCELLED', extra: ['opponent' => 'Bravo 100%', 'division' => 'detonation']);
+    queueScrim('BOOKING', extra: ['opponent' => 'Bravo 100%', 'division' => 'detonation']);
 
     $this->actingAs(queueManager());
     $total = fn (string $query, int $expected) => $this->get('/scrims?tab=all'.$query)->assertOk()->assertInertia(fn (Assert $page) => $page->where('matches.total', $expected));
@@ -117,13 +117,14 @@ it('filters by division, opponent and status, twenty per page', function () {
     $total('&q=alpha', 21);
     $total('&q=100%25', 1);
     $total('&q=%25', 1);
-    $total('&status=CANCELLED', 1);
+    $total('&status=CANCELLED', 0);
+    $total('&status=BOOKING', 1);
     $total('&status=UNKNOWN', 22);
     $this->get('/scrims?tab=all&q=alpha&page=2')->assertInertia(fn (Assert $page) => $page->has('matches.data', 1)
         ->where('filters', ['q' => 'alpha', 'status' => null])
         ->where('matches.prev_page_url', fn ($url) => str_contains($url, 'q=alpha') && str_contains($url, 'tab=all')))
         ->assertDontSee('private-note-fixture');
-    $this->get('/scrims?tab=plan&q=nothing')->assertInertia(fn (Assert $page) => $page->where('matches.total', 21));
+    $this->get('/scrims?tab=plan&q=nothing')->assertInertia(fn (Assert $page) => $page->where('matches.total', 22));
 });
 
 it('sends the old addresses to their new place', function (string $old, string $new) {

@@ -54,12 +54,12 @@
             | null;
     } = $props();
 
-    const steps: [Step, string][] = [
+    const steps = $derived([
         ['agreement', 'Kesepakatan'],
         ['schedule', 'Jadwal'],
         ['result', 'Hasil'],
-        ['media', 'Media'],
-    ];
+        ['media', 'SS & VOD'],
+    ] as [Step, string][]);
     const closed = $derived(
         ['CANCELLED', 'DECLINED'].includes(match?.status ?? ''),
     );
@@ -155,7 +155,21 @@
         />
     </div>
 
-    {#if match?.scheduled && !match.past && !closed && match.status !== 'COMPLETED'}
+    {#if match}
+        <div class="nx-raised flex flex-wrap gap-x-5 gap-y-2 p-4 text-sm">
+            <span
+                >{match.date_wib ?? 'Belum dijadwalkan'} · {match.open_room_wib ??
+                    '—'} WIB</span
+            >
+            <strong>{match.series ?? '—'}</strong>
+            {#if builder.match?.negotiation_notes}<p
+                    class="w-full whitespace-pre-wrap"
+                >
+                    {builder.match.negotiation_notes}
+                </p>{/if}
+        </div>
+    {/if}
+    {#if match?.scheduled && match.series !== 'Zenaf' && !match.past && !closed && match.status !== 'COMPLETED'}
         {#snippet rsvp()}
             <span class="nx-eyebrow"
                 >Status RSVP Anda{match?.rsvp?.mine
@@ -215,7 +229,7 @@
                 <p class="text-sm text-[var(--nexus-text-muted)]">
                     {closed
                         ? 'Match sudah ditutup. Kesepakatan hanya bisa dibaca.'
-                        : 'Match sudah berjalan atau dijadwalkan. Kesepakatan hanya bisa dibaca.'}
+                        : 'Kesepakatan ini hanya bisa dibaca.'}
                 </p>
             {/if}
             {#key `${match?.id}-${seen}`}

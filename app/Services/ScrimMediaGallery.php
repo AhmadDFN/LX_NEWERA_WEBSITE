@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Schema;
 
-/** Reads media across matches. Managers see everything; members see what each match already lists for them. */
+/** Reads media across matches. Managers see all non-cancelled matches; members see what each match already lists for them. */
 class ScrimMediaGallery
 {
     private const PER_PAGE = 24;
@@ -75,7 +75,7 @@ class ScrimMediaGallery
 
     public function reviewCount(?string $division): int
     {
-        return ! self::ready() ? 0 : ScrimMedia::where('visibility', 'PRIVATE')
+        return ! self::ready() ? 0 : $this->visible(true)->where('visibility', 'PRIVATE')
             ->when($division, fn (Builder $q) => $q->whereHas('match.division', fn (Builder $d) => $d->where('slug', $division)))->count();
     }
 
@@ -103,7 +103,7 @@ class ScrimMediaGallery
 
     private function visible(bool $manager): Builder
     {
-        return ScrimMedia::query()->when(! $manager, fn (Builder $q) => $q->memberApproved()->whereHas('match', fn (Builder $m) => $m->memberVisible()));
+        return ScrimMedia::query()->whereHas('match', fn (Builder $m) => $m->where('status', '!=', 'CANCELLED'))->when(! $manager, fn (Builder $q) => $q->memberApproved()->whereHas('match', fn (Builder $m) => $m->memberVisible()));
     }
 
     /** @return array<int, array<string, mixed>> */

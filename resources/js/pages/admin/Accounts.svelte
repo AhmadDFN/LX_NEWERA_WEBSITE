@@ -1,6 +1,7 @@
 <script lang="ts">
-    import { Form, Link } from '@inertiajs/svelte';
+    import { Form, Link, router } from '@inertiajs/svelte';
     import Workspace from '@/components/dashboard/Workspace.svelte';
+    import PersonRow from '@/components/roster/PersonRow.svelte';
     import RosterProfileForm from '@/components/RosterProfileForm.svelte';
     import type {
         Profile,
@@ -19,6 +20,7 @@
     };
     let {
         accounts,
+        accountRole = null,
         base,
         roles,
         rosterOptions,
@@ -31,6 +33,7 @@
             prev_page_url: string | null;
             next_page_url: string | null;
         };
+        accountRole?: string | null;
         base: string;
         roles: string[];
         rosterOptions: Options | null;
@@ -39,7 +42,6 @@
         unlinkedStaff?: Profile[];
     } = $props();
     let accountSearch = $state('');
-    let roleFilter = $state('all');
     let statusFilter = $state('all');
     let createOpen = $state(false);
     const normalizedSearch = $derived(accountSearch.trim().toLowerCase());
@@ -49,14 +51,13 @@
             [account.username, account.name, account.role].some((value) =>
                 value.toLowerCase().includes(term),
             );
-        const roleOk = roleFilter === 'all' || account.role === roleFilter;
         const statusOk =
             statusFilter === 'all' ||
             (statusFilter === 'active'
                 ? account.is_active
                 : !account.is_active);
 
-        return textOk && roleOk && statusOk;
+        return textOk && statusOk;
     };
     const matchingAccounts = $derived(
         accounts.data.filter((account) => matches(account, normalizedSearch))
@@ -69,33 +70,21 @@
     description="Kelola akses login, profil pengurus, dan hubungan akun sesuai lingkup role."
     eyebrow="LX / ACCOUNT GOVERNANCE"
 >
-    <div class="grid gap-3 sm:grid-cols-2">
-        <article class="lx-work-panel p-5" data-workspace-enter>
-            <p class="text-sm text-muted-foreground">Akun pada halaman ini</p>
-            <p class="mt-2 text-3xl font-semibold tabular-nums">
-                {accounts.data.length}
-            </p>
-        </article>
-        <article class="lx-work-panel p-5" data-workspace-enter>
-            <p class="text-sm text-muted-foreground">
-                Akun aktif pada halaman ini
-            </p>
-            <p class="mt-2 text-3xl font-semibold tabular-nums">
-                {accounts.data.filter((account) => account.is_active).length}
-            </p>
-        </article>
-    </div>
     <div class="lx-work-panel space-y-3 p-5" data-workspace-enter>
         <div class="flex flex-wrap items-center justify-between gap-2">
             <h2 class="text-xl font-semibold">Daftar akun</h2>
-            {#if accountSearch || roleFilter !== 'all' || statusFilter !== 'all'}
+            {#if accountSearch || accountRole || statusFilter !== 'all'}
                 <Button
                     type="button"
                     variant="outline"
                     size="sm"
                     onclick={() => {
                         accountSearch = '';
-                        roleFilter = 'all';
+
+                        if (accountRole) {
+                            router.get(base);
+                        }
+
                         statusFilter = 'all';
                     }}>Reset filter</Button
                 >
@@ -114,12 +103,20 @@
             <label class="grid gap-1.5 text-sm">
                 Filter role
                 <select
-                    bind:value={roleFilter}
+                    value={accountRole ?? 'all'}
+                    onchange={(event) => {
+                        const role = event.currentTarget.value;
+                        router.get(base, role === 'all' ? {} : { role });
+                    }}
                     class="min-h-11 rounded-md border border-input bg-background px-3 text-sm"
                 >
                     <option value="all">Semua role</option>
                     {#each roles as r (r)}
-                        <option value={r}>{r}</option>
+                        <option value={r}
+                            >{r === 'management'
+                                ? 'Akun pengurus'
+                                : 'Akun anggota'}</option
+                        >
                     {/each}
                 </select>
             </label>
@@ -243,188 +240,188 @@
         </Form>
     </details>
     {#each accounts.data as account (account.id)}
-        <details
-            class="lx-work-panel p-5"
-            hidden={!matches(account, normalizedSearch)}
-        >
-            <summary class="cursor-pointer font-semibold"
-                >{account.username} · {account.role} · {account.is_active
-                    ? 'Aktif'
-                    : 'Nonaktif'}</summary
+        {#if matches(account, normalizedSearch)}
+            <PersonRow
+                title={account.username}
+                subtitle={`${account.name} · ${account.role === 'management' ? 'Pengurus' : 'Anggota'} · ${account.is_active ? 'Aktif' : 'Nonaktif'}`}
             >
-            <h3 class="mt-4 text-sm font-semibold">
-                Identitas dan akses login
-            </h3>
-            <Form
-                action={`${base}/${account.id}`}
-                method="patch"
-                errorBag={`account-${account.id}`}
-                class="mt-4 grid gap-3 sm:grid-cols-2"
-            >
-                {#snippet children({ errors, processing })}
-                    <label class="grid gap-1"
-                        >Nama<input
-                            name="name"
-                            value={account.name}
-                            class="rounded border bg-transparent p-2"
-                            required
-                        /></label
-                    >
-                    <label class="grid gap-1"
-                        >Username<input
-                            name="username"
-                            value={account.username}
-                            class="rounded border bg-transparent p-2"
-                            required
-                        /></label
-                    >
-                    <label class="grid gap-1"
-                        >Email opsional<Input
-                            type="email"
-                            name="email"
-                            value={account.email ?? ''}
-                        /></label
-                    >
-                    <label class="grid gap-1"
-                        >Role<select
-                            name="role"
-                            value={account.role}
-                            class="rounded border bg-background p-2"
-                            >{#each roles as role (role)}<option value={role}
-                                    >{role}</option
-                                >{/each}</select
-                        ></label
-                    >
-                    <label class="grid gap-1"
-                        >Status<select
-                            name="is_active"
-                            value={account.is_active ? '1' : '0'}
-                            class="rounded border bg-background p-2"
-                            ><option value="1">Aktif</option><option value="0"
-                                >Nonaktif</option
-                            ></select
-                        ></label
-                    >
-                    {#if ownerProfileAction && account.role === 'management' && !account.player_profile && unlinkedStaff.length}
-                        <label class="grid gap-1">
-                            Tautkan profil resmi
-                            <select
-                                name="official_profile_id"
-                                class="rounded border bg-background p-2"
-                            >
-                                <option value="">Tanpa tautan profil</option>
-                                {#each unlinkedStaff as profile (profile.id)}
-                                    <option value={profile.id}
-                                        >{profile.ign}</option
-                                    >
-                                {/each}
-                            </select>
-                        </label>
-                    {/if}
-                    {#each Object.entries(errors) as [field, message] (field)}<p
-                            role="alert"
-                            class="text-sm text-destructive"
-                        >
-                            {message}
-                        </p>{/each}
-                    <button
-                        disabled={processing}
-                        class="justify-self-start rounded border px-4 py-2 font-semibold"
-                        >Simpan perubahan</button
-                    >
-                {/snippet}
-            </Form>
-            <details class="mt-4 rounded-lg border border-border p-3">
-                <summary class="cursor-pointer font-semibold"
-                    >Reset password</summary
-                >
-                <p class="mt-2 text-sm text-muted-foreground">
-                    Gunakan hanya jika pengguna perlu kredensial baru.
-                </p>
+                <h3 class="mt-4 text-sm font-semibold">
+                    Identitas dan akses login
+                </h3>
                 <Form
                     action={`${base}/${account.id}`}
                     method="patch"
-                    errorBag={`password-${account.id}`}
-                    resetOnSuccess
+                    errorBag={`account-${account.id}`}
                     class="mt-4 grid gap-3 sm:grid-cols-2"
                 >
-                    {#snippet children({
-                        errors,
-                        processing,
-                        recentlySuccessful,
-                    })}
-                        <label class="grid gap-1 text-sm"
-                            >Password baru<Input
-                                type="password"
-                                name="password"
-                                autocomplete="new-password"
+                    {#snippet children({ errors, processing })}
+                        <label class="grid gap-1"
+                            >Nama<input
+                                name="name"
+                                value={account.name}
+                                class="rounded border bg-transparent p-2"
                                 required
                             /></label
                         >
-                        <label class="grid gap-1 text-sm"
-                            >Konfirmasi password<Input
-                                type="password"
-                                name="password_confirmation"
-                                autocomplete="new-password"
+                        <label class="grid gap-1"
+                            >Username<input
+                                name="username"
+                                value={account.username}
+                                class="rounded border bg-transparent p-2"
                                 required
                             /></label
                         >
+                        <label class="grid gap-1"
+                            >Email opsional<Input
+                                type="email"
+                                name="email"
+                                value={account.email ?? ''}
+                            /></label
+                        >
+                        <label class="grid gap-1"
+                            >Role<select
+                                name="role"
+                                value={account.role}
+                                class="rounded border bg-background p-2"
+                                >{#each roles as role (role)}<option
+                                        value={role}>{role}</option
+                                    >{/each}</select
+                            ></label
+                        >
+                        <label class="grid gap-1"
+                            >Status<select
+                                name="is_active"
+                                value={account.is_active ? '1' : '0'}
+                                class="rounded border bg-background p-2"
+                                ><option value="1">Aktif</option><option
+                                    value="0">Nonaktif</option
+                                ></select
+                            ></label
+                        >
+                        {#if ownerProfileAction && account.role === 'management' && !account.player_profile && unlinkedStaff.length}
+                            <label class="grid gap-1">
+                                Tautkan profil resmi
+                                <select
+                                    name="official_profile_id"
+                                    class="rounded border bg-background p-2"
+                                >
+                                    <option value="">Tanpa tautan profil</option
+                                    >
+                                    {#each unlinkedStaff as profile (profile.id)}
+                                        <option value={profile.id}
+                                            >{profile.ign}</option
+                                        >
+                                    {/each}
+                                </select>
+                            </label>
+                        {/if}
                         {#each Object.entries(errors) as [field, message] (field)}<p
                                 role="alert"
                                 class="text-sm text-destructive"
                             >
                                 {message}
                             </p>{/each}
-                        {#if recentlySuccessful}<p role="status">
-                                Password diperbarui.
-                            </p>{/if}
-                        <Button
-                            type="submit"
-                            variant="outline"
-                            class="justify-self-start"
-                            disabled={processing}>Reset password</Button
+                        <button
+                            disabled={processing}
+                            class="justify-self-start rounded border px-4 py-2 font-semibold"
+                            >Simpan perubahan</button
                         >
                     {/snippet}
                 </Form>
-            </details>
-            {#if account.role === 'management' && rosterOptions}
-                <div class="mt-4 space-y-3 border-t pt-4">
-                    <h2 class="font-semibold">Profil pengurus</h2>
-                    <RosterProfileForm
-                        action={`${base}/${account.id}/profile`}
-                        profile={account.player_profile ?? null}
-                        options={rosterOptions}
-                        staff
-                    />
-                </div>
-            {/if}
-            <details class="mt-4 rounded-lg border border-destructive/40 p-3">
-                <summary class="cursor-pointer font-semibold text-destructive"
-                    >Hapus akses login</summary
+                <details class="mt-4 rounded-lg border border-border p-3">
+                    <summary class="cursor-pointer font-semibold"
+                        >Reset password</summary
+                    >
+                    <p class="mt-2 text-sm text-muted-foreground">
+                        Gunakan hanya jika pengguna perlu kredensial baru.
+                    </p>
+                    <Form
+                        action={`${base}/${account.id}`}
+                        method="patch"
+                        errorBag={`password-${account.id}`}
+                        resetOnSuccess
+                        class="mt-4 grid gap-3 sm:grid-cols-2"
+                    >
+                        {#snippet children({
+                            errors,
+                            processing,
+                            recentlySuccessful,
+                        })}
+                            <label class="grid gap-1 text-sm"
+                                >Password baru<Input
+                                    type="password"
+                                    name="password"
+                                    autocomplete="new-password"
+                                    required
+                                /></label
+                            >
+                            <label class="grid gap-1 text-sm"
+                                >Konfirmasi password<Input
+                                    type="password"
+                                    name="password_confirmation"
+                                    autocomplete="new-password"
+                                    required
+                                /></label
+                            >
+                            {#each Object.entries(errors) as [field, message] (field)}<p
+                                    role="alert"
+                                    class="text-sm text-destructive"
+                                >
+                                    {message}
+                                </p>{/each}
+                            {#if recentlySuccessful}<p role="status">
+                                    Password diperbarui.
+                                </p>{/if}
+                            <Button
+                                type="submit"
+                                variant="outline"
+                                class="justify-self-start"
+                                disabled={processing}>Reset password</Button
+                            >
+                        {/snippet}
+                    </Form>
+                </details>
+                {#if account.role === 'management' && rosterOptions}
+                    <div class="mt-4 space-y-3 border-t pt-4">
+                        <h2 class="font-semibold">Profil pengurus</h2>
+                        <RosterProfileForm
+                            action={`${base}/${account.id}/profile`}
+                            profile={account.player_profile ?? null}
+                            options={rosterOptions}
+                            staff
+                        />
+                    </div>
+                {/if}
+                <details
+                    class="mt-4 rounded-lg border border-destructive/40 p-3"
                 >
-                <p class="mt-2 text-sm text-muted-foreground">
-                    Akun akan dihapus. Jika memiliki profil roster terkait,
-                    profil tersebut dinonaktifkan. Gunakan status nonaktif jika
-                    hanya ingin menghentikan akses sementara.
-                </p>
-                <Form
-                    action={`${base}/${account.id}`}
-                    method="delete"
-                    class="mt-3"
-                    onBefore={() =>
-                        confirm(
-                            `Hapus akun ${account.username}? Akses login dihapus dan profil roster terkait (jika ada) dinonaktifkan.`,
-                        )}
-                >
-                    {#snippet children({ processing })}<Button
-                            type="submit"
-                            variant="destructive"
-                            size="sm"
-                            disabled={processing}>Hapus akun</Button
-                        >{/snippet}
-                </Form>
-            </details>
-        </details>
+                    <summary
+                        class="cursor-pointer font-semibold text-destructive"
+                        >Hapus akses login</summary
+                    >
+                    <p class="mt-2 text-sm text-muted-foreground">
+                        Akun akan dihapus. Jika memiliki profil roster terkait,
+                        profil tersebut dinonaktifkan. Gunakan status nonaktif
+                        jika hanya ingin menghentikan akses sementara.
+                    </p>
+                    <Form
+                        action={`${base}/${account.id}`}
+                        method="delete"
+                        class="mt-3"
+                        onBefore={() =>
+                            confirm(
+                                `Hapus akun ${account.username}? Akses login dihapus dan profil roster terkait (jika ada) dinonaktifkan.`,
+                            )}
+                    >
+                        {#snippet children({ processing })}<Button
+                                type="submit"
+                                variant="destructive"
+                                size="sm"
+                                disabled={processing}>Hapus akun</Button
+                            >{/snippet}
+                    </Form>
+                </details>
+            </PersonRow>{/if}
     {:else}<p>Belum ada akun pada lingkup ini.</p>{/each}
     <nav aria-label="Halaman akun" class="flex gap-4">
         {#if accounts.prev_page_url}<Link
@@ -438,10 +435,10 @@
     </nav>
     {#if rosterOptions && ownerProfileAction}
         <h2 class="text-xl font-semibold">Profil pengurus resmi</h2>
-        <details class="lx-work-panel p-5">
-            <summary class="cursor-pointer font-semibold"
-                >Profil publik owner</summary
-            >
+        <PersonRow
+            title={ownerProfile?.ign ?? 'Owner'}
+            subtitle="Profil publik owner"
+        >
             <div class="mt-4">
                 <RosterProfileForm
                     action={ownerProfileAction}
@@ -451,12 +448,9 @@
                     owner
                 />
             </div>
-        </details>
+        </PersonRow>
         {#each unlinkedStaff as profile (profile.id)}
-            <details class="lx-work-panel p-5">
-                <summary class="cursor-pointer font-semibold"
-                    >{profile.ign} · Pengurus tanpa akun</summary
-                >
+            <PersonRow title={profile.ign} subtitle="Pengurus tanpa akun">
                 <div class="mt-4">
                     <RosterProfileForm
                         action={`/superadmin/official-staff/${profile.id}`}
@@ -465,7 +459,7 @@
                         staff
                     />
                 </div>
-            </details>
+            </PersonRow>
         {/each}
     {/if}
 </Workspace>

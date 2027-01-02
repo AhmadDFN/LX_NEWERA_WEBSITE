@@ -3,7 +3,7 @@
     import { onDestroy, onMount, untrack } from 'svelte';
     import { Button } from '@/components/ui/button';
     import { discordPublicationEnabled } from '@/lib/workspace-policy';
-    import { dayLabel, scrimStatuses } from './calendar';
+    import { dayLabel, scrimStatuses, whatsappLabels } from './calendar';
     import type { CalendarEvent } from './calendar';
 
     let { event, close }: { event: CalendarEvent; close: () => void } =
@@ -24,11 +24,12 @@
 
     const match = $derived(event.scrim);
     const canReschedule = $derived(
-        match !== undefined && ['PENDING', 'CONFIRMED'].includes(match.status),
+        match !== undefined &&
+            ['BOOKING', 'PENDING', 'CONFIRMED'].includes(match.status),
     );
     const canCancel = $derived(
         match !== undefined &&
-            ['PENDING', 'CONFIRMED', 'LIVE'].includes(match.status),
+            ['BOOKING', 'PENDING', 'CONFIRMED', 'LIVE'].includes(match.status),
     );
     const inputClass =
         'min-h-11 w-full rounded-md border bg-background px-3 text-sm';
@@ -149,6 +150,38 @@
         });
     }
 
+    const canPublishWhatsapp = $derived(
+        event.status === 'confirmed' &&
+            (event.whatsapp_status ?? 'unpublished') === 'unpublished',
+    );
+
+    function publishWhatsapp() {
+        if (
+            busy ||
+            !canPublishWhatsapp ||
+            !window.confirm(
+                'Publikasikan jadwal tersimpan ke grup WhatsApp yang dikonfigurasi?',
+            )
+        ) {
+            return;
+        }
+
+        router.post(
+            `/management/calendar/${event.id}/whatsapp`,
+            { version: event.version },
+            {
+                preserveScroll: true,
+                onStart: () => {
+                    busy = true;
+                    errors = {};
+                },
+                onFinish: () => (busy = false),
+                onError: (messages) => (errors = messages),
+                onSuccess: () => dialog.close(),
+            },
+        );
+    }
+
     function publishDiscord() {
         if (busy || !match || !event.discord_publishable) {
             return;
@@ -235,13 +268,12 @@
         {/if}
         {#if match?.open_room_at}
             <p class="text-sm">
-                Open Room: {dayLabel(match.open_room_at)}, {match.open_room_at.slice(
-                    11,
-                    16,
-                )} WIB
+                {match.zenaf ? 'Mulai' : 'Open Room'}: {dayLabel(
+                    match.open_room_at,
+                )}, {match.open_room_at.slice(11, 16)} WIB
             </p>
         {/if}
-        {#if match?.start_game_at}
+        {#if match?.start_game_at && !match.zenaf}
             <p class="text-sm">
                 Start Game: {dayLabel(match.start_game_at)}, {match.start_game_at.slice(
                     11,
@@ -288,7 +320,7 @@
         <form onsubmit={reschedule} class="mt-5 space-y-4">
             <h3 class="font-semibold">Jadwalkan / ubah jadwal</h3>
             <label class="grid gap-1 text-sm">
-                Open Room (WIB)
+                {match?.zenaf ? 'Mulai' : 'Open Room'} (WIB)
                 <input
                     class={inputClass}
                     type="datetime-local"
@@ -307,37 +339,42 @@
                     aria-describedby="scrim-time-help"
                 />
             </label>
-            <label class="flex min-h-11 items-center gap-2 text-sm">
-                <input type="checkbox" bind:checked={manual} /> Atur Start Game secara
-                manual
-            </label>
-            {#if manual}
-                <label class="grid gap-1 text-sm"
-                    >Start Game (WIB)
-                    <input
-                        class={inputClass}
-                        type="datetime-local"
-                        bind:value={startGame}
-                        min={openRoom}
-                        required
-                    />
+            {#if !match?.zenaf}<label
+                    class="flex min-h-11 items-center gap-2 text-sm"
+                >
+                    <input type="checkbox" bind:checked={manual} /> Atur Start Game
+                    secara manual
                 </label>
-            {/if}
-            {#if manual !== Boolean(match?.start_game_overridden) || (manual && startGame !== match?.start_game_at)}
-                <label class="grid gap-1 text-sm"
-                    >Alasan perubahan (tercatat di log, tanpa data pribadi)
-                    <input
-                        class={inputClass}
-                        bind:value={reason}
-                        maxlength="200"
-                        required
-                    />
-                </label>
-            {/if}
-            <p id="scrim-time-help" class="text-xs text-muted-foreground">
-                Tanpa pengaturan manual, Start Game dihitung {match?.interval_minutes}
-                menit setelah Open Room dan dapat berpindah ke tanggal berikutnya.
-            </p>
+                {#if manual}
+                    <label class="grid gap-1 text-sm"
+                        >Start Game (WIB)
+                        <input
+                            class={inputClass}
+                            type="datetime-local"
+                            bind:value={startGame}
+                            min={openRoom}
+                            required
+                        />
+                    </label>
+                {/if}
+                {#if manual !== Boolean(match?.start_game_overridden) || (manual && startGame !== match?.start_game_at)}
+                    <label class="grid gap-1 text-sm"
+                        >Alasan perubahan (tercatat di log, tanpa data pribadi)
+                        <input
+                            class={inputClass}
+                            bind:value={reason}
+                            maxlength="200"
+                            required
+                        />
+                    </label>
+                {/if}
+                <p id="scrim-time-help" class="text-xs text-muted-foreground">
+                    Tanpa pengaturan manual, Start Game dihitung {match?.interval_minutes}
+                    menit setelah Open Room dan dapat berpindah ke tanggal berikutnya.
+                </p>
+            {:else}<p id="scrim-time-help" class="text-sm">
+                    Jadwal OPS mengikuti Zenaf.
+                </p>{/if}
             {#if Object.keys(errors).length}
                 <div
                     id="scrim-errors"
@@ -388,6 +425,25 @@
             >
         </div>
     {/if}
+
+    <section class="mt-5 space-y-2 rounded-lg border p-4">
+        <h3 class="font-semibold">WhatsApp · Fonnte</h3>
+        <p role="status" class="text-sm">
+            {whatsappLabels[event.whatsapp_status ?? 'unpublished']}
+        </p>
+        <Button
+            type="button"
+            variant="outline"
+            class="min-h-11"
+            disabled={busy || !canPublishWhatsapp}
+            onclick={publishWhatsapp}>Publikasikan ke WhatsApp</Button
+        >
+        {#if event.status !== 'confirmed'}
+            <p class="text-xs text-muted-foreground">
+                Konfirmasi jadwal untuk mempublikasikan.
+            </p>
+        {/if}
+    </section>
 
     {#if discordPublicationEnabled && event.discord_destination}
         <section class="mt-5 space-y-2 rounded-lg border p-4">

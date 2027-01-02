@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Public;
 
 use App\Http\Controllers\Controller;
+use App\Models\CalendarEvent;
 use App\Services\PublicStaff;
 use App\Services\Recruitment;
 use App\Services\RosterAvatar;
 use App\Services\SponsorLogo;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -49,9 +51,35 @@ class HomeController extends Controller
             'management' => $this->publicManagement(),
             'legacy' => $this->publicRows('legacy_entries', ['id', 'phase', 'title', 'body'], 'is_verified', order: 'display_order'),
             'achievements' => $achievements,
-            'upcomingEvents' => $this->publicRows('events', ['title', 'starts_at'], 'is_active', ['starts_at' => 'date']),
+            'upcomingEvents' => $this->publicScrimSlots(),
             'sponsors' => $this->publicRows('sponsors', (Schema::hasColumn('sponsors', 'description') ? ['name', 'logo_path', 'description'] : ['name', 'logo_path']), 'is_active', ['logo_path' => 'logoUrl']),
         ]);
+    }
+
+    /** @return list<array{startsAt: string, endsAt: string}> */
+    private function publicScrimSlots(): array
+    {
+        if (! Schema::hasTable('calendar_events')) {
+            return [];
+        }
+
+        $now = CarbonImmutable::now('UTC');
+
+        return CalendarEvent::query()
+            ->where('category', 'scrim')
+            ->where('status', 'confirmed')
+            ->where('ends_at', '>', $now)
+            ->where('starts_at', '<', $now->addDays(30))
+            ->select(['starts_at', 'ends_at'])
+            ->distinct()
+            ->orderBy('starts_at')
+            ->orderBy('ends_at')
+            ->get()
+            ->map(fn (CalendarEvent $event): array => [
+                'startsAt' => $event->starts_at->setTimezone(CalendarEvent::TIMEZONE)->format('Y-m-d\TH:i'),
+                'endsAt' => $event->ends_at->setTimezone(CalendarEvent::TIMEZONE)->format('Y-m-d\TH:i'),
+            ])
+            ->all();
     }
 
     private function publicManagement(): array

@@ -49,8 +49,8 @@ export function workspaceNavigation(
     role: string | null | undefined,
     url: string,
 ) {
-    const path =
-        new URL(url, 'https://lx.invalid').pathname.replace(/\/+$/, '') || '/';
+    const location = new URL(url, 'https://lx.invalid');
+    const path = location.pathname.replace(/\/+$/, '') || '/';
     const admin = role === 'management' || role === 'superadmin';
     const area = role === 'superadmin' ? '/superadmin' : '/management';
     const lobby = module(
@@ -77,7 +77,7 @@ export function workspaceNavigation(
     const roster = module(
         '05',
         'roster',
-        'Roster & Tim',
+        'Anggota & Tim',
         admin ? '/management/roster' : '/roster',
         'Users',
     );
@@ -119,18 +119,30 @@ export function workspaceNavigation(
             module(
                 '06',
                 'accounts',
-                'Akun & Pengurus',
+                'Akun & Profil Pengurus',
                 `${area}/accounts`,
                 'ClipboardList',
                 [
                     {
                         id: 'accounts',
-                        title: 'Akun',
+                        title:
+                            role === 'superadmin'
+                                ? 'Akun Login'
+                                : 'Akun Anggota',
                         href: `${area}/accounts`,
                     },
+                    ...(role === 'superadmin'
+                        ? [
+                              {
+                                  id: 'staff-accounts',
+                                  title: 'Akun Pengurus',
+                                  href: '/superadmin/accounts?role=management',
+                              },
+                          ]
+                        : []),
                     {
                         id: 'staff',
-                        title: 'Pengurus',
+                        title: 'Profil Pengurus',
                         href: '/management/staff',
                     },
                 ],
@@ -189,6 +201,12 @@ export function workspaceNavigation(
         module: active,
         path,
         tabs: active?.tabs ?? [],
-        activeTab: active && owner?.[2],
+        activeTab:
+            active &&
+            (role === 'superadmin' &&
+            path === '/superadmin/accounts' &&
+            location.searchParams.get('role') === 'management'
+                ? 'staff-accounts'
+                : owner?.[2]),
     };
 }

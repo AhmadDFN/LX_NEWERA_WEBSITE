@@ -13,7 +13,7 @@ final class ScrimQueues
 {
     public const TABS = ['next', 'plan', 'result', 'all'];
 
-    private const SCHEDULED = ['PENDING', 'CONFIRMED', 'LIVE'];
+    private const SCHEDULED = ['BOOKING', 'PENDING', 'CONFIRMED', 'LIVE'];
 
     public static function available(): bool
     {
@@ -25,7 +25,7 @@ final class ScrimQueues
     public static function query(string $queue, ?string $division, bool $manage): Builder
     {
         $now = CarbonImmutable::now('UTC');
-        $query = ScrimMatch::query()->select('scrim_matches.*')
+        $query = ScrimMatch::query()->select('scrim_matches.*')->whereNotIn('status', ['CANCELLED', 'DECLINED'])
             ->when($division, fn ($q) => $q->whereHas('division', fn ($d) => $d->where('slug', $division)));
         $startsAt = CalendarEvent::query()->select('starts_at')->whereColumn('calendar_events.id', 'scrim_matches.calendar_event_id');
 

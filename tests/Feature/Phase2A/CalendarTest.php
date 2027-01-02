@@ -91,8 +91,8 @@ it('requires a supported division for scrim events on create and update', functi
     // A scrim without a division has no Discord destination: refused at creation, not just publication.
     $this->post('/management/calendar', calendarPayload(['category' => 'scrim']))->assertSessionHasErrors('division_id');
     expect(CalendarEvent::count())->toBe(0);
-    $this->post('/management/calendar', calendarPayload(['category' => 'scrim', 'division_id' => $warfare->id]))->assertSessionHasNoErrors();
-    $event = CalendarEvent::sole();
+    $this->post('/management/calendar', calendarPayload(['category' => 'scrim', 'division_id' => $warfare->id]))->assertSessionHasErrors('category');
+    $event = CalendarEvent::create(calendarPayload(['category' => 'scrim', 'division_id' => $warfare->id, 'version' => 1]));
     // Removing the division on an existing scrim is refused too.
     $this->patch('/management/calendar/'.$event->id, calendarPayload(['category' => 'scrim', 'division_id' => null, 'version' => 1]))
         ->assertSessionHasErrors('division_id');

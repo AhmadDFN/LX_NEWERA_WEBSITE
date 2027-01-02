@@ -1,4 +1,12 @@
+export const whatsappLabels = {
+    unpublished: 'Belum dipublikasikan',
+    sending: 'Sedang diproses',
+    queued: 'Masuk antrean WhatsApp',
+    review: 'Perlu pemeriksaan',
+};
+
 export type CalendarEvent = {
+    whatsapp_status?: keyof typeof whatsappLabels;
     id: number;
     title: string;
     category: string;
@@ -27,6 +35,7 @@ export type CalendarEvent = {
     pic: string | null;
     start_game_wib?: string | null;
     scrim?: {
+        zenaf: boolean;
         interval_minutes: number;
         deadline: string | null;
         can_extend: boolean;
@@ -64,9 +73,10 @@ export const statuses: Record<string, string> = {
 };
 
 export const scrimStatuses: Record<string, string> = {
-    BID: 'Mencari lawan',
+    BOOKING: 'Booking',
+    BID: 'Draf',
     NEGOTIABLE: 'Negosiasi',
-    PENDING: 'Menunggu jadwal',
+    PENDING: 'Diajukan',
     CONFIRMED: 'Terkonfirmasi',
     LIVE: 'Berlangsung',
     COMPLETED: 'Selesai',

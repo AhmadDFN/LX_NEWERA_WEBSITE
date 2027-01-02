@@ -21,11 +21,11 @@
         mode === 'decline'
             ? {
                   submit: 'Tutup negosiasi',
-                  note: 'Match pindah ke Semua Match dengan status Ditutup.',
+                  note: 'Penutupan dicatat di log.',
               }
             : {
                   submit: 'Batalkan match',
-                  note: 'Agenda tetap tercatat di Jadwal LX dengan status dibatalkan. Tindakan ini tidak dapat diurungkan.',
+                  note: 'Jadwal hilang dari kalender dan pembatalan dicatat di log. Tindakan ini tidak dapat diurungkan.',
               },
     );
     let reason = $state('');

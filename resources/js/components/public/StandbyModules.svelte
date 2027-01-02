@@ -9,7 +9,7 @@
         sponsors,
     }: {
         rosterPreview: { ign: string; avatarUrl: string | null }[];
-        upcomingEvents: { title: string; date: string }[];
+        upcomingEvents: { startsAt: string; endsAt: string }[];
         sponsors: {
             name: string;
             logoUrl?: string;
@@ -51,28 +51,25 @@
             context.revert();
         };
     });
-</script>
+    const slotDate = new Intl.DateTimeFormat('id-ID', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        timeZone: 'UTC',
+    });
 
-{#snippet standby(status: string, message: string)}
-    <div
-        class="lx-glass relative flex min-h-28 items-center gap-4 overflow-hidden px-5 py-5 sm:px-7"
-    >
-        <div class="relative">
-            <p
-                class="mb-2 font-mono text-[10px] tracking-widest text-yellow-400"
-            >
-                <span
-                    aria-hidden="true"
-                    class="mr-2 inline-block size-1.5 bg-amber-400"
-                ></span>STANDBY CHANNEL
-            </p>
-            <p class="font-mono text-xs font-bold tracking-wider text-cyan-300">
-                {status}
-            </p>
-            <p class="mt-2 text-sm leading-6 text-slate-300">{message}</p>
-        </div>
-    </div>
-{/snippet}
+    function slotLabel(startsAt: string, endsAt: string) {
+        const date = (value: string) =>
+            slotDate.format(new Date(value.slice(0, 10) + 'T00:00:00Z'));
+        const start = `${date(startsAt)}, ${startsAt.slice(11)}`;
+        const end =
+            startsAt.slice(0, 10) === endsAt.slice(0, 10)
+                ? endsAt.slice(11)
+                : `${date(endsAt)}, ${endsAt.slice(11)}`;
+
+        return `${start} – ${end} WIB`;
+    }
+</script>
 
 <section
     id="roster-preview"
@@ -152,26 +149,25 @@
 >
     <section id="events" data-lobby-module class="scroll-mt-32">
         <h2 class="mb-5 text-2xl font-black tracking-tight sm:text-3xl">
-            Upcoming Operations
+            Jadwal Scrim
         </h2>
         {#if upcomingEvents.length}
             <ul class="lx-glass divide-y divide-white/10 px-5">
-                {#each upcomingEvents as event (event)}
+                {#each upcomingEvents as event (`${event.startsAt}/${event.endsAt}`)}
                     <li
                         class="flex flex-wrap items-center justify-between gap-2 py-4"
                     >
-                        <span class="font-bold">{event.title}</span><span
+                        <span class="font-bold">Scrim</span><span
                             class="font-mono text-xs text-cyan-300"
-                            >{event.date}</span
+                            >{slotLabel(event.startsAt, event.endsAt)}</span
                         >
                     </li>
                 {/each}
             </ul>
         {:else}
-            {@render standby(
-                'OPERATIONS // STANDBY',
-                'Aktivitas rutin: Weekly Internal 20v20 Draft & Clan Scrim. Jadwal turnamen resmi akan diperbarui oleh manajemen.',
-            )}
+            <p class="text-sm text-white/70">
+                Belum ada slot Scrim terkonfirmasi dalam 30 hari ke depan.
+            </p>
         {/if}
     </section>
     <section id="sponsors" data-lobby-module class="scroll-mt-32">

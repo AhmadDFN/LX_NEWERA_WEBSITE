@@ -225,11 +225,22 @@
             </p>
         </div>
         {#if canEdit}
-            <Button
-                type="button"
-                class="min-h-11 bg-lx-gold font-mono text-xs font-bold text-lx-canvas hover:bg-lx-gold/90"
-                onclick={() => openEditor()}>+ Buat jadwal</Button
-            >
+            <div class="flex flex-wrap gap-2">
+                <Button
+                    type="button"
+                    class="min-h-11 bg-lx-gold font-mono text-xs font-bold text-lx-canvas hover:bg-lx-gold/90"
+                    onclick={() =>
+                        router.get('/management/scrims/builder', {
+                            date: selectedDate,
+                        })}>Ajukan Scrim</Button
+                >
+                <Button
+                    type="button"
+                    variant="outline"
+                    class="min-h-11"
+                    onclick={() => openEditor()}>Jadwal internal lain</Button
+                >
+            </div>
         {/if}
     </header>
     {#if !available}
@@ -491,8 +502,10 @@
                             type="button"
                             variant="outline"
                             class="min-h-11"
-                            onclick={() => openEditor()}
-                            >Tambah pada tanggal ini</Button
+                            onclick={() =>
+                                router.get('/management/scrims/builder', {
+                                    date: selectedDate,
+                                })}>Ajukan Scrim pada tanggal ini</Button
                         >{/if}
                 </div>
                 {#each dayEvents as event (event.id)}
@@ -514,7 +527,8 @@
 {#if editorOpen}
     {#key editorKey}
         <EventEditor
-            event={selected}
+            event={events.find((event) => event.id === selected?.id) ??
+                selected}
             {duplicate}
             date={selectedDate}
             canEdit={canEdit && !detailOnly}
@@ -533,7 +547,8 @@
 
 {#if scrimDrawerOpen && selectedScrim}
     <ScrimEventDrawer
-        event={selectedScrim}
+        event={events.find((event) => event.id === selectedScrim?.id) ??
+            selectedScrim}
         close={() => {
             scrimDrawerOpen = false;
             selectedScrim = null;

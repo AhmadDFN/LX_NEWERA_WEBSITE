@@ -48,6 +48,26 @@ it('enforces admin route and target boundaries', function () {
     $this->assertDatabaseHas('activity_logs', ['actor_user_id' => $manager->id, 'actor_role' => 'management', 'subject_id' => $member->id]);
 });
 
+it('filters staff accounts before pagination without broadening management access', function () {
+    $owner = User::factory()->create(['role' => 'superadmin', 'username' => 'iRzell']);
+    $manager = User::factory()->create(['role' => 'management', 'username' => 'zz-manager']);
+    User::factory()->count(25)->sequence(fn ($sequence) => ['username' => 'member-'.$sequence->index])->create();
+
+    $this->actingAs($owner)->get('/superadmin/accounts?role=management')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('accountRole', 'management')
+            ->where('accounts.total', 1)
+            ->where('accounts.data.0.id', $manager->id));
+
+    $this->actingAs($manager)->get('/management/accounts?role=management')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('accountRole', null)
+            ->where('accounts.total', 25)
+            ->where('accounts.data.0.role', 'user'));
+});
+
 it('allows downward preview without changing the logged in actor', function () {
     $owner = User::factory()->create(['role' => 'superadmin', 'username' => 'iRzell']);
     $this->actingAs($owner)->post('/view-as', ['role' => 'management'])->assertRedirect('/dashboard');

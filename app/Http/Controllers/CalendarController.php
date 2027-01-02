@@ -47,7 +47,7 @@ class CalendarController
                     $query->with('scrimMatch');
                 }
             })
-                ->where('starts_at', '<', $end->utc())
+                ->where(fn ($query) => $query->where('category', '!=', 'scrim')->orWhere('status', '!=', 'cancelled'))->where('starts_at', '<', $end->utc())
                 ->where('ends_at', '>', $start->utc())
                 ->orderBy('starts_at')->orderBy('id')->get()
                 ->filter(fn (CalendarEvent $event) => $manage || ! $scrimAvailable || ! $event->scrimMatch
@@ -64,12 +64,18 @@ class CalendarController
 
         $discordAvailable = $manage && $available && RolePreview::current($request) === null && $sync->available();
         $discordStatuses = $manage && $available ? $sync->statuses(collect($events)->pluck('id')->all()) : [];
-        $events = collect($events)->map(function (array $event) use ($discordStatuses, $manage): array {
+        $whatsappStatuses = $manage && Schema::hasTable('calendar_fonnte_publications')
+            ? DB::table('calendar_fonnte_publications')
+                ->whereIn('calendar_event_id', collect($events)->pluck('id')->all())
+                ->pluck('state', 'calendar_event_id')
+            : collect();
+        $events = collect($events)->map(function (array $event) use ($discordStatuses, $whatsappStatuses, $manage): array {
             $state = $discordStatuses[$event['id']] ?? null;
             $event['discord_status'] = $manage && $state
                 ? ($state['state'] === 'synced' && (int) $state['version'] !== $event['version'] ? 'pending' : $state['state'])
                 : 'unpublished';
             if ($manage) {
+                $event['whatsapp_status'] = $whatsappStatuses[$event['id']] ?? 'unpublished';
                 $event['discord_publishable'] = $event['discord_publishable'] && $event['discord_status'] !== 'review';
                 $event['discord_publish_reason'] = $event['discord_status'] === 'review'
                     ? 'Publikasi ditahan untuk pemeriksaan Superadmin; jangan mengirim ulang.'
@@ -239,6 +245,9 @@ class CalendarController
                 throw ValidationException::withMessages(['division_id' => 'Scrim wajib memilih divisi yang didukung (Detonation, Warfare, Operation).']);
             }
         }
+        if ($data['category'] === 'scrim' && $event?->category !== 'scrim') {
+            throw ValidationException::withMessages(['category' => 'Gunakan Ajukan Scrim untuk membuat jadwal pertandingan.']);
+        }
         if (! empty($data['team_id'])) {
             $team = Team::query()->lockForUpdate()->find($data['team_id']);
             if (! $team || (int) ($data['division_id'] ?? 0) !== (int) $team->division_id) {
@@ -325,6 +334,7 @@ class CalendarController
                 'open_room_at' => $toLocalInput($match->open_room_at),
                 'start_game_overridden' => $match->start_game_override_at !== null,
                 'start_game_at' => $startWib,
+                'zenaf' => $match->series_kind === 'zenaf',
                 'interval_minutes' => ScrimTiming::interval($match),
                 'deadline' => $toLocalInput(ScrimTiming::deadline($match)),
                 'can_extend' => ! $previewing && $match->status === 'CONFIRMED' && $event->status === 'confirmed'

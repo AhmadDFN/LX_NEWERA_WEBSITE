@@ -16,7 +16,7 @@
         };
         legacy: { id: number; phase: string; title: string; body: string }[];
         achievements: { title: string; source?: string }[];
-        upcomingEvents: { title: string; date: string }[];
+        upcomingEvents: { startsAt: string; endsAt: string }[];
         sponsors: { name: string; logoUrl?: string }[];
     };
 

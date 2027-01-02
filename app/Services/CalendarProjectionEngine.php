@@ -31,6 +31,11 @@ class CalendarProjectionEngine
             'ends_at' => ['required', 'date_format:Y-m-d\\TH:i', 'after:open_room_at', 'before:2100-01-01'],
         ]);
 
+        return $this->scheduleValidated($request, $matchId, $data);
+    }
+
+    public function scheduleValidated(Request $request, int $matchId, array $data): ScrimMatch
+    {
         $openRoom = CarbonImmutable::createFromFormat('!Y-m-d\\TH:i', $data['open_room_at'], CalendarEvent::TIMEZONE)->utc();
         $endsAt = CarbonImmutable::createFromFormat('!Y-m-d\\TH:i', $data['ends_at'], CalendarEvent::TIMEZONE)->utc();
         if ($endsAt->greaterThan($openRoom->addDays(7))) {
@@ -44,8 +49,12 @@ class CalendarProjectionEngine
             if ($match->version !== (int) $data['version']) {
                 throw ValidationException::withMessages(['version' => 'Scrim telah diubah. Muat ulang sebelum menyimpan.']);
             }
-            if (! in_array($match->status, ['PENDING', 'CONFIRMED'], true)) {
-                throw ValidationException::withMessages(['status' => 'Hanya scrim pending atau confirmed yang dapat dijadwalkan.']);
+            if (! in_array($match->status, ['BOOKING', 'PENDING', 'CONFIRMED'], true)) {
+                throw ValidationException::withMessages(['status' => 'Hanya booking, pengajuan atau scrim terkonfirmasi yang dapat dijadwalkan.']);
+            }
+
+            if ($match->series_kind === 'zenaf' && isset($data['start_game_at'])) {
+                throw ValidationException::withMessages(['start_game_at' => 'Jam mulai OPS mengikuti jadwal Zenaf.']);
             }
 
             $previous = $match->start_game_override_at;
@@ -73,7 +82,7 @@ class CalendarProjectionEngine
                 $overlap = ScrimMatch::query()
                     ->where('team_id', $team->id)
                     ->whereNotNull('calendar_event_id')
-                    ->whereIn('status', ['PENDING', 'CONFIRMED', 'LIVE'])
+                    ->whereIn('status', ['BOOKING', 'PENDING', 'CONFIRMED', 'LIVE'])
                     ->where('id', '<>', $match->id)
                     ->where('open_room_at', '<', $endsAt)
                     ->where('scheduled_ends_at', '>', $openRoom)
@@ -92,7 +101,7 @@ class CalendarProjectionEngine
             $before = $event ? $this->audit($event) : [];
             $eventStatus = $match->status === 'CONFIRMED' ? 'confirmed' : 'tentative';
             $attributes = [
-                'title' => mb_substr('Scrim · '.($match->opponent ?: 'Opponent'), 0, 120, 'UTF-8'),
+                'title' => $match->series_kind === 'zenaf' ? 'Scrim · Zenaf' : mb_substr('Scrim · '.($match->opponent ?: 'Opponent'), 0, 120, 'UTF-8'),
                 'category' => 'scrim',
                 'division_id' => $match->division_id,
                 'team_id' => $match->team_id,
@@ -168,7 +177,7 @@ class CalendarProjectionEngine
             if ($match->version !== (int) $data['version']) {
                 throw ValidationException::withMessages(['version' => 'Scrim telah diubah. Muat ulang sebelum menyimpan.']);
             }
-            if (! in_array($match->status, ['PENDING', 'CONFIRMED', 'LIVE'], true) || $match->calendar_event_id === null) {
+            if (! in_array($match->status, ['BOOKING', 'PENDING', 'CONFIRMED', 'LIVE'], true) || $match->calendar_event_id === null) {
                 throw ValidationException::withMessages(['status' => 'Hanya scrim terjadwal yang dapat dibatalkan.']);
             }
 
@@ -206,7 +215,7 @@ class CalendarProjectionEngine
         });
     }
 
-    /** The builder refuses linked matches, so a scheduled PENDING match is confirmed here. */
+    /** Confirm a submitted match from its schedule. */
     public function confirm(Request $request, int $matchId): ScrimMatch
     {
         abort_unless($this->available(), 503, 'Migrasi Scrim dan kalender belum dijalankan.');

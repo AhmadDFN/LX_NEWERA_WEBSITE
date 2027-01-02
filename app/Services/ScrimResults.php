@@ -80,13 +80,20 @@ class ScrimResults
                 Validator::make(['reason' => trim($reason ?? '')], ['reason' => 'required|string|max:500'],
                     ['reason.required' => 'Alasan koreksi wajib diisi.'])->validate();
             }
+            // Zenaf reports the number of games played when the room closes.
+            if ($match->series_kind === 'zenaf') {
+                $match->series_count = count($input);
+            }
             $games = $this->score($match, $input);
             $complete = end($games)['status'] !== 'pending';
             if ($match->status === 'COMPLETED' && ! $complete) {
                 throw ValidationException::withMessages(['games' => 'Koreksi harus menyertakan hasil lengkap.']);
             }
             $existing = $match->games()->lockForUpdate()->get()->keyBy('game_number');
-            if ($existing->keys()->max() > $match->series_count) {
+            if ($match->series_kind === 'zenaf') {
+                $match->games()->where('game_number', '>', $match->series_count)
+                    ->update(['status' => 'not_played', 'version' => DB::raw('version + 1')]);
+            } elseif ($existing->keys()->max() > $match->series_count) {
                 throw ValidationException::withMessages(['games' => 'Jumlah gim tidak sesuai seri.']);
             }
             foreach ($games as $game) {
@@ -116,13 +123,14 @@ class ScrimResults
         $mode = $match->division->slug;
         $bo = $match->series_kind === 'bo';
         $count = $match->series_count;
-        if (! in_array($match->series_kind, ['bo', 'fixed'], true) || $count < 1 || $count > 9 || count($input) > $count || ($bo && ($count % 2 === 0 || $mode === 'operation'))) {
+        $zenaf = $mode === 'operation' && $match->series_kind === 'zenaf';
+        if ((! $zenaf && ! in_array($match->series_kind, ['bo', 'fixed'], true)) || $count < 1 || $count > 9 || count($input) > $count || ($bo && ($count % 2 === 0 || $mode === 'operation'))) {
             throw ValidationException::withMessages(['games' => 'Format seri tidak sesuai.']);
         }
         $number = 'required|integer|between:0,99999';
         $rules = match ($mode) {
             'warfare' => ['winner' => 'required|string|in:lx,opponent'],
-            'operation' => ['placement' => 'required|integer|between:1,999', 'points' => $number],
+            'operation' => ['placement' => $zenaf ? 'required|integer|between:1,6' : 'required|integer|between:1,999', 'points' => $number],
             'detonation' => ['lx_rounds' => $number, 'opponent_rounds' => $number],
             default => throw ValidationException::withMessages(['games' => 'Divisi tidak didukung.']),
         };

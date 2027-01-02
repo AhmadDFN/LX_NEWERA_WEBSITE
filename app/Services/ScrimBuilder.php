@@ -18,8 +18,7 @@ use Illuminate\Validation\ValidationException;
 
 class ScrimBuilder
 {
-    /** Unscheduled matches only; scheduling stays with CalendarProjectionEngine. */
-    private const STATUSES = ['BID', 'NEGOTIABLE', 'PENDING', 'CONFIRMED'];
+    private const STATUSES = ['BOOKING', 'PENDING', 'CONFIRMED'];
 
     private const INPUTS = [
         'version', 'division_id', 'team_id', 'opponent', 'status',
@@ -74,6 +73,7 @@ class ScrimBuilder
             'series' => ['fixed', 'bo'],
             'match' => $match === null ? null : [
                 'id' => (int) $match->id,
+                'scheduled' => $match->calendar_event_id !== null,
                 'version' => (int) $match->version,
                 'status' => (string) $match->status,
                 'division_id' => (int) $match->division_id,
@@ -108,7 +108,12 @@ class ScrimBuilder
         abort_unless($this->available(), 503, 'Migrasi Scrim dan kalender belum dijalankan.');
         abort_if(array_diff(array_keys($request->all()), self::INPUTS) !== [], 403);
 
-        $data = $request->validate($this->rules($matchId !== null));
+        $divisionSlug = Division::whereKey($request->integer('division_id'))->value('slug');
+        $zenaf = $divisionSlug === 'operation';
+        if ($zenaf) {
+            $request->merge(['series_kind' => 'zenaf', 'series_count' => 0, 'games' => [], 'team_id' => null]);
+        }
+        $data = $request->validate($this->rules($matchId !== null, $zenaf));
 
         $openRoom = $data['open_room_at'] ?? null;
         $endsAt = $data['ends_at'] ?? null;
@@ -126,9 +131,18 @@ class ScrimBuilder
                 if ($match->version !== (int) $data['version']) {
                     throw ValidationException::withMessages(['version' => 'Scrim telah diubah. Muat ulang sebelum menyimpan.']);
                 }
-                // Linked matches are owned by Calendar V1 + the projection engine.
-                if ($match->calendar_event_id !== null || ! in_array($match->status, self::STATUSES, true)) {
-                    throw ValidationException::withMessages(['status' => 'Scrim terjadwal tidak dapat diubah lewat builder.']);
+                if (! in_array($match->status, [...self::STATUSES, 'BID', 'NEGOTIABLE'], true)) {
+                    throw ValidationException::withMessages(['status' => 'Kesepakatan sudah ditutup.']);
+                }
+                if ($match->calendar_event_id !== null) {
+                    if (! in_array($data['status'], self::STATUSES, true) || $match->division_id != $data['division_id'] || $match->team_id != ($data['team_id'] ?? null)
+                        || ($match->series_kind !== 'zenaf' && $data['series_kind'] === 'zenaf')) {
+                        throw ValidationException::withMessages(['division_id' => 'Divisi dan tim terkunci setelah dijadwalkan.']);
+                    }
+                    if (($match->status === 'CONFIRMED' && $data['status'] !== 'CONFIRMED')
+                        || ($match->status === 'PENDING' && $data['status'] === 'BOOKING')) {
+                        throw ValidationException::withMessages(['status' => 'Status tidak dapat dimundurkan.']);
+                    }
                 }
             }
 
@@ -145,7 +159,7 @@ class ScrimBuilder
                 }
             }
 
-            $minutes = ScrimTiming::interval($match);
+            $minutes = $data['series_kind'] === 'zenaf' ? 0 : ScrimTiming::interval($match);
             if ($openRoomUtc && $endsAtUtc) {
                 ScrimTiming::validate($openRoomUtc, $endsAtUtc, $minutes, $match?->start_game_override_at);
             }
@@ -172,7 +186,11 @@ class ScrimBuilder
                 $match->forceFill($attributes)->save();
             }
 
-            $this->syncGames($match, $division->id, $data['games'] ?? []);
+            if (isset($data['games']) || ! $match->calendar_event_id) {
+                $this->syncGames($match, $division->id, $data['games'] ?? []);
+            } elseif ($match->games()->where('game_number', '>', $match->series_count)->exists()) {
+                throw ValidationException::withMessages(['games' => 'Sesuaikan daftar map dengan jumlah ronde.']);
+            }
             $this->syncContacts($match, $division->id, $data['contacts'] ?? []);
 
             ActivityLogger::record($request, 'scrim', $matchId === null ? 'scrim.build' : 'scrim.rebuild',
@@ -182,11 +200,19 @@ class ScrimBuilder
                     'series_count' => (int) $data['series_count'], 'version' => (int) $match->version,
                     'game_count' => count($data['games'] ?? []), 'contact_count' => count($data['contacts'] ?? [])]);
 
+            if (in_array($match->status, self::STATUSES, true)) {
+                return app(CalendarProjectionEngine::class)->scheduleValidated($request, $match->id, [
+                    'version' => $match->version, 'timezone' => CalendarEvent::TIMEZONE,
+                    'open_room_at' => $data['open_room_at'], 'ends_at' => $data['ends_at'],
+                ]);
+
+            }
+
             return $match->fresh(['games', 'division', 'team']);
         });
     }
 
-    /** Draft games belong to an unscheduled match; completed history is never touched. */
+    /** Map choices can change until scoring starts. */
     private function syncGames(ScrimMatch $match, int $divisionId, array $games): void
     {
         $existing = $match->games()->orderBy('game_number')->get()->keyBy('game_number');
@@ -212,6 +238,9 @@ class ScrimBuilder
         }
         foreach ($existing as $number => $game) {
             if (! isset($sent[$number])) {
+                if (Schema::hasTable('scrim_media') && DB::table('scrim_media')->where('scrim_game_id', $game->id)->exists()) {
+                    throw ValidationException::withMessages(['games' => 'Ronde dengan SS atau VOD tidak dapat dihapus.']);
+                }
                 $game->delete();
             }
         }
@@ -236,29 +265,36 @@ class ScrimBuilder
         }
     }
 
-    private function rules(bool $updating): array
+    private function rules(bool $updating, bool $zenaf): array
     {
+        $proposal = in_array(request()->input('status'), self::STATUSES, true);
+        $required = $proposal && ! $zenaf ? 'required' : 'nullable';
+
         return array_filter([
             'version' => $updating ? ['required', 'integer', 'min:1'] : null,
             'division_id' => ['required', 'integer', 'exists:divisions,id'],
             'team_id' => ['nullable', 'integer'],
-            'opponent' => ['nullable', 'string', 'max:120'],
-            'status' => ['required', 'string', 'in:'.implode(',', self::STATUSES)],
-            'open_room_at' => ['nullable', 'date_format:Y-m-d\TH:i', 'after_or_equal:2000-01-01', 'before:2100-01-01'],
+            'opponent' => [$required, 'string', 'max:120'],
+            'status' => ['required', 'string', 'in:'.implode(',', [...self::STATUSES, 'BID', 'NEGOTIABLE'])],
+            'open_room_at' => [$proposal ? 'required' : 'nullable', 'date_format:Y-m-d\TH:i', 'after_or_equal:2000-01-01', 'before:2100-01-01'],
             'ends_at' => ['nullable', 'required_with:open_room_at', 'date_format:Y-m-d\TH:i', 'after:open_room_at', 'before:2100-01-01'],
-            'series_kind' => ['required', 'string', 'in:fixed,bo'],
-            'series_count' => ['required', 'integer', 'min:1', 'max:9', function (string $attribute, mixed $value, \Closure $fail) {
+            'series_kind' => ['required', 'string', $zenaf ? 'in:zenaf' : 'in:fixed,bo'],
+            'series_count' => ['required', 'integer', $zenaf ? 'in:0' : 'min:1', 'max:9', function (string $attribute, mixed $value, \Closure $fail) {
                 if (request()->input('series_kind') === 'bo' && (int) $value % 2 === 0) {
                     $fail('Best-of harus ganjil.');
                 }
             }],
             'negotiation_notes' => ['nullable', 'string', 'max:2000'],
-            'contacts' => ['nullable', 'array', 'max:6'],
+            'contacts' => [$proposal ? 'required' : 'nullable', 'array', $zenaf ? 'max:1' : 'max:6'],
+            'contacts.0.label' => [$proposal ? 'required' : 'nullable', $proposal ? 'in:PIC LX' : 'string'],
+            'contacts.1.label' => [$required, $proposal ? 'in:PIC Lawan' : 'string'],
+            'contacts.0.value' => [$proposal ? 'required' : 'nullable', 'string', 'max:120'],
+            'contacts.1.value' => [$required, 'string', 'max:120'],
             'contacts.*.channel' => ['required', 'string', 'in:'.implode(',', self::CHANNELS)],
             'contacts.*.label' => ['nullable', 'string', 'max:80'],
             'contacts.*.value' => ['required', 'string', 'max:120'],
             'games' => ['nullable', 'array', 'max:9'],
-            'games.*.game_number' => ['required', 'integer', 'min:1', 'max:9', 'distinct'],
+            'games.*.game_number' => ['required', 'integer', 'min:1', 'max:'.max(1, request()->integer('series_count')), 'distinct'],
             'games.*.side' => ['nullable', 'string', 'in:'.implode(',', self::SIDES)],
             'games.*.scrim_map_id' => ['nullable', 'integer', function (string $attribute, mixed $value, \Closure $fail) {
                 if ($value === null) {

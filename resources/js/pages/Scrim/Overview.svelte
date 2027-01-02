@@ -133,7 +133,7 @@
     {#key division}<Link
             href={address('/management/scrims/builder', {})}
             class="nx-btn nx-btn-gold self-start sm:self-auto"
-            >+ Request / Buat Scrim</Link
+            >+ Ajukan Scrim</Link
         >{/key}
 {/snippet}
 
@@ -188,7 +188,7 @@
                         event.currentTarget.form?.requestSubmit()}
                 >
                     <option value="">Semua status</option>
-                    {#each Object.entries(statusLabels) as [value, label] (value)}
+                    {#each Object.entries(statusLabels).filter(([key]) => !['DECLINED', 'CANCELLED'].includes(key)) as [value, label] (value)}
                         <option {value}>{label}</option>
                     {/each}
                 </select>
@@ -251,14 +251,16 @@
                                     ? manage(match)
                                     : calendar(match)}
                                 class={textLink}
-                                >{canManage ? 'Kelola' : 'Lihat di Jadwal LX'} →<span
+                                >{canManage
+                                    ? 'Detail Scrim'
+                                    : 'Lihat di Jadwal LX'} →<span
                                     class="sr-only"
                                 >
                                     {matchName(match)}</span
                                 ></Link
                             >{/key}
                     </div>
-                    <Readiness {match} />
+                    {#if match.series !== 'Zenaf'}<Readiness {match} />{/if}
                     {#if match.rsvp}
                         <div
                             class="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--nx-hairline)] pt-3"

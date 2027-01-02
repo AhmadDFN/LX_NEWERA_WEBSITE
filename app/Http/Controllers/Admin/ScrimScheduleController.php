@@ -41,6 +41,6 @@ class ScrimScheduleController
 
         return $request->expectsJson()
             ? response()->json(['match_id' => $cancelled->id, 'calendar_event_id' => $cancelled->calendar_event_id, 'version' => $cancelled->version])
-            : back();
+            : (str_contains(url()->previous(), '/management/scrims/') ? redirect()->route('scrims.overview') : back());
     }
 }

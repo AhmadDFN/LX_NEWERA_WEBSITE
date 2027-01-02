@@ -3,7 +3,13 @@
     import { onMount } from 'svelte';
     import { Button } from '@/components/ui/button';
     import { discordPublicationEnabled } from '@/lib/workspace-policy';
-    import { addDays, categories, dayLabel, statuses } from './calendar';
+    import {
+        addDays,
+        categories,
+        dayLabel,
+        statuses,
+        whatsappLabels,
+    } from './calendar';
     import type { CalendarEvent, Division, Person } from './calendar';
 
     let {
@@ -39,7 +45,7 @@
 
         return {
             title: source?.title ?? '',
-            category: source?.category ?? 'scrim',
+            category: source?.category ?? 'internal',
             division_id: source?.division_id ?? null,
             team_id: source?.team_id ?? null,
             pic_user_id: source?.pic_user_id ?? null,
@@ -130,6 +136,7 @@
             whatsappBusy ||
             fieldsDirty ||
             !editing ||
+            (event.whatsapp_status ?? 'unpublished') !== 'unpublished' ||
             fields.category !== 'scrim' ||
             fields.status !== 'confirmed'
         ) {
@@ -266,7 +273,7 @@
                         bind:value={fields.category}
                         onchange={categoryChanged}
                     >
-                        {#each Object.entries(categories) as [key, label] (key)}
+                        {#each Object.entries(categories).filter(([key]) => key !== 'scrim' || event?.category === 'scrim') as [key, label] (key)}
                             <option value={key}>{label}</option>
                         {/each}
                     </select>
@@ -414,9 +421,12 @@
             {#if editing && event && fields.category === 'scrim'}
                 <div class="space-y-2 rounded-lg border p-3">
                     <p class="text-sm font-semibold">WhatsApp · Fonnte</p>
+                    <p role="status" class="text-sm">
+                        {whatsappLabels[event.whatsapp_status ?? 'unpublished']}
+                    </p>
                     <p class="text-xs text-muted-foreground">
-                        Mengirim agenda tersimpan ke grup terkonfigurasi.
-                        Acknowledgement berarti antre, bukan terkirim.
+                        Publikasi memakai jadwal tersimpan dan dikirim ke grup
+                        yang dikonfigurasi.
                     </p>
                     <Button
                         type="button"
@@ -425,11 +435,13 @@
                         disabled={busy ||
                             whatsappBusy ||
                             fieldsDirty ||
+                            (event.whatsapp_status ?? 'unpublished') !==
+                                'unpublished' ||
                             fields.status !== 'confirmed'}
                         onclick={publishWhatsapp}
                         >{whatsappBusy
-                            ? 'Mengirim...'
-                            : 'Kirim agenda ke WhatsApp'}</Button
+                            ? 'Memproses…'
+                            : 'Publikasikan ke WhatsApp'}</Button
                     >
                     {#if fields.status !== 'confirmed'}<p
                             class="text-xs text-muted-foreground"
@@ -510,7 +522,7 @@
                 </p>
             {/each}
             <div class="flex flex-wrap justify-end gap-2">
-                {#if editing}
+                {#if editing && event?.category !== 'scrim'}
                     <Button
                         type="button"
                         variant="outline"

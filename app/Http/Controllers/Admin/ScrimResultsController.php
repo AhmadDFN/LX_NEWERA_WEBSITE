@@ -51,6 +51,7 @@ class ScrimResultsController
         abort_unless(Schema::hasColumns('scrim_result_revisions', ['reason', 'finalized_by', 'finalized_at']), 503);
         $match = ScrimMatch::findOrFail($id);
         Gate::authorize('update', $match);
+        abort_if($match->status === 'CANCELLED', 404);
 
         return $match;
     }
