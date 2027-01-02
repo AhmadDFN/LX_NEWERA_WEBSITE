@@ -186,15 +186,25 @@ with sync_playwright() as p:
         shot(page, f"draft-{width}-film")
         page.get_by_role("button", name="Lewati").click()
         expect(page.get_by_text("Sisa 39 pemain")).to_be_visible()
+        # Every animation shows a draw that is already made, so each one seats one player.
+        for left, style in enumerate(["Radar", "Kartu", "Roda"]):
+            page.get_by_role("button", name=style, exact=True).click()
+            page.get_by_role("button", name="Putar", exact=True).click()
+            expect(page.locator("[data-film=playing]")).to_be_visible()
+            page.wait_for_timeout(1500)
+            shot(page, f"draft-{width}-{style.lower()}")
+            page.get_by_role("button", name="Lewati").click()
+            expect(page.get_by_text(f"Sisa {38 - left} pemain")).to_be_visible()
+        page.get_by_role("button", name="Campur").click()
         # One wave is one player for each of the ten teams.
         page.get_by_role("button", name="Putar semua").click()
         page.get_by_role("button", name="Berhenti").click()
         page.get_by_role("button", name="Lewati").click()
-        expect(page.get_by_text("Sisa 29 pemain")).to_be_visible()
+        expect(page.get_by_text("Sisa 26 pemain")).to_be_visible()
         # Leaving a film half-way keeps the seats that were already filled.
         page.get_by_role("button", name="Putar", exact=True).click()
         page.get_by_role("button", name="3. Hasil").click()
-        expect(page.get_by_text("11/40 slot terisi")).to_be_visible()
+        expect(page.get_by_text("14/40 slot terisi")).to_be_visible()
         page.get_by_role("button", name="2. Arena").click()
         page.get_by_role("button", name="Langsung hasil").click()
         expect(page.get_by_role("region", name="Isi tim").get_by_text("20 pemain, 5 Pro")).to_have_count(2)

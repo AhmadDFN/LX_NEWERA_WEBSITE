@@ -22,9 +22,7 @@ import {
     SRGBColorSpace,
     Vector2,
 } from 'three';
-
-export const FACTION_COLORS = ['#22d3ee', '#facc15', '#a78bfa', '#34d399'];
-export const GOLD = '#fde68a';
+import { GOLD } from './stage';
 
 const metal = (color: string) =>
     new MeshStandardMaterial({
@@ -215,9 +213,24 @@ export function pod(color: string) {
         }),
     );
     flame.position.y = 3.6;
-    group.add(new Mesh(podShape(), metal('#d6dee8')), band, flame);
+    // Brake jets, lit just before the landing.
+    const jets = new Group();
 
-    return { group, flame };
+    for (const x of [-0.3, 0.3]) {
+        const jet = new Mesh(
+            new CylinderGeometry(0.13, 0.03, 1.7, 8, 1, true),
+            flame.material.clone(),
+        );
+        jet.material.color.set('#fff3c4');
+        jet.material.opacity = 0.85;
+        jet.position.set(x, -0.85, 0);
+        jets.add(jet);
+    }
+
+    jets.visible = false;
+    group.add(new Mesh(podShape(), metal('#d6dee8')), band, flame, jets);
+
+    return { group, flame, jets };
 }
 
 /** An invented cargo plane. The nose points to -z and the ramp is at the back. */
@@ -287,7 +300,47 @@ export function cargoPlane() {
     ramp.add(plate);
     plane.add(ramp);
 
-    return { plane, props, ramp };
+    const lamp = new Mesh(new SphereGeometry(0.2, 10, 8), glow('#ef4444'));
+    lamp.position.set(0, 1.85, 5);
+    plane.add(lamp);
+
+    for (const x of [-8, -4.4, 4.4, 8]) {
+        const heat = new Mesh(
+            new CylinderGeometry(0.3, 0.05, 3.4, 8, 1, true),
+            new MeshBasicMaterial({
+                color: '#ffb25c',
+                transparent: true,
+                opacity: 0.3,
+                blending: AdditiveBlending,
+                depthWrite: false,
+                side: DoubleSide,
+            }),
+        );
+        heat.rotation.x = -Math.PI / 2;
+        heat.position.set(x, 1.3, -1.7);
+        plane.add(heat);
+    }
+
+    // Two small jets fly along when a whole wave jumps.
+    const escorts = new Group();
+
+    for (const side of [-1, 1]) {
+        const jet = new Group();
+        const nose = new Mesh(new CylinderGeometry(0.1, 0.55, 5, 8), dark);
+        nose.rotation.x = -Math.PI / 2;
+        const wing = new Mesh(new CylinderGeometry(0.2, 3, 0.12, 3), hull);
+        wing.rotation.y = Math.PI;
+        wing.position.z = 0.8;
+        const fire = new Mesh(new SphereGeometry(0.32, 8, 6), glow('#7dd3fc'));
+        fire.position.z = 2.6;
+        jet.add(nose, wing, fire);
+        jet.position.set(side * 17, side * 1.5 + 2, 5);
+        escorts.add(jet);
+    }
+
+    plane.add(escorts);
+
+    return { plane, props, ramp, lamp, escorts };
 }
 
 /** A soft round texture for clouds and landing dust. */

@@ -2,15 +2,27 @@
     import { gsap } from 'gsap';
     import { onDestroy, tick } from 'svelte';
     import { prefersReducedMotion } from 'svelte/motion';
-    import { allTeams, drawAll, nextPick, nextWave, seated } from '@/lib/draft';
+    import {
+        allTeams,
+        drawAll,
+        nextPick,
+        nextWave,
+        randomIndex,
+        seated,
+        seatPicks,
+    } from '@/lib/draft';
     import type { Pick } from '@/lib/draft';
     import type { DraftSession } from '@/lib/draftSession.svelte';
+    import { STYLES } from '@/lib/drop/layout';
+    import type { Style } from '@/lib/drop/layout';
     import ConfirmButton from './ConfirmButton.svelte';
     import DropStage from './DropStage.svelte';
     import ReelStage from './ReelStage.svelte';
     import TeamProgress from './TeamProgress.svelte';
 
     const VIEW_KEY = 'lx-draft-view';
+    const STYLE_KEY = 'lx-draft-style';
+    const styles = { mix: 'Campur', ...STYLES };
     const views = { full: '3D penuh', lite: '3D ringan', flat: 'Tanpa 3D' };
     type View = keyof typeof views;
 
@@ -18,7 +30,9 @@
         $props();
     let stage = $state<DropStage | ReelStage>();
     let frame: HTMLElement;
-    let view = $state<View>(savedView());
+    let view = $state<View>(saved(VIEW_KEY, views, 'full'));
+    let style = $state<Style | 'mix'>(saved(STYLE_KEY, styles, 'mix'));
+    let shown: Style | undefined;
     let running = $state(false);
     let auto = $state(false);
     let fast = $state(false);
@@ -56,25 +70,45 @@
             faction.teams.some((team) => team.id === teamId),
         )?.name;
 
-    function savedView(): View {
+    function saved<T extends string>(
+        key: string,
+        options: Record<T, string>,
+        fallback: T,
+    ): T {
         try {
-            const saved = localStorage.getItem(VIEW_KEY);
+            const value = localStorage.getItem(key);
 
-            return saved && saved in views ? (saved as View) : 'full';
+            return value && value in options ? (value as T) : fallback;
         } catch {
-            return 'full';
+            return fallback;
         }
+    }
+
+    function remember(key: string, value: string) {
+        try {
+            localStorage.setItem(key, value);
+        } catch {
+            // The choice then lasts until the page closes.
+        }
+    }
+
+    /** Campur never shows the same animation twice in a row. */
+    function nextStyle() {
+        if (style !== 'mix') {
+            return style;
+        }
+
+        const rest = (Object.keys(STYLES) as Style[]).filter(
+            (item) => item !== shown,
+        );
+
+        return rest[randomIndex(rest.length)];
     }
 
     function choose(next: View) {
         view = next;
         session.notice = '';
-
-        try {
-            localStorage.setItem(VIEW_KEY, next);
-        } catch {
-            // The choice then lasts until the page closes.
-        }
+        remember(VIEW_KEY, next);
     }
 
     /** The stage steps down by itself; the draw goes on either way. */
@@ -106,7 +140,13 @@
         await tick();
 
         if (!still) {
-            await stage?.play(picks, fast);
+            shown = nextStyle();
+            const after = seatPicks(session.draft, picks);
+            await stage?.play(picks, {
+                fast,
+                style: shown,
+                last: !nextPick(after, session.mode),
+            });
         }
 
         if (gone) {
@@ -303,6 +343,26 @@
             />
         </div>
         {#if !still}
+            {#if view !== 'flat'}
+                <fieldset class="mt-4" disabled={running || auto}>
+                    <legend class="text-sm text-slate-300"
+                        >Animasi pemilihan</legend
+                    >
+                    <div class="mt-1 flex flex-wrap gap-2">
+                        {#each Object.entries(styles) as [key, name] (key)}
+                            <button
+                                type="button"
+                                class="nx-pill grow sm:grow-0"
+                                aria-pressed={style === key}
+                                onclick={() => {
+                                    style = key as Style | 'mix';
+                                    remember(STYLE_KEY, key);
+                                }}>{name}</button
+                            >
+                        {/each}
+                    </div>
+                </fieldset>
+            {/if}
             <fieldset class="mt-4" disabled={running || auto}>
                 <legend class="text-sm text-slate-300">Tampilan</legend>
                 <div class="mt-1 flex flex-wrap gap-2">

@@ -1,0 +1,531 @@
+import type { gsap } from 'gsap';
+import { MathUtils, Sprite, SpriteMaterial, Vector3 } from 'three';
+import type { Group, LineSegments, ShaderMaterial, Texture, Mesh } from 'three';
+import type { Pick } from '../draft';
+import { burst, shockwave, wind } from './fx';
+import { seatSpot } from './layout';
+import type { Pad } from './layout';
+import { factionColor, GOLD } from './stage';
+import type { Stage } from './stage';
+import { label, pod } from './world';
+import type { cargoPlane } from './world';
+
+export type Team = { pad: Pad; beam: Mesh; name: Sprite; taken: number };
+type Props = {
+    plane: ReturnType<typeof cargoPlane>;
+    clouds: Group;
+    puff: Texture;
+    teams: Map<number, Team>;
+};
+
+const HEIGHT = 46;
+const FOV = 42;
+
+/** From the fly-by to the landing and back to the board. Starts at 0. */
+export function descent(
+    stage: Stage,
+    timeline: gsap.core.Timeline,
+    picks: Pick[],
+    { plane: craft, clouds, puff, teams }: Props,
+) {
+    const { cast, eye, look, lens, boardEye } = stage;
+    const { plane, props, ramp, lamp, escorts } = craft;
+    const before = [...cast.children];
+    const single = picks.length === 1;
+    const placed = new Map<number, number>();
+    const actors = picks.flatMap((pick, index) => {
+        const team = teams.get(pick.team.id);
+
+        if (!team) {
+            return [];
+        }
+
+        const order = placed.get(pick.team.id) ?? 0;
+        placed.set(pick.team.id, order + 1);
+        const actor = pod(factionColor(team.pad.faction));
+        actor.group.visible = false;
+        const name = label(pick.player.name, GOLD, stage.font);
+        name.visible = false;
+        name.userData.stays = true;
+        cast.add(actor.group, name);
+
+        return [
+            {
+                ...actor,
+                name,
+                team,
+                pop: { size: 1 },
+                spot: seatSpot(team.pad, team.taken + order),
+                // Two rows, so a wave leaves the ramp as a group.
+                start: new Vector3(
+                    ((index % 5) - (Math.min(picks.length, 5) - 1) / 2) * 0.5,
+                    -0.6 - Math.floor(index / 5) * 0.2,
+                    6.4 + Math.floor(index / 5) * 1.1,
+                ),
+            },
+        ];
+    });
+    const middle = new Vector3();
+    const centre = () => {
+        middle.set(0, 0, 0);
+        actors.forEach((actor) => middle.add(actor.group.position));
+
+        return middle.divideScalar(actors.length || 1);
+    };
+    const gusts: [LineSegments, LineSegments] = [
+        wind(stage.lite ? 40 : 120, 'back'),
+        wind(stage.lite ? 50 : 160, 'up'),
+    ];
+    const [back, up] = gusts;
+    cast.add(back, up);
+
+    const behind = 1.05;
+    const leave = 2.15;
+    const fall = 2.6;
+    const landing = single ? 4.35 : 4.1;
+    const home = landing + (single ? 1.5 : 0.5);
+
+    // The fly-by: the camera waits in the air and the plane roars past.
+    stage.cut(timeline, 0, () => {
+        before.forEach((item) => (item.visible = false));
+        stage.teams(null);
+        clouds.visible = plane.visible = back.visible = true;
+        escorts.visible = !single;
+        plane.position.set(0, HEIGHT, 46);
+        plane.rotation.z = 0.16;
+        ramp.rotation.x = -1.5;
+        lamp.material.color.set('#ef4444');
+        lens.roll = 0;
+        lens.fov = FOV;
+        stage.phase('Mendekati zona terjun');
+        stage.follow(() => {
+            const wide = stage.aspect < 1 ? 1.35 : 1;
+            eye.set(-19 * wide, HEIGHT - 6, -24 * wide);
+            look.set(0, HEIGHT, plane.position.z - 3);
+            back.position.copy(eye);
+        });
+    });
+    timeline
+        .to(
+            props.map((blades) => blades.rotation),
+            { z: '+=130', duration: landing, ease: 'none' },
+            0,
+        )
+        .to(plane.position, { z: 2, duration: behind, ease: 'none' }, 0.01)
+        .fromTo(
+            lens,
+            { shake: 0 },
+            {
+                shake: 0.16,
+                duration: behind * 0.8,
+                ease: 'power2.in',
+                immediateRender: false,
+            },
+            0.1,
+        );
+
+    // Behind the plane: red lamp, ramp, green lamp, jump.
+    const ride = { way: 0 };
+    timeline.call(
+        () => {
+            stage.phase('Palka terbuka');
+            lens.shake = 0.035;
+            stage.follow(() => {
+                const sway = ride.way;
+                eye.set(
+                    9 - sway * 4.5,
+                    HEIGHT + 4.2 - sway * 1.8,
+                    plane.position.z + 19 - sway * 4.5,
+                );
+                look.set(0, HEIGHT - 0.2, plane.position.z + 3);
+                back.position.copy(eye);
+            });
+        },
+        undefined,
+        behind,
+    );
+    timeline
+        .to(
+            plane.position,
+            { z: -18, duration: landing - behind, ease: 'none' },
+            behind + 0.01,
+        )
+        .to(
+            plane.rotation,
+            { z: -0.05, duration: 1.1, ease: 'sine.inOut' },
+            behind,
+        )
+        .to(ride, { way: 1, duration: 1.4, ease: 'power2.out' }, behind + 0.01)
+        .to(
+            ramp.rotation,
+            { x: 0.28, duration: 0.7, ease: 'bounce.out' },
+            behind + 0.2,
+        )
+        .call(
+            () => {
+                lamp.material.color.set('#22c55e');
+                stage.phase('Lampu hijau, terjun');
+            },
+            undefined,
+            leave - 0.25,
+        );
+    gusts.forEach((gust, index) => {
+        const { run, power } = (gust.material as ShaderMaterial).uniforms;
+        const from = index ? fall : 0;
+        timeline
+            .to(run, { value: 400, duration: landing, ease: 'none' }, from)
+            .to(power, { value: index ? 0.5 : 0.32, duration: 0.3 }, from);
+    });
+
+    timeline.call(
+        () => {
+            for (const actor of actors) {
+                actor.group.visible = true;
+                actor.group.position.copy(actor.start).add(plane.position);
+                actor.name.visible = single;
+            }
+        },
+        undefined,
+        leave,
+    );
+
+    // The dive, with a wider lens and wind for speed.
+    const dive = { way: 0 };
+    const orbit = { angle: 0, near: 0 };
+    const from = new Vector3();
+    timeline.call(
+        () => {
+            from.copy(eye);
+            back.visible = false;
+            up.visible = true;
+            stage.teams(single ? picks[0].team.id : undefined);
+            stage.phase('Menembus awan');
+            stage.follow(() => {
+                const at = centre();
+                const way = dive.way;
+                const join = MathUtils.smoothstep(way, 0, 0.28);
+
+                if (single) {
+                    // Circles the pod on the way down and on around the pad.
+                    const angle = 0.25 + way * 1.3 - orbit.angle;
+                    const far = 9.5 - way * 0.5 + orbit.near;
+                    eye.set(
+                        at.x + Math.sin(angle) * far,
+                        at.y + 5.6 - way * 2.2,
+                        at.z + Math.cos(angle) * far,
+                    );
+                    look.set(at.x, at.y + 0.7 - way * 0.3, at.z);
+                    eye.lerpVectors(from, eye, join);
+                } else {
+                    const pull = MathUtils.smoothstep(way, 0.35, 1);
+                    eye.set(at.x + 5 - way * 5, at.y + 7, at.z + 14);
+                    eye.lerpVectors(from, eye, join);
+                    eye.lerp(boardEye, pull);
+                    look.copy(at).multiplyScalar(1 - pull);
+                }
+
+                up.position.copy(eye);
+            });
+        },
+        undefined,
+        fall,
+    );
+    timeline
+        .to(
+            dive,
+            { way: 1, duration: landing - fall, ease: 'none' },
+            fall + 0.01,
+        )
+        .to(lens, { fov: 64, shake: 0.09, duration: 0.5 }, fall)
+        .to(
+            lens,
+            { roll: single ? 0.22 : 0.1, duration: 0.7, ease: 'sine.inOut' },
+            fall,
+        )
+        .to(
+            lens,
+            { fov: FOV, roll: 0, shake: 0, duration: 0.55, ease: 'power2.in' },
+            landing - 0.55,
+        )
+        .set(plane, { visible: false }, landing - 0.3)
+        .set(up, { visible: false }, landing - 0.1);
+
+    actors.forEach((actor, index) => {
+        const { group, flame, jets, name, pop, spot, team } = actor;
+        const touch = landing + (single ? 0 : (index / actors.length) * 0.4);
+        const tint = factionColor(team.pad.faction);
+        timeline
+            .to(
+                group.position,
+                {
+                    y: HEIGHT - 2.4,
+                    z: '+=4',
+                    duration: fall - leave,
+                    ease: 'power1.out',
+                },
+                leave + 0.01,
+            )
+            .to(
+                group.rotation,
+                { x: -0.5, duration: fall - leave, ease: 'sine.out' },
+                leave + 0.01,
+            )
+            .to(group.rotation, { x: 0, duration: 0.6 }, fall)
+            .to(
+                group.rotation,
+                { y: Math.PI * 5, duration: touch - fall, ease: 'power1.out' },
+                fall,
+            )
+            .to(
+                group.position,
+                { y: 3.4, duration: touch - fall - 0.35, ease: 'power1.in' },
+                fall,
+            )
+            // The jets catch the pod just above the pad.
+            .to(
+                group.position,
+                { y: 0.5, duration: 0.35, ease: 'power2.out' },
+                touch - 0.35,
+            )
+            .to(
+                group.position,
+                {
+                    x: spot.x,
+                    z: spot.z,
+                    duration: touch - fall - 0.3,
+                    ease: 'power2.out',
+                },
+                fall,
+            )
+            .to(
+                group.scale,
+                {
+                    x: spot.scale,
+                    y: spot.scale,
+                    z: spot.scale,
+                    duration: 0.3,
+                },
+                touch - 0.3,
+            )
+            .set(flame, { visible: false }, touch - 0.35)
+            .set(jets, { visible: true }, touch - 0.45)
+            .fromTo(
+                jets.scale,
+                { y: 0.2 },
+                { y: 1, duration: 0.2, immediateRender: false },
+                touch - 0.45,
+            )
+            .set(jets, { visible: false }, touch + 0.05)
+            .call(() => (name.visible = true), undefined, touch)
+            .fromTo(
+                pop,
+                { size: 2.1 },
+                {
+                    size: 1,
+                    duration: 0.5,
+                    ease: 'back.out(2)',
+                    immediateRender: false,
+                },
+                touch,
+            );
+        land(stage, timeline, touch, team, puff);
+        shockwave(
+            cast,
+            timeline,
+            touch,
+            [team.pad.x, 0.6, team.pad.z],
+            tint,
+            6,
+        );
+        burst(cast, timeline, touch, [spot.x, 0.7, spot.z], {
+            colors: [tint, '#ffffff', GOLD],
+            count: single ? (stage.lite ? 40 : 140) : stage.lite ? 10 : 34,
+            reach: 9,
+            lift: 11,
+            gravity: 16,
+            size: single ? 0.2 : 0.42,
+            seconds: 1.2,
+        });
+    });
+
+    const rise = { way: 0 };
+    timeline.eventCallback('onUpdate', () => {
+        const landed = timeline.time() >= landing + 0.05;
+
+        for (const { group, name, pop, team } of actors) {
+            if (landed || !single) {
+                // High in the close-up, then flat on its pad, so it never
+                // covers the team name of the row behind.
+                const high = single ? 1 - rise.way : 0;
+                name.position.set(
+                    team.pad.x,
+                    1 + high * 2.6,
+                    team.pad.z + 0.9 - high * 0.9,
+                );
+                name.scale.set(6 * pop.size, 1.5 * pop.size, 1);
+            } else {
+                name.position.copy(group.position);
+                name.position.y += 2.1;
+                name.scale.set(4, 1, 1);
+            }
+        }
+    });
+    timeline
+        .call(
+            () =>
+                stage.phase(
+                    single
+                        ? `Mendarat di ${picks[0].team.name}`
+                        : 'Semua mendarat',
+                ),
+            undefined,
+            landing + 0.05,
+        )
+        .fromTo(
+            lens,
+            { shake: single ? 0.3 : 0.22 },
+            { shake: 0, duration: 0.5, immediateRender: false },
+            landing,
+        );
+
+    if (single) {
+        timeline.to(
+            orbit,
+            {
+                angle: 1.5,
+                near: 2.4,
+                duration: home - landing + 0.1,
+                ease: 'sine.inOut',
+            },
+            landing - 0.1,
+        );
+    }
+
+    // Back to the board, from wherever the landing left the camera.
+    const last = new Vector3();
+    const seen = new Vector3();
+    timeline.call(
+        () => {
+            last.copy(eye);
+            seen.copy(look);
+            clouds.visible = false;
+            stage.teams();
+            stage.follow(() => {
+                eye.lerpVectors(last, boardEye, rise.way);
+                look.copy(seen).multiplyScalar(1 - rise.way);
+            });
+        },
+        undefined,
+        home,
+    );
+    timeline.to(
+        rise,
+        { way: 1, duration: 0.85, ease: 'power3.inOut' },
+        home + 0.01,
+    );
+    timeline.to({}, { duration: 0.35 }, home + 0.86);
+}
+
+function land(
+    stage: Stage,
+    timeline: gsap.core.Timeline,
+    at: number,
+    { pad, beam }: Team,
+    puff: Texture,
+) {
+    const power = (beam.material as ShaderMaterial).uniforms.power;
+    timeline
+        .set(beam, { visible: true }, at)
+        .fromTo(power, { value: 0 }, { value: 1, duration: 0.15 }, at)
+        .to(power, { value: 0.45, duration: 0.25 }, at + 0.2)
+        .to(power, { value: 0, duration: 0.9 }, at + 0.5)
+        .set(beam, { visible: false }, at + 1.45);
+
+    for (let i = 0; i < (stage.lite ? 3 : 7); i++) {
+        const dust = new Sprite(
+            new SpriteMaterial({
+                map: puff,
+                color: '#8fb4c4',
+                transparent: true,
+                opacity: 0,
+                depthWrite: false,
+            }),
+        );
+        const angle = (i / 7) * Math.PI * 2;
+        dust.position.set(pad.x, 0.8, pad.z);
+        stage.cast.add(dust);
+        timeline
+            .set(dust.material, { opacity: 0.6 }, at)
+            .fromTo(
+                dust.scale,
+                { x: 1, y: 1 },
+                { x: 5, y: 3.5, duration: 0.9, ease: 'power2.out' },
+                at,
+            )
+            .to(
+                dust.position,
+                {
+                    x: pad.x + Math.cos(angle) * 3,
+                    z: pad.z + Math.sin(angle) * 3,
+                    duration: 0.9,
+                    ease: 'power2.out',
+                },
+                at,
+            )
+            .to(dust.material, { opacity: 0, duration: 0.9 }, at);
+    }
+}
+
+/** The last seat is filled: the pads light up in turn and paper rains down. */
+export function celebration(
+    stage: Stage,
+    timeline: gsap.core.Timeline,
+    teams: Map<number, Team>,
+) {
+    const { cast, reach, lite } = stage;
+    const colors = ['#22d3ee', '#facc15', '#fde68a', '#ffffff', '#a78bfa'];
+    const list = [...teams.values()];
+    timeline.call(() => stage.phase('Semua tim lengkap'), undefined, 0);
+
+    list.forEach(({ pad, beam }, index) => {
+        const at = (index / list.length) * 0.9;
+        const power = (beam.material as ShaderMaterial).uniforms.power;
+        timeline
+            .set(beam, { visible: true }, at)
+            .fromTo(
+                power,
+                { value: 0 },
+                { value: 1, duration: 0.25, immediateRender: false },
+                at,
+            )
+            .to(power, { value: 0, duration: 1.4 }, at + 0.5)
+            .set(beam, { visible: false }, at + 1.95);
+        shockwave(
+            cast,
+            timeline,
+            at,
+            [pad.x, 0.6, pad.z],
+            factionColor(pad.faction),
+            5,
+        );
+    });
+
+    for (const [at, x] of [
+        [0.1, -0.75],
+        [0.35, 0.75],
+        [0.8, 0],
+    ]) {
+        burst(cast, timeline, at, [x * reach, 1, x ? reach * 0.5 : 0], {
+            colors,
+            count: lite ? 70 : 260,
+            reach: reach * 1.1,
+            lift: reach * 2.3,
+            gravity: reach * 0.75,
+            size: reach * 0.026,
+            seconds: 3,
+            paper: true,
+        });
+    }
+
+    timeline.to({}, { duration: 3.2 }, 0);
+}

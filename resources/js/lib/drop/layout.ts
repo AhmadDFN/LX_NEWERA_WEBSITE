@@ -70,3 +70,7 @@ export function seatSpot(pad: Pad, seat: number) {
         scale: pad.slots > 10 ? 0.6 : 1,
     };
 }
+
+/** The ways a name can be drawn on stage. They never change the result. */
+export const STYLES = { radar: 'Radar', cards: 'Kartu', wheel: 'Roda' };
+export type Style = keyof typeof STYLES;
