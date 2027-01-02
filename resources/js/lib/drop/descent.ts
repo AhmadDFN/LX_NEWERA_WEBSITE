@@ -12,11 +12,13 @@ import {
 import type { LineSegments, ShaderMaterial, Texture } from 'three';
 import type { Pick } from '../draft';
 import { burst, shockwave, wind } from './fx';
+import { steps } from './gait';
 import { seatSpot } from './layout';
 import type { Pad } from './layout';
+import { kneel, run } from './pose';
 import { factionColor, GOLD } from './stage';
 import type { Stage } from './stage';
-import { label, operator } from './world';
+import { distantOperator, label, operator } from './world';
 import type { cargoPlane } from './world';
 
 export type Team = { pad: Pad; beam: Mesh; name: Sprite; taken: number };
@@ -29,6 +31,15 @@ type Props = {
 
 const HEIGHT = 46;
 const FOV = 42;
+/** Inside the plane: where the run starts, and the edge of the ramp. */
+const START = 4.2;
+const EDGE = 7.3;
+/** Only these run down the ramp; a bigger wave joins them in the air. */
+const RUNNERS = 10;
+const ROW = 0.17;
+
+/** The cabin floor, then the slope of the open ramp. */
+const floorAt = (z: number) => (z < 4.85 ? -1.015 : -1.03 - (z - 4.85) * 0.287);
 
 /** From the fly-by to the landing and back to the board. Starts at 0. */
 export function descent(
@@ -44,6 +55,7 @@ export function descent(
     const { radar } = stage;
     const roster = picks.length <= 10;
     const placed = new Map<number, number>();
+    const wide = stage.aspect < 1 ? 3 : 5;
     const actors = picks.flatMap((pick, index) => {
         const team = teams.get(pick.team.id);
 
@@ -53,10 +65,11 @@ export function descent(
 
         const order = placed.get(pick.team.id) ?? 0;
         placed.set(pick.team.id, order + 1);
-        const actor = operator(
-            factionColor(team.pad.faction),
-            !stage.lite && (index === 0 || picks.length <= 10),
-        );
+        const color = factionColor(team.pad.faction);
+        const actor =
+            index < RUNNERS
+                ? operator(color, !stage.lite)
+                : distantOperator(color);
         actor.group.visible = false;
         const name = label(pick.player.name, GOLD, stage.font);
         name.position.set(team.pad.x, 1, team.pad.z + 0.9);
@@ -70,11 +83,19 @@ export function descent(
                 name,
                 team,
                 spot: seatSpot(team.pad, team.taken + order),
-                // Two rows, so a wave leaves the ramp as a group.
-                start: new Vector3(
-                    ((index % 5) - (Math.min(picks.length, 5) - 1) / 2) * 0.86,
-                    -1.45 - Math.floor(index / 5) * 0.35,
-                    7.7 + Math.floor(index / 5) * 1.6,
+                row: index < RUNNERS ? Math.floor(index / 2) : index % 5,
+                lane: single ? 0 : index % 2 ? 0.42 : -0.42,
+                runs: index < RUNNERS,
+                out: false,
+                // The places of a wave in the air, five wide on a laptop.
+                air: new Vector3(
+                    single
+                        ? 0
+                        : ((index % wide) -
+                              (Math.min(picks.length, wide) - 1) / 2) *
+                              1.6,
+                    -0.55 * Math.floor(index / wide),
+                    -1.5 * Math.floor(index / wide),
                 ),
             },
         ];
@@ -93,11 +114,13 @@ export function descent(
     const [back, up] = gusts;
     cast.add(back, up);
 
-    const behind = 1.05;
-    const leave = 3.05;
-    const fall = leave + 0.5;
-    const landing = fall + (single ? 1.94 : 1.68);
-    const home = landing + (single ? 1.85 : 1.35);
+    const behind = 1;
+    const sprint = 0.98;
+    const leave = behind + 0.95 + sprint;
+    const rows = Math.max(...actors.map(({ row }) => row), 0);
+    const fall = leave + 0.5 + rows * ROW;
+    const landing = fall + (single ? 1.9 : 1.6);
+    const home = landing + (single ? 1.8 : 1.3);
 
     // The fly-by: the camera waits in the air and the plane roars past.
     // A distant, warm light behind the aircraft silhouettes the wings.
@@ -200,19 +223,44 @@ export function descent(
         0.1,
     );
 
-    // Behind the plane: red lamp, ramp, green lamp, jump.
-    const ride = { way: 0, stride: 0 };
-    const lead = actors[0];
-    const torso = lead?.body.getObjectByName('chest');
-    const elbows = ['L', 'R'].map((s) =>
-        lead?.body.getObjectByName('elbow' + s),
+    // Behind the plane: red lamp, ramp, green lamp, run, jump.
+    const ride = { way: 0, back: 0 };
+    const sprints = Array.from({ length: rows + 1 }, (_, row) => {
+        // The second row stands close behind; the others come up from inside.
+        const start = START - (row ? 0.72 : 0);
+        const distance = EDGE - start;
+
+        return { time: 0, start, distance, prints: steps(distance, 0.95) };
+    });
+
+    sprints.forEach((item, row) =>
+        timeline.to(
+            item,
+            { time: 1, duration: sprint, ease: 'none' },
+            leave - sprint + row * ROW,
+        ),
     );
-    let onboard = true;
-    timeline.to(
-        ride,
-        { stride: 1, duration: 0.79, ease: 'none' },
-        leave - 0.79,
-    );
+    const march = () => {
+        for (const actor of actors) {
+            if (!actor.runs || actor.out) {
+                continue;
+            }
+
+            const { time, start, distance, prints } = sprints[actor.row];
+            const way = distance * time * (0.5 + 0.5 * time);
+            const y = run(actor, way, distance, prints, (at) =>
+                floorAt(start + at),
+            );
+            actor.flame.visible = false;
+            actor.group.visible =
+                actor.row < 2 || sprints[actor.row - 1].time > 0.3;
+            actor.group.position.set(
+                actor.lane,
+                HEIGHT + y,
+                plane.position.z + start + way,
+            );
+        }
+    };
     timeline.call(
         () => {
             sunset.visible = false;
@@ -222,60 +270,24 @@ export function descent(
             lens.shake = 0.035;
             lens.roll = 0;
             stage.follow(() => {
+                march();
                 const sway = ride.way;
-
-                if (onboard && lead) {
-                    const t = ride.stride;
-                    // Two strides. The recovering leg folds while the other pushes off.
-                    const phase = t * Math.PI * 4;
-                    const run = MathUtils.smoothstep(t, 0, 0.14);
-                    const brace = MathUtils.smoothstep(t, 0.8, 1);
-                    const swing = Math.sin(phase) * run;
-
-                    for (const { side, arm, thigh, calf } of lead.limbs) {
-                        const lift = Math.max(0, side * Math.cos(phase));
-                        thigh.rotation.x =
-                            -0.12 - side * swing * 0.72 - 0.44 * brace;
-                        calf.rotation.x =
-                            0.24 + 0.94 * lift * run + 0.46 * brace;
-                        arm.rotation.x = side * swing * 0.74 + 0.32 * brace;
-                        arm.rotation.z = side * (0.12 + 0.18 * brace);
-                    }
-
-                    if (torso) {
-                        torso.rotation.x = 0.11 + 0.2 * run + 0.15 * brace;
-                        torso.rotation.y = swing * 0.24;
-                    }
-
-                    for (const elbow of elbows) {
-                        if (elbow) {
-                            elbow.rotation.x = -0.48 - 0.59 * run;
-                        }
-                    }
-
-                    lead.flame.visible = false;
-                    lead.group.visible = true;
-                    lead.group.position.set(
-                        0.055 * swing,
-                        HEIGHT -
-                            1.01 -
-                            Math.max(0, t * 3.48 - 0.65) * 0.265 +
-                            0.075 * swing * swing -
-                            0.12 * brace,
-                        plane.position.z + 4.2 + 3.48 * t,
-                    );
-                }
-
+                const ahead = sprints[0].time;
                 const side = radar ? -1 : 1;
+                const { back: away } = ride;
                 eye.set(
                     side * (6.5 - 5.93 * sway),
-                    HEIGHT + 3.1 - 3.23 * sway,
-                    plane.position.z + 18 - 8.55 * sway + ride.stride * 2.3,
+                    HEIGHT + 3.1 - 3.23 * sway + 1.6 * away,
+                    plane.position.z +
+                        18 -
+                        8.55 * sway +
+                        ahead * 2.3 +
+                        away * (stage.aspect < 1 ? 13 : 7),
                 );
                 look.set(
                     0,
-                    HEIGHT - 0.12 - ride.stride * 0.56,
-                    plane.position.z + 4.5 + ride.stride * 3.1,
+                    HEIGHT - 0.12 - ahead * 0.56 - 0.9 * away,
+                    plane.position.z + 4.5 + ahead * 3.1 + 2.5 * away,
                 );
                 back.position.copy(eye);
             });
@@ -283,6 +295,15 @@ export function descent(
         undefined,
         behind,
     );
+
+    if (!single) {
+        timeline.to(
+            ride,
+            { back: 1, duration: fall - leave + 0.35, ease: 'sine.inOut' },
+            leave - 0.35,
+        );
+    }
+
     timeline
         .to(
             plane.position,
@@ -314,7 +335,7 @@ export function descent(
                 stage.sound('go');
             },
             undefined,
-            leave - 0.78,
+            leave - sprint,
         );
     timeline.call(() => stage.sound('ramp'), undefined, behind + 0.2);
     gusts.forEach((gust, index) => {
@@ -325,35 +346,37 @@ export function descent(
             .to(power, { value: index ? 0.5 : 0.32, duration: 0.3 }, from);
     });
 
-    timeline.call(
-        () => {
-            onboard = false;
-            const offset = eye.clone().sub(look);
-            stage.follow(() => {
-                const target = centre();
-                look.copy(target);
-                look.y += 0.87;
-                eye.copy(look).add(offset);
-                back.position.copy(eye);
-            });
-
-            for (const actor of actors) {
-                actor.flame.visible = true;
-                actor.group.visible = true;
-                actor.group.position.copy(actor.start).add(plane.position);
-
-                if (actor === lead) {
-                    actor.group.position.set(
-                        0,
-                        HEIGHT - 1.88,
-                        plane.position.z + 7.68,
-                    );
-                }
-            }
-        },
-        undefined,
-        leave,
+    actors.forEach((actor) =>
+        timeline.call(
+            () => {
+                actor.out = true;
+                actor.group.visible = actor.flame.visible = true;
+                actor.group.position.set(
+                    actor.lane,
+                    HEIGHT + floorAt(EDGE),
+                    plane.position.z + EDGE,
+                );
+            },
+            undefined,
+            leave + actor.row * ROW,
+        ),
     );
+
+    if (single) {
+        timeline.call(
+            () => {
+                const offset = eye.clone().sub(look);
+                stage.follow(() => {
+                    look.copy(centre());
+                    look.y += 0.87;
+                    eye.copy(look).add(offset);
+                    back.position.copy(eye);
+                });
+            },
+            undefined,
+            leave + 0.01,
+        );
+    }
 
     // The dive, with a wider lens and wind for speed.
     const dive = { way: 0 };
@@ -384,7 +407,8 @@ export function descent(
                         at.y + 3.8 - way * 2.1,
                         at.z + Math.cos(angle) * far,
                     );
-                    look.set(at.x, at.y + 0.92, at.z);
+                    // On the pad the name takes the lower part of the picture.
+                    look.set(at.x, at.y + 0.92 - orbit.near * 0.2, at.z);
                     eye.lerpVectors(from.copy(at).add(relative), eye, join);
                 } else {
                     const pull = MathUtils.smoothstep(way, 0.35, 1);
@@ -425,72 +449,90 @@ export function descent(
         const touch = landing + (single ? 0 : (index / actors.length) * 0.4);
         const tint = factionColor(team.pad.faction);
 
-        const spine = actor.body.getObjectByName('chest');
+        const out = leave + actor.row * ROW;
+        const { body, chest, head, limbs } = actor;
 
-        if (spine) {
+        // Arched in the air, with the head up to see the ground.
+        timeline
+            .to(body.position, { x: 0, y: 0, duration: 0.3 }, out)
+            .to(chest.rotation, { x: -0.2, y: 0, z: 0, duration: 0.45 }, out)
+            .to(head.rotation, { x: -0.5, y: 0, duration: 0.4 }, out)
+            .to(chest.rotation, { x: 0.1, duration: 0.4 }, touch - 0.5)
+            .to(head.rotation, { x: 0.25, duration: 0.4 }, touch - 0.5);
+
+        for (const { arm, elbow, thigh, calf, foot, side } of limbs) {
+            const spread = single ? 1.3 : 1.05;
             timeline
                 .to(
-                    spine.rotation,
-                    { x: 0.26, y: -0.14, z: 0.1, duration: 0.48 },
-                    leave,
+                    arm.rotation,
+                    {
+                        x: -0.35,
+                        z: side * spread,
+                        duration: 0.42,
+                        ease: 'power2.out',
+                    },
+                    out,
                 )
+                .to(elbow.rotation, { x: -0.85, duration: 0.42 }, out)
                 .to(
-                    spine.rotation,
-                    { x: 0.08, y: 0, z: 0, duration: 0.36 },
-                    touch - 0.42,
+                    thigh.rotation,
+                    { x: side * 0.16 + 0.12, z: side * 0.22, duration: 0.4 },
+                    out,
                 )
-                .to(spine.rotation, { x: 0.72, duration: 0.14 }, touch)
-                .to(spine.rotation, { x: 0.07, duration: 0.58 }, touch + 0.14);
-
-            for (const suffix of ['L', 'R']) {
-                const elbow = actor.body.getObjectByName('elbow' + suffix)!;
-                timeline
-                    .to(elbow.rotation, { x: -0.72, duration: 0.45 }, leave)
-                    .to(elbow.rotation, { x: -0.25, duration: 0.42 }, touch);
-            }
+                .to(calf.rotation, { x: 0.95 - side * 0.2, duration: 0.4 }, out)
+                .to(foot.rotation, { x: 0.55, duration: 0.3 }, out)
+                // Upright for the jets: arms in, legs under the body.
+                .to(
+                    arm.rotation,
+                    { x: -0.15, z: side * 0.5, duration: 0.4 },
+                    touch - 0.48,
+                )
+                .to(elbow.rotation, { x: -0.5, duration: 0.4 }, touch - 0.48)
+                .to(
+                    thigh.rotation,
+                    { x: -0.18, z: side * 0.06, duration: 0.32 },
+                    touch - 0.36,
+                )
+                .to(calf.rotation, { x: 0.3, duration: 0.32 }, touch - 0.36)
+                .to(foot.rotation, { x: 0.25, duration: 0.3 }, touch - 0.36);
         }
 
-        // Spread on exit, draw in to brake, absorb contact with both knees.
-        for (const { arm, thigh, calf, side } of actor.limbs) {
-            const spread = single ? 1.36 : 0.38;
+        // Down on one knee, a moment to settle, then up.
+        const low = { way: 0.12 };
+        timeline
+            .to(
+                low,
+                {
+                    way: 1,
+                    duration: 0.16,
+                    ease: 'power2.out',
+                    onUpdate: () => kneel(actor, low.way),
+                },
+                touch,
+            )
+            .to(
+                low,
+                {
+                    way: 0,
+                    duration: single ? 0.85 : 0.6,
+                    ease: 'power2.inOut',
+                    onUpdate: () => kneel(actor, low.way),
+                },
+                touch + (single ? 0.62 : 0.34),
+            );
+
+        if (single) {
+            // Breathing, and a look over the squad.
             timeline
                 .to(
-                    arm.rotation,
-                    { z: side * spread, x: -0.28, duration: 0.39 },
-                    leave,
+                    chest.rotation,
+                    { x: 0.055, duration: 0.55, ease: 'sine.inOut' },
+                    touch + 1.5,
                 )
                 .to(
-                    arm.rotation,
-                    { z: side * 0.25, x: -0.48, duration: 0.38 },
-                    touch - 0.45,
-                )
-                .to(
-                    arm.rotation,
-                    { z: side * 0.12, x: 0, duration: 0.42 },
-                    touch + 0.12,
-                )
-                .to(
-                    thigh.rotation,
-                    { x: side * 0.44 - 0.32, duration: 0.32 },
-                    leave,
-                )
-                .to(
-                    calf.rotation,
-                    { x: 0.82 - side * 0.21, duration: 0.32 },
-                    leave,
-                )
-                .to(thigh.rotation, { x: 0, duration: 0.24 }, touch - 0.28)
-                .to(calf.rotation, { x: 0, duration: 0.24 }, touch - 0.28)
-                .to(
-                    thigh.rotation,
-                    { x: -0.92, z: side * 0.15, duration: 0.12 },
-                    touch,
-                )
-                .to(calf.rotation, { x: 1.84, duration: 0.12 }, touch)
-                .to(
-                    [thigh.rotation, calf.rotation],
-                    { x: 0, z: 0, duration: 0.54, ease: 'sine.inOut' },
-                    touch + 0.12,
+                    head.rotation,
+                    { y: 0.5, duration: 0.5, ease: 'sine.inOut' },
+                    touch + 1.3,
                 );
         }
 
@@ -501,14 +543,6 @@ export function descent(
                 touch,
             );
         }
-
-        timeline
-            .to(actor.body.position, { y: -0.34, duration: 0.12 }, touch)
-            .to(
-                actor.body.position,
-                { y: 0, duration: 0.54, ease: 'sine.inOut' },
-                touch + 0.12,
-            );
 
         if (!stage.lite && picks.length <= 10) {
             const shadow = new Mesh(
@@ -541,17 +575,18 @@ export function descent(
             .to(
                 group.position,
                 {
-                    y: HEIGHT - 2.4,
-                    z: '+=4',
-                    duration: fall - leave,
+                    x: actor.air.x,
+                    y: HEIGHT - 2.4 + actor.air.y,
+                    z: `+=${4.2 + actor.air.z}`,
+                    duration: fall - out,
                     ease: 'power1.out',
                 },
-                leave + 0.01,
+                out + 0.01,
             )
             .to(
                 group.rotation,
-                { x: 0.65, duration: fall - leave, ease: 'sine.out' },
-                leave + 0.01,
+                { x: 0.95, duration: fall - out, ease: 'sine.out' },
+                out + 0.01,
             )
             .to(group.rotation, { x: 0, duration: 0.5 }, touch - 0.65)
             .to(
@@ -630,13 +665,14 @@ export function descent(
             tint,
             6,
         );
-        burst(cast, timeline, touch, [spot.x, 0.7, spot.z], {
+        burst(cast, timeline, touch, [spot.x, 0.6, spot.z], {
             colors: [tint, '#ffffff', GOLD],
-            count: single ? (stage.lite ? 24 : 76) : stage.lite ? 5 : 12,
-            reach: single ? 3.9 : 2.5,
-            lift: 11,
-            gravity: 16,
-            size: single ? 0.12 : 0.1,
+            // Low and wide, so the operator stays in sight.
+            count: single ? (stage.lite ? 20 : 54) : stage.lite ? 5 : 12,
+            reach: single ? 9 : 4,
+            lift: 4,
+            gravity: 9,
+            size: single ? 0.075 : 0.07,
             seconds: 0.68,
         });
     });
@@ -662,7 +698,7 @@ export function descent(
     timeline.call(
         () => stage.shot('land'),
         undefined,
-        landing + (single ? 0.46 : 0.66),
+        landing + (single ? 0.58 : 0.66),
     );
 
     const rise = { way: 0 };
@@ -675,7 +711,7 @@ export function descent(
                         : 'Semua mendarat',
                 ),
             undefined,
-            landing + (single ? 0.46 : 0.66),
+            landing + (single ? 0.58 : 0.66),
         )
         .fromTo(
             lens,

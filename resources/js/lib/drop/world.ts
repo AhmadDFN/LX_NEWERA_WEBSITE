@@ -23,6 +23,8 @@ import {
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
+import { LEG } from './gait';
+import type { Body } from './pose';
 import { GOLD } from './stage';
 
 // Fade the silhouette of additive cylinders in camera space.
@@ -256,101 +258,146 @@ export async function preloadOperator() {
     }
 }
 
-function rig() {
+function rig(): Body | undefined {
     if (!source) {
         return;
     }
 
     const body = clone(source);
-    const limbs = sides.map((side) => {
-        const suffix = side < 0 ? 'L' : 'R';
+    const bone = (name: string) => body.getObjectByName(name)!;
 
-        return {
-            side,
-            arm: body.getObjectByName('arm' + suffix)!,
-            thigh: body.getObjectByName('thigh' + suffix)!,
-            calf: body.getObjectByName('shin' + suffix)!,
-        };
-    });
+    return {
+        body,
+        chest: bone('chest'),
+        head: bone('head'),
+        limbs: sides.map((side) => {
+            const mark = side < 0 ? 'L' : 'R';
 
-    return { body, limbs };
+            return {
+                side,
+                arm: bone('arm' + mark),
+                elbow: bone('elbow' + mark),
+                thigh: bone('thigh' + mark),
+                calf: bone('shin' + mark),
+                foot: bone('foot' + mark),
+            };
+        }),
+    };
 }
+
 export function operator(color: string, detailed: boolean) {
     const group = new Group();
-    const model = detailed ? rig() : undefined;
-    const { body, limbs } = model ?? lightOperator(color);
-    group.add(body);
-
-    return { ...thrusters(group, color), body, limbs };
-}
-function lightOperator(color: string) {
-    const body = new Group();
-    const suit = metal('#30465c');
-    const armour = metal('#8ca4b9');
+    const model = (detailed && rig()) || lightOperator();
     const accent = glow(color);
-    const limbs = sides.map((side) => {
-        const arm = new Group();
-        arm.position.set(side * 0.33, 1.32, 0);
-        arm.add(
-            new Mesh(
-                mergeGeometries([
-                    block(0.17, 0.36, 0.19, 0, -0.13, 0),
-                    block(0.15, 0.33, 0.17, 0, -0.45, 0.065).rotateX(-0.16),
-                ]),
-                suit,
-            ),
-            new Mesh(block(0.19, 0.08, 0.22, 0, -0.085, 0), accent),
-        );
-        const thigh = new Group();
-        thigh.position.set(side * 0.14, 0.84, 0);
-        thigh.add(new Mesh(block(0.205, 0.44, 0.23, 0, -0.19, 0), suit));
-        const calf = new Group();
-        calf.position.y = -0.4;
-        calf.add(
-            new Mesh(
-                mergeGeometries([
-                    block(0.18, 0.36, 0.19, 0, -0.18, 0),
-                    block(0.21, 0.16, 0.32, 0, -0.36, 0.045),
-                    block(0.2, 0.15, 0.09, 0, -0.04, 0.11),
-                ]),
-                suit,
-            ),
-        );
-        thigh.add(calf);
-        body.add(arm, thigh);
 
-        return { side, arm, thigh, calf };
-    });
-    body.add(
+    // The colour of the faction, where it shows from every side.
+    for (const { arm } of model.limbs) {
+        arm.add(new Mesh(block(0.172, 0.032, 0.207, 0, -0.05, 0), accent));
+    }
+
+    model.head.add(
         new Mesh(
             mergeGeometries([
-                helmet(),
-                vest(),
-                block(0.44, 0.21, 0.29, 0, 0.82, 0),
-                block(0.44, 0.57, 0.22, 0, 1.16, -0.23),
+                block(0.05, 0.012, 0.25, 0, 0.278, -0.01),
+                block(0.05, 0.12, 0.012, 0, 0.2, -0.158),
+            ]),
+            accent,
+        ),
+    );
+    model.chest.add(
+        new Mesh(block(0.2, 0.035, 0.012, 0, 0.34, -0.312), accent),
+    );
+    group.add(model.body);
+
+    return { ...thrusters(group, color), ...model };
+}
+
+/** One solid figure, for the many small operators of a big wave. */
+export function distantOperator(color: string) {
+    const group = new Group();
+    const body = new Group();
+    body.add(
+        new Mesh(operatorShape(), metal('#5f7389')),
+        new Mesh(insignia(), glow(color)),
+    );
+    group.add(body);
+    const model: Body = {
+        body,
+        chest: new Group(),
+        head: new Group(),
+        limbs: [],
+    };
+
+    return { ...thrusters(group, color), ...model };
+}
+
+/** The same joints in a few boxes, for the light view. */
+function lightOperator(): Body {
+    const body = new Group();
+    const suit = metal('#3a4b63');
+    const armour = metal('#7f93a8');
+    const hips = new Group();
+    hips.position.y = LEG.hip;
+    const chest = new Group();
+    chest.position.y = 0.14;
+    const head = new Group();
+    head.position.y = 0.48;
+    chest.add(
+        new Mesh(
+            mergeGeometries([
+                block(0.36, 0.42, 0.24, 0, 0.17, 0),
+                block(0.32, 0.43, 0.17, 0, 0.25, -0.185),
             ]),
             suit,
         ),
-        new Mesh(
-            mergeGeometries([
-                block(0.32, 0.095, 0.11, 0, 1.64, 0.153),
-                block(0.31, 0.045, 0.05, 0, 1.26, 0.22),
-            ]),
-            glow(GOLD),
-        ),
-        new Mesh(
-            mergeGeometries([
-                block(0.44, 0.36, 0.11, 0, 1.17, 0.16),
-                ...sides.map((side) =>
-                    block(0.22, 0.18, 0.27, side * 0.32, 1.35, 0),
-                ),
-            ]),
-            armour,
-        ),
+        new Mesh(block(0.375, 0.32, 0.25, 0, 0.24, 0.05), armour),
+        head,
     );
+    head.add(
+        new Mesh(
+            new SphereGeometry(0.15, 10, 7)
+                .scale(0.95, 1.1, 1.05)
+                .translate(0, 0.13, 0),
+            suit,
+        ),
+        new Mesh(block(0.21, 0.065, 0.07, 0, 0.11, 0.135), glow(GOLD)),
+    );
+    hips.add(new Mesh(block(0.34, 0.2, 0.25, 0, 0.02, 0), suit), chest);
+    body.add(hips);
 
-    return { body, limbs };
+    const limbs = sides.map((side) => {
+        const arm = new Group();
+        arm.position.set(side * 0.265, 0.35, 0);
+        const elbow = new Group();
+        elbow.position.y = -0.3;
+        elbow.add(new Mesh(block(0.105, 0.34, 0.115, 0, -0.17, 0), suit));
+        arm.add(
+            new Mesh(block(0.13, 0.32, 0.15, 0, -0.14, 0), suit),
+            new Mesh(block(0.165, 0.15, 0.2, side * 0.017, -0.015, 0), armour),
+            elbow,
+        );
+        chest.add(arm);
+        const thigh = new Group();
+        thigh.position.set(side * 0.105, 0, 0);
+        const calf = new Group();
+        calf.position.y = -LEG.thigh;
+        const foot = new Group();
+        foot.position.y = -LEG.shin;
+        foot.add(new Mesh(block(0.13, 0.11, 0.29, 0, -0.045, 0.055), suit));
+        calf.add(
+            new Mesh(block(0.125, 0.37, 0.14, 0, -0.18, 0), suit),
+            new Mesh(block(0.13, 0.28, 0.07, 0, -0.08, 0.06), armour),
+            foot,
+        );
+        thigh.add(new Mesh(block(0.18, 0.44, 0.2, 0, -0.2, 0), suit), calf);
+        hips.add(thigh);
+
+        return { side, arm, elbow, thigh, calf, foot };
+    });
+
+    return { body, chest, head, limbs };
 }
+
 function thrusters(group: Group, color: string) {
     const flame = new Mesh(
         new CylinderGeometry(0.035, 0.21, 5, 12, 1, true),
