@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\AllianceCampaignController;
 use App\Http\Controllers\Admin\DiscordCenterController;
 use App\Http\Controllers\Admin\RosterImportController;
 use App\Http\Controllers\Admin\ScrimBuilderController;
+use App\Http\Controllers\Admin\ScrimMapPhotoController;
 use App\Http\Controllers\Admin\ScrimMatchController;
 use App\Http\Controllers\Admin\ScrimScheduleController;
 use App\Http\Controllers\Admin\SettingsController;
@@ -93,6 +94,9 @@ Route::middleware('auth')->group(function () {
                 Route::patch('/calendar/{id}', [CalendarController::class, 'update'])->whereNumber('id')->middleware('throttle:30,1')->name('calendar.update');
                 Route::get('/scrims/records', [ScrimOverviewController::class, 'legacy'])->name('scrims.records');
                 Route::get('/scrims', [ScrimOverviewController::class, 'legacy'])->name('scrims.index');
+                Route::get('/scrims/maps', [ScrimMapPhotoController::class, 'index'])->name('scrims.maps');
+                Route::get('/scrims/maps/{map}/{photo}', [ScrimMapPhotoController::class, 'show'])->whereNumber('map')->whereUuid('photo')->name('scrims.maps.photo');
+                Route::match(['post', 'delete'], '/scrims/maps/{map}', [ScrimMapPhotoController::class, 'update'])->whereNumber('map')->middleware('throttle:30,1')->name('scrims.maps.update');
                 Route::get('/scrims/builder', [ScrimBuilderController::class, 'create'])->name('scrims.builder');
                 Route::get('/scrims/{match}', [ScrimMatchController::class, 'show'])->whereNumber('match')->name('scrims.show');
                 Route::get('/scrims/{match}/builder', [ScrimBuilderController::class, 'edit'])->whereNumber('match')->name('scrims.builder.edit');

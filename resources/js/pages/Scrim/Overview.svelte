@@ -130,11 +130,14 @@
 <AppHead title="Scrim Center — LX NEXUS" />
 
 {#snippet create()}
-    {#key division}<Link
-            href={address('/management/scrims/builder', {})}
-            class="nx-btn nx-btn-gold self-start sm:self-auto"
-            >+ Ajukan Scrim</Link
-        >{/key}
+    <div class="flex flex-wrap gap-2">
+        <Link class="nx-btn" href="/management/scrims/maps">Foto Map</Link>
+        {#key division}<Link
+                href={address('/management/scrims/builder', {})}
+                class="nx-btn nx-btn-gold self-start sm:self-auto"
+                >+ Ajukan Scrim</Link
+            >{/key}
+    </div>
 {/snippet}
 
 <div class="min-w-0 space-y-6 [overflow-wrap:anywhere]">

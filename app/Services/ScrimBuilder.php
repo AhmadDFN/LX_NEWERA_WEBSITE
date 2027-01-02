@@ -61,12 +61,13 @@ class ScrimBuilder
                     'name' => (string) $team->name,
                 ])->all(),
             'maps' => ScrimMap::query()->where('is_active', true)->orderBy('name')
-                ->get(['id', 'division_id', 'slug', 'name'])
+                ->get()
                 ->map(fn (ScrimMap $map): array => [
                     'id' => (int) $map->id,
                     'division_id' => (int) $map->division_id,
                     'slug' => (string) $map->slug,
                     'name' => (string) $map->name,
+                    'photo' => $map->photoUrl(),
                 ])->all(),
             'startIntervalMinutes' => ScrimTiming::interval($match),
             'statuses' => self::STATUSES,

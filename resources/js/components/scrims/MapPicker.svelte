@@ -1,51 +1,17 @@
 <script lang="ts">
-    import {
-        MountainSnow,
-        LandPlot,
-        DoorOpen,
-        Route,
-        TrainFront,
-        Tornado,
-        Split,
-        Activity,
-        Anchor,
-        Building2,
-        Landmark,
-        Pyramid,
-        Sword,
-        Pickaxe,
-        Zap,
-        Castle,
-        TrainTrack,
-        Map as MapIcon,
-    } from 'lucide-svelte';
-    // Decorative identifiers only. No terrain, spawn, or objective locations are implied.
-    const symbols: Record<string, typeof MapIcon> = {
-        ascension: MountainSnow,
-        cracked: LandPlot,
-        threshold: DoorOpen,
-        'trench-lines': Route,
-        trainwreck: TrainFront,
-        cyclone: Tornado,
-        fault: Split,
-        aftershock: Activity,
-        'zenith-port': Anchor,
-        'the-mog': Building2,
-        coliseum: Landmark,
-        monument: Pyramid,
-        'knife-edge': Sword,
-        shafted: Pickaxe,
-        'power-station': Zap,
-        'shariq-manor': Castle,
-        transit: TrainTrack,
-    };
+    import MapArt from './MapArt.svelte';
     let {
         maps,
         warfare,
         games,
         choose,
     }: {
-        maps: { id: number; slug: string; name: string }[];
+        maps: {
+            id: number;
+            slug: string;
+            photo: string | null;
+            name: string;
+        }[];
         warfare: boolean;
         choose: (index: number, id: number) => void;
         games: { game_number: number; scrim_map_id: number | null }[];
@@ -81,7 +47,6 @@
     {/if}
     <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
         {#each maps as map (map.id)}
-            {@const Icon = symbols[map.slug] ?? MapIcon}
             <button
                 type="button"
                 class="tile"
@@ -94,7 +59,7 @@
                     }
                 }}
             >
-                <Icon size={28} strokeWidth={1.6} aria-hidden="true" />
+                <MapArt slug={map.slug} photo={map.photo} />
                 <span>{map.name}</span>
                 {#if active?.scrim_map_id === map.id}<b aria-hidden="true">✓</b
                     >{/if}

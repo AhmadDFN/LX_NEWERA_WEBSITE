@@ -2,6 +2,7 @@
     type Division = { id: number; slug: string; name: string };
     type Team = { id: number; division_id: number; name: string };
     type MapOption = {
+        photo: string | null;
         id: number;
         division_id: number;
         slug: string;
