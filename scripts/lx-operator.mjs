@@ -1,12 +1,12 @@
 // Original LX equipment and skeleton. Regenerate with node scripts/lx-operator.mjs.
 import { writeFileSync } from 'node:fs';
 import * as T from 'three';
+import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {
     mergeGeometries,
     mergeVertices,
 } from 'three/addons/utils/BufferGeometryUtils.js';
-import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 
 globalThis.FileReader = class {
     async readAsArrayBuffer(blob) {
@@ -22,6 +22,7 @@ function joint(name, parent, x, y, z = 0) {
     bone.position.set(x, y, z);
     parent?.add(bone);
     bones.push(bone);
+
     return bone;
 }
 const root = joint('hips', null, 0, 0.91);
@@ -43,11 +44,13 @@ function part(bone, color, x, y, z, w, h, d, round = false, tilt = 0) {
     const colors = [],
         indices = [],
         weights = [];
+
     for (let i = 0; i < n; i++) {
         colors.push(rgb.r, rgb.g, rgb.b);
         indices.push(bones.indexOf(bone), 0, 0, 0);
         weights.push(1, 0, 0, 0);
     }
+
     g.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
     g.setAttribute('skinIndex', new T.Uint16BufferAttribute(indices, 4));
     g.setAttribute('skinWeight', new T.Float32BufferAttribute(weights, 4));
@@ -61,19 +64,24 @@ part(chest, slate, 0, 1.27, 0.045, 0.414, 0.385, 0.315);
 part(chest, ink, 0, 1.28, -0.195, 0.345, 0.455, 0.18);
 part(chest, slate, 0, 1.32, -0.286, 0.29, 0.285, 0.065);
 part(chest, ink, 0, 1.36, 0.203, 0.24, 0.082, 0.026);
+
 for (let i = 0; i < 3; i++) {
     part(chest, gold, (i - 1) * 0.042, 1.36, 0.22, 0.022, 0.043, 0.008);
     part(chest, navy, (i - 1) * 0.119, 1.19, 0.222, 0.109, 0.165, 0.08);
     part(chest, sand, (i - 1) * 0.119, 1.235, 0.264, 0.07, 0.02, 0.008);
 }
+
 part(head, ink, 0, 1.595, 0.015, 0.262, 0.35, 0.253, true);
 part(head, slate, 0, 1.717, -0.012, 0.325, 0.254, 0.332, true);
 part(head, navy, 0, 1.74, 0.046, 0.315, 0.052, 0.29);
 part(head, ink, 0, 1.659, 0.118, 0.29, 0.107, 0.11);
 part(head, gold, 0, 1.66, 0.16, 0.242, 0.068, 0.05);
 part(head, navy, 0, 1.562, 0.126, 0.17, 0.132, 0.088);
-for (let i = -1; i <= 1; i++)
+
+for (let i = -1; i <= 1; i++) {
     part(head, ink, i * 0.036, 1.565, 0.17, 0.015, 0.07, 0.008);
+}
+
 for (const s of [-1, 1]) {
     part(head, ink, s * 0.147, 1.637, 0, 0.06, 0.145, 0.111);
     part(chest, sand, s * 0.154, 1.39, 0.17, 0.055, 0.195, 0.087);
@@ -107,6 +115,7 @@ for (const s of [-1, 1]) {
     part(shin, ink, s * 0.122, 0.074, 0.059, 0.184, 0.142, 0.307);
     part(shin, slate, s * 0.122, 0.02, 0.059, 0.189, 0.04, 0.31);
 }
+
 const mesh = new T.SkinnedMesh(
     mergeVertices(mergeGeometries(pieces)),
     new T.MeshStandardMaterial({

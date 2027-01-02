@@ -689,7 +689,10 @@ export function lockFrame() {
     return mesh;
 }
 
-/** Text as a sprite, 6 wide and 1.5 high at scale 1. Long names shrink, then cut. */
+/**
+ * Text as a sprite, 6 wide and 1.5 high at scale 1. Long names shrink, then
+ * lose their middle: names of one squad often differ only at the end.
+ */
 export function label(
     text: string,
     color: string,
@@ -714,9 +717,16 @@ export function label(
     const letters = Array.from(text);
     let shown = text;
 
-    while (letters.length > 1 && width(size, shown) > 368) {
-        letters.pop();
-        shown = `${letters.join('').trimEnd()}…`;
+    for (
+        let keep = letters.length - 1;
+        keep > 1 && width(size, shown) > 368;
+        keep--
+    ) {
+        const end = Math.floor(keep / 2);
+        shown = `${letters
+            .slice(0, keep - end)
+            .join('')
+            .trimEnd()}…${letters.slice(-end).join('').trimStart()}`;
     }
 
     context.textAlign = 'center';

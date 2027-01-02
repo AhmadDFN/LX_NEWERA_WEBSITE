@@ -27,15 +27,15 @@
     let shot = $state<RadarShot>(null);
     let mode = $state('');
     const titles = {
-        init: 'Mission initialization',
-        scan: 'Selection',
-        identified: 'Player identified',
-        flight: 'Aircraft approach',
-        bay: 'Cargo bay opening',
-        jump: 'Tactical deployment',
-        impact: 'Landing impact',
-        land: 'Team assigned',
-        complete: 'Squad complete',
+        init: 'Misi dimulai',
+        scan: 'Pemilihan',
+        identified: 'Terkunci',
+        flight: 'Pesawat mendekat',
+        bay: 'Palka dibuka',
+        jump: 'Terjun',
+        impact: 'Mendarat',
+        land: 'Masuk tim',
+        complete: 'Skuad lengkap',
     };
     let manifest = $state.raw<Pick[]>([]);
     let box: HTMLElement;
@@ -147,20 +147,17 @@
     {#if shot}
         <div class="overlay" data-shot={shot} aria-hidden="true">
             <div class="tag">
-                <strong>LX 5.2</strong> / {shot === 'scan'
-                    ? mode
-                    : titles[shot]}
+                <strong>LX</strong> / {shot === 'scan' ? mode : titles[shot]}
             </div>
             {#if shot === 'init' || shot === 'complete'}
                 <div class="mission">
                     <small>LUXURY ELITE &nbsp; / &nbsp; NEW ERA</small>
-                    <b>{shot === 'init' ? 'MISSION START' : 'SQUAD COMPLETE'}</b
-                    >
+                    <b>{shot === 'init' ? 'MISI DIMULAI' : 'SKUAD LENGKAP'}</b>
                     <i></i>
                 </div>
             {:else if shot === 'identified' && manifest.length > 1}
-                <div class="identity">
-                    <small>{mode} &nbsp; / &nbsp; LOCKED</small>
+                <div class="identity" class:deck={mode === STYLES.cards}>
+                    <small>{mode} &nbsp; / &nbsp; TERKUNCI</small>
                     {#if manifest.length <= 10}
                         <div class:wave={manifest.length > 1}>
                             {#each manifest as pick (pick.player.id)}
@@ -174,7 +171,7 @@
             {:else if shot === 'flight'}
                 <div class="sweep"></div>
             {:else if shot === 'bay'}
-                <div class="signal">STANDBY</div>
+                <div class="signal">SIAGA</div>
             {:else if shot === 'impact'}
                 <div class="impact"></div>
             {/if}
@@ -253,10 +250,13 @@
     .mission {
         top: 46%;
     }
+    /* The film leaves this strip above the board free. */
     .overlay[data-shot='complete'] .mission {
-        top: 16%;
-        max-width: 54%;
-        padding: 1.5cqh;
+        top: max(22px, 3cqh);
+        transform: translateX(-50%);
+        max-width: min(54%, 100% - 240px);
+        padding: 1cqh;
+        animation: none;
     }
     .overlay[data-shot='complete'] .mission b {
         font-size: clamp(12px, min(4cqw, 5cqh), 28px);
@@ -272,10 +272,13 @@
         height: 1px;
         background: #ffcf65;
     }
-    @container (max-width:480px) {
+    .overlay[data-shot='complete'] .mission small {
+        display: none;
+    }
+    @container (max-width: 480px) {
         .overlay[data-shot='complete'] .mission {
-            top: 24%;
-            max-width: 80%;
+            left: 4%;
+            transform: none;
         }
     }
     .mission i {
@@ -299,16 +302,22 @@
         overflow-wrap: anywhere;
         margin: 1cqh 0;
     }
+    /* Large cards already show their names. */
+    @container (min-width: 700px) {
+        .deck {
+            display: none;
+        }
+    }
     .wave {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 0 8px;
     }
     .wave b {
-        font-size: clamp(10px, min(3.2cqw, 4cqh), 19px);
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
+        align-self: center;
+        margin: 0.5cqh 0;
+        font-size: clamp(10px, min(3cqw, 3.6cqh), 18px);
+        line-height: 1.1;
     }
     .signal {
         top: 76%;
@@ -360,6 +369,11 @@
         position: absolute;
         left: 4%;
         top: 22px;
+        /* Clear of the sound and full screen buttons. */
+        max-width: calc(96% - 124px);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
         letter-spacing: 0.14em;
         font: bold clamp(9px, 2.6cqw, 12px) monospace;
         text-shadow: 0 1px 3px #020617;
@@ -418,9 +432,7 @@
     }
     .entry strong,
     .entry span {
-        overflow: hidden;
-        white-space: nowrap;
-        text-overflow: ellipsis;
+        overflow-wrap: anywhere;
     }
     .entry span {
         color: #7ce9ff;
@@ -446,11 +458,6 @@
             #041222f7 15% 85%,
             transparent
         );
-    }
-    .solo .entry strong,
-    .solo .entry span {
-        white-space: normal;
-        overflow-wrap: anywhere;
     }
     .solo .entry span {
         color: #ffdc86;

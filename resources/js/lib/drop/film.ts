@@ -334,7 +334,11 @@ export class DropFilm {
 
         const opening = this.#operators.count === 0;
         stage.shot(opening ? 'init' : 'scan');
-        if (opening) stage.phase('Inisialisasi misi');
+
+        if (opening) {
+            stage.phase('Inisialisasi misi');
+        }
+
         const film = gsap.timeline({ onComplete: () => this.#end() });
         const select = gsap.timeline();
         const drop = gsap.timeline();
@@ -350,7 +354,11 @@ export class DropFilm {
         const intro = opening ? 0.98 : 0.02;
         film.call(() => stage.shot('scan'), undefined, intro)
             .add(select, intro)
-            .add(drop, intro + select.duration() + 0.28);
+            // The wheel leaves the stage by itself; the others hold the name.
+            .add(
+                drop,
+                intro + select.duration() + (style === 'wheel' ? -0.3 : 0.28),
+            );
 
         if (last) {
             const party = gsap.timeline();
@@ -498,7 +506,11 @@ export class DropFilm {
         this.#ground.material.uniforms.airborne.value = this.#clouds.visible
             ? 1
             : 0;
-        if (this.#clouds.visible) this.#clouds.rotation.y = time * 0.014;
+
+        if (this.#clouds.visible) {
+            this.#clouds.rotation.y = time * 0.014;
+        }
+
         this.#renderer.render(this.#scene, this.#camera);
         this.#dirty = false;
     };
@@ -573,7 +585,10 @@ function release(root: Object3D, keep?: Texture) {
             return;
         }
 
-        if (item instanceof SkinnedMesh) item.skeleton.dispose();
+        if (item instanceof SkinnedMesh) {
+            item.skeleton.dispose();
+        }
+
         if (!(item instanceof Sprite)) {
             item.geometry.dispose();
         }

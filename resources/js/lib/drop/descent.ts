@@ -248,10 +248,10 @@ export function descent(
                     }
 
                     for (const elbow of elbows) {
-if (elbow) {
-elbow.rotation.x = -0.48 - 0.59 * run;
-}
-}
+                        if (elbow) {
+                            elbow.rotation.x = -0.48 - 0.59 * run;
+                        }
+                    }
 
                     lead.flame.visible = false;
                     lead.group.visible = true;
@@ -343,12 +343,12 @@ elbow.rotation.x = -0.48 - 0.59 * run;
                 actor.group.position.copy(actor.start).add(plane.position);
 
                 if (actor === lead) {
-actor.group.position.set(
+                    actor.group.position.set(
                         0,
                         HEIGHT - 1.88,
                         plane.position.z + 7.68,
                     );
-}
+                }
             }
         },
         undefined,
@@ -790,9 +790,12 @@ export function celebration(
             stage.teams();
             stage.follow(() => {
                 const arc = Math.sin(reveal.way * Math.PI);
-                stage.eye.copy(stage.boardEye).multiplyScalar(1 + 0.11 * arc);
-                stage.eye.x += arc * reach * 0.21;
+                const room = Math.min(1, arc * 2);
+                // Back and up, so the title has free space above the board.
+                stage.eye.copy(stage.boardEye).multiplyScalar(1 + 0.2 * room);
+                stage.eye.x += Math.sin(reveal.way * Math.PI * 2) * reach * 0.1;
                 stage.look.set(0, 0, 0);
+                stage.look.z = -0.1 * stage.boardEye.y * 1.19 * room;
             });
             stage.phase('Semua tim lengkap');
             stage.sound('party');

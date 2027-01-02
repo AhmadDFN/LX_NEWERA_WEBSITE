@@ -249,6 +249,21 @@ export class DraftSession {
         this.update(seatPicks(this.draft, picks));
     }
 
+    /**
+     * Stores a draw before its film starts. Closing the page halfway then
+     * keeps the result, instead of giving another try.
+     */
+    lock(picks: Pick[]) {
+        try {
+            localStorage.setItem(
+                STORAGE_KEY,
+                JSON.stringify(tidy(seatPicks(this.draft, picks))),
+            );
+        } catch {
+            this.saved = false;
+        }
+    }
+
     unseat(id: number) {
         const seats = { ...this.draft.seats };
         delete seats[id];

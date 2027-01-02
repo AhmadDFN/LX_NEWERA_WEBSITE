@@ -284,10 +284,10 @@ function cardTexture(text: string | null, gold: boolean, font: string) {
     context.fillStyle = main;
 
     for (const x of [6, 250]) {
-for (const y of [6, 370]) {
-context.fillRect(x, y, 32, 8);
-}
-}
+        for (const y of [6, 370]) {
+            context.fillRect(x, y, 32, 8);
+        }
+    }
 
     context.lineWidth = 4;
     context.strokeRect(6, 6, 276, 372);
@@ -824,8 +824,8 @@ function wheel(stage: Stage, timeline: gsap.core.Timeline, picks: Pick[]) {
     // Orient labels for the final camera without flipping during the spin.
     sectors.forEach(({ plate }, index) => {
         if (Math.cos(index * slice + end) < 0) {
-plate.rotation.z += Math.PI;
-}
+            plate.rotation.z += Math.PI;
+        }
     });
     const distance = fit(R * 2 + 2.6, R * 2 + 3.2, stage.aspect);
     const view = { way: 0, near: 0 };

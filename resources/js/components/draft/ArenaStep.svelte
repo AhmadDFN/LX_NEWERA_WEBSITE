@@ -52,6 +52,8 @@
     let gone = false;
     /** The draw on stage, so nothing else changes the seats before it ends. */
     let current: Promise<void> = Promise.resolve();
+    /** Drawn, but still on stage. */
+    let drawn: Pick[] = [];
 
     const still = $derived(prefersReducedMotion.current);
     const last = $derived(session.last.at(0));
@@ -205,6 +207,8 @@
         }
 
         running = true;
+        drawn = picks;
+        session.lock(picks);
         session.last = [];
         await tick();
 
@@ -225,6 +229,7 @@
         }
 
         running = false;
+        drawn = [];
         session.seat(picks);
 
         if (auto && canDraw) {
@@ -270,6 +275,11 @@
         gone = true;
         pause?.kill();
         sound.close();
+
+        // Leaving during the film skips it; the result stands.
+        if (drawn.length) {
+            session.seat(drawn);
+        }
     });
     // An effect, because this must not run on the server.
     $effect(() => () => {
