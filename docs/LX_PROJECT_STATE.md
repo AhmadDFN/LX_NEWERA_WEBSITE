@@ -7,7 +7,7 @@
 
 ## Update 2 Januari 2027 WIB
 
-- **LX Draft (pengacak tim publik, `/draft`):** owner memilih konsep Film operasi dan menyetujui tahap 1 (fungsi 2D, tanpa database, tanpa dependency baru). Desain dan tahap berikutnya ada di [spesifikasi](superpowers/specs/2027-01-02-lx-draft-design.md). Tahap 1 sudah di `staging` ([#139](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/pull/139)). Owner menyetujui tahap 2 (Three.js) pada 2 Januari 2027, dan film 3D selesai di `feat/lx-draft-tahap-2` ([rencana dan hasil](superpowers/plans/2027-01-02-lx-draft-tahap-2.md)). Tahap 3 menunggu persetujuan owner.
+- **LX Draft (pengacak tim publik, `/draft`):** owner memilih konsep Film operasi dan menyetujui tahap 1 (fungsi 2D, tanpa database, tanpa dependency baru). Desain dan tahap berikutnya ada di [spesifikasi](superpowers/specs/2027-01-02-lx-draft-design.md). Tahap 1 sudah di `staging` ([#139](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/pull/139)). Owner menyetujui tahap 2 (Three.js) pada 2 Januari 2027, dan film 3D selesai di `feat/lx-draft-tahap-2` ([rencana dan hasil](superpowers/plans/2027-01-02-lx-draft-tahap-2.md)). Tahap 3 (Radar, Kartu, Roda, Campur, dan efek) ada di `feat/lx-draft-tahap-3` ([hasil](superpowers/plans/2027-01-02-lx-draft-tahap-3.md)).
 
 **LX-CLEAN-01** dikerjakan Codex atas persetujuan owner. Bukti di bagian ini menggantikan inventaris PR Desember. Belum ada persetujuan deploy produksi.
 

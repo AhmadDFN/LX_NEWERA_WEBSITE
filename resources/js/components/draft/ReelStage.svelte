@@ -15,7 +15,7 @@
     let done: (() => void) | undefined;
 
     /** Resolves when the reel stops, is skipped, or leaves the page. */
-    export async function play([pick]: Pick[], fast: boolean) {
+    export async function play([pick]: Pick[], { fast }: { fast: boolean }) {
         reel = Array.from({ length: ROWS }, (_, index) =>
             index === ROWS - 2
                 ? pick.player.name

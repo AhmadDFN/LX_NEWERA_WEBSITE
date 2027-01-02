@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onMount, untrack } from 'svelte';
     import type { Draft, Pick } from '@/lib/draft';
-    import type { DropFilm } from '@/lib/drop/film';
+    import type { DropFilm, Playing } from '@/lib/drop/film';
 
     let {
         draft,
@@ -25,12 +25,12 @@
     let ready: Promise<void>;
 
     /** Resolves when the film ends, or at once when 3D can't be shown. */
-    export async function play(picks: Pick[], fast: boolean) {
+    export async function play(picks: Pick[], playing: Playing) {
         skipped = false;
         await ready;
 
         if (!skipped) {
-            await film?.play(picks, fast);
+            await film?.play(picks, playing);
         }
 
         phase = '';
