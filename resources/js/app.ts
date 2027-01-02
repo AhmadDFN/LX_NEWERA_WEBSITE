@@ -14,7 +14,7 @@ createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
     layout: (name) => {
         switch (true) {
-            case name === 'Home' || name === 'Roster/Index':
+            case name === 'Home' || name === 'Roster/Index' || name === 'Draft':
                 return PublicLayout;
             case name === 'Welcome':
                 return null;

@@ -7,6 +7,8 @@
 
 ## Update 2 Januari 2027 WIB
 
+- **LX Draft (pengacak tim publik, `/draft`):** owner memilih konsep Film operasi dan menyetujui tahap 1 (fungsi 2D, tanpa database, tanpa dependency baru). Desain dan tahap berikutnya ada di [spesifikasi](superpowers/specs/2027-01-02-lx-draft-design.md). Tahap 2 (Three.js) menunggu persetujuan owner.
+
 **LX-CLEAN-01** dikerjakan Codex atas persetujuan owner. Bukti di bagian ini menggantikan inventaris PR Desember. Belum ada persetujuan deploy produksi.
 
 - `main` di `051046c` melalui [#125](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/pull/125). Pool 23 map, akses agenda, fallback tanpa tabel scrim, dan pembaruan lockfile. [Tes](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/actions/runs/53203264460) dan [Playwright setelah merge](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/actions/runs/53203264430) lulus.

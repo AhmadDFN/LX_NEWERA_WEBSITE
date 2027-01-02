@@ -289,6 +289,14 @@
                     class="nav-link"
                     href="/roster">ROSTER</Link
                 >
+                <Link
+                    aria-current={page.url.startsWith('/draft')
+                        ? 'page'
+                        : undefined}
+                    data-active={page.url.startsWith('/draft')}
+                    class="nav-link whitespace-nowrap"
+                    href="/draft">LX DRAFT</Link
+                >
             </div>
             <div class="flex shrink-0 items-center gap-2 sm:gap-3">
                 <SfxToggle />
@@ -320,7 +328,7 @@
                 Halaman
             </p>
             <div
-                class="mb-2 grid grid-cols-2 gap-2 border-b border-white/10 py-2"
+                class="mb-2 grid grid-cols-3 gap-2 border-b border-white/10 py-2"
             >
                 <Link
                     href="/"
@@ -331,6 +339,11 @@
                     href="/roster"
                     onclick={() => (drawerOpen = false)}
                     class="nav-link justify-center">ROSTER</Link
+                >
+                <Link
+                    href="/draft"
+                    onclick={() => (drawerOpen = false)}
+                    class="nav-link justify-center">LX DRAFT</Link
                 >
             </div>
             <p class="px-4 py-2 text-xs font-semibold text-slate-400">
@@ -449,6 +462,10 @@
                 <a
                     class="hover:text-cyan-300 focus-visible:outline-2 focus-visible:outline-cyan-300"
                     href="/roster">ROSTER</a
+                >
+                <a
+                    class="hover:text-cyan-300 focus-visible:outline-2 focus-visible:outline-cyan-300"
+                    href="/draft">LX DRAFT</a
                 >
                 <a
                     class="hover:text-cyan-300 focus-visible:outline-2 focus-visible:outline-cyan-300"
