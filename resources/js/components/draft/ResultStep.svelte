@@ -52,7 +52,10 @@
 
         try {
             const { renderPng } = await import('@/lib/draftPng');
-            download('LX-Draft.png', await renderPng(draft, withPro));
+            download(
+                'LX-Draft.png',
+                await renderPng(draft, withPro, session.summary),
+            );
         } catch {
             session.notice =
                 'PNG gagal dibuat. Coba unduh CSV atau salin hasil.';
@@ -62,11 +65,14 @@
     }
 
     async function copy() {
-        const text = draftText(
-            session.draft,
-            showPro,
-            new Date().toLocaleDateString('id-ID', { dateStyle: 'long' }),
-        );
+        const text = [
+            ...session.summary,
+            draftText(
+                session.draft,
+                showPro,
+                new Date().toLocaleDateString('id-ID', { dateStyle: 'long' }),
+            ),
+        ].join('\n');
 
         try {
             await navigator.clipboard.writeText(text);
@@ -154,14 +160,28 @@
             >
         </div>
     </div>
+    {#if session.summary.length}
+        <div class="nx-card my-4 p-4">
+            <h3 class="font-bold text-cyan-200">{session.summary[0]}</h3>
+            <ol class="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                {#each session.summary.slice(1) as line (line)}<li
+                        class="rounded-lg bg-white/5 p-3"
+                    >
+                        {line}
+                    </li>{/each}
+            </ol>
+        </div>
+    {/if}
     <div class="mt-3 flex flex-wrap gap-2">
         <button
             type="button"
             class="nx-btn"
             disabled={!session.draft.players.length}
             onclick={() =>
-                download('LX-Draft.csv', resultsCsv(session.draft, showPro))}
-            >Unduh CSV</button
+                download(
+                    'LX-Draft.csv',
+                    resultsCsv(session.draft, showPro, session.summary),
+                )}>Unduh CSV</button
         >
         <button
             type="button"

@@ -113,7 +113,9 @@
                 >
                 <ConfirmButton
                     label="Hapus semua"
-                    confirm="Ya, hapus semua"
+                    confirm={session.maps.picks.length
+                        ? 'Ya, hapus pemain, hasil dan riwayat map'
+                        : 'Ya, hapus semua'}
                     onconfirm={() => session.clearPlayers()}
                 />
             </div>

@@ -12,6 +12,15 @@ import {
 } from './draft';
 import type { Draft, Mode, Pick, Player, Team } from './draft';
 
+import {
+    emptyMapDraw,
+    loadMapDraw,
+    saveMapDraw,
+    clearMapDraw,
+    mapSummary,
+} from './draftMaps';
+import type { MapDraw } from './draftMaps';
+const ENABLED = 'lx-map-enabled';
 const STORAGE_KEY = 'lx-draft-v1';
 
 /** One draft in this browser. Nothing here is sent to the server. */
@@ -30,10 +39,36 @@ export class DraftSession {
         this.draft.players.filter((player) => player.pro).length,
     );
 
+    maps = $state.raw<MapDraw>(emptyMapDraw());
+    withMaps = $state(false);
+    mapsSaved = $state(true);
+    readonly summary = $derived(
+        this.withMaps && this.maps.picks.length === this.maps.series
+            ? mapSummary(this.maps)
+            : [],
+    );
+
+    setMaps(draw: MapDraw, enabled = true) {
+        this.maps = draw;
+        this.withMaps = enabled;
+        this.mapsSaved = enabled ? saveMapDraw(draw) : clearMapDraw();
+
+        try {
+            localStorage.setItem(ENABLED, enabled ? 'yes' : 'no');
+        } catch {
+            this.mapsSaved = false;
+        }
+    }
+
     load() {
         try {
             this.draft =
                 restoreDraft(localStorage.getItem(STORAGE_KEY)) ?? emptyDraft();
+            this.withMaps = localStorage.getItem(ENABLED) === 'yes';
+
+            if (this.withMaps) {
+                this.maps = loadMapDraw();
+            }
         } catch {
             this.saved = false;
         }
@@ -116,6 +151,7 @@ export class DraftSession {
     }
 
     clearPlayers() {
+        this.setMaps(emptyMapDraw(), false);
         this.last = [];
         this.duplicates = [];
         this.update({ players: [] });

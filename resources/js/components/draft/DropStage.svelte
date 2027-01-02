@@ -24,11 +24,13 @@
     } = $props();
 
     let shot = $state<RadarShot>(null);
+    let radar = $state(false);
     let manifest = $state.raw<Pick[]>([]);
     let box: HTMLElement;
     let canvas: HTMLCanvasElement;
     let film = $state.raw<DropFilm | null>(null);
     let phase = $state('');
+    let visible = true;
     let gone = false;
     let skipped = false;
     let ready: Promise<void>;
@@ -38,8 +40,9 @@
         skipped = false;
         await ready;
 
-        if (!skipped) {
-            manifest = playing.style === 'radar' ? picks : [];
+        if (!skipped && !gone) {
+            radar = playing.style === 'radar';
+            manifest = picks;
             await film?.play(picks, playing);
             manifest = [];
             shot = null;
@@ -71,10 +74,13 @@
                 onslow,
                 onlost: onfail,
             });
+            film.visible = visible;
             film.resize(box.clientWidth, box.clientHeight);
         } catch {
             // No WebGL, or the file did not arrive: the 2D reel takes over.
-            onfail();
+            if (!gone) {
+                onfail();
+            }
         }
     }
 
@@ -84,8 +90,10 @@
             film?.resize(box.clientWidth, box.clientHeight),
         );
         const sight = new IntersectionObserver(([entry]) => {
+            visible = entry.isIntersecting;
+
             if (film) {
-                film.visible = entry.isIntersecting;
+                film.visible = visible;
             }
         });
         size.observe(box);
@@ -119,18 +127,20 @@
     <canvas bind:this={canvas} class="block size-full" aria-hidden="true"
     ></canvas>
     {#if shot}
-        <div class="telemetry" aria-hidden="true">
-            <div class="tag">
-                <strong>LX</strong> / {shot === 'scan'
-                    ? 'RADAR'
-                    : shot === 'flight'
-                      ? 'AIRLIFT'
-                      : shot === 'jump'
-                        ? 'DROP'
-                        : 'LANDED'}
-            </div>
-            {#if shot === 'flight'}
-                <div class="sweep"></div>
+        <div class="overlay" class:telemetry={radar} aria-hidden="true">
+            {#if radar}
+                <div class="tag">
+                    <strong>LX</strong> / {shot === 'scan'
+                        ? 'RADAR'
+                        : shot === 'flight'
+                          ? 'AIRLIFT'
+                          : shot === 'jump'
+                            ? 'DROP'
+                            : 'LANDED'}
+                </div>
+                {#if shot === 'flight'}
+                    <div class="sweep"></div>
+                {/if}
             {/if}
             {#if shot === 'jump' && manifest.length === 1}
                 <div class="callsign">{manifest[0].player.name}</div>
@@ -155,7 +165,7 @@
 </div>
 
 <style>
-    .telemetry {
+    .overlay {
         position: absolute;
         inset: 0;
         pointer-events: none;
@@ -200,7 +210,7 @@
         position: absolute;
         left: 50%;
         transform: translateX(-50%);
-        width: 90%;
+        width: min(90%, 100% - 32px);
         text-align: center;
     }
     .callsign {
@@ -222,6 +232,7 @@
     }
     .entry {
         display: grid;
+        grid-template-columns: minmax(0, 1fr);
         padding: clamp(1px, 1cqh, 9px) 7px;
         background: linear-gradient(100deg, #061525f5, #0b2439ef);
         border-left: 2px solid #54e4f8;
@@ -243,7 +254,7 @@
     .solo {
         display: block;
         top: auto;
-        bottom: 14%;
+        bottom: max(42px, 14%);
         transform: translateX(-50%);
         max-width: 420px;
     }
@@ -272,6 +283,18 @@
         .roster:not(.solo) {
             grid-template-columns: repeat(5, minmax(0, 1fr));
             max-width: 1000px;
+        }
+    }
+    @container (max-height: 320px) {
+        .tag {
+            top: 8px;
+        }
+        .roster:not(.solo) {
+            top: 46%;
+            gap: 2px;
+        }
+        .solo .entry {
+            font-size: 14px;
         }
     }
     @keyframes pass {

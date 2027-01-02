@@ -42,7 +42,7 @@ export function descent(
     const before = [...cast.children];
     const single = picks.length === 1;
     const { radar } = stage;
-    const roster = radar && picks.length <= 10;
+    const roster = picks.length <= 10;
     const placed = new Map<number, number>();
     const actors = picks.flatMap((pick, index) => {
         const team = teams.get(pick.team.id);
@@ -56,6 +56,7 @@ export function descent(
         const actor = pod(factionColor(team.pad.faction));
         actor.group.visible = false;
         const name = label(pick.player.name, GOLD, stage.font);
+        name.position.set(team.pad.x, 1, team.pad.z + 0.9);
         name.visible = false;
         name.userData.stays = true;
         cast.add(actor.group, name);
@@ -65,7 +66,6 @@ export function descent(
                 ...actor,
                 name,
                 team,
-                pop: { size: 1 },
                 spot: seatSpot(team.pad, team.taken + order),
                 // Two rows, so a wave leaves the ramp as a group.
                 start: new Vector3(
@@ -262,7 +262,7 @@ export function descent(
             () => {
                 lamp.material.color.set('#22c55e');
 
-                if (radar) {
+                if (single || radar) {
                     stage.shot('jump');
                 }
 
@@ -286,7 +286,6 @@ export function descent(
             for (const actor of actors) {
                 actor.group.visible = true;
                 actor.group.position.copy(actor.start).add(plane.position);
-                actor.name.visible = single && !radar;
             }
         },
         undefined,
@@ -302,7 +301,7 @@ export function descent(
             from.copy(eye);
             back.visible = false;
             up.visible = true;
-            stage.teams(roster ? null : single ? picks[0].team.id : undefined);
+            stage.teams(roster ? null : undefined);
             stage.phase('Menembus awan');
             stage.sound('wind', landing - fall);
             stage.follow(() => {
@@ -356,7 +355,7 @@ export function descent(
         .set(up, { visible: false }, landing - 0.1);
 
     actors.forEach((actor, index) => {
-        const { group, flame, jets, name, pop, spot, team } = actor;
+        const { group, flame, jets, name, spot, team } = actor;
         const touch = landing + (single ? 0 : (index / actors.length) * 0.4);
         const tint = factionColor(team.pad.faction);
 
@@ -448,19 +447,25 @@ export function descent(
                 { y: 1, duration: 0.2, immediateRender: false },
                 touch - 0.45,
             )
-            .set(jets, { visible: false }, touch + 0.05)
-            .call(() => (name.visible = !roster), undefined, touch)
-            .fromTo(
-                pop,
-                { size: 2.1 },
-                {
-                    size: 1,
-                    duration: 0.5,
-                    ease: 'back.out(2)',
-                    immediateRender: false,
-                },
-                touch,
-            );
+            .set(jets, { visible: false }, touch + 0.05);
+
+        if (!roster) {
+            timeline
+                .call(() => (name.visible = true), undefined, touch)
+                .fromTo(
+                    name.scale,
+                    { x: 3, y: 0.75 },
+                    {
+                        x: 6,
+                        y: 1.5,
+                        duration: 0.5,
+                        ease: 'power2.out',
+                        immediateRender: false,
+                    },
+                    touch,
+                );
+        }
+
         land(stage, timeline, touch, team, puff);
         shockwave(
             cast,
@@ -491,7 +496,7 @@ export function descent(
             .call(() => stage.sound('thud'), undefined, touch);
     }
 
-    if (radar) {
+    if (roster || radar) {
         timeline.call(
             () => stage.shot('land'),
             undefined,
@@ -500,27 +505,6 @@ export function descent(
     }
 
     const rise = { way: 0 };
-    timeline.eventCallback('onUpdate', () => {
-        const landed = timeline.time() >= landing + 0.05;
-
-        for (const { group, name, pop, team } of actors) {
-            if (landed || !single) {
-                // High in the close-up, then flat on its pad, so it never
-                // covers the team name of the row behind.
-                const high = single ? 1 - rise.way : 0;
-                name.position.set(
-                    team.pad.x,
-                    1 + high * 2.6,
-                    team.pad.z + 0.9 - high * 0.9,
-                );
-                name.scale.set(6 * pop.size, 1.5 * pop.size, 1);
-            } else {
-                name.position.copy(group.position);
-                name.position.y += 2.1;
-                name.scale.set(4, 1, 1);
-            }
-        }
-    });
     timeline
         .call(
             () =>
