@@ -124,7 +124,7 @@
 >
     <header class="mx-auto mb-10 max-w-2xl text-center">
         <p class="font-mono text-xs tracking-[0.22em] text-cyan-300">
-            9 DIVISI • 1 KELUARGA • 1 IDENTITAS
+            7 DIVISI • 1 KELUARGA • 1 IDENTITAS
         </p>
         <h2
             class="mt-4 text-4xl leading-none font-black tracking-tighter italic md:text-6xl"
