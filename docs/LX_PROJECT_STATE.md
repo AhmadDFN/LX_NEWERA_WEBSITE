@@ -40,6 +40,14 @@ UJI menjalankan `4054a60`. Smoke test, pembatasan akses, dan 87/87 hash aset ter
 
 UJI menjalankan `9202d54`. HTTPS, pembatasan akses, dan 87/87 hash aset terverifikasi. Kedelapan skrip Playwright lulus, termasuk Scrim Builder dan IMP07 112/112. Fixture MariaDB UJI dikembalikan ke baseline. Log dan screenshot tersimpan di `D:/LX-UJI-QA-dashboard-touch`.
 
+### LX-CLEAN-01 — UJI setelah PR #133
+
+[PR #133](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/pull/133) masuk ke staging pada `d105a7a` setelah 8/8 pemeriksaan lulus, termasuk [MySQL dan aset Hostinger](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/actions/runs/53266035498) dan [Playwright CI](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/actions/runs/53266035546). Fixture upgrade hanya memuat migrasi sebelum LX, lalu memeriksa kolom foto map dan akun lama setelah upgrade.
+
+UJI menjalankan `d105a7a`. Migrasi foto map berhasil pada MariaDB dummy, 90/90 hash aset cocok, dan lima pemeriksaan tanpa akses mendapat HTTP 403. Pada putaran pertama Scrim Builder mencapai timeout 12 detik saat menunggu networkidle di langkah kesepakatan. Skrip lulus saat diulang dengan batas yang sama. Putaran penuh berikutnya lulus 8/8 berurutan tanpa pengulangan, mencakup Calendar, Dashboard, Alliance, Alliance Hero, Scrim Builder, Lobby, Roster Media, dan IMP07 (112/112). Hash baris INSERT pada dump MariaDB setelah pemulihan cocok dengan baseline pascamigrasi. Bukti lokal di `D:/LX-QA-133/uji`.
+
+Kandidat promosi [PR #134](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/pull/134) dari staging ke main disiapkan untuk keputusan owner. Main tetap `051046c` pada saat verifikasi. Tidak ada deployment produksi.
+
 ## Riwayat 26 Desember 2026
 
 - **Baseline `main` dan rilis produksi:** `4271435580a8345a0769e1633194e4d88973d528` (LX NEXUS tahap 2, PR [#123](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/pull/123)). Owner menyetujui merge dan production GO pada 26 Des. Dry-run [51980245226](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/actions/runs/51980245226) PASS. Deploy [51980387868](https://github.com/AhmadDFN/LX_NEWERA_WEBSITE/actions/runs/51980387868) PASS (snapshot, deploy, smoke; `allow_migrations=false`).
