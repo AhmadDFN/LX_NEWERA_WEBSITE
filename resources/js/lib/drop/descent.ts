@@ -127,9 +127,7 @@ export function descent(
     }
 
     const fly = () => {
-        if (radar) {
-            sunset.visible = true;
-        }
+        sunset.visible = true;
 
         stage.shot('flight');
         before.forEach((item) => (item.visible = false));
@@ -168,11 +166,7 @@ export function descent(
         });
     };
 
-    if (radar) {
-        timeline.call(fly, undefined, 0.15);
-    } else {
-        stage.cut(timeline, 0, fly);
-    }
+    timeline.call(fly, undefined, 0.15);
 
     timeline.to(
         props.map((blades) => blades.rotation),
@@ -264,25 +258,17 @@ export function descent(
                         plane.position.z + 4.2 + 3.48 * t,
                     );
                 }
+                const side = radar ? -1 : 1;
                 eye.set(
-                    9 - sway * 4.5,
-                    HEIGHT + 4.2 - sway * 1.8,
-                    plane.position.z + 19 - sway * 4.5,
+                    side * (6.5 - 5.93 * sway),
+                    HEIGHT + 3.1 - 3.23 * sway,
+                    plane.position.z + 18 - 8.55 * sway + ride.stride * 2.3,
                 );
-
-                {
-                    eye.set(
-                        (radar ? -1 : 1) * (6.5 - 5.93 * sway),
-                        HEIGHT + 3.1 - 3.23 * sway,
-                        plane.position.z + 18 - 8.55 * sway + ride.stride * 2.3,
-                    );
-                    look.set(
-                        0,
-                        HEIGHT - 0.12 - ride.stride * 0.56,
-                        plane.position.z + 4.5 + ride.stride * 3.1,
-                    );
-                }
-
+                look.set(
+                    0,
+                    HEIGHT - 0.12 - ride.stride * 0.56,
+                    plane.position.z + 4.5 + ride.stride * 3.1,
+                );
                 back.position.copy(eye);
             });
         },
@@ -334,6 +320,14 @@ export function descent(
     timeline.call(
         () => {
             onboard = false;
+            const offset = eye.clone().sub(look);
+            stage.follow(() => {
+                const target = centre();
+                look.copy(target);
+                look.y += 0.87;
+                eye.copy(look).add(offset);
+                back.position.copy(eye);
+            });
             for (const actor of actors) {
                 actor.flame.visible = true;
                 actor.group.visible = true;
@@ -354,9 +348,11 @@ export function descent(
     const dive = { way: 0 };
     const orbit = { angle: 0, near: 0 };
     const from = new Vector3();
+    const relative = new Vector3();
     timeline.call(
         () => {
             from.copy(eye);
+            relative.copy(eye).sub(centre());
             back.visible = false;
             up.visible = true;
             stage.teams(roster ? null : undefined);
@@ -365,23 +361,24 @@ export function descent(
             stage.follow(() => {
                 const at = centre();
                 const way = dive.way;
-                const join = MathUtils.smoothstep(way, 0, 0.28);
+                const join = MathUtils.smoothstep(way, 0, 0.34);
 
                 if (single) {
                     // Circles the operator on the way down and on around the pad.
                     const angle = 0.25 + way * 1.05 - orbit.angle;
-                    const far = 6.6 - way * 1.3 + orbit.near;
+                    const far =
+                        4.7 + 0.8 * Math.sin(way * Math.PI) + orbit.near;
                     eye.set(
                         at.x + Math.sin(angle) * far,
                         at.y + 3.8 - way * 2.1,
                         at.z + Math.cos(angle) * far,
                     );
                     look.set(at.x, at.y + 0.92, at.z);
-                    eye.lerpVectors(from, eye, join);
+                    eye.lerpVectors(from.copy(at).add(relative), eye, join);
                 } else {
                     const pull = MathUtils.smoothstep(way, 0.35, 1);
                     eye.set(at.x + 5 - way * 5, at.y + 7, at.z + 14);
-                    eye.lerpVectors(from, eye, join);
+                    eye.lerpVectors(from.copy(at).add(relative), eye, join);
                     eye.lerp(boardEye, pull);
                     look.copy(at).multiplyScalar(1 - pull);
                 }
@@ -398,7 +395,7 @@ export function descent(
             { way: 1, duration: landing - fall, ease: 'none' },
             fall + 0.01,
         )
-        .to(lens, { fov: 64, shake: 0.09, duration: 0.5 }, fall)
+        .to(lens, { fov: 55, shake: 0.05, duration: 0.5 }, fall)
         .to(
             lens,
             { roll: single ? 0.22 : 0.1, duration: 0.7, ease: 'sine.inOut' },

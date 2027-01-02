@@ -145,7 +145,7 @@
     {#if shot}
         <div class="overlay" data-shot={shot} aria-hidden="true">
             <div class="tag">
-                <strong>LX 5.0</strong> / {shot === 'scan'
+                <strong>LX 5.1</strong> / {shot === 'scan'
                     ? mode
                     : titles[shot]}
             </div>
@@ -199,6 +199,21 @@
 </div>
 
 <style>
+    .overlay[data-shot='flight']::after,
+    .overlay[data-shot='bay']::after,
+    .overlay[data-shot='jump']::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        border-block: min(2.1cqh, 14px) solid #010612;
+        background: radial-gradient(
+            ellipse at 50% 52%,
+            transparent 50%,
+            #03091650
+        );
+    }
+
     .tag,
     .signal,
     small {

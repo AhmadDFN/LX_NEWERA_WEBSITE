@@ -320,8 +320,9 @@ export class DropFilm {
             this.#scene.add(this.#transport.plane);
         }
 
-        stage.shot('init');
-        stage.phase('Inisialisasi misi');
+        const opening = this.#operators.count === 0;
+        stage.shot(opening ? 'init' : 'scan');
+        if (opening) stage.phase('Inisialisasi misi');
         const film = gsap.timeline({ onComplete: () => this.#end() });
         const select = gsap.timeline();
         const drop = gsap.timeline();
@@ -334,7 +335,7 @@ export class DropFilm {
             puff: this.#puff,
             teams: this.#pads,
         });
-        const intro = 0.68;
+        const intro = opening ? 0.98 : 0.02;
         film.call(() => stage.shot('scan'), undefined, intro)
             .add(select, intro)
             .add(drop, intro + select.duration() + 0.28);
