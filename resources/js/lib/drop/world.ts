@@ -25,6 +25,33 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { GOLD } from './stage';
 
+// Fade the silhouette of additive cylinders in camera space.
+const plumeVertex = `
+    varying float vUp;
+    varying vec3 vNormal;
+    varying vec3 vEye;
+    void main() {
+        vec4 view = modelViewMatrix * vec4(position, 1.0);
+        vUp = uv.y;
+        vNormal = normalMatrix * normal;
+        vEye = -view.xyz;
+        gl_Position = projectionMatrix * view;
+    }`;
+const plumeFragment = `
+    uniform vec3 tint;
+    uniform float power;
+    uniform float reverseFlow;
+    uniform float decay;
+    varying float vUp;
+    varying vec3 vNormal;
+    varying vec3 vEye;
+    void main() {
+        float edge = abs(dot(normalize(vNormal), normalize(vEye)));
+        float distanceAlong = mix(vUp, 1.0 - vUp, reverseFlow);
+        float strength = pow(max(0.0, 1.0 - distanceAlong), decay);
+        gl_FragColor = vec4(tint * power * strength * edge * edge, 1.0);
+    }`;
+
 const metal = (color: string) =>
     new MeshStandardMaterial({
         color,
@@ -165,22 +192,13 @@ export function landingPad(color: string) {
             side: DoubleSide,
             blending: AdditiveBlending,
             uniforms: {
-                tint: { value: new Color(color) },
+                tint: { value: new Color(color).multiplyScalar(0.38) },
                 power: { value: 0 },
+                reverseFlow: { value: 0 },
+                decay: { value: 5.0 },
             },
-            vertexShader: `
-                varying float vUp;
-                void main() {
-                    vUp = uv.y;
-                    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-                }`,
-            fragmentShader: `
-                uniform vec3 tint;
-                uniform float power;
-                varying float vUp;
-                void main() {
-                    gl_FragColor = vec4(tint * power * pow(1.0 - vUp, 2.5) * 0.55, 1.0);
-                }`,
+            vertexShader: plumeVertex,
+            fragmentShader: plumeFragment,
         }),
     );
     beam.position.y = 6.5;
@@ -223,8 +241,8 @@ export const insignia = () => block(0.58, 0.15, 0.43, 0, 1.22, 0);
 let source: Group | undefined;
 export async function preloadOperator() {
     if (source) {
-return;
-}
+        return;
+    }
 
     try {
         const { GLTFLoader } =
@@ -240,8 +258,8 @@ return;
 
 function rig() {
     if (!source) {
-return;
-}
+        return;
+    }
 
     const body = clone(source);
     const limbs = sides.map((side) => {
@@ -335,11 +353,17 @@ function lightOperator(color: string) {
 }
 function thrusters(group: Group, color: string) {
     const flame = new Mesh(
-        new CylinderGeometry(0.05, 0.3, 5, 10, 1, true),
-        new MeshBasicMaterial({
-            color,
+        new CylinderGeometry(0.035, 0.21, 5, 12, 1, true),
+        new ShaderMaterial({
+            uniforms: {
+                tint: { value: new Color(color) },
+                power: { value: 0.29 },
+                reverseFlow: { value: 0 },
+                decay: { value: 1.85 },
+            },
+            vertexShader: plumeVertex,
+            fragmentShader: plumeFragment,
             transparent: true,
-            opacity: 0.22,
             blending: AdditiveBlending,
             depthWrite: false,
             side: DoubleSide,
@@ -354,8 +378,9 @@ function thrusters(group: Group, color: string) {
             new CylinderGeometry(0.13, 0.03, 1.7, 8, 1, true),
             flame.material.clone(),
         );
-        jet.material.color.set('#fff3c4');
-        jet.material.opacity = 0.85;
+        jet.material.uniforms.tint.value.set('#fff3c4');
+        jet.material.uniforms.power.value = 1.35;
+        jet.material.uniforms.reverseFlow.value = 1;
         jet.position.set(x * 0.55, 0.07, -0.28);
         jets.add(jet);
     }
