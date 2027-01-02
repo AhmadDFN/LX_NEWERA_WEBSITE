@@ -203,38 +203,16 @@ export function descent(
     // Behind the plane: red lamp, ramp, green lamp, jump.
     const ride = { way: 0, stride: 0 };
     const lead = actors[0];
+    const torso = lead?.body.getObjectByName('chest');
+    const elbows = ['L', 'R'].map((s) =>
+        lead?.body.getObjectByName('elbow' + s),
+    );
     let onboard = true;
     timeline.to(
         ride,
-        { stride: 1, duration: 0.79, ease: 'power1.in' },
+        { stride: 1, duration: 0.79, ease: 'none' },
         leave - 0.79,
     );
-    if (lead) {
-        for (const { side, arm, thigh, calf } of lead.limbs) {
-            timeline
-                .to(
-                    thigh.rotation,
-                    {
-                        x: side * 0.57,
-                        duration: 0.135,
-                        repeat: 4,
-                        yoyo: true,
-                        ease: 'sine.inOut',
-                    },
-                    leave - 0.78,
-                )
-                .to(
-                    calf.rotation,
-                    { x: 0.66, duration: 0.13, repeat: 4, yoyo: true },
-                    leave - 0.76,
-                )
-                .to(
-                    arm.rotation,
-                    { x: -side * 0.65, duration: 0.135, repeat: 4, yoyo: true },
-                    leave - 0.78,
-                );
-        }
-    }
     timeline.call(
         () => {
             sunset.visible = false;
@@ -245,19 +223,49 @@ export function descent(
             lens.roll = 0;
             stage.follow(() => {
                 const sway = ride.way;
+
                 if (onboard && lead) {
                     const t = ride.stride;
+                    // Two strides. The recovering leg folds while the other pushes off.
+                    const phase = t * Math.PI * 4;
+                    const run = MathUtils.smoothstep(t, 0, 0.14);
+                    const brace = MathUtils.smoothstep(t, 0.8, 1);
+                    const swing = Math.sin(phase) * run;
+
+                    for (const { side, arm, thigh, calf } of lead.limbs) {
+                        const lift = Math.max(0, side * Math.cos(phase));
+                        thigh.rotation.x =
+                            -0.12 - side * swing * 0.72 - 0.44 * brace;
+                        calf.rotation.x =
+                            0.24 + 0.94 * lift * run + 0.46 * brace;
+                        arm.rotation.x = side * swing * 0.74 + 0.32 * brace;
+                        arm.rotation.z = side * (0.12 + 0.18 * brace);
+                    }
+
+                    if (torso) {
+                        torso.rotation.x = 0.11 + 0.2 * run + 0.15 * brace;
+                        torso.rotation.y = swing * 0.24;
+                    }
+
+                    for (const elbow of elbows) {
+if (elbow) {
+elbow.rotation.x = -0.48 - 0.59 * run;
+}
+}
+
                     lead.flame.visible = false;
                     lead.group.visible = true;
                     lead.group.position.set(
-                        0,
+                        0.055 * swing,
                         HEIGHT -
                             1.01 -
                             Math.max(0, t * 3.48 - 0.65) * 0.265 +
-                            0.058 * Math.abs(Math.sin(t * 11)),
+                            0.075 * swing * swing -
+                            0.12 * brace,
                         plane.position.z + 4.2 + 3.48 * t,
                     );
                 }
+
                 const side = radar ? -1 : 1;
                 eye.set(
                     side * (6.5 - 5.93 * sway),
@@ -328,16 +336,19 @@ export function descent(
                 eye.copy(look).add(offset);
                 back.position.copy(eye);
             });
+
             for (const actor of actors) {
                 actor.flame.visible = true;
                 actor.group.visible = true;
                 actor.group.position.copy(actor.start).add(plane.position);
-                if (actor === lead)
-                    actor.group.position.set(
+
+                if (actor === lead) {
+actor.group.position.set(
                         0,
-                        HEIGHT - 1.7,
+                        HEIGHT - 1.88,
                         plane.position.z + 7.68,
                     );
+}
             }
         },
         undefined,
@@ -415,16 +426,22 @@ export function descent(
         const tint = factionColor(team.pad.faction);
 
         const spine = actor.body.getObjectByName('chest');
+
         if (spine) {
             timeline
-                .to(spine.rotation, { x: 0.26, z: 0.1, duration: 0.48 }, leave)
                 .to(
                     spine.rotation,
-                    { x: 0.05, z: 0, duration: 0.36 },
+                    { x: 0.26, y: -0.14, z: 0.1, duration: 0.48 },
+                    leave,
+                )
+                .to(
+                    spine.rotation,
+                    { x: 0.08, y: 0, z: 0, duration: 0.36 },
                     touch - 0.42,
                 )
-                .to(spine.rotation, { x: 0.54, duration: 0.14 }, touch)
-                .to(spine.rotation, { x: 0, duration: 0.47 }, touch + 0.14);
+                .to(spine.rotation, { x: 0.72, duration: 0.14 }, touch)
+                .to(spine.rotation, { x: 0.07, duration: 0.58 }, touch + 0.14);
+
             for (const suffix of ['L', 'R']) {
                 const elbow = actor.body.getObjectByName('elbow' + suffix)!;
                 timeline
@@ -432,6 +449,7 @@ export function descent(
                     .to(elbow.rotation, { x: -0.25, duration: 0.42 }, touch);
             }
         }
+
         // Spread on exit, draw in to brake, absorb contact with both knees.
         for (const { arm, thigh, calf, side } of actor.limbs) {
             const spread = single ? 1.36 : 0.38;
@@ -453,17 +471,25 @@ export function descent(
                 )
                 .to(
                     thigh.rotation,
-                    { x: side * 0.29 - 0.24, duration: 0.32 },
+                    { x: side * 0.44 - 0.32, duration: 0.32 },
                     leave,
                 )
-                .to(calf.rotation, { x: 0.64, duration: 0.32 }, leave)
+                .to(
+                    calf.rotation,
+                    { x: 0.82 - side * 0.21, duration: 0.32 },
+                    leave,
+                )
                 .to(thigh.rotation, { x: 0, duration: 0.24 }, touch - 0.28)
                 .to(calf.rotation, { x: 0, duration: 0.24 }, touch - 0.28)
-                .to(thigh.rotation, { x: -0.78, duration: 0.12 }, touch)
-                .to(calf.rotation, { x: 1.56, duration: 0.12 }, touch)
+                .to(
+                    thigh.rotation,
+                    { x: -0.92, z: side * 0.15, duration: 0.12 },
+                    touch,
+                )
+                .to(calf.rotation, { x: 1.84, duration: 0.12 }, touch)
                 .to(
                     [thigh.rotation, calf.rotation],
-                    { x: 0, duration: 0.36, ease: 'sine.inOut' },
+                    { x: 0, z: 0, duration: 0.54, ease: 'sine.inOut' },
                     touch + 0.12,
                 );
         }
@@ -477,10 +503,10 @@ export function descent(
         }
 
         timeline
-            .to(actor.body.position, { y: -0.24, duration: 0.12 }, touch)
+            .to(actor.body.position, { y: -0.34, duration: 0.12 }, touch)
             .to(
                 actor.body.position,
-                { y: 0, duration: 0.36, ease: 'sine.inOut' },
+                { y: 0, duration: 0.54, ease: 'sine.inOut' },
                 touch + 0.12,
             );
 
