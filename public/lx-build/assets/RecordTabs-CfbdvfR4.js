@@ -1,1 +1,5 @@
+<<<<<<<< HEAD:public/lx-build/assets/RecordTabs-CfbdvfR4.js
 import{Ct as e,Gt as t,Ot as n,b as r,dt as i,rt as a,ut as o}from"./app-bOVxnXfw.js";function s(s,c){let l=t(()=>c.division?`?division=${c.division}`:``),u=t(()=>[{id:`results`,title:`Hasil`,href:`/battle-records${n(l)}`},{id:`media`,title:c.reviewCount?`Media & VOD · ${c.reviewCount} perlu ditinjau`:`Media & VOD`,href:`/battle-records/media${n(l)}`}]);var d=i(),f=e(d);a(f,()=>n(l),e=>{r(e,{get tabs(){return n(u)},get active(){return c.active},class:``})}),o(s,d)}export{s as t};
+========
+import{Ct as e,Gt as t,Ot as n,b as r,dt as i,rt as a,ut as o}from"./app-CJnJeWJS.js";function s(s,c){let l=t(()=>c.division?`?division=${c.division}`:``),u=t(()=>[{id:`results`,title:`Hasil`,href:`/battle-records${n(l)}`},{id:`media`,title:c.reviewCount?`Media & VOD · ${c.reviewCount} perlu ditinjau`:`Media & VOD`,href:`/battle-records/media${n(l)}`}]);var d=i(),f=e(d);a(f,()=>n(l),e=>{r(e,{get tabs(){return n(u)},get active(){return c.active},class:``})}),o(s,d)}export{s as t};
+>>>>>>>> origin/feat/lx-radar-cinematic:public/lx-build/assets/RecordTabs-CfgqN1Gu.js

@@ -7,7 +7,10 @@ export const factionColor = (faction: number) =>
     FACTION_COLORS[faction % FACTION_COLORS.length];
 
 /** What a scene may use. The film owns it; scenes only add to a timeline. */
+export type RadarShot = 'scan' | 'flight' | 'jump' | 'land' | null;
 export type Stage = {
+    radar: boolean;
+    shot: (shot: RadarShot) => void;
     /** Thrown away before the next film. */
     cast: Group;
     font: string;

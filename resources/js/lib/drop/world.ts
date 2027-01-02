@@ -234,14 +234,14 @@ export function pod(color: string) {
 }
 
 /** An invented cargo plane. The nose points to -z and the ramp is at the back. */
-export function cargoPlane() {
+export function cargoPlane(radar = false) {
     const plane = new Group();
     const hull = metal('#33465a');
     const dark = metal('#1d2b3a');
     const box = (
         size: [number, number, number],
         at: [number, number, number],
-        material = hull,
+        material: MeshStandardMaterial | MeshBasicMaterial = hull,
     ) => {
         const mesh = new Mesh(new BoxGeometry(...size), material);
         mesh.position.set(...at);
@@ -249,21 +249,87 @@ export function cargoPlane() {
 
         return mesh;
     };
-    const body = new Mesh(new CapsuleGeometry(1.7, 10, 6, 14), hull);
+    const body = new Mesh(
+        new CapsuleGeometry(1.7, 10, 6, radar ? 28 : 14),
+        hull,
+    );
     body.rotation.x = Math.PI / 2;
     body.position.z = -3;
     plane.add(body);
     const tail = new Mesh(
         new CylinderGeometry(1.62, 1.78, 3.6, 14, 1, true),
-        metal('#33465a'),
+        radar ? hull : metal('#33465a'),
     );
     tail.rotation.x = Math.PI / 2;
     tail.position.z = 3.1;
     const frame = new Mesh(new RingGeometry(1.3, 1.62, 14), dark);
     frame.position.z = 4.9;
-    const cabin = new Mesh(new CircleGeometry(1.32, 14), glow('#ffe7a3'));
-    cabin.position.z = 4.6;
-    plane.add(tail, frame, cabin);
+    plane.add(tail, frame);
+
+    if (!radar) {
+        const cabin = new Mesh(new CircleGeometry(1.32, 14), glow('#ffe7a3'));
+        cabin.position.z = 4.6;
+        plane.add(cabin);
+    } else {
+        hull.color.set('#8295a5');
+        hull.roughness = 0.39;
+        hull.flatShading = false;
+        dark.color.set('#364c60');
+
+        const trim = metal('#eca849');
+        const glass = metal('#10293b');
+        glass.roughness = 0.18;
+        glass.emissive.set('#073044');
+        // Recessed bulkhead, concentric structural ribs and runway lamps.
+        const wall = new Mesh(new CircleGeometry(1.36, 16), glass);
+        wall.position.z = 3.72;
+        plane.add(wall);
+
+        for (let i = 0; i < 4; i++) {
+            const rib = new Mesh(
+                new RingGeometry(1.19, 1.37, 14),
+                i === 3 ? trim : hull,
+            );
+            rib.position.z = 3.8 + i * 0.32;
+            plane.add(rib);
+        }
+
+        const strip = glow('#ffe4a1');
+
+        for (const side of [-1, 1]) {
+            const visor = box(
+                [1.3, 0.62, 1.35],
+                [side * 0.68, 0.71, -8.65],
+                glass,
+            );
+            visor.rotation.y = -side * 0.42;
+            visor.rotation.x = 0.31;
+            box([0.09, 1.2, 0.1], [side * 0.87, 0, 4.44], strip);
+            box([0.18, 0.17, 10.1], [side * 1.65, 0.28, -2.6], trim);
+            box([0.6, 0.31, 2.95], [side * 10.5, 1.6, -3.4], trim);
+            box(
+                [0.16, 0.95, 1.8],
+                [side * 11.92, 1.95, -3.25],
+                hull,
+            ).rotation.z = -side * 0.25;
+            box([5.7, 0.1, 0.08], [side * 5, 1.6, -4.87], strip);
+            box([0.08, 0.46, 2.23], [side * 0.18, 4.1, 3.3], trim);
+        }
+
+        box([1.28, 0.08, 0.08], [0, 0.79, 4.36], strip);
+        box([1.87, 0.15, 1.35], [0, -1.09, 4.23], dark);
+
+        for (const z of [-7, -5.8, -1, 1.2]) {
+            const seam = new Mesh(
+                new CylinderGeometry(1.715, 1.715, 0.1, 28, 1, true),
+                dark,
+            );
+            seam.rotation.x = Math.PI / 2;
+            seam.position.z = z;
+            plane.add(seam);
+        }
+    }
+
     box([24, 0.28, 2.9], [0, 1.6, -3.4], dark);
     box([0.35, 3.6, 2.2], [0, 3, 3.3], dark);
     box([8.4, 0.22, 1.7], [0, 4.7, 3.6], dark);
@@ -298,6 +364,23 @@ export function cargoPlane() {
     const plate = new Mesh(new BoxGeometry(1.9, 0.14, 2.6), dark);
     plate.position.z = 1.3;
     ramp.add(plate);
+
+    if (radar) {
+        const rail = glow('#ffc467');
+
+        for (const side of [-1, 1]) {
+            const guide = new Mesh(new BoxGeometry(0.065, 0.08, 2.56), rail);
+            guide.position.set(side * 0.85, 0.08, 1.3);
+            ramp.add(guide);
+        }
+
+        for (let i = 0; i < 7; i++) {
+            const tread = new Mesh(new BoxGeometry(1.45, 0.05, 0.09), hull);
+            tread.position.set(0, 0.08, 0.24 + i * 0.36);
+            ramp.add(tread);
+        }
+    }
+
     plane.add(ramp);
 
     const lamp = new Mesh(new SphereGeometry(0.2, 10, 8), glow('#ef4444'));
@@ -392,7 +475,14 @@ export function radarDisc(radius: number) {
                     float beam = pow(1.0 - behind, 7.0) * 0.55 + smoothstep(0.994, 1.0, 1.0 - behind) * 0.6;
                     float lines = ring(far, 0.33) + ring(far, 0.66) + ring(far, 0.985) * 2.0;
                     lines += (1.0 - smoothstep(0.0, 0.004, min(abs(vPlace.x), abs(vPlace.y)))) * 0.6;
-                    vec3 color = vec3(0.06, 0.75, 0.85) * (beam + lines * 0.25);
+                    float bearing = atan(vPlace.y,vPlace.x);
+                    float tick = abs(fract(bearing * 19.098593 + 0.5) - 0.5);
+                    float scale = smoothstep(0.895,0.9,far) * step(far,0.958);
+                    float major = step(0.995,cos(bearing * 12.0));
+                    float marks = (1.0-smoothstep(0.025,0.09,tick))*scale;
+                    float grid = ring(far,0.49)+ring(far,0.82)+ring(far,0.965);
+                    vec3 color = vec3(0.035, 0.82, 0.98) * (beam + lines * 0.25 + marks*0.62 + grid*0.17);
+                    color += vec3(1.0,0.72,0.28) * major * scale;
                     gl_FragColor = vec4(color * power * step(far, 1.0), 1.0);
                 }`,
         }),
