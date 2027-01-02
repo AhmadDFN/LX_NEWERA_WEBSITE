@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\GovernanceRules;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Symfony\Component\Process\Process;
 
 it('upgrades legacy accounts and serializes concurrent roster writes', function () {
@@ -23,7 +24,7 @@ it('upgrades legacy accounts and serializes concurrent roster writes', function 
         ->and(DB::connection()->getDatabaseName())->toBe('lx_ci');
     $this->artisan('migrate:fresh', [
         '--path' => collect(glob(database_path('migrations/*.php')))
-            ->filter(fn (string $path) => ! str_contains(basename($path), '2026_'))
+            ->filter(fn (string $path) => basename($path) < '2026_12_05_000001_add_lx_access_to_users.php')
             ->values()->all(),
         '--realpath' => true,
     ])->assertSuccessful();
@@ -32,6 +33,7 @@ it('upgrades legacy accounts and serializes concurrent roster writes', function 
         'password' => bcrypt('fixture-password'),
     ]);
     $this->artisan('migrate', ['--seed' => true])->assertSuccessful();
+    expect(Schema::hasColumn('scrim_maps', 'photo_id'))->toBeTrue();
     expect(User::findOrFail($id)->username)->toBe("member-$id");
 
     $division = Division::where('slug', 'operation')->sole();
