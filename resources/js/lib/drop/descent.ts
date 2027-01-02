@@ -94,9 +94,9 @@ export function descent(
     cast.add(back, up);
 
     const behind = 1.05;
-    const leave = 2.15;
-    const fall = 2.6;
-    const landing = single ? 4.35 : 4.1;
+    const leave = 3.05;
+    const fall = leave + 0.5;
+    const landing = fall + (single ? 1.94 : 1.68);
     const home = landing + (single ? 1.85 : 1.35);
 
     // The fly-by: the camera waits in the air and the plane roars past.
@@ -207,7 +207,40 @@ export function descent(
     );
 
     // Behind the plane: red lamp, ramp, green lamp, jump.
-    const ride = { way: 0 };
+    const ride = { way: 0, stride: 0 };
+    const lead = actors[0];
+    let onboard = true;
+    timeline.to(
+        ride,
+        { stride: 1, duration: 0.79, ease: 'power1.in' },
+        leave - 0.79,
+    );
+    if (lead) {
+        for (const { side, arm, thigh, calf } of lead.limbs) {
+            timeline
+                .to(
+                    thigh.rotation,
+                    {
+                        x: side * 0.57,
+                        duration: 0.135,
+                        repeat: 4,
+                        yoyo: true,
+                        ease: 'sine.inOut',
+                    },
+                    leave - 0.78,
+                )
+                .to(
+                    calf.rotation,
+                    { x: 0.66, duration: 0.13, repeat: 4, yoyo: true },
+                    leave - 0.76,
+                )
+                .to(
+                    arm.rotation,
+                    { x: -side * 0.65, duration: 0.135, repeat: 4, yoyo: true },
+                    leave - 0.78,
+                );
+        }
+    }
     timeline.call(
         () => {
             sunset.visible = false;
@@ -218,21 +251,36 @@ export function descent(
             lens.roll = 0;
             stage.follow(() => {
                 const sway = ride.way;
+                if (onboard && lead) {
+                    const t = ride.stride;
+                    lead.flame.visible = false;
+                    lead.group.visible = true;
+                    lead.group.position.set(
+                        0,
+                        HEIGHT -
+                            1.01 -
+                            Math.max(0, t * 3.48 - 0.65) * 0.265 +
+                            0.058 * Math.abs(Math.sin(t * 11)),
+                        plane.position.z + 4.2 + 3.48 * t,
+                    );
+                }
                 eye.set(
                     9 - sway * 4.5,
                     HEIGHT + 4.2 - sway * 1.8,
                     plane.position.z + 19 - sway * 4.5,
                 );
 
-                if (radar) {
+                {
                     eye.set(
-                        -6.5 + 6 * sway,
-                        HEIGHT + 3.1 - 2.8 * sway,
-                        plane.position.z + 18 - 6.5 * sway,
+                        (radar ? -1 : 1) * (6.5 - 5.93 * sway),
+                        HEIGHT + 3.1 - 3.23 * sway,
+                        plane.position.z + 18 - 8.55 * sway + ride.stride * 2.3,
                     );
-                    look.set(0, HEIGHT - 0.15, plane.position.z + 4.5);
-                } else {
-                    look.set(0, HEIGHT - 0.2, plane.position.z + 3);
+                    look.set(
+                        0,
+                        HEIGHT - 0.12 - ride.stride * 0.56,
+                        plane.position.z + 4.5 + ride.stride * 3.1,
+                    );
                 }
 
                 back.position.copy(eye);
@@ -272,7 +320,7 @@ export function descent(
                 stage.sound('go');
             },
             undefined,
-            leave - 0.25,
+            leave - 0.78,
         );
     timeline.call(() => stage.sound('ramp'), undefined, behind + 0.2);
     gusts.forEach((gust, index) => {
@@ -285,9 +333,17 @@ export function descent(
 
     timeline.call(
         () => {
+            onboard = false;
             for (const actor of actors) {
+                actor.flame.visible = true;
                 actor.group.visible = true;
                 actor.group.position.copy(actor.start).add(plane.position);
+                if (actor === lead)
+                    actor.group.position.set(
+                        0,
+                        HEIGHT - 1.7,
+                        plane.position.z + 7.68,
+                    );
             }
         },
         undefined,

@@ -379,7 +379,7 @@ export function cargoPlane(radar = false) {
     plane.add(tail, frame);
 
     if (!radar) {
-        const cabin = new Mesh(new CircleGeometry(1.32, 14), glow('#ffe7a3'));
+        const cabin = new Mesh(new CircleGeometry(1.32, 14), glow('#203953'));
         cabin.position.z = 4.6;
         plane.add(cabin);
     } else {
@@ -394,7 +394,7 @@ export function cargoPlane(radar = false) {
         glass.emissive.set('#073044');
         // Recessed bulkhead, concentric structural ribs and runway lamps.
         const wall = new Mesh(new CircleGeometry(1.36, 16), glass);
-        wall.position.z = 3.72;
+        wall.position.z = 3.04;
         plane.add(wall);
 
         for (let i = 0; i < 4; i++) {
@@ -402,13 +402,21 @@ export function cargoPlane(radar = false) {
                 new RingGeometry(1.19, 1.37, 14),
                 i === 3 ? trim : hull,
             );
-            rib.position.z = 3.8 + i * 0.32;
+            rib.position.z = 3.12 + i * 0.52;
             plane.add(rib);
         }
 
         const strip = glow('#ffe4a1');
 
         for (const side of [-1, 1]) {
+            for (const z of [3.32, 3.94, 4.56]) {
+                box([0.15, 0.24, 0.43], [side * 0.78, -0.7, z], dark);
+                box([0.038, 0.041, 0.39], [side * 0.575, -0.99, z], strip);
+            }
+            for (const z of [-7.4, -6.75, -6.1, -5.45, -4.8]) {
+                box([0.098, 0.34, 0.38], [side * 1.62, 0.48, z], glass);
+            }
+            box([0.046, 0.085, 6.4], [side * 1.69, -0.14, -4.12], dark);
             const visor = box(
                 [1.3, 0.62, 1.35],
                 [side * 0.68, 0.71, -8.65],
@@ -429,7 +437,7 @@ export function cargoPlane(radar = false) {
         }
 
         box([1.28, 0.08, 0.08], [0, 0.79, 4.36], strip);
-        box([1.87, 0.15, 1.35], [0, -1.09, 4.23], dark);
+        box([1.87, 0.15, 1.95], [0, -1.09, 3.94], dark);
 
         for (const z of [-7, -5.8, -1, 1.2]) {
             const seam = new Mesh(
