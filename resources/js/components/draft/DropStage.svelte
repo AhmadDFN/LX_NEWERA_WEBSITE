@@ -71,10 +71,12 @@
     async function load() {
         try {
             const { DropFilm } = await import('@/lib/drop/film');
+
             if (!lite) {
                 const { preloadOperator } = await import('@/lib/drop/world');
                 await preloadOperator();
             }
+
             await document.fonts.ready;
 
             if (gone) {
@@ -145,7 +147,7 @@
     {#if shot}
         <div class="overlay" data-shot={shot} aria-hidden="true">
             <div class="tag">
-                <strong>LX 5.1</strong> / {shot === 'scan'
+                <strong>LX 5.2</strong> / {shot === 'scan'
                     ? mode
                     : titles[shot]}
             </div>

@@ -222,7 +222,10 @@ export const insignia = () => block(0.58, 0.15, 0.43, 0, 1.22, 0);
 
 let source: Group | undefined;
 export async function preloadOperator() {
-    if (source) return;
+    if (source) {
+return;
+}
+
     try {
         const { GLTFLoader } =
             await import('three/addons/loaders/GLTFLoader.js');
@@ -236,10 +239,14 @@ export async function preloadOperator() {
 }
 
 function rig() {
-    if (!source) return;
+    if (!source) {
+return;
+}
+
     const body = clone(source);
     const limbs = sides.map((side) => {
         const suffix = side < 0 ? 'L' : 'R';
+
         return {
             side,
             arm: body.getObjectByName('arm' + suffix)!,
@@ -247,6 +254,7 @@ function rig() {
             calf: body.getObjectByName('shin' + suffix)!,
         };
     });
+
     return { body, limbs };
 }
 export function operator(color: string, detailed: boolean) {
@@ -254,6 +262,7 @@ export function operator(color: string, detailed: boolean) {
     const model = detailed ? rig() : undefined;
     const { body, limbs } = model ?? lightOperator(color);
     group.add(body);
+
     return { ...thrusters(group, color), body, limbs };
 }
 function lightOperator(color: string) {
@@ -425,9 +434,11 @@ export function cargoPlane(radar = false) {
                 box([0.15, 0.24, 0.43], [side * 0.78, -0.7, z], dark);
                 box([0.038, 0.041, 0.39], [side * 0.575, -0.99, z], strip);
             }
+
             for (const z of [-7.4, -6.75, -6.1, -5.45, -4.8]) {
                 box([0.098, 0.34, 0.38], [side * 1.62, 0.48, z], glass);
             }
+
             box([0.046, 0.085, 6.4], [side * 1.69, -0.14, -4.12], dark);
             const visor = box(
                 [1.3, 0.62, 1.35],
@@ -654,7 +665,12 @@ export function lockFrame() {
 }
 
 /** Text as a sprite, 6 wide and 1.5 high at scale 1. Long names shrink, then cut. */
-export function label(text: string, color: string, font: string) {
+export function label(
+    text: string,
+    color: string,
+    font: string,
+    plate = false,
+) {
     const canvas = document.createElement('canvas');
     canvas.width = 384;
     canvas.height = 96;
@@ -683,6 +699,15 @@ export function label(text: string, color: string, font: string) {
     context.lineJoin = 'round';
     context.lineWidth = 12;
     context.strokeStyle = 'rgba(2,6,18,0.9)';
+
+    if (plate) {
+        const span = Math.min(384, width(size, shown) + 36);
+        context.fillStyle = 'rgba(2, 11, 25, 0.94)';
+        context.fillRect(192 - span / 2, 0, span, 96);
+        context.fillStyle = color;
+        context.fillRect(192 - span / 2, 0, 5, 96);
+    }
+
     context.strokeText(shown, 192, 50);
     context.fillStyle = color;
     context.fillText(shown, 192, 50);

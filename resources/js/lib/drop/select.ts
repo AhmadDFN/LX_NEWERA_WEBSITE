@@ -78,8 +78,8 @@ function radar(stage: Stage, timeline: gsap.core.Timeline, picks: Pick[]) {
     const single = picks.length === 1;
     const disc = radarDisc(radius);
     const angle = (disc.material as ShaderMaterial).uniforms.angle;
-    const blips = shownNames(picks, stage.aspect < 1 ? 7 : 11);
-    const size = (radius / 15) * (blips.length > 16 ? 0.62 : 0.95);
+    const blips = shownNames(picks, stage.aspect < 1 ? 6 : 9);
+    const size = (radius / 15) * (blips.length > 9 ? 0.93 : 1.15);
     const lock = 1.7;
     const camera = { tilt: 0.85, near: 1 };
     const target = new Vector3();
@@ -128,12 +128,15 @@ function radar(stage: Stage, timeline: gsap.core.Timeline, picks: Pick[]) {
     }
 
     blips.forEach(({ name: text, hit }, index) => {
-        // Sunflower spacing keeps the names apart at any count.
-        const far = radius * 0.84 * Math.sqrt((index + 0.5) / blips.length);
-        const turn = index * 2.39996;
-        const x = Math.cos(turn) * far * 0.86;
-        const z = Math.sin(turn) * far;
-        const name = label(text, '#a5f3fc', stage.font);
+        // Centre each row and reserve clearance below for the status strip.
+        const columns = Math.ceil(Math.sqrt(blips.length));
+        const rows = Math.ceil(blips.length / columns);
+        const row = Math.floor(index / columns);
+        const count = Math.min(columns, blips.length - row * columns);
+        const x =
+            ((index % columns) - (count - 1) / 2) * radius * (1.6 / columns);
+        const z = ((row - (rows - 1) / 2) * (1.48 / rows) - 0.055) * radius;
+        const name = label(text, '#effcff', stage.font, true);
         name.scale.multiplyScalar(size);
         name.position.set(x, 2, z);
         const material = name.material;
@@ -150,8 +153,8 @@ function radar(stage: Stage, timeline: gsap.core.Timeline, picks: Pick[]) {
                 { x: 1, y: 1, duration: 0.3, ease: 'back.out(4)' },
                 seen,
             )
-            .to(material, { opacity: 0.9, duration: 0.15 }, seen)
-            .to(material, { opacity: 0.35, duration: 0.5 }, seen + 0.25);
+            .to(material, { opacity: 1, duration: 0.15 }, seen)
+            .to(material, { opacity: 0.96, duration: 0.5 }, seen + 0.25);
 
         if (!hit) {
             timeline
@@ -162,7 +165,7 @@ function radar(stage: Stage, timeline: gsap.core.Timeline, picks: Pick[]) {
         }
 
         target.set(x, 0, z);
-        const locked = label(text, GOLD, stage.font);
+        const locked = label(text, GOLD, stage.font, true);
         locked.position.copy(name.position);
         locked.material.opacity = 0;
         const frame = lockFrame();
@@ -177,8 +180,8 @@ function radar(stage: Stage, timeline: gsap.core.Timeline, picks: Pick[]) {
                 locked.scale,
                 { x: size * 14, y: size * 3.5 },
                 {
-                    x: size * 6.9,
-                    y: size * 1.73,
+                    x: size * (single ? 6.9 : 6),
+                    y: size * (single ? 1.73 : 1.5),
                     duration: 0.45,
                     ease: 'back.out(1.8)',
                 },
@@ -299,9 +302,11 @@ function cardTexture(text: string | null, gold: boolean, font: string) {
         context.fillText('OPERATOR  /  ID', 94, 42);
         context.fillRect(23, 76, 242, 2);
         context.fillRect(23, 302, 242, 2);
+
         for (let i = 0; i < 31; i++) {
             context.fillRect(24 + i * 4, 326, i % 3 === 0 ? 3 : 1, 26);
         }
+
         context.textAlign = 'center';
         context.fillText(gold ? 'LOCKED' : 'ACTIVE', 213, 340);
         context.globalAlpha = 0.16;
