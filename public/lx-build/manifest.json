@@ -168,9 +168,9 @@
       "resources/js/app.ts"
     ]
   },
-  "_fonts-Yadq3m1_.css": {
-    "file": "assets/fonts-Yadq3m1_.css",
-    "src": "_fonts-Yadq3m1_.css"
+  "_fonts-B8KZq2Z5.css": {
+    "file": "assets/fonts-B8KZq2Z5.css",
+    "src": "_fonts-B8KZq2Z5.css"
   },
   "_index-client-CWeFk-ow.js": {
     "file": "assets/index-client-CWeFk-ow.js",
@@ -242,9 +242,9 @@
     "file": "assets/jetbrains-mono-600-normal-C8RAYTDA.woff2",
     "src": "_jetbrains-mono-600-normal-C8RAYTDA.woff2"
   },
-  "_jetbrains-mono-700-normal-BMn-oLe7.woff2": {
-    "file": "assets/jetbrains-mono-700-normal-BMn-oLe7.woff2",
-    "src": "_jetbrains-mono-700-normal-BMn-oLe7.woff2"
+  "_jetbrains-mono-700-normal-BYuf6tUa.woff2": {
+    "file": "assets/jetbrains-mono-700-normal-BYuf6tUa.woff2",
+    "src": "_jetbrains-mono-700-normal-BYuf6tUa.woff2"
   },
   "_jetbrains-mono-700-normal-D3wTyLJW.woff": {
     "file": "assets/jetbrains-mono-700-normal-D3wTyLJW.woff",
@@ -312,7 +312,7 @@
     ]
   },
   "resources/css/app.css": {
-    "file": "assets/app-CSmwDqFw.css",
+    "file": "assets/app-DgHJpO8o.css",
     "name": "app",
     "names": [
       "app.css"
