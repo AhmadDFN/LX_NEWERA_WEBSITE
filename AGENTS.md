@@ -18,6 +18,13 @@ hosting: Business Web Hosting (PHP + MySQL + Static Vite Build)
 - Ikuti konvensi Laravel/Pest; verifikasi API berdasarkan versi terpasang sebelum implementasi.
 - Lindungi data roster sesuai `docs/00-core/DOMAIN_RULES.md`; jangan membuat data contoh fiktif.
 
+## Alur branch
+
+- Gunakan `origin/staging` sebagai baseline stabil. Fetch lalu buat branch fitur, perbaikan, atau dokumentasi dari commit terbaru `origin/staging` di worktree terpisah.
+- Ajukan PR dari branch kerja ke `staging`. Gabungkan perubahan setelah pemeriksaan CI dan persetujuan yang berlaku terpenuhi.
+- Promosikan versi `staging` yang sudah diverifikasi ke `main` melalui PR terpisah. Deploy produksi mengikuti persetujuan dan verifikasi rilis tersendiri.
+- Untuk pekerjaan berbasis `staging`, baca juga `git show origin/staging:docs/LX_PROJECT_STATE.md` agar pembacaan register mencakup perubahan yang belum dipromosikan ke `main`.
+
 ## Project Control — wajib dibaca setiap sesi
 - Baca [LX Project Control](docs/LX_PROJECT_STATE.md) sebagai satu register kanonis untuk status aktual, task ID, penanggung jawab, worktree, branch, PR, bukti rilis, dan langkah berikutnya. Sebelum PR dokumentasi ini merged, baca versi branch `docs/lx-project-control` dengan `git fetch origin refs/heads/docs/lx-project-control:refs/remotes/origin/docs/lx-project-control` lalu `git show origin/docs/lx-project-control:docs/LX_PROJECT_STATE.md`. Setelah merged, baca `git show origin/main:docs/LX_PROJECT_STATE.md` sesudah fetch main. Jangan membuat salinan register yang bersaing.
 - Handoff bertanggal, roadmap lama, dan issue lama merupakan riwayat, bukan daftar tugas saat ini. Guardrail, domain rules, persetujuan subfase, dan release gate tetap berlaku. Verifikasi bukti terbaru; jangan menyamakan main dengan production.
