@@ -4,7 +4,7 @@ import {
     allTeams, draftText, drawAll, emptyDraft, nextPick, nextWave, parseNames, randomIndex,
     reserves, restoreDraft, seated, seatPicks, swapSeats, tidy,
 } from '../../resources/js/lib/draft.ts';
-import { padLayout } from '../../resources/js/lib/drop/layout.ts';
+import { padColumns, padLayout } from '../../resources/js/lib/drop/layout.ts';
 
 const withPlayers = (total, pros) => ({
     ...emptyDraft(),
@@ -195,4 +195,7 @@ test('landing pads never overlap, for the default and the largest draft', () => 
     }
 
     assert.deepEqual(padLayout({ ...emptyDraft(), factions: [] }, 3), []);
+    assert.equal(padColumns(emptyDraft(), 0.8), 3);
+    assert.equal(padColumns(emptyDraft(), 1.6), 5);
+    assert.ok(padColumns(large, 0.8) > 3);
 });

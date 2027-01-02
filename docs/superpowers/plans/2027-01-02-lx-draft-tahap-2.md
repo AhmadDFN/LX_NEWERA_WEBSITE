@@ -12,24 +12,20 @@
 - Bentuk 3D dibuat lewat kode. Tidak ada logo, karakter, atau musik Delta Force.
 - Kartu, Roda, suara, dan konfeti adalah tahap 3. Excel dan PNG adalah tahap 4.
 
-## Sudah ada di branch
+## Hasil
 
-- [x] `three` dan `@types/three` 0.188 terpasang, `npm audit` bersih. Belum ada kode yang mengimpornya.
+- [x] `three` dan `@types/three` 0.188 terpasang, `npm audit` bersih.
 - [x] `draft.ts`: `nextWave()` memberi satu pemain untuk tiap tim yang masih terbuka, diambil dari satu pengacakan penuh. `seatPicks()` menempatkan hasilnya.
-- [x] `drop/layout.ts`: `padLayout(draft, columns)` menyusun landasan per fraksi, `seatSpot(pad, seat)` memberi posisi pemain di landasan.
-- [x] `DraftSession.last` menjadi `Pick[]`, dan `seat()` menerima `Pick[]`.
-- [x] Empat tes baru di `tests/Frontend/draft.test.mjs`.
+- [x] `drop/layout.ts`: susunan landasan, dan jumlah kolom yang paling besar tampil untuk bentuk layar itu.
+- [x] `drop/world.ts`: medan berkontur, landasan, pesawat, kapsul, awan, radar, dan label nama.
+- [x] `drop/film.ts`: `DropFilm` dengan `play()`, `finish()`, `seats()`, `resize()`, `setLite()`, dan `dispose()`.
+- [x] `DropStage.svelte` untuk 3D dan `ReelStage.svelte` untuk 2D, dengan `play()` dan `finish()` yang sama.
+- [x] `ArenaStep.svelte`: Lewati, gelombang, dan pilihan 3D penuh, 3D ringan, atau Tanpa 3D yang tersimpan di perangkat.
+- [x] `tests/Browser/public_pages_qa.py`: film, gelombang, pindah langkah di tengah film, dan perangkat tanpa WebGL.
 
-## Belum ada
+Berkas film berukuran sekitar 143 KB setelah dikompresi dan hanya diunduh saat Arena dibuka. Kelancaran di HP asli belum diukur.
 
-- [ ] **Dunia 3D, `resources/js/lib/drop/world.ts`:** medan dengan garis kontur, landasan segi enam berwarna fraksi, pesawat dengan palka, kapsul, awan, piringan radar, dan label nama dari `CanvasTexture`.
-- [ ] **Film, `resources/js/lib/drop/film.ts`:** kelas dengan `play(picks, fast): Promise<void>`, `finish()`, `seats(draft)`, `resize()`, `lite`, dan `dispose()`. Timeline GSAP di dalam `gsap.context()`.
-- [ ] **`components/draft/DropStage.svelte`:** kanvas, teks fase, `import()` film, dan pembersihan saat unmount.
-- [ ] **`components/draft/ReelStage.svelte`:** pindahan gulungan 2D yang sekarang ada di `ArenaStep.svelte`.
-- [ ] **`ArenaStep.svelte`:** kedua panggung memakai antarmuka yang sama, `play(picks, fast): Promise<boolean>` dan `finish()`. Jika film mengembalikan `false`, hasil yang sama diputar di panggung 2D.
-- [ ] Tes browser tanpa `reduced_motion`, build aset, PR ke `staging`.
-
-## Usulan isi film
+## Isi film
 
 Urutan satu putaran, sekitar 6 detik. Tombol **Cepat** memakai `timeScale` sekitar 2,4.
 
@@ -44,7 +40,7 @@ Urutan satu putaran, sekitar 6 detik. Tombol **Cepat** memakai `timeScale` sekit
 - **Putar:** satu `nextPick()`. **Putar semua:** `nextWave()` berulang. 20 lawan 20 menjadi 4 gelombang, target sekitar 30 detik.
 - **Lewati:** menyelesaikan film yang sedang berjalan. **Langsung hasil** tetap mengisi semua slot.
 - **Tampilan:** Penuh, Ringan, atau Tanpa 3D. Ringan memakai ketajaman 1x dan lebih sedikit awan. Pindah otomatis ke Ringan jika rata-rata frame di atas sekitar 38 ms, lalu ke 2D jika masih di atas sekitar 90 ms.
-- **HP:** 3 kolom landasan dan panggung 4:5. Layar lebar 6 kolom dan 16:9.
+- **HP:** panggung 4:5. Layar lebar 16:10. Jumlah kolom landasan menyesuaikan.
 - Berhenti menggambar saat panggung tidak terlihat.
 
 ## Yang harus dijaga

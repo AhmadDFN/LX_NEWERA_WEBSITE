@@ -1,32 +1,34 @@
 <script lang="ts">
     import { gsap } from 'gsap';
     import { onDestroy, tick } from 'svelte';
-    import {
-        allTeams,
-        drawAll,
-        nextPick,
-        randomIndex,
-        seated,
-    } from '@/lib/draft';
+    import { prefersReducedMotion } from 'svelte/motion';
+    import { allTeams, drawAll, nextPick, nextWave, seated } from '@/lib/draft';
     import type { Pick } from '@/lib/draft';
     import type { DraftSession } from '@/lib/draftSession.svelte';
     import ConfirmButton from './ConfirmButton.svelte';
+    import DropStage from './DropStage.svelte';
+    import ReelStage from './ReelStage.svelte';
     import TeamProgress from './TeamProgress.svelte';
 
-    const ROWS = 22;
+    const VIEW_KEY = 'lx-draft-view';
+    const views = { full: '3D penuh', lite: '3D ringan', flat: 'Tanpa 3D' };
+    type View = keyof typeof views;
 
     let { session, ondone }: { session: DraftSession; ondone: () => void } =
         $props();
-    let strip = $state<HTMLElement>();
-    let reel = $state.raw<string[]>([]);
+    let stage = $state<DropStage | ReelStage>();
+    let frame: HTMLElement;
+    let view = $state<View>(savedView());
     let running = $state(false);
     let auto = $state(false);
     let fast = $state(false);
     let target = $state('');
-    let tween: gsap.core.Tween | undefined;
     let pause: gsap.core.Tween | undefined;
-    let pending: Pick | null = null;
+    let gone = false;
+    /** The draw on stage, so nothing else changes the seats before it ends. */
+    let current: Promise<void> = Promise.resolve();
 
+    const still = $derived(prefersReducedMotion.current);
     const last = $derived(session.last.at(0));
     const targetId = $derived(target === '' ? null : Number(target));
     const openTeams = $derived(
@@ -38,16 +40,62 @@
         session.reserves.length > 0 &&
             openTeams.some((team) => targetId === null || team.id === targetId),
     );
+    const idle = $derived(
+        session.last.length === 1
+            ? last!.player.name
+            : session.draft.players.length === 0
+              ? 'Belum ada pemain'
+              : session.reserves.length === 0
+                ? 'Semua sudah masuk tim'
+                : canDraw
+                  ? 'Siap diputar'
+                  : 'Slot sudah penuh',
+    );
     const factionOf = (teamId: number) =>
         session.draft.factions.find((faction) =>
             faction.teams.some((team) => team.id === teamId),
         )?.name;
 
-    async function spin() {
-        // The result is fixed here; the reel below only shows it.
-        pending = nextPick(session.draft, session.mode, targetId);
+    function savedView(): View {
+        try {
+            const saved = localStorage.getItem(VIEW_KEY);
 
-        if (!pending) {
+            return saved && saved in views ? (saved as View) : 'full';
+        } catch {
+            return 'full';
+        }
+    }
+
+    function choose(next: View) {
+        view = next;
+        session.notice = '';
+
+        try {
+            localStorage.setItem(VIEW_KEY, next);
+        } catch {
+            // The choice then lasts until the page closes.
+        }
+    }
+
+    /** The stage steps down by itself; the draw goes on either way. */
+    function stepDown(next: View, reason: string) {
+        view = next;
+        session.notice = reason;
+    }
+
+    async function spin() {
+        // The result is fixed here; the stage below only shows it.
+        const wave = auto && view !== 'flat' && !still;
+        const pick = wave
+            ? null
+            : nextPick(session.draft, session.mode, targetId);
+        const picks: Pick[] = wave
+            ? nextWave(session.draft, session.mode, targetId)
+            : pick
+              ? [pick]
+              : [];
+
+        if (!picks.length) {
             auto = false;
 
             return;
@@ -55,59 +103,35 @@
 
         running = true;
         session.last = [];
-
-        if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            settle();
-
-            return;
-        }
-
-        const { candidates, player } = pending;
-        reel = Array.from({ length: ROWS }, (_, index) =>
-            index === ROWS - 2
-                ? player.name
-                : candidates[randomIndex(candidates.length)].name,
-        );
         await tick();
 
-        if (!strip) {
+        if (!still) {
+            await stage?.play(picks, fast);
+        }
+
+        if (gone) {
             return;
         }
 
-        const row = strip.scrollHeight / ROWS;
-        tween = gsap.fromTo(
-            strip,
-            { y: 0 },
-            {
-                y: -row * (ROWS - 3),
-                duration: fast ? 0.45 : 1.8,
-                ease: 'power3.out',
-                onComplete: settle,
-            },
-        );
-    }
-
-    function settle() {
-        tween?.kill();
         running = false;
-
-        if (!pending) {
-            return;
-        }
-
-        session.seat([pending]);
-        pending = null;
+        session.seat(picks);
 
         if (auto && canDraw) {
-            pause = gsap.delayedCall(fast ? 0.15 : 0.6, spin);
+            pause = gsap.delayedCall(fast ? 0.15 : 0.6, start);
         } else {
             auto = false;
         }
     }
 
-    function spinAll() {
-        auto = true;
-        void spin();
+    function start() {
+        current = spin();
+    }
+
+    /** On a phone the buttons can push the stage half out of view. */
+    function press(all: boolean) {
+        auto = all;
+        frame.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        start();
     }
 
     function stop() {
@@ -115,25 +139,23 @@
         pause?.kill();
     }
 
-    function skip() {
+    async function skipToResult() {
         stop();
 
-        if (pending) {
-            settle();
-        }
+        stage?.finish();
+        await current;
 
         session.update(drawAll(session.draft, session.mode, targetId));
         session.last = [];
-        reel = [];
     }
 
     onDestroy(() => {
-        tween?.kill();
+        gone = true;
         pause?.kill();
     });
 </script>
 
-<div class="grid items-start gap-5 lg:grid-cols-[1.25fr_1fr]">
+<div class="grid items-start gap-5 lg:grid-cols-[1.6fr_1fr]">
     <section class="nx-card min-w-0 p-4 sm:p-5" aria-labelledby="draft-arena">
         <div class="flex items-baseline justify-between gap-3">
             <h2 id="draft-arena" class="text-xl font-bold">Arena</h2>
@@ -182,39 +204,35 @@
                 : 'Setiap nama yang tersisa punya peluang yang sama.'}
         </p>
 
-        <div
-            class="relative mt-5 h-42 overflow-hidden rounded-lg border border-lx-gold/30 bg-lx-canvas"
-        >
-            <div
-                class="pointer-events-none absolute inset-x-0 top-14 z-10 h-14 border-y border-yellow-300/70 bg-yellow-300/10"
-            ></div>
-            {#if running}
-                <div bind:this={strip} aria-hidden="true">
-                    {#each reel as name, index (index)}
-                        <p
-                            class="flex h-14 items-center justify-center truncate px-4 text-xl font-bold text-slate-200"
-                        >
-                            {name}
-                        </p>
-                    {/each}
-                </div>
+        <div bind:this={frame} class="mt-4 scroll-mt-20 lg:scroll-mt-32">
+            {#if still || view === 'flat'}
+                <ReelStage
+                    bind:this={stage}
+                    {idle}
+                    highlight={session.last.length === 1}
+                />
             {:else}
-                <div class="grid h-full place-items-center px-4 text-center">
-                    <p
-                        class="truncate max-w-full text-2xl font-black {last
-                            ? 'text-yellow-200'
-                            : 'text-slate-300'}"
-                    >
-                        {last?.player.name ??
-                            (session.draft.players.length === 0
-                                ? 'Belum ada pemain'
-                                : session.reserves.length === 0
-                                  ? 'Semua sudah masuk tim'
-                                  : canDraw
-                                    ? 'Siap diputar'
-                                    : 'Slot sudah penuh')}
-                    </p>
-                </div>
+                <DropStage
+                    bind:this={stage}
+                    draft={session.draft}
+                    lite={view === 'lite'}
+                    {idle}
+                    onslow={(lite) =>
+                        lite
+                            ? stepDown(
+                                  'flat',
+                                  'Gerakan masih tersendat, jadi Arena memakai tampilan tanpa 3D.',
+                              )
+                            : stepDown(
+                                  'lite',
+                                  'Gerakan tersendat, jadi Arena memakai 3D ringan.',
+                              )}
+                    onfail={() =>
+                        stepDown(
+                            'flat',
+                            'Perangkat ini belum bisa menampilkan 3D, jadi Arena memakai tampilan tanpa 3D.',
+                        )}
+                />
             {/if}
         </div>
         <p
@@ -223,19 +241,32 @@
                 ? 'text-slate-100'
                 : 'text-slate-400'}"
         >
-            {#if last}
+            {#if session.last.length > 1}
+                <strong class="text-yellow-200"
+                    >{session.last.length} pemain</strong
+                >
+                masuk ke timnya masing-masing.
+            {:else if last}
                 <strong class="text-yellow-200">{last.player.name}</strong>
                 masuk {last.team.name}, {factionOf(last.team.id)}.
             {/if}
         </p>
 
         <div class="mt-3 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-            <button
-                type="button"
-                class="nx-btn nx-btn-cyan col-span-2 sm:min-w-32"
-                disabled={!canDraw || running || auto}
-                onclick={spin}>Putar</button
-            >
+            {#if running}
+                <button
+                    type="button"
+                    class="nx-btn nx-btn-cyan col-span-2 sm:min-w-32"
+                    onclick={() => stage?.finish()}>Lewati</button
+                >
+            {:else}
+                <button
+                    type="button"
+                    class="nx-btn nx-btn-cyan col-span-2 sm:min-w-32"
+                    disabled={!canDraw || auto}
+                    onclick={() => press(false)}>Putar</button
+                >
+            {/if}
             {#if auto}
                 <button
                     type="button"
@@ -247,14 +278,14 @@
                     type="button"
                     class="nx-btn"
                     disabled={!canDraw || running}
-                    onclick={spinAll}>Putar semua</button
+                    onclick={() => press(true)}>Putar semua</button
                 >
             {/if}
             <button
                 type="button"
                 class="nx-btn"
                 disabled={!canDraw && !running}
-                onclick={skip}>Langsung hasil</button
+                onclick={skipToResult}>Langsung hasil</button
             >
             <button
                 type="button"
@@ -271,6 +302,21 @@
                 onconfirm={() => session.clearSeats()}
             />
         </div>
+        {#if !still}
+            <fieldset class="mt-4" disabled={running || auto}>
+                <legend class="text-sm text-slate-300">Tampilan</legend>
+                <div class="mt-1 flex flex-wrap gap-2">
+                    {#each Object.entries(views) as [key, name] (key)}
+                        <button
+                            type="button"
+                            class="nx-pill grow sm:grow-0"
+                            aria-pressed={view === key}
+                            onclick={() => choose(key as View)}>{name}</button
+                        >
+                    {/each}
+                </div>
+            </fieldset>
+        {/if}
         {#if !running && !auto && session.draft.players.length && !canDraw && targetId === null}
             <button
                 type="button"

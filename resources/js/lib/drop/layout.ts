@@ -12,6 +12,22 @@ export type Pad = {
 export const PAD_GAP = 7;
 const FACTION_GAP = 3;
 
+/** The row length that shows the pads largest on a stage of this shape. */
+export function padColumns(draft: Draft, aspect: number) {
+    const needed = (columns: number) => {
+        const pads = padLayout(draft, columns);
+        const width = Math.max(...pads.map((pad) => pad.x), 0) * 2 + PAD_GAP;
+        const depth = Math.max(...pads.map((pad) => pad.z), 0) * 2 + PAD_GAP;
+
+        // The board camera looks down at an angle, which shortens the depth.
+        return Math.max(width / aspect, depth * 0.85);
+    };
+
+    return [2, 3, 4, 5, 6, 7, 8].reduce((best, columns) =>
+        needed(columns) < needed(best) ? columns : best,
+    );
+}
+
 /** Landing pads in rows, one block for each faction, centred on 0. */
 export function padLayout(draft: Draft, columns: number): Pad[] {
     const pads: Pad[] = [];

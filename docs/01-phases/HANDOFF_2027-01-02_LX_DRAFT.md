@@ -1,5 +1,7 @@
 # Serah terima LX NEWERA: LX Draft
 
+> **Sudah digantikan.** Setelah catatan ini ditulis, owner memutuskan tahap 2 diteruskan oleh Claude. Tahap 2 selesai; lihat [rencana tahap 2](../superpowers/plans/2027-01-02-lx-draft-tahap-2.md). Jangan menjalankan prompt di bawah. Bagian lain tetap berlaku sebagai latar belakang.
+
 Keadaan per 2 Januari 2027, sekitar pukul 18.00 WIB.
 
 ## Prompt untuk agen berikutnya
